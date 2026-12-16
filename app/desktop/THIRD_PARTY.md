@@ -37,3 +37,7 @@ The following packages are distributed under the MIT terms above.
 ## 虚拟调试刚体求解
 
 [@dimforge/rapier3d-compat](https://github.com/dimforge/rapier.js) 0.12.0 使用 [Apache License 2.0](public/licenses/rapier3d-compat.txt)。应用构建时将包内许可证副本一同放入 `licenses/rapier3d-compat.txt`。
+
+## 安装包内含的运行环境
+
+安装包原样附带 [Node.js](https://github.com/nodejs/node/blob/v26.13.1/LICENSE) 26.13.1（MIT 及其附带组件的许可）和 [Python](https://docs.python.org/3/license.html) 3.14.7（PSF License）的官方安装程序，仅在电脑缺少时运行。许可证随各自的安装程序提供。

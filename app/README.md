@@ -44,9 +44,9 @@ HMI 专用的 [项目管理入口](desktop/pm-module/HmiProjectTools.tsx)由 [�
 
 ## Windows 测试安装包
 
-在项目根目录使用 PowerShell 7.2 或更高版本执行 `.\scripts\build-setup.ps1 -SkipBuild`。它复用现有桌面、PM 引擎和正式 Tauri 产物。也可以去掉 `-SkipBuild` 以重建前端和外壳。需要本机已有的 NSIS 3、项目 CPython 3.14 x64 环境和 Node.js。可用 `-MakeNSIS` 指定编译器，脚本不会下载运行环境。
+在项目根目录使用 PowerShell 7.2 或更高版本执行 `.\scripts\build-setup.ps1 -SkipBuild`。它复用现有桌面、PM 引擎和正式 Tauri 产物。也可以去掉 `-SkipBuild` 以重建前端和外壳。需要本机已有的 NSIS 3、项目 CPython 3.14 x64 环境和 Node.js。可用 `-MakeNSIS` 指定编译器，脚本不会下载文件。Node.js 和 Python 的官方安装程序须先按 [setup-prerequisites.json](../scripts/setup-prerequisites.json) 中的网址放到 `app/tauri/prerequisites/`（不入库），打包时核对 SHA-256 和数字签名。
 
-脚本在 `tmp/` 内独立暂存，使用已安装库的 RECORD 核对依赖文件，并在中文路径解包校验。通过后写入 `releases/<版本>/`，同名文件存在时停止。交付只需一个 EXE。安装版复用目标机已有环境，详见[安装版说明](../docs/manuals/安装版使用说明.md)。每轮按[维护规则](../AGENTS.md)清理暂存。
+脚本在 `tmp/` 内独立暂存，使用已安装库的 RECORD 核对依赖文件，并在中文路径解包校验。通过后写入 `releases/<版本>/`，同名文件存在时停止。交付只需一个 EXE。安装版优先使用目标机已有的 Node.js 和 Python，缺少时运行内置的官方安装程序，详见[安装版说明](../docs/manuals/安装版使用说明.md)。每轮按[维护规则](../AGENTS.md)清理暂存。
 
 从 0.4.3 开始，安装版通过现有 Node 网关匿名检查公开发布，用户确认后下载，Tauri 负责确认正常退出。0.4.2 及以前的版本须手动升级一次。安装包单独交付时只需 EXE。要发布到 GitHub，请同时生成并上传匹配的清单和签名。见[发布流程](../docs/design/GitHub发布与自动更新.md#发布电脑的操作)。
 

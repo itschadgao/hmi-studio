@@ -31,7 +31,7 @@ VIAddVersionKey "LegalCopyright" "HMI Studio"
 !define MUI_ICON "${STAGE}\HMIStudio.ico"
 !define MUI_UNICON "${STAGE}\HMIStudio.ico"
 !define MUI_WELCOMEPAGE_TITLE "安装 ${LABEL}"
-!define MUI_WELCOMEPAGE_TEXT "在当前用户下安装工作台、项目管理模块和示例项目。$\r$\n$\r$\n向导将检查 Node.js 22+、Python 3.11+（推荐标准版 3.14 x64）及 WebView2。已有环境会直接使用，缺少时可选择打开官网。$\r$\n$\r$\n更新时复用当前安装位置，保留其他历史版本和工程文件。$\r$\n安装根目录$\r$\n${INSTALLROOT}"
+!define MUI_WELCOMEPAGE_TEXT "在当前用户下安装工作台、项目管理模块和示例项目。$\r$\n$\r$\n安装包内含 Node.js 和 Python 的官方安装程序。电脑上已有合适版本时直接使用，缺少时自动装到各自的默认目录。安装 Node.js 时 Windows 会请求管理员确认。$\r$\n$\r$\n更新时复用当前安装位置，保留其他历史版本和工程文件。$\r$\n安装根目录$\r$\n${INSTALLROOT}"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipUpdateWelcome
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckRuntime
 !insertmacro MUI_PAGE_WELCOME
@@ -249,6 +249,69 @@ Function .onInstFailed
   ${EndIf}
 FunctionEnd
 
+; Exit codes 20 to 23 tell which official installer this computer needs. The answer is left in $0.
+Function FindRuntimes
+  nsExec::ExecToStack /TIMEOUT=90000 '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NonInteractive -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\resolve-hmi-runtime.ps1" -Components'
+  Pop $0
+  Pop $1
+FunctionEnd
+
+; Run before any program file is written, so a refusal leaves the computer and an older version as they were.
+Function InstallRuntimes
+  !insertmacro ShowStep "正在检查电脑上的 Node.js 和 Python…"
+  InitPluginsDir
+  SetDetailsPrint none
+  SetOutPath "$PLUGINSDIR"
+  File "${STAGE}\scripts\resolve-hmi-runtime.ps1"
+  SetDetailsPrint listonly
+  Call FindRuntimes
+  ${If} $0 == 20
+    DetailPrint "已有可用的 Node.js 和 Python，直接使用。"
+    Return
+  ${EndIf}
+  StrCpy $4 $0
+  ${If} $4 != 21
+  ${AndIf} $4 != 22
+  ${AndIf} $4 != 23
+    !insertmacro InstallFailure 6 "未能检查 Node.js 和 Python，请确认 Windows PowerShell 可以正常运行。"
+  ${EndIf}
+  ${If} $4 != 22
+    !insertmacro ShowStep "正在安装 Node.js ${NODEVERSION}，请在 Windows 弹出的窗口中确认…"
+    SetDetailsPrint none
+    File "${PREREQUISITES}\${NODESETUP}"
+    SetDetailsPrint listonly
+    ClearErrors
+    ExecWait '"$WINDIR\Sysnative\msiexec.exe" /i "$PLUGINSDIR\${NODESETUP}" /passive /norestart' $5
+    ${If} ${Errors}
+      StrCpy $5 "-1"
+    ${EndIf}
+    ${If} $5 != 0
+    ${AndIf} $5 != 3010
+      !insertmacro InstallFailure 6 "Node.js 没有装上（返回值 $5）。它需要管理员确认，请重新运行安装程序并在弹窗中选择「是」，或请管理员先安装 Node.js 22 以上的 x64 版本。"
+    ${EndIf}
+  ${EndIf}
+  ${If} $4 != 21
+    !insertmacro ShowStep "正在安装 Python ${PYTHONVERSION}…"
+    SetDetailsPrint none
+    File "${PREREQUISITES}\${PYTHONSETUP}"
+    SetDetailsPrint listonly
+    ClearErrors
+    ; Per user, default folder, PATH untouched. The shared py launcher would need an administrator.
+    ExecWait '"$PLUGINSDIR\${PYTHONSETUP}" /passive InstallAllUsers=0 Include_launcher=0 InstallLauncherAllUsers=0 Include_test=0' $5
+    ${If} ${Errors}
+      StrCpy $5 "-1"
+    ${EndIf}
+    ${If} $5 != 0
+    ${AndIf} $5 != 3010
+      !insertmacro InstallFailure 6 "Python 没有装上（返回值 $5）。请重新运行安装程序，或先自行安装标准版 Python 3.14 x64。"
+    ${EndIf}
+  ${EndIf}
+  Call FindRuntimes
+  ${If} $0 != 20
+    !insertmacro InstallFailure 6 "Node.js 和 Python 安装后仍无法运行。请检查安全软件的拦截记录，重启电脑后再试。"
+  ${EndIf}
+FunctionEnd
+
 Function CheckAndCommitUpdate
   !insertmacro ShowStep "正在检查 Python、Node.js 和工作台组件…"
   !insertmacro LeaveStage
@@ -351,7 +414,11 @@ FunctionEnd
 Section "HMI Studio"
   ${If} $ExtractOnly == "1"
     Call CheckDestination
+    SetOutPath "$EXEDIR\prerequisites"
+    File "${PREREQUISITES}\${NODESETUP}"
+    File "${PREREQUISITES}\${PYTHONSETUP}"
   ${Else}
+    Call InstallRuntimes
     Call BeginUpdate
   ${EndIf}
   SetOverwrite off

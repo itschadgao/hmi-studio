@@ -22,6 +22,16 @@ foreach ($path in @("$root\releases", $release, "$root\tmp", $work)) {
 foreach ($path in @("$release\$filename","$release\$checksums",$work)) {
   if (Test-Path -LiteralPath $path) { throw "已有文件或暂存区，已保留。请换版本或暂存目录。$path" }
 }
+# The official Node.js and Python installers travel inside setup. Nothing is downloaded here.
+$prerequisites = Join-Path $root 'app\tauri\prerequisites'
+$bundled = Get-Content -LiteralPath "$PSScriptRoot\setup-prerequisites.json" -Raw | ConvertFrom-Json
+foreach ($item in $bundled.node, $bundled.python) {
+  $file = Join-Path $prerequisites $item.file
+  if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "缺少官方安装程序，请从 $($item.url) 下载到 $prerequisites" }
+  if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $item.sha256) { throw "官方安装程序校验失败 $file" }
+  $signature = Get-AuthenticodeSignature -LiteralPath $file
+  if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch ('O=' + [regex]::Escape($item.signer))) { throw "官方安装程序的数字签名无效 $file" }
+}
 & "$PSScriptRoot\build-portable.ps1" -SystemRuntime -NoZip -SkipBuild:$SkipBuild -StageFolder $StageFolder
 
 # Enumerate the exact payload. Extended paths are needed for a few immutable vendor resources.
@@ -81,7 +91,7 @@ $install | Set-Content -LiteralPath "$work\install.nsh" -Encoding utf8BOM
 $remove | Set-Content -LiteralPath "$work\remove.nsh" -Encoding utf8BOM
 $rollback | Set-Content -LiteralPath "$work\rollback.nsh" -Encoding utf8BOM
 $kb = [math]::Ceiling(($files | Measure-Object Length -Sum).Sum/1KB)
-& $MakeNSIS '/V2' '/INPUTCHARSET' 'UTF8' "/DVERSION=$version" "/DSTAGE=$stage" "/DOUTPUT=$output" "/DKBYTES=$kb" "/DFILES=$work\install.nsh" "/DREMOVE=$work\remove.nsh" "/DROLLBACK=$work\rollback.nsh" "/DSETUPTOOLS=$PSScriptRoot" "$PSScriptRoot\hmi-setup.nsi"
+& $MakeNSIS '/V2' '/INPUTCHARSET' 'UTF8' "/DVERSION=$version" "/DSTAGE=$stage" "/DOUTPUT=$output" "/DKBYTES=$kb" "/DFILES=$work\install.nsh" "/DREMOVE=$work\remove.nsh" "/DROLLBACK=$work\rollback.nsh" "/DSETUPTOOLS=$PSScriptRoot" "/DPREREQUISITES=$prerequisites" "/DNODESETUP=$($bundled.node.file)" "/DPYTHONSETUP=$($bundled.python.file)" "/DNODEVERSION=$($bundled.node.version)" "/DPYTHONVERSION=$($bundled.python.version)" "$PSScriptRoot\hmi-setup.nsi"
 if ($LASTEXITCODE -or !(Test-Path -LiteralPath $output -PathType Leaf)) { throw 'NSIS 编译失败。' }
 # Verify a real, non-installing extraction before publishing. No registry, shortcut or user data writes.
 $trial = Join-Path $work '解包 复核'
@@ -95,6 +105,9 @@ if ($actual.Where({ $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Cou
 foreach ($file in $files) {
   $copy = $unpacked + $file.FullName.Substring($stage.Length)
   if ((Get-FileHash -LiteralPath $copy).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) { throw "解包校验失败 $copy" }
+}
+foreach ($item in $bundled.node, $bundled.python) {
+  if ((Get-FileHash -LiteralPath "$trial\prerequisites\$($item.file)" -Algorithm SHA256).Hash -ne $item.sha256) { throw "内置的官方安装程序校验失败 $($item.file)" }
 }
 Write-Host "逐项解包核对 $($files.Count) 个文件通过。"
 $hash = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash.ToLowerInvariant()

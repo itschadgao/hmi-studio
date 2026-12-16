@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([switch]$Prerequisites, [switch]$Interactive, [switch]$PythonOnly, [switch]$ForUpdate, [switch]$InterpreterOnly)
+param([switch]$Prerequisites, [switch]$Interactive, [switch]$PythonOnly, [switch]$ForUpdate, [switch]$InterpreterOnly, [switch]$Components)
 
 # Shared by the setup wizard and the installed launchers. Never invoke a Store alias or a Python install manager.
 $ErrorActionPreference = 'Stop'
@@ -87,23 +87,35 @@ function Test-ApplicationLibraries([string]$python, [string]$staged = '') {
     } catch { return $false }
 }
 
-$pythons = @(Get-PythonRuntimes)
-$missing = [ordered]@{}
-if (!$PythonOnly -and !$InterpreterOnly) {
-    $node = Find-Node
-    if (!$node) { $missing['Node.js 22 或更高版本（x64）'] = 'https://nodejs.org/en/download' }
-    if (!(Test-WebView)) { $missing['Microsoft Edge WebView2 运行时'] = 'https://developer.microsoft.com/microsoft-edge/webview2/' }
+# Setup asks what to install: 20 means nothing, +1 stands for Node.js, +2 for Python.
+# Only a Python that matches the libraries shipped with the application spares the user a download from PyPI.
+if ($Components) {
+    $need = 20
+    if (!(Find-Node)) { $need += 1 }
+    if (!(Get-PythonRuntimes | Where-Object { $_.Tag -eq 'cp314' })) { $need += 2 }
+    exit $need
 }
-if (!$pythons.Count) { $missing['标准 CPython 3.11 或更高的 3.x 版本（x64，推荐 3.14）'] = 'https://www.python.org/downloads/windows/' }
-if ($missing.Count) {
-    $reason = "未检测到可用的运行环境，请安装后重新打开。`r`n`r`n" + ($missing.Keys -join "`r`n")
-    if (Ask-User "$reason`r`n`r`n现在打开以上缺失组件的官方下载页吗？请在浏览器中自行选择并安装。") {
-        foreach ($url in $missing.Values) { Start-Process -FilePath $url }
+
+if (!$PythonOnly -and !$InterpreterOnly -and !(Test-WebView)) {
+    $reason = '未检测到 Microsoft Edge WebView2 运行时，请安装后重新打开。'
+    if (Ask-User "$reason`r`n`r`n现在打开微软的官方下载页吗？") {
+        Start-Process -FilePath 'https://developer.microsoft.com/microsoft-edge/webview2/'
     }
     if ($Prerequisites) { Write-Output $reason; exit 10 }
     throw $reason
 }
 if ($Prerequisites) { exit 0 }
+
+$pythons = @(Get-PythonRuntimes)
+$missing = @()
+if (!$PythonOnly -and !$InterpreterOnly) {
+    $node = Find-Node
+    if (!$node) { $missing += 'Node.js' }
+}
+if (!$pythons.Count) { $missing += 'Python' }
+if ($missing.Count) {
+    throw "找不到可用的 $($missing -join ' 和 ')，可能已被卸载或移动。请重新运行 HMI Studio 安装程序，缺少的会自动补装，工程数据不受影响。"
+}
 if ($InterpreterOnly) { return $pythons[0].Path }
 
 $homeDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'hmi'
