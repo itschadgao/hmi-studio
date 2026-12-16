@@ -1,0 +1,261 @@
+{
+  "name": "FB_Valve2Pos",
+  "kind": "FB",
+  "version": "1.0",
+  "platforms": {
+    "tia": {
+      "interface": [
+        {
+          "section": "Input",
+          "name": "AutoMode",
+          "type": "Bool",
+          "default": "",
+          "comment": "1=自动，0=手动"
+        },
+        {
+          "section": "Input",
+          "name": "AutoOpen",
+          "type": "Bool",
+          "default": "",
+          "comment": "自动开阀命令"
+        },
+        {
+          "section": "Input",
+          "name": "ManOpen",
+          "type": "Bool",
+          "default": "",
+          "comment": "手动开阀（上升沿）"
+        },
+        {
+          "section": "Input",
+          "name": "ManClose",
+          "type": "Bool",
+          "default": "",
+          "comment": "手动关阀（上升沿）"
+        },
+        {
+          "section": "Input",
+          "name": "OpenLs",
+          "type": "Bool",
+          "default": "",
+          "comment": "开到位"
+        },
+        {
+          "section": "Input",
+          "name": "ClosedLs",
+          "type": "Bool",
+          "default": "",
+          "comment": "关到位"
+        },
+        {
+          "section": "Input",
+          "name": "Reset",
+          "type": "Bool",
+          "default": "",
+          "comment": "故障复位"
+        },
+        {
+          "section": "Input",
+          "name": "TravelTime",
+          "type": "Time",
+          "default": "T#10S",
+          "comment": "允许的动作时间"
+        },
+        {
+          "section": "Output",
+          "name": "OpenCmd",
+          "type": "Bool",
+          "default": "",
+          "comment": "开阀输出，故障时关阀"
+        },
+        {
+          "section": "Output",
+          "name": "Opened",
+          "type": "Bool",
+          "default": "",
+          "comment": "已开到位"
+        },
+        {
+          "section": "Output",
+          "name": "Closed",
+          "type": "Bool",
+          "default": "",
+          "comment": "已关到位"
+        },
+        {
+          "section": "Output",
+          "name": "Fault",
+          "type": "Bool",
+          "default": "",
+          "comment": "动作超时或限位冲突（锁存）"
+        },
+        {
+          "section": "Static",
+          "name": "manOpen",
+          "type": "Bool",
+          "default": "",
+          "comment": "手动开阀保持"
+        },
+        {
+          "section": "Static",
+          "name": "openEdge",
+          "type": "R_TRIG",
+          "default": "",
+          "comment": ""
+        },
+        {
+          "section": "Static",
+          "name": "closeEdge",
+          "type": "R_TRIG",
+          "default": "",
+          "comment": ""
+        },
+        {
+          "section": "Static",
+          "name": "travelTimer",
+          "type": "TON_TIME",
+          "default": "",
+          "comment": "动作超时"
+        }
+      ],
+      "hash": "47188edc628f6270",
+      "body_hash": "59078a3b3dd9881e",
+      "declared_version": "1.0",
+      "file": "FB_Valve2Pos.scl",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [],
+      "quoted_refs": [],
+      "warnings": []
+    },
+    "codesys": {
+      "interface": [
+        {
+          "section": "Input",
+          "name": "AutoMode",
+          "type": "BOOL",
+          "default": "",
+          "comment": "1=自动，0=手动"
+        },
+        {
+          "section": "Input",
+          "name": "AutoOpen",
+          "type": "BOOL",
+          "default": "",
+          "comment": "自动开阀命令"
+        },
+        {
+          "section": "Input",
+          "name": "ManOpen",
+          "type": "BOOL",
+          "default": "",
+          "comment": "手动开阀（上升沿）"
+        },
+        {
+          "section": "Input",
+          "name": "ManClose",
+          "type": "BOOL",
+          "default": "",
+          "comment": "手动关阀（上升沿）"
+        },
+        {
+          "section": "Input",
+          "name": "OpenLs",
+          "type": "BOOL",
+          "default": "",
+          "comment": "开到位"
+        },
+        {
+          "section": "Input",
+          "name": "ClosedLs",
+          "type": "BOOL",
+          "default": "",
+          "comment": "关到位"
+        },
+        {
+          "section": "Input",
+          "name": "Reset",
+          "type": "BOOL",
+          "default": "",
+          "comment": "故障复位"
+        },
+        {
+          "section": "Input",
+          "name": "TravelTime",
+          "type": "TIME",
+          "default": "T#10S",
+          "comment": "允许的动作时间"
+        },
+        {
+          "section": "Output",
+          "name": "OpenCmd",
+          "type": "BOOL",
+          "default": "",
+          "comment": "开阀输出，故障时关阀"
+        },
+        {
+          "section": "Output",
+          "name": "Opened",
+          "type": "BOOL",
+          "default": "",
+          "comment": "已开到位"
+        },
+        {
+          "section": "Output",
+          "name": "Closed",
+          "type": "BOOL",
+          "default": "",
+          "comment": "已关到位"
+        },
+        {
+          "section": "Output",
+          "name": "Fault",
+          "type": "BOOL",
+          "default": "",
+          "comment": "动作超时或限位冲突（锁存）"
+        },
+        {
+          "section": "Static",
+          "name": "manOpen",
+          "type": "BOOL",
+          "default": "",
+          "comment": "手动开阀保持"
+        },
+        {
+          "section": "Static",
+          "name": "openEdge",
+          "type": "R_TRIG",
+          "default": "",
+          "comment": ""
+        },
+        {
+          "section": "Static",
+          "name": "closeEdge",
+          "type": "R_TRIG",
+          "default": "",
+          "comment": ""
+        },
+        {
+          "section": "Static",
+          "name": "travelTimer",
+          "type": "TON",
+          "default": "",
+          "comment": "动作超时"
+        }
+      ],
+      "hash": "36c267f11b2e4b12",
+      "body_hash": "79c66e8916281091",
+      "declared_version": "",
+      "file": "FB_Valve2Pos.st",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [],
+      "quoted_refs": [],
+      "warnings": []
+    }
+  },
+  "created_at": "2026-12-10T00:13:11+08:00",
+  "return_type": "",
+  "instance_of": "",
+  "title": "带限位的开关阀",
+  "dependencies": [],
+  "missing": []
+}

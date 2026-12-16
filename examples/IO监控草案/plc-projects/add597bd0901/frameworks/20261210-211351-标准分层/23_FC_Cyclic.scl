@@ -1,0 +1,11 @@
+﻿FUNCTION "FC_Cyclic" : Void
+TITLE = 定时调节
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	// 在循环中断 OB30 中调用本 FC，周期 100 ms
+	REGION 调用
+	    "FC_Regulation"();
+	END_REGION
+END_FUNCTION

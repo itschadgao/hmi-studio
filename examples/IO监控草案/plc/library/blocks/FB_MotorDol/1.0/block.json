@@ -1,0 +1,241 @@
+{
+  "name": "FB_MotorDol",
+  "kind": "FB",
+  "version": "1.0",
+  "platforms": {
+    "tia": {
+      "interface": [
+        {
+          "section": "Input",
+          "name": "AutoMode",
+          "type": "Bool",
+          "default": "",
+          "comment": "1=自动，0=手动"
+        },
+        {
+          "section": "Input",
+          "name": "AutoCmd",
+          "type": "Bool",
+          "default": "",
+          "comment": "自动运行命令"
+        },
+        {
+          "section": "Input",
+          "name": "ManStart",
+          "type": "Bool",
+          "default": "",
+          "comment": "手动启动（上升沿）"
+        },
+        {
+          "section": "Input",
+          "name": "ManStop",
+          "type": "Bool",
+          "default": "",
+          "comment": "手动停止"
+        },
+        {
+          "section": "Input",
+          "name": "RunFb",
+          "type": "Bool",
+          "default": "",
+          "comment": "接触器运行反馈"
+        },
+        {
+          "section": "Input",
+          "name": "Trip",
+          "type": "Bool",
+          "default": "",
+          "comment": "热继或断路器跳闸，1=故障"
+        },
+        {
+          "section": "Input",
+          "name": "Reset",
+          "type": "Bool",
+          "default": "",
+          "comment": "故障复位"
+        },
+        {
+          "section": "Output",
+          "name": "RunCmd",
+          "type": "Bool",
+          "default": "",
+          "comment": "输出到接触器"
+        },
+        {
+          "section": "Output",
+          "name": "Fault",
+          "type": "Bool",
+          "default": "",
+          "comment": "综合故障（锁存）"
+        },
+        {
+          "section": "InOut",
+          "name": "Data",
+          "type": "\"UDT_Motor\"",
+          "default": "",
+          "comment": "电机配置与状态"
+        },
+        {
+          "section": "Static",
+          "name": "manLatch",
+          "type": "Bool",
+          "default": "",
+          "comment": "手动运行保持"
+        },
+        {
+          "section": "Static",
+          "name": "startEdge",
+          "type": "R_TRIG",
+          "default": "",
+          "comment": "手动启动上升沿"
+        },
+        {
+          "section": "Static",
+          "name": "runEdge",
+          "type": "R_TRIG",
+          "default": "",
+          "comment": "启动计数上升沿"
+        },
+        {
+          "section": "Static",
+          "name": "fbTimer",
+          "type": "TON_TIME",
+          "default": "",
+          "comment": "运行反馈超时"
+        }
+      ],
+      "hash": "9518e05aa927df12",
+      "body_hash": "c26f141d927f0b4a",
+      "declared_version": "1.0",
+      "file": "FB_MotorDol.scl",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [
+        "UDT_Motor"
+      ],
+      "quoted_refs": [
+        "UDT_Motor"
+      ],
+      "warnings": []
+    },
+    "codesys": {
+      "interface": [
+        {
+          "section": "Input",
+          "name": "AutoMode",
+          "type": "BOOL",
+          "default": "",
+          "comment": "1=自动，0=手动"
+        },
+        {
+          "section": "Input",
+          "name": "AutoCmd",
+          "type": "BOOL",
+          "default": "",
+          "comment": "自动运行命令"
+        },
+        {
+          "section": "Input",
+          "name": "ManStart",
+          "type": "BOOL",
+          "default": "",
+          "comment": "手动启动（上升沿）"
+        },
+        {
+          "section": "Input",
+          "name": "ManStop",
+          "type": "BOOL",
+          "default": "",
+          "comment": "手动停止"
+        },
+        {
+          "section": "Input",
+          "name": "RunFb",
+          "type": "BOOL",
+          "default": "",
+          "comment": "接触器运行反馈"
+        },
+        {
+          "section": "Input",
+          "name": "Trip",
+          "type": "BOOL",
+          "default": "",
+          "comment": "热继或断路器跳闸，1=故障"
+        },
+        {
+          "section": "Input",
+          "name": "Reset",
+          "type": "BOOL",
+          "default": "",
+          "comment": "故障复位"
+        },
+        {
+          "section": "Output",
+          "name": "RunCmd",
+          "type": "BOOL",
+          "default": "",
+          "comment": "输出到接触器"
+        },
+        {
+          "section": "Output",
+          "name": "Fault",
+          "type": "BOOL",
+          "default": "",
+          "comment": "综合故障（锁存）"
+        },
+        {
+          "section": "InOut",
+          "name": "Data",
+          "type": "UDT_Motor",
+          "default": "",
+          "comment": "电机配置与状态"
+        },
+        {
+          "section": "Static",
+          "name": "manLatch",
+          "type": "BOOL",
+          "default": "",
+          "comment": "手动运行保持"
+        },
+        {
+          "section": "Static",
+          "name": "startEdge",
+          "type": "R_TRIG",
+          "default": "",
+          "comment": "手动启动上升沿"
+        },
+        {
+          "section": "Static",
+          "name": "runEdge",
+          "type": "R_TRIG",
+          "default": "",
+          "comment": "启动计数上升沿"
+        },
+        {
+          "section": "Static",
+          "name": "fbTimer",
+          "type": "TON",
+          "default": "",
+          "comment": "运行反馈超时"
+        }
+      ],
+      "hash": "2a49636853d075b8",
+      "body_hash": "9090579545691bc7",
+      "declared_version": "",
+      "file": "FB_MotorDol.st",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [
+        "UDT_Motor"
+      ],
+      "quoted_refs": [],
+      "warnings": []
+    }
+  },
+  "created_at": "2026-12-10T00:13:11+08:00",
+  "return_type": "",
+  "instance_of": "",
+  "title": "直接启动电机",
+  "dependencies": [
+    "UDT_Motor"
+  ],
+  "missing": []
+}

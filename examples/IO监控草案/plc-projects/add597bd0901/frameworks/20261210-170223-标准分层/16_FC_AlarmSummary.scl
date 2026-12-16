@@ -1,0 +1,14 @@
+﻿FUNCTION "FC_AlarmSummary" : Void
+TITLE = 报警汇总
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	REGION 报警采集
+	    // 在此编写
+	END_REGION
+
+	REGION 报警汇总与复位
+	    // 在此编写
+	END_REGION
+END_FUNCTION

@@ -1,0 +1,622 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="HMI Studio" productName="HMI Studio" productVersion="1.0" creationDateTime="2026-12-16T16:39:56" />
+  <contentHeader name="标准分层" modificationDateTime="2026-12-16T16:39:56">
+    <coordinateInfo><fbd><scaling x="1" y="1" /></fbd><ld><scaling x="1" y="1" /></ld><sfc><scaling x="1" y="1" /></sfc></coordinateInfo>
+  </contentHeader>
+  <types>
+    <dataTypes>
+    <dataType name="UDT_Motor">
+      <baseType>
+        <struct>
+            <variable name="FbTimeout"><type><TIME /></type><initialValue><simpleValue value="T#3S" /></initialValue><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">运行反馈超时</xhtml></documentation></variable>
+            <variable name="Auto"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">自动模式</xhtml></documentation></variable>
+            <variable name="Running"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">运行中（来自反馈）</xhtml></documentation></variable>
+            <variable name="Fault"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">故障</xhtml></documentation></variable>
+            <variable name="Starts"><type><DINT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">累计启动次数</xhtml></documentation></variable>
+        </struct>
+      </baseType>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>4b120630-86e8-558a-814d-61ea5f9b3102</ObjectId>
+        </data>
+      </addData>
+    </dataType>
+    <dataType name="UDT_Mode">
+      <baseType>
+        <struct>
+            <variable name="Manual"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动</xhtml></documentation></variable>
+            <variable name="Auto"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">自动</xhtml></documentation></variable>
+            <variable name="Maintenance"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">维护</xhtml></documentation></variable>
+        </struct>
+      </baseType>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>8e70278c-e7c0-55f4-b826-de9945356879</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">运行模式</xhtml></documentation>
+    </dataType>
+    </dataTypes>
+    <pous>
+    <pou name="FB_MotorDol" pouType="functionBlock">
+      <interface>
+        <inputVars>
+          <variable name="AutoMode"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">1=自动，0=手动</xhtml></documentation></variable>
+          <variable name="AutoCmd"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">自动运行命令</xhtml></documentation></variable>
+          <variable name="ManStart"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动启动（上升沿）</xhtml></documentation></variable>
+          <variable name="ManStop"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动停止</xhtml></documentation></variable>
+          <variable name="RunFb"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">接触器运行反馈</xhtml></documentation></variable>
+          <variable name="Trip"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">热继或断路器跳闸，1=故障</xhtml></documentation></variable>
+          <variable name="Reset"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">故障复位</xhtml></documentation></variable>
+        </inputVars>
+        <outputVars>
+          <variable name="RunCmd"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">输出到接触器</xhtml></documentation></variable>
+          <variable name="Fault"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">综合故障（锁存）</xhtml></documentation></variable>
+        </outputVars>
+        <inOutVars>
+          <variable name="Data"><type><derived name="UDT_Motor" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">电机配置与状态</xhtml></documentation></variable>
+        </inOutVars>
+        <localVars>
+          <variable name="manLatch"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动运行保持</xhtml></documentation></variable>
+          <variable name="startEdge"><type><derived name="R_TRIG" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动启动上升沿</xhtml></documentation></variable>
+          <variable name="runEdge"><type><derived name="R_TRIG" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">启动计数上升沿</xhtml></documentation></variable>
+          <variable name="fbTimer"><type><derived name="TON" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">运行反馈超时</xhtml></documentation></variable>
+        </localVars>
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// 手动启停：启动上升沿置位，停止、切到自动或故障时复位
+startEdge(CLK := ManStart);
+IF ManStop OR AutoMode OR Fault THEN
+	manLatch := FALSE;
+ELSIF startEdge.Q THEN
+	manLatch := TRUE;
+END_IF
+
+// 运行反馈监视：有输出但超时没有反馈
+fbTimer(IN := RunCmd AND NOT RunFb, PT := Data.FbTimeout);
+
+// 故障锁存，复位清除
+IF Trip OR fbTimer.Q THEN
+	Fault := TRUE;
+ELSIF Reset THEN
+	Fault := FALSE;
+END_IF
+
+RunCmd := NOT Fault AND ((AutoMode AND AutoCmd) OR (NOT AutoMode AND manLatch));
+
+runEdge(CLK := RunCmd);
+IF runEdge.Q THEN
+	Data.Starts := Data.Starts + 1;
+END_IF
+Data.Auto := AutoMode;
+Data.Running := RunFb;
+Data.Fault := Fault;</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>e2e8e2ec-2583-52e5-98cd-0772fe16c290</ObjectId>
+        </data>
+      </addData>
+    </pou>
+    <pou name="FB_Valve2Pos" pouType="functionBlock">
+      <interface>
+        <inputVars>
+          <variable name="AutoMode"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">1=自动，0=手动</xhtml></documentation></variable>
+          <variable name="AutoOpen"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">自动开阀命令</xhtml></documentation></variable>
+          <variable name="ManOpen"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动开阀（上升沿）</xhtml></documentation></variable>
+          <variable name="ManClose"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动关阀（上升沿）</xhtml></documentation></variable>
+          <variable name="OpenLs"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">开到位</xhtml></documentation></variable>
+          <variable name="ClosedLs"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">关到位</xhtml></documentation></variable>
+          <variable name="Reset"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">故障复位</xhtml></documentation></variable>
+          <variable name="TravelTime"><type><TIME /></type><initialValue><simpleValue value="T#10S" /></initialValue><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">允许的动作时间</xhtml></documentation></variable>
+        </inputVars>
+        <outputVars>
+          <variable name="OpenCmd"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">开阀输出，故障时关阀</xhtml></documentation></variable>
+          <variable name="Opened"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">已开到位</xhtml></documentation></variable>
+          <variable name="Closed"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">已关到位</xhtml></documentation></variable>
+          <variable name="Fault"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">动作超时或限位冲突（锁存）</xhtml></documentation></variable>
+        </outputVars>
+        <localVars>
+          <variable name="manOpen"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动开阀保持</xhtml></documentation></variable>
+          <variable name="openEdge"><type><derived name="R_TRIG" /></type></variable>
+          <variable name="closeEdge"><type><derived name="R_TRIG" /></type></variable>
+          <variable name="travelTimer"><type><derived name="TON" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">动作超时</xhtml></documentation></variable>
+        </localVars>
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">openEdge(CLK := ManOpen);
+closeEdge(CLK := ManClose);
+IF closeEdge.Q OR AutoMode THEN
+	manOpen := FALSE;
+ELSIF openEdge.Q THEN
+	manOpen := TRUE;
+END_IF
+
+// 命令方向上的限位在规定时间内没有到达即为故障
+travelTimer(IN := (OpenCmd AND NOT OpenLs) OR (NOT OpenCmd AND NOT ClosedLs), PT := TravelTime);
+IF travelTimer.Q OR (OpenLs AND ClosedLs) THEN
+	Fault := TRUE;
+ELSIF Reset THEN
+	Fault := FALSE;
+END_IF
+
+OpenCmd := NOT Fault AND ((AutoMode AND AutoOpen) OR (NOT AutoMode AND manOpen));
+Opened := OpenLs AND NOT ClosedLs;
+Closed := ClosedLs AND NOT OpenLs;</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>c5745a6e-8c9f-5739-afbd-325fa0012a14</ObjectId>
+        </data>
+      </addData>
+    </pou>
+    <pou name="PRG_InputMap" pouType="program">
+      <interface>
+
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// ==== 数字量输入 ====
+GVL_IoImage.DI_EStop_OK := GVL_IO.DI_EStop_OK;   // 急停回路正常
+GVL_IoImage.DI_Start_Pb := GVL_IO.DI_Start_Pb;   // 启动按钮
+GVL_IoImage.DI_Stop_Pb := GVL_IO.DI_Stop_Pb;   // 停止按钮
+GVL_IoImage.DI_Rst_Pb := GVL_IO.DI_Rst_Pb;   // 复位按钮
+GVL_IoImage.DI_Auto_Sel := GVL_IO.DI_Auto_Sel;   // 自动模式选择
+GVL_IoImage.DI_Door_ClsLs := GVL_IO.DI_Door_ClsLs;   // 安全门关到位
+GVL_IoImage.DI_Air_Rdy := GVL_IO.DI_Air_Rdy;   // 气源压力就绪
+GVL_IoImage.DI_Conv1_Run_Fb := GVL_IO.DI_Conv1_Run_Fb;   // 1#输送机运行反馈
+GVL_IoImage.DI_Conv1_Flt := GVL_IO.DI_Conv1_Flt;   // 1#输送机故障
+GVL_IoImage.DI_Conv2_Run_Fb := GVL_IO.DI_Conv2_Run_Fb;   // 2#输送机运行反馈
+GVL_IoImage.DI_Conv2_Flt := GVL_IO.DI_Conv2_Flt;   // 2#输送机故障
+GVL_IoImage.DI_Feed_Pe := GVL_IO.DI_Feed_Pe;   // 进料光电
+GVL_IoImage.DI_Dsch_Pe := GVL_IO.DI_Dsch_Pe;   // 出料光电
+GVL_IoImage.DI_Weigh_Cyl_Home := GVL_IO.DI_Weigh_Cyl_Home;   // 检重滑台气缸缩回到位
+GVL_IoImage.DI_Weigh_Cyl_End := GVL_IO.DI_Weigh_Cyl_End;   // 检重滑台气缸伸出到位
+GVL_IoImage.DI_Cam_Seen := GVL_IO.DI_Cam_Seen;   // 相机检出样箱
+GVL_IoImage.DI_Feed_Cyl_Home := GVL_IO.DI_Feed_Cyl_Home;   // 送料滑台气缸缩回到位
+GVL_IoImage.DI_Feed_AtMark := GVL_IO.DI_Feed_AtMark;   // 定位光电到位
+GVL_IoImage.DI_Lab_Product := GVL_IO.DI_Lab_Product;   // 贴标工位产品光电
+GVL_IoImage.DI_Lab_Label := GVL_IO.DI_Lab_Label;   // 贴标工位标签光电
+GVL_IoImage.DI_Lab_Low := GVL_IO.DI_Lab_Low;   // 标签卷将尽
+GVL_IoImage.DI_CylX_Ext := GVL_IO.DI_CylX_Ext;   // 水平气缸伸出到位
+GVL_IoImage.DI_CylX_Ret := GVL_IO.DI_CylX_Ret;   // 水平气缸缩回到位
+GVL_IoImage.DI_CylZ_Ext := GVL_IO.DI_CylZ_Ext;   // 垂直气缸下降到位
+GVL_IoImage.DI_CylZ_Ret := GVL_IO.DI_CylZ_Ret;   // 垂直气缸上升到位
+GVL_IoImage.DI_Grip_Closed := GVL_IO.DI_Grip_Closed;   // 夹爪夹紧到位
+GVL_IoImage.DI_Grip_Open := GVL_IO.DI_Grip_Open;   // 夹爪张开到位
+GVL_IoImage.DI_Grip_Holding := GVL_IO.DI_Grip_Holding;   // 夹爪有料
+GVL_IoImage.DI_Pick_Pe := GVL_IO.DI_Pick_Pe;   // 取料位光电
+
+// ==== 模拟量输入 ====
+GVL_IoImage.AI_Conv1_Freq_Fb := GVL_IO.AI_Conv1_Freq_Fb;   // 1#输送机频率反馈
+GVL_IoImage.AI_Conv2_Freq_Fb := GVL_IO.AI_Conv2_Freq_Fb;   // 2#输送机频率反馈
+GVL_IoImage.AI_Weigh_Weight := GVL_IO.AI_Weigh_Weight;   // 检重秤重量
+GVL_IoImage.AI_Cam_Offset := GVL_IO.AI_Cam_Offset;   // 相机位置偏移
+GVL_IoImage.AI_Glue_Temp := GVL_IO.AI_Glue_Temp;   // 热熔胶温度
+GVL_IoImage.AI_Label_Tension := GVL_IO.AI_Label_Tension;   // 标签卷张力
+GVL_IoImage.AI_Feed_Gap := GVL_IO.AI_Feed_Gap;   // 激光测距距离
+GVL_IoImage.AI_Feed_Travel := GVL_IO.AI_Feed_Travel;   // 送料滑台位移
+
+// ==== 通讯数据 ====
+// 在此编写</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>a44993c9-7399-5123-9c97-17e8db5d6f6d</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">输入映射</xhtml></documentation>
+    </pou>
+    <pou name="PRG_ModeManager" pouType="program">
+      <interface>
+
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// ==== 模式切换（手动 / 自动 / 维护） ====
+// 在此编写
+
+// ==== 急停与安全回路 ====
+// 在此编写
+
+// ==== 故障复位 ====
+// 在此编写</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>437f1160-99e1-54b5-87d9-60fced6756cf</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">模式管理</xhtml></documentation>
+    </pou>
+    <pou name="PRG_DeviceControl" pouType="program">
+      <interface>
+
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// ==== 联锁条件 ====
+// 在此编写
+
+// ==== 设备 ====
+GVL_DeviceData.Motor1(Data := GVL_DeviceData.Motor1_Data); // 电机
+GVL_DeviceData.Motor2(Data := GVL_DeviceData.Motor2_Data); // 电机
+GVL_DeviceData.Valve1(); // 开关阀
+GVL_DeviceData.Valve2(); // 开关阀
+GVL_DeviceData.Valve3(); // 开关阀
+GVL_DeviceData.Valve4(); // 开关阀</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>c8b2fe9b-c03a-534f-889b-533ff7e4e9ca</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">设备控制</xhtml></documentation>
+    </pou>
+    <pou name="PRG_Regulation" pouType="program">
+      <interface>
+
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// ==== PID 调节 ====
+// 在此编写
+
+// ==== 斜坡与限幅 ====
+// 在此编写</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>63e37ead-61aa-5164-8504-cb058ef69850</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">调节回路（定时）</xhtml></documentation>
+    </pou>
+    <pou name="PRG_AlarmSummary" pouType="program">
+      <interface>
+
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// ==== 报警采集 ====
+GVL_Alarm.Words[1].0 := GVL_IoImage.DI_Conv1_Flt;   // 1#输送机故障
+GVL_Alarm.Words[1].1 := GVL_IoImage.DI_Conv2_Flt;   // 2#输送机故障
+GVL_Alarm.Words[1].2 := GVL_IoImage.DI_Lab_Low;   // 标签卷将尽
+
+// ==== 报警汇总与复位 ====
+GVL_Alarm.Active := GVL_Alarm.Words[1] &lt;&gt; 0;</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>fe409a28-16d0-5eaa-8702-00f8451788d8</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">报警汇总</xhtml></documentation>
+    </pou>
+    <pou name="PRG_OutputMap" pouType="program">
+      <interface>
+
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// ==== 数字量输出 ====
+GVL_IO.DO_Conv1_Start := GVL_IoImage.DO_Conv1_Start;   // 1#输送机启动
+GVL_IO.DO_Conv2_Start := GVL_IoImage.DO_Conv2_Start;   // 2#输送机启动
+GVL_IO.DO_Weigh_Cyl := GVL_IoImage.DO_Weigh_Cyl;   // 检重滑台气缸送箱
+GVL_IO.DO_Feed_Cyl := GVL_IoImage.DO_Feed_Cyl;   // 送料滑台气缸推出
+GVL_IO.DO_Lab_Feed := GVL_IoImage.DO_Lab_Feed;   // 贴标输送带运行
+GVL_IO.DO_Lab_Dispense := GVL_IoImage.DO_Lab_Dispense;   // 贴标头出标
+GVL_IO.DO_CylX_Ext := GVL_IoImage.DO_CylX_Ext;   // 水平气缸伸出
+GVL_IO.DO_CylZ_Ext := GVL_IoImage.DO_CylZ_Ext;   // 垂直气缸下降
+GVL_IO.DO_Grip_Close := GVL_IoImage.DO_Grip_Close;   // 夹爪夹紧
+GVL_IO.DO_Pick_Feed := GVL_IoImage.DO_Pick_Feed;   // 取料位输送带运行
+GVL_IO.DO_Run_Lamp := GVL_IoImage.DO_Run_Lamp;   // 运行指示灯
+GVL_IO.DO_Flt_Lamp := GVL_IoImage.DO_Flt_Lamp;   // 故障指示灯
+GVL_IO.DO_Idle_Lamp := GVL_IoImage.DO_Idle_Lamp;   // 待机指示灯
+GVL_IO.DO_Buzzer := GVL_IoImage.DO_Buzzer;   // 报警蜂鸣器
+GVL_IO.DO_Glue_Heat := GVL_IoImage.DO_Glue_Heat;   // 热熔胶加热使能
+
+// ==== 模拟量输出 ====
+GVL_IO.AO_Conv1_Freq_Sp := GVL_IoImage.AO_Conv1_Freq_Sp;   // 1#输送机频率给定
+GVL_IO.AO_Conv2_Freq_Sp := GVL_IoImage.AO_Conv2_Freq_Sp;   // 2#输送机频率给定
+GVL_IO.AO_Glue_Power := GVL_IoImage.AO_Glue_Power;   // 热熔胶加热功率给定
+GVL_IO.AO_Label_Brake := GVL_IoImage.AO_Label_Brake;   // 标签卷制动器张力给定</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>dbdb28e3-2f20-5dac-9bb3-960a7015b1e7</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">输出映射</xhtml></documentation>
+    </pou>
+    <pou name="PRG_Init" pouType="program">
+      <interface>
+
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// ==== 参数初始化 ====
+// 在此编写
+
+// ==== 输出复位 ====
+// 在此编写</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>0c2d358a-ac2a-58e6-80d8-f43e50f95b44</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">启动初始化</xhtml></documentation>
+    </pou>
+    <pou name="PRG_Diagnostic" pouType="program">
+      <interface>
+
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// ==== 站故障 ====
+// 在此编写
+
+// ==== 模块诊断 ====
+// 在此编写</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>940a8580-a6bc-588f-a311-c44243dc0bef</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">诊断处理</xhtml></documentation>
+    </pou>
+    <pou name="PRG_Main" pouType="program">
+      <interface>
+        <localVars>
+          <variable name="bFirstCycle"><type><BOOL /></type><initialValue><simpleValue value="TRUE" /></initialValue></variable>
+        </localVars>
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// 加到 MainTask，或在 PLC_PRG 中调用
+IF bFirstCycle THEN
+	PRG_Startup();
+	bFirstCycle := FALSE;
+END_IF
+
+// ==== 调用 ====
+PRG_InputMap();
+PRG_ModeManager();
+PRG_DeviceControl();
+PRG_AlarmSummary();
+PRG_OutputMap();</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>a29ba8d9-3529-5137-b99c-4a6798e27e62</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">主循环</xhtml></documentation>
+    </pou>
+    <pou name="PRG_Cyclic" pouType="program">
+      <interface>
+
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// 新建循环任务，周期 100 ms，把本程序加入该任务
+// ==== 调用 ====
+PRG_Regulation();</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>95feff0c-ea18-56ed-992c-aeaa644eee03</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">定时调节</xhtml></documentation>
+    </pou>
+    <pou name="PRG_Startup" pouType="program">
+      <interface>
+
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// 由主循环程序在第一个周期调用一次
+// ==== 调用 ====
+PRG_Init();</xhtml>
+        </ST>
+      </body>
+      <addData>
+        <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+          <ObjectId>a579abad-f21b-5ff7-805e-cab6a770f3f3</ObjectId>
+        </data>
+      </addData>
+      <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">启动</xhtml></documentation>
+    </pou>
+    </pous>
+  </types>
+  <instances>
+    <configurations />
+  </instances>
+  <addData>
+    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
+      <globalVars name="GVL_Hmi">
+        <variable name="ModeRequest"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">HMI 模式请求：1=手动 2=自动 3=维护</xhtml></documentation></variable>
+        <variable name="Mode"><type><derived name="UDT_Mode" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">当前模式</xhtml></documentation></variable>
+        <variable name="ResetCmd"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">HMI 复位命令</xhtml></documentation></variable>
+        <variable name="AlarmActive"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">有报警</xhtml></documentation></variable>
+        <variable name="AlarmCount"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">报警数量</xhtml></documentation></variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes><Attribute Name="qualified_only" Value="" /></Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>1807566e-3bfe-517f-a0d9-bc8f0c082fa3</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+      <globalVars name="GVL_Param" retain="true">
+        <variable name="Setpoint"><type><array><dimension lower="1" upper="10" /><baseType><REAL /></baseType></array></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">工艺设定值</xhtml></documentation></variable>
+        <variable name="Timer"><type><array><dimension lower="1" upper="10" /><baseType><TIME /></baseType></array></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">工艺时间</xhtml></documentation></variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes><Attribute Name="qualified_only" Value="" /></Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>e565ba54-b85c-5882-88bd-7bba2bd7ef1c</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+      <globalVars name="GVL_DeviceData">
+        <variable name="Motor1_Data"><type><derived name="UDT_Motor" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">Motor1（FB_MotorDol）的 Data</xhtml></documentation></variable>
+        <variable name="Motor1"><type><derived name="FB_MotorDol" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">电机</xhtml></documentation></variable>
+        <variable name="Motor2_Data"><type><derived name="UDT_Motor" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">Motor2（FB_MotorDol）的 Data</xhtml></documentation></variable>
+        <variable name="Motor2"><type><derived name="FB_MotorDol" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">电机</xhtml></documentation></variable>
+        <variable name="Valve1"><type><derived name="FB_Valve2Pos" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">开关阀</xhtml></documentation></variable>
+        <variable name="Valve2"><type><derived name="FB_Valve2Pos" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">开关阀</xhtml></documentation></variable>
+        <variable name="Valve3"><type><derived name="FB_Valve2Pos" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">开关阀</xhtml></documentation></variable>
+        <variable name="Valve4"><type><derived name="FB_Valve2Pos" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">开关阀</xhtml></documentation></variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes><Attribute Name="qualified_only" Value="" /></Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>4e9a2765-cc67-514e-99d5-efc30bebca65</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+      <globalVars name="GVL_IoImage">
+        <variable name="DI_EStop_OK"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX0.0 急停回路正常</xhtml></documentation></variable>
+        <variable name="DI_Start_Pb"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX0.1 启动按钮</xhtml></documentation></variable>
+        <variable name="DI_Stop_Pb"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX0.2 停止按钮</xhtml></documentation></variable>
+        <variable name="DI_Rst_Pb"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX0.3 复位按钮</xhtml></documentation></variable>
+        <variable name="DI_Auto_Sel"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX0.4 自动模式选择</xhtml></documentation></variable>
+        <variable name="DI_Door_ClsLs"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX0.5 安全门关到位</xhtml></documentation></variable>
+        <variable name="DI_Air_Rdy"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX0.6 气源压力就绪</xhtml></documentation></variable>
+        <variable name="DI_Conv1_Run_Fb"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX1.0 1#输送机运行反馈</xhtml></documentation></variable>
+        <variable name="DI_Conv1_Flt"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX1.1 1#输送机故障</xhtml></documentation></variable>
+        <variable name="DI_Conv2_Run_Fb"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX1.2 2#输送机运行反馈</xhtml></documentation></variable>
+        <variable name="DI_Conv2_Flt"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX1.3 2#输送机故障</xhtml></documentation></variable>
+        <variable name="DI_Feed_Pe"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX1.4 进料光电</xhtml></documentation></variable>
+        <variable name="DI_Dsch_Pe"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX1.5 出料光电</xhtml></documentation></variable>
+        <variable name="DI_Weigh_Cyl_Home"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX2.0 检重滑台气缸缩回到位</xhtml></documentation></variable>
+        <variable name="DI_Weigh_Cyl_End"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX2.1 检重滑台气缸伸出到位</xhtml></documentation></variable>
+        <variable name="DI_Cam_Seen"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX2.2 相机检出样箱</xhtml></documentation></variable>
+        <variable name="DI_Feed_Cyl_Home"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX2.3 送料滑台气缸缩回到位</xhtml></documentation></variable>
+        <variable name="DI_Feed_AtMark"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX2.4 定位光电到位</xhtml></documentation></variable>
+        <variable name="DI_Lab_Product"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX2.5 贴标工位产品光电</xhtml></documentation></variable>
+        <variable name="DI_Lab_Label"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX2.6 贴标工位标签光电</xhtml></documentation></variable>
+        <variable name="DI_Lab_Low"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX2.7 标签卷将尽</xhtml></documentation></variable>
+        <variable name="DI_CylX_Ext"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX3.0 水平气缸伸出到位</xhtml></documentation></variable>
+        <variable name="DI_CylX_Ret"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX3.1 水平气缸缩回到位</xhtml></documentation></variable>
+        <variable name="DI_CylZ_Ext"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX3.2 垂直气缸下降到位</xhtml></documentation></variable>
+        <variable name="DI_CylZ_Ret"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX3.3 垂直气缸上升到位</xhtml></documentation></variable>
+        <variable name="DI_Grip_Closed"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX3.4 夹爪夹紧到位</xhtml></documentation></variable>
+        <variable name="DI_Grip_Open"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX3.5 夹爪张开到位</xhtml></documentation></variable>
+        <variable name="DI_Grip_Holding"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX3.6 夹爪有料</xhtml></documentation></variable>
+        <variable name="DI_Pick_Pe"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IX3.7 取料位光电</xhtml></documentation></variable>
+        <variable name="DO_Conv1_Start"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX0.0 1#输送机启动</xhtml></documentation></variable>
+        <variable name="DO_Conv2_Start"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX0.1 2#输送机启动</xhtml></documentation></variable>
+        <variable name="DO_Weigh_Cyl"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX0.2 检重滑台气缸送箱</xhtml></documentation></variable>
+        <variable name="DO_Feed_Cyl"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX0.3 送料滑台气缸推出</xhtml></documentation></variable>
+        <variable name="DO_Lab_Feed"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX0.4 贴标输送带运行</xhtml></documentation></variable>
+        <variable name="DO_Lab_Dispense"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX0.5 贴标头出标</xhtml></documentation></variable>
+        <variable name="DO_CylX_Ext"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX0.6 水平气缸伸出</xhtml></documentation></variable>
+        <variable name="DO_CylZ_Ext"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX0.7 垂直气缸下降</xhtml></documentation></variable>
+        <variable name="DO_Grip_Close"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX1.0 夹爪夹紧</xhtml></documentation></variable>
+        <variable name="DO_Pick_Feed"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX1.1 取料位输送带运行</xhtml></documentation></variable>
+        <variable name="DO_Run_Lamp"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX1.2 运行指示灯</xhtml></documentation></variable>
+        <variable name="DO_Flt_Lamp"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX1.3 故障指示灯</xhtml></documentation></variable>
+        <variable name="DO_Idle_Lamp"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX1.4 待机指示灯</xhtml></documentation></variable>
+        <variable name="DO_Buzzer"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX1.5 报警蜂鸣器</xhtml></documentation></variable>
+        <variable name="DO_Glue_Heat"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QX1.6 热熔胶加热使能</xhtml></documentation></variable>
+        <variable name="AI_Conv1_Freq_Fb"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IW16 1#输送机频率反馈</xhtml></documentation></variable>
+        <variable name="AI_Conv2_Freq_Fb"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IW17 2#输送机频率反馈</xhtml></documentation></variable>
+        <variable name="AI_Weigh_Weight"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IW18 检重秤重量</xhtml></documentation></variable>
+        <variable name="AI_Cam_Offset"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IW19 相机位置偏移</xhtml></documentation></variable>
+        <variable name="AI_Glue_Temp"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IW20 热熔胶温度</xhtml></documentation></variable>
+        <variable name="AI_Label_Tension"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IW21 标签卷张力</xhtml></documentation></variable>
+        <variable name="AI_Feed_Gap"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IW22 激光测距距离</xhtml></documentation></variable>
+        <variable name="AI_Feed_Travel"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%IW23 送料滑台位移</xhtml></documentation></variable>
+        <variable name="AO_Conv1_Freq_Sp"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QW16 1#输送机频率给定</xhtml></documentation></variable>
+        <variable name="AO_Conv2_Freq_Sp"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QW17 2#输送机频率给定</xhtml></documentation></variable>
+        <variable name="AO_Glue_Power"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QW18 热熔胶加热功率给定</xhtml></documentation></variable>
+        <variable name="AO_Label_Brake"><type><INT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">%QW19 标签卷制动器张力给定</xhtml></documentation></variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes><Attribute Name="qualified_only" Value="" /></Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>97612322-6890-5208-81a2-729939e14f18</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+      <globalVars name="GVL_Alarm">
+        <variable name="Words"><type><array><dimension lower="1" upper="1" /><baseType><WORD /></baseType></array></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">报警字，每位一条报警，见报警清单.csv</xhtml></documentation></variable>
+        <variable name="Active"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">有报警</xhtml></documentation></variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes><Attribute Name="qualified_only" Value="" /></Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>1fe1c534-70c5-5d10-bbfb-bed4a59b871e</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+    </data>
+    <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
+      <ProjectStructure>
+        <Folder Name="00_功能块库">
+          <Object Name="UDT_Motor" ObjectId="4b120630-86e8-558a-814d-61ea5f9b3102" />
+          <Object Name="FB_MotorDol" ObjectId="e2e8e2ec-2583-52e5-98cd-0772fe16c290" />
+          <Object Name="FB_Valve2Pos" ObjectId="c5745a6e-8c9f-5739-afbd-325fa0012a14" />
+        </Folder>
+        <Folder Name="07_数据">
+          <Object Name="UDT_Mode" ObjectId="8e70278c-e7c0-55f4-b826-de9945356879" />
+          <Object Name="GVL_Hmi" ObjectId="1807566e-3bfe-517f-a0d9-bc8f0c082fa3" />
+          <Object Name="GVL_Param" ObjectId="e565ba54-b85c-5882-88bd-7bba2bd7ef1c" />
+          <Object Name="GVL_DeviceData" ObjectId="4e9a2765-cc67-514e-99d5-efc30bebca65" />
+          <Object Name="GVL_IoImage" ObjectId="97612322-6890-5208-81a2-729939e14f18" />
+          <Object Name="GVL_Alarm" ObjectId="1fe1c534-70c5-5d10-bbfb-bed4a59b871e" />
+        </Folder>
+        <Folder Name="01_输入映射">
+          <Object Name="PRG_InputMap" ObjectId="a44993c9-7399-5123-9c97-17e8db5d6f6d" />
+        </Folder>
+        <Folder Name="02_模式管理">
+          <Object Name="PRG_ModeManager" ObjectId="437f1160-99e1-54b5-87d9-60fced6756cf" />
+        </Folder>
+        <Folder Name="03_设备控制">
+          <Object Name="PRG_DeviceControl" ObjectId="c8b2fe9b-c03a-534f-889b-533ff7e4e9ca" />
+          <Object Name="PRG_Regulation" ObjectId="63e37ead-61aa-5164-8504-cb058ef69850" />
+        </Folder>
+        <Folder Name="04_报警">
+          <Object Name="PRG_AlarmSummary" ObjectId="fe409a28-16d0-5eaa-8702-00f8451788d8" />
+        </Folder>
+        <Folder Name="05_输出映射">
+          <Object Name="PRG_OutputMap" ObjectId="dbdb28e3-2f20-5dac-9bb3-960a7015b1e7" />
+        </Folder>
+        <Folder Name="06_启动与诊断">
+          <Object Name="PRG_Init" ObjectId="0c2d358a-ac2a-58e6-80d8-f43e50f95b44" />
+          <Object Name="PRG_Diagnostic" ObjectId="940a8580-a6bc-588f-a311-c44243dc0bef" />
+        </Folder>
+        <Folder Name="00_入口">
+          <Object Name="PRG_Main" ObjectId="a29ba8d9-3529-5137-b99c-4a6798e27e62" />
+          <Object Name="PRG_Cyclic" ObjectId="95feff0c-ea18-56ed-992c-aeaa644eee03" />
+          <Object Name="PRG_Startup" ObjectId="a579abad-f21b-5ff7-805e-cab6a770f3f3" />
+        </Folder>
+      </ProjectStructure>
+    </data>
+  </addData>
+</project>

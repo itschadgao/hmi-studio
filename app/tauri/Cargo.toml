@@ -1,0 +1,30 @@
+[package]
+name = "hmi-studio-tauri"
+version = "0.4.11"
+edition = "2024"
+
+[workspace]
+members = ["tskb-core"]
+
+[dependencies]
+tskb-core = { path = "tskb-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tauri = { version = "=2.13.0", features = ["devtools"] }
+tauri-plugin-dialog = "2"
+webview2-com = "=0.39.1"
+windows-core = "0.62"
+
+[dev-dependencies]
+rusqlite = "0.40"
+
+[build-dependencies]
+tauri-build = "2"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+opt-level = "s"
+strip = true

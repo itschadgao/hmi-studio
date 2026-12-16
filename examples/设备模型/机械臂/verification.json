@@ -1,0 +1,160 @@
+{
+  "seq": {
+    "name": "摆臂转位",
+    "description": "",
+    "blockName": "FB_Sequence",
+    "initial": "s1",
+    "variables": [
+      {
+        "name": "Extend",
+        "type": "Bool",
+        "dir": "output",
+        "comment": "",
+        "address": ""
+      },
+      {
+        "name": "Extended",
+        "type": "Bool",
+        "dir": "input",
+        "comment": "",
+        "address": ""
+      },
+      {
+        "name": "Retracted",
+        "type": "Bool",
+        "dir": "input",
+        "comment": "",
+        "address": ""
+      }
+    ],
+    "steps": [
+      {
+        "id": "s1",
+        "no": 10,
+        "name": "摆出",
+        "comment": "",
+        "timeout": 2000,
+        "actions": [
+          {
+            "qualifier": "N",
+            "target": "Extend",
+            "value": ""
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "no": 20,
+        "name": "返回",
+        "comment": "",
+        "timeout": 2000,
+        "actions": []
+      }
+    ],
+    "transitions": [
+      {
+        "id": "t1",
+        "from": "s1",
+        "to": "s2",
+        "condition": "Extended",
+        "comment": ""
+      },
+      {
+        "id": "t2",
+        "from": "s2",
+        "to": "s1",
+        "condition": "Retracted",
+        "comment": ""
+      }
+    ]
+  },
+  "config": {
+    "name": "新仿真",
+    "description": "",
+    "sequenceId": "0123456789ab",
+    "scanMs": 10,
+    "seed": 1,
+    "devices": [
+      {
+        "kind": "cylinder",
+        "id": "Swing",
+        "name": "摆臂",
+        "extend": "Extend",
+        "extended": "Extended",
+        "retracted": "Retracted",
+        "params": {
+          "solenoid": "single",
+          "stroke": 100,
+          "tExtend": 1000,
+          "tRetract": 1000,
+          "sensorBand": 0
+        }
+      }
+    ],
+    "interlocks": [],
+    "faults": [],
+    "scene": {
+      "file": null,
+      "bindings": []
+    }
+  },
+  "results": [
+    {
+      "radius": 300,
+      "hits": [
+        {
+          "t": 500,
+          "stepNo": 10,
+          "collision": {
+            "nodes": [
+              "PostZone",
+              "TipZone"
+            ],
+            "devices": [
+              "PostZone",
+              "Swing"
+            ],
+            "position": [
+              0.21070882328781082,
+              0.11400000005960464,
+              -0.2135916511347433
+            ]
+          }
+        },
+        {
+          "t": 1500,
+          "stepNo": 20,
+          "collision": {
+            "nodes": [
+              "PostZone",
+              "TipZone"
+            ],
+            "devices": [
+              "PostZone",
+              "Swing"
+            ],
+            "position": [
+              0.21359165113474332,
+              0.11400000005960464,
+              -0.21070882328781076
+            ]
+          }
+        }
+      ],
+      "log": [
+        1010,
+        2010
+      ],
+      "stop": "cycles"
+    },
+    {
+      "radius": 450,
+      "hits": [],
+      "log": [
+        1010,
+        2010
+      ],
+      "stop": "cycles"
+    }
+  ]
+}

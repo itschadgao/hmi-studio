@@ -1,0 +1,5 @@
+.toolbar, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.toolbar { justify-content: space-between; }
+.actions { margin-inline-start: auto; }
+.status { margin: 0 0 8px; color: var(--studio-alias-label-secondary); overflow-wrap: anywhere; }
+.status:empty { margin: 0; }

@@ -1,0 +1,54 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+*.log
+.build/
+release/
+/待删除/
+/发布包/
+hmi/data/*
+!hmi/data/.gitkeep
+hmi/secrets/
+*.key.pem
+private.pem
+app/studio-next/lib/
+app/studio-next/.tsbuildinfo
+*.tsbuildinfo
+/backup/
+/releases/
+/tmp/
+
+# Build output
+target/
+/app/tauri/bin/
+dist-main/
+.vite/
+coverage/
+
+# Local tools, machine settings and signing material
+/.claude/
+/.codex/
+/.dsh-ops/
+/Microsoft/
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.p12
+*.dpapi
+*.hmilic
+
+# Vendor manuals and resource packs stay on this computer
+/资料库/英威腾/
+/资料库/资源包/
+*.tskb
+
+# Lists internal vendor documents with staff names
+/docs/design/技术支持资源包/只读盘点.csv
+
+# Third-party wheel without a stated licence; the app downloads it when needed
+/examples/原厂验证/离线组件/*.whl

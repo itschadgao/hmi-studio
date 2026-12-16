@@ -1,0 +1,1210 @@
+{
+  "name": "贴标机（示例）",
+  "sequenceName": "贴标机（示例步序）",
+  "sequenceId": "b485f650421b",
+  "configUpdatedAt": "2026-12-11T21:07:48.946662",
+  "sequenceUpdatedAt": "2026-12-11T21:07:48+08:00",
+  "scanMs": 1,
+  "seed": 1,
+  "baseline": {
+    "name": "正常",
+    "outcome": "passed",
+    "passed": true,
+    "t": 19673.0,
+    "cycles": 10,
+    "stepNo": 10,
+    "step": "s10",
+    "cycleMs": 1967.3,
+    "stop": "cycles",
+    "waiting": [
+      {
+        "transition": "t10",
+        "condition": "ProductDetected",
+        "variables": [
+          "ProductDetected"
+        ]
+      },
+      {
+        "transition": "t11",
+        "condition": "StepTime >= T#1700MS",
+        "variables": [
+          "StepTime"
+        ]
+      }
+    ],
+    "issues": [],
+    "quality": {
+      "produced": 10,
+      "qualified": 10,
+      "rejected": 0,
+      "falseRejected": 0,
+      "rules": [
+        {
+          "id": "label_position",
+          "name": "贴标位置 10 ± 1 mm",
+          "failures": 0
+        },
+        {
+          "id": "builtin:label_speed",
+          "name": "标签速度匹配",
+          "failures": 0
+        }
+      ],
+      "attributes": {
+        "labelOffset": {
+          "count": 10,
+          "min": 10.0,
+          "max": 10.0,
+          "mean": 10.0
+        },
+        "labelSlip": {
+          "count": 10,
+          "min": 1.8084490740740742,
+          "max": 1.8084490740740742,
+          "mean": 1.8084490740740742
+        }
+      },
+      "rows": [
+        {
+          "part": "P1",
+          "t": 2122.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 10.0,
+            "labelSlip": 1.8084490740740742
+          },
+          "failed": []
+        },
+        {
+          "part": "P2",
+          "t": 4072.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 10.0,
+            "labelSlip": 1.8084490740740742
+          },
+          "failed": []
+        },
+        {
+          "part": "P3",
+          "t": 6022.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 10.0,
+            "labelSlip": 1.8084490740740742
+          },
+          "failed": []
+        },
+        {
+          "part": "P4",
+          "t": 7972.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 10.0,
+            "labelSlip": 1.8084490740740742
+          },
+          "failed": []
+        },
+        {
+          "part": "P5",
+          "t": 9922.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 10.0,
+            "labelSlip": 1.8084490740740742
+          },
+          "failed": []
+        },
+        {
+          "part": "P6",
+          "t": 11872.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 10.0,
+            "labelSlip": 1.8084490740740742
+          },
+          "failed": []
+        },
+        {
+          "part": "P7",
+          "t": 13822.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 10.0,
+            "labelSlip": 1.8084490740740742
+          },
+          "failed": []
+        },
+        {
+          "part": "P8",
+          "t": 15772.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 10.0,
+            "labelSlip": 1.8084490740740742
+          },
+          "failed": []
+        },
+        {
+          "part": "P9",
+          "t": 17722.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 10.0,
+            "labelSlip": 1.8084490740740742
+          },
+          "failed": []
+        },
+        {
+          "part": "P10",
+          "t": 19672.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 10.0,
+            "labelSlip": 1.8084490740740742
+          },
+          "failed": []
+        }
+      ]
+    }
+  },
+  "timing": {
+    "cycle": {
+      "count": 10,
+      "min": 1950.0,
+      "max": 2123.0,
+      "mean": 1967.3
+    },
+    "hourly": 1829.9191785696132,
+    "steps": [
+      {
+        "count": 10,
+        "min": 309.0,
+        "max": 482.0,
+        "mean": 326.3,
+        "id": "s10",
+        "no": 10,
+        "name": "等待产品",
+        "reason": {
+          "devices": [
+            "Feed"
+          ],
+          "variables": [
+            "ProductDetected"
+          ],
+          "condition": "ProductDetected"
+        }
+      },
+      {
+        "count": 10,
+        "min": 560.0,
+        "max": 560.0,
+        "mean": 560.0,
+        "id": "s20",
+        "no": 20,
+        "name": "计算出标时刻",
+        "reason": {
+          "devices": [],
+          "variables": [
+            "StepTime"
+          ],
+          "condition": "StepTime + T#1MS >= 70000 / LineSpeed"
+        }
+      },
+      {
+        "count": 10,
+        "min": 1.0,
+        "max": 1.0,
+        "mean": 1.0,
+        "id": "s30",
+        "no": 30,
+        "name": "开始出标",
+        "reason": {
+          "devices": [],
+          "variables": [],
+          "condition": "TRUE"
+        }
+      },
+      {
+        "count": 10,
+        "min": 719.0,
+        "max": 719.0,
+        "mean": 719.0,
+        "id": "s40",
+        "no": 40,
+        "name": "等待标签检测",
+        "reason": {
+          "devices": [
+            "Feed"
+          ],
+          "variables": [
+            "LabelDetected"
+          ],
+          "condition": "LabelDetected"
+        }
+      },
+      {
+        "count": 10,
+        "min": 361.0,
+        "max": 361.0,
+        "mean": 361.0,
+        "id": "s50",
+        "no": 50,
+        "name": "等待成品出料",
+        "reason": {
+          "devices": [
+            "Feed"
+          ],
+          "variables": [
+            "LabelDetected"
+          ],
+          "condition": "NOT LabelDetected"
+        }
+      }
+    ],
+    "cycles": [
+      {
+        "number": 1,
+        "time": 2123,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 482,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 482,
+            "end": 1042,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= 70000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 1042,
+            "end": 1043,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1043,
+            "end": 1762,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1762,
+            "end": 2123,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 1042,
+            "end": 1482
+          },
+          {
+            "id": "Feed",
+            "start": 1,
+            "end": 2123
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 309,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 309,
+            "end": 869,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= 70000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 869,
+            "end": 870,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 870,
+            "end": 1589,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1589,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 869,
+            "end": 1309
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 309,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 309,
+            "end": 869,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= 70000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 869,
+            "end": 870,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 870,
+            "end": 1589,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1589,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 869,
+            "end": 1309
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 309,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 309,
+            "end": 869,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= 70000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 869,
+            "end": 870,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 870,
+            "end": 1589,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1589,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 869,
+            "end": 1309
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 309,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 309,
+            "end": 869,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= 70000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 869,
+            "end": 870,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 870,
+            "end": 1589,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1589,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 869,
+            "end": 1309
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 309,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 309,
+            "end": 869,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= 70000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 869,
+            "end": 870,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 870,
+            "end": 1589,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1589,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 869,
+            "end": 1309
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 309,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 309,
+            "end": 869,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= 70000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 869,
+            "end": 870,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 870,
+            "end": 1589,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1589,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 869,
+            "end": 1309
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 309,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 309,
+            "end": 869,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= 70000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 869,
+            "end": 870,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 870,
+            "end": 1589,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1589,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 869,
+            "end": 1309
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 309,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 309,
+            "end": 869,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= 70000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 869,
+            "end": 870,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 870,
+            "end": 1589,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1589,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 869,
+            "end": 1309
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 309,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 309,
+            "end": 869,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= 70000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 869,
+            "end": 870,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 870,
+            "end": 1589,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1589,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 869,
+            "end": 1309
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      }
+    ],
+    "bottlenecks": [
+      {
+        "step": "40 等待标签检测 · 进瓶输送带",
+        "parallel": false
+      },
+      {
+        "step": "20 计算出标时刻",
+        "parallel": false
+      },
+      {
+        "step": "50 等待成品出料 · 进瓶输送带",
+        "parallel": true
+      }
+    ]
+  },
+  "scenarios": [],
+  "coverage": {
+    "steps": [
+      "s10",
+      "s20",
+      "s30",
+      "s40",
+      "s50"
+    ],
+    "transitions": [
+      "t10",
+      "t20",
+      "t30",
+      "t40",
+      "t50"
+    ],
+    "missedSteps": [
+      "s90",
+      "s91"
+    ],
+    "missedTransitions": [
+      "t11",
+      "t41"
+    ]
+  },
+  "stepLabels": {
+    "s10": "10 等待产品",
+    "s20": "20 计算出标时刻",
+    "s30": "30 开始出标",
+    "s40": "40 等待标签检测",
+    "s50": "50 等待成品出料",
+    "s90": "90 标签检测超时报警",
+    "s91": "91 产品检测超时报警"
+  },
+  "transitionLabels": {
+    "t10": "s10 → s20 · ProductDetected",
+    "t11": "s10 → s91 · StepTime >= T#1700MS",
+    "t20": "s20 → s30 · StepTime + T#1MS >= 70000 / LineSpeed",
+    "t30": "s30 → s40 · TRUE",
+    "t40": "s40 → s50 · LabelDetected",
+    "t41": "s40 → s90 · StepTime >= T#850MS",
+    "t50": "s50 → s10 · NOT LabelDetected"
+  },
+  "devices": [
+    {
+      "id": "Feed",
+      "name": "进瓶输送带",
+      "kind": "conveyor",
+      "run": "FeedRun",
+      "params": {
+        "speed": 125.0,
+        "length": 265.0,
+        "partLength": 90.0,
+        "sensors": [
+          {
+            "id": "ProductDetected",
+            "at": 105.0,
+            "input": "ProductDetected"
+          },
+          {
+            "id": "LabelDetected",
+            "at": 265.0,
+            "input": "LabelDetected",
+            "when": "Part.labeled"
+          }
+        ],
+        "spawn": {
+          "interval": 1950.0,
+          "jitter": 0.0,
+          "maxParts": 3
+        },
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "Head",
+      "name": "贴标头",
+      "kind": "labeler",
+      "dispense": "Dispense",
+      "gap": "LabelGap",
+      "low": "LabelLow",
+      "ready": "LabelReady",
+      "params": {
+        "conveyor": "Feed",
+        "at": 165.0,
+        "labelLength": 54.0,
+        "speed": {
+          "follow": 1.0
+        },
+        "a": 8000.0,
+        "stock": 40,
+        "lowAt": 5,
+        "speedTol": 3.0
+      }
+    }
+  ],
+  "traceDropped": 0,
+  "savedAt": "2026-12-12T10:18:09+08:00"
+}

@@ -1,0 +1,59 @@
+/* Motion planning: reuses the cam editor's three-pane frame. Each axis keeps one colour across the legend, the three
+   utilisation bands and the table; the selected axis is drawn strong, the others recede so the one being tuned reads first. */
+.plans:not([hidden]) { display: contents; }
+.experiment {
+  flex: 1; border-radius: var(--studio-radius-lg); background: var(--studio-alias-bg-layer-1);
+  box-shadow: 0 0 0 .5px var(--studio-alias-border-l2), var(--studio-elevation-panel);
+}
+.experiment > div { margin-inline: auto; }
+.page {
+  --mo-grid: var(--studio-alias-border-l2);
+  --mo-0: var(--studio-specific-hmi-accent);
+  --mo-1: #d9730d;
+  --mo-2: #2f9e5b;
+  --mo-3: #8b5cf6;
+  --mo-4: #c2410c;
+  --mo-5: #0e7490;
+}
+.metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.unitField :global(.hmi-field) { padding-right: 64px; }
+
+[data-axis='0'] { --mo-c: var(--mo-0); }
+[data-axis='1'] { --mo-c: var(--mo-1); }
+[data-axis='2'] { --mo-c: var(--mo-2); }
+[data-axis='3'] { --mo-c: var(--mo-3); }
+[data-axis='4'] { --mo-c: var(--mo-4); }
+[data-axis='5'] { --mo-c: var(--mo-5); }
+
+.chart { flex: 1; min-height: 280px; display: flex; flex-direction: column; padding: 8px 12px 4px; user-select: none; }
+.plot { flex: 1; min-height: 240px; overflow: hidden; }
+.chart svg { display: block; touch-action: none; }
+.noTrace { padding: 24px 16px; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 20px; padding: 0 4px 4px 56px; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend span::before { content: ''; width: 14px; height: 0; border-top: 2px solid var(--mo-c); }
+.legend span[data-selected] { color: var(--studio-alias-label-primary); font-weight: 600; }
+.legend b { margin-left: auto; color: var(--studio-alias-label-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.grid line { stroke: var(--mo-grid); stroke-width: .5; }
+.grid line[data-edge] { stroke: var(--studio-specific-hmi-danger); stroke-dasharray: 3 4; opacity: .55; }
+.grid text { fill: var(--studio-alias-label-secondary); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.grid .bandName { fill: var(--studio-alias-label-primary); font-size: 11px; font-weight: 600; }
+.axis path { fill: none; stroke: var(--mo-c); stroke-width: 1.25; stroke-linejoin: round; opacity: .5; }
+.axis[data-selected] path { stroke-width: 2; opacity: 1; }
+.cursor { stroke: var(--studio-alias-label-secondary); stroke-width: .75; stroke-dasharray: 2 3; }
+
+.axisTable th, .axisTable td { padding: 0 8px; font-variant-numeric: tabular-nums; }
+.axisTable th:first-child, .axisTable td:first-child { padding-left: 16px; }
+.axisTable tbody tr { cursor: pointer; }
+.axisTable td small { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); }
+.axisTable td[data-bad] { color: var(--studio-specific-hmi-danger); }
+.axisTable tr[aria-selected=true] { background: var(--studio-specific-hmi-accent-soft); }
+.axisName { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.axisName::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--mo-c); }
+
+.choices { display: grid; gap: 6px; }
+.choices button { display: grid; gap: 2px; padding: 8px 10px; border: 0; border-radius: var(--studio-radius-md); background: var(--studio-alias-bg-layer-2); color: inherit; text-align: left; cursor: pointer; }
+.choices button small { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); }
+.choices button[aria-checked=true] { box-shadow: 0 0 0 1.5px var(--studio-specific-hmi-accent); }
+.choices button:disabled { cursor: default; }
+.segTable th, .segTable td { padding: 0 6px; font-variant-numeric: tabular-nums; }

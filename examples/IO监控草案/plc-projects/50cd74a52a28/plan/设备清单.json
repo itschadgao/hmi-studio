@@ -1,0 +1,332 @@
+{
+  "author": "agent",
+  "devices": [
+    {
+      "name": "Circ3_Pmp",
+      "type": "motor_dol",
+      "description": "Pump",
+      "points": [
+        "P0012",
+        "P0013",
+        "P0014",
+        "P0015",
+        "P0016",
+        "P0007",
+        "P0008",
+        "P0009",
+        "P0035",
+        "P0036"
+      ],
+      "block": "FB_MotorDol",
+      "cabinet": "1AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Conv",
+      "type": "motor_dol",
+      "description": "Conveyor",
+      "points": [
+        "P0045",
+        "P0046",
+        "P0047",
+        "P0048",
+        "P0049",
+        "P0026",
+        "P0027",
+        "P0028",
+        "P0049",
+        "P0050"
+      ],
+      "block": "FB_MotorDol",
+      "cabinet": "2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "CoolT_Fan",
+      "type": "motor_dol",
+      "description": "Fan",
+      "points": [
+        "P0040",
+        "P0041",
+        "P0042",
+        "P0043",
+        "P0044",
+        "P0023",
+        "P0024",
+        "P0025",
+        "P0047",
+        "P0048"
+      ],
+      "block": "FB_MotorDol",
+      "cabinet": "2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Mix1_Mtr",
+      "type": "motor_dol",
+      "description": "Motor",
+      "points": [
+        "P0017",
+        "P0018",
+        "P0019",
+        "P0020",
+        "P0021",
+        "P0010",
+        "P0011",
+        "P0012",
+        "P0037",
+        "P0038"
+      ],
+      "block": "FB_MotorDol",
+      "cabinet": "1AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Mix2_Mtr",
+      "type": "motor_dol",
+      "description": "Motor",
+      "points": [
+        "P0022",
+        "P0023",
+        "P0024",
+        "P0025",
+        "P0026",
+        "P0013",
+        "P0014",
+        "P0015",
+        "P0039",
+        "P0040"
+      ],
+      "block": "FB_MotorDol",
+      "cabinet": "1AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Fan1",
+      "type": "motor_vfd",
+      "description": "Fan",
+      "points": [
+        "P0035",
+        "P0036",
+        "P0037",
+        "P0038",
+        "P0039",
+        "P0062",
+        "P0063",
+        "P0020",
+        "P0021",
+        "P0022",
+        "P0045",
+        "P0046",
+        "P0059",
+        "P0063"
+      ],
+      "block": "FB_MotorDol",
+      "cabinet": "1AP、2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Pmp1",
+      "type": "motor_vfd",
+      "description": "Pump",
+      "points": [
+        "P0001",
+        "P0002",
+        "P0003",
+        "P0004",
+        "P0005",
+        "P0058",
+        "P0059",
+        "P0001",
+        "P0002",
+        "P0003",
+        "P0031",
+        "P0032",
+        "P0057",
+        "P0061"
+      ],
+      "block": "FB_MotorDol",
+      "cabinet": "1AP、2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Pmp2",
+      "type": "motor_vfd",
+      "description": "Pump",
+      "points": [
+        "P0067",
+        "P0006",
+        "P0007",
+        "P0008",
+        "P0009",
+        "P0010",
+        "P0060",
+        "P0061",
+        "P0004",
+        "P0005",
+        "P0006",
+        "P0033",
+        "P0034",
+        "P0058",
+        "P0062"
+      ],
+      "block": "FB_MotorDol",
+      "cabinet": "1AP、2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Dsch_Vlv",
+      "type": "valve_onoff",
+      "description": "Valve",
+      "points": [
+        "P0031",
+        "P0032",
+        "P0033",
+        "P0034",
+        "P0018",
+        "P0019",
+        "P0043",
+        "P0044"
+      ],
+      "block": "FB_Valve2Pos",
+      "cabinet": "1AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Feed_Vlv",
+      "type": "valve_onoff",
+      "description": "Valve",
+      "points": [
+        "P0027",
+        "P0028",
+        "P0029",
+        "P0030",
+        "P0016",
+        "P0017",
+        "P0041",
+        "P0042"
+      ],
+      "block": "FB_Valve2Pos",
+      "cabinet": "1AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Reg_Vlv",
+      "type": "valve_control",
+      "description": "Valve",
+      "points": [
+        "P0065",
+        "P0064"
+      ],
+      "block": "FB_Valve2Pos",
+      "cabinet": "2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Hdr",
+      "type": "measurement",
+      "description": "Header",
+      "points": [
+        "P0064",
+        "P0060"
+      ],
+      "block": "FC_AnalogScale",
+      "cabinet": "2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Tk1",
+      "type": "measurement",
+      "description": "Tank",
+      "points": [
+        "P0054",
+        "P0055",
+        "P0053",
+        "P0054"
+      ],
+      "block": "FC_AnalogScale",
+      "cabinet": "2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Tk2",
+      "type": "measurement",
+      "description": "Tank",
+      "points": [
+        "P0056",
+        "P0057",
+        "P0055",
+        "P0056"
+      ],
+      "block": "FC_AnalogScale",
+      "cabinet": "2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "EStop_Pb",
+      "type": "operator",
+      "description": "Push Button",
+      "points": [
+        "P0050",
+        "P0029"
+      ],
+      "block": "",
+      "cabinet": "2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Flt_Lamp",
+      "type": "operator",
+      "description": "Lamp",
+      "points": [
+        "P0052",
+        "P0051"
+      ],
+      "block": "",
+      "cabinet": "2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Rst_Pb",
+      "type": "operator",
+      "description": "Push Button",
+      "points": [
+        "P0051",
+        "P0030"
+      ],
+      "block": "",
+      "cabinet": "2AP",
+      "comment": "",
+      "confirmed": false
+    },
+    {
+      "name": "Run_Lamp",
+      "type": "operator",
+      "description": "Lamp",
+      "points": [
+        "P0053",
+        "P0052"
+      ],
+      "block": "",
+      "cabinet": "2AP",
+      "comment": "",
+      "confirmed": false
+    }
+  ]
+}

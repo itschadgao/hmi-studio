@@ -1,0 +1,306 @@
+{
+  "id": "9b76ae35d125",
+  "name": "整线启停",
+  "description": "先启动出料再启动进料。停止时先停进料，走空 5 s 后停出料。任一条件丢失转入故障步。",
+  "blockName": "FB_LineControl",
+  "initial": "idle",
+  "variables": [
+    {
+      "name": "DI_EStop_OK",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "急停回路正常",
+      "address": "%IX0.0"
+    },
+    {
+      "name": "DI_Start_Pb",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "启动按钮",
+      "address": "%IX0.1"
+    },
+    {
+      "name": "DI_Stop_Pb",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "停止按钮",
+      "address": "%IX0.2"
+    },
+    {
+      "name": "DI_Rst_Pb",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "复位按钮",
+      "address": "%IX0.3"
+    },
+    {
+      "name": "DI_Door_ClsLs",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "安全门关到位",
+      "address": "%IX0.5"
+    },
+    {
+      "name": "DI_Air_Rdy",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "气源压力就绪",
+      "address": "%IX0.6"
+    },
+    {
+      "name": "DI_Conv1_Run_Fb",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "1#输送机运行反馈",
+      "address": "%IX1.0"
+    },
+    {
+      "name": "DI_Conv1_Flt",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "1#输送机故障",
+      "address": "%IX1.1"
+    },
+    {
+      "name": "DI_Conv2_Run_Fb",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "2#输送机运行反馈",
+      "address": "%IX1.2"
+    },
+    {
+      "name": "DI_Conv2_Flt",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "2#输送机故障",
+      "address": "%IX1.3"
+    },
+    {
+      "name": "DO_Conv1_Start",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "1#输送机启动",
+      "address": "%QX0.0"
+    },
+    {
+      "name": "DO_Conv2_Start",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "2#输送机启动",
+      "address": "%QX0.1"
+    },
+    {
+      "name": "DO_Run_Lamp",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "运行指示灯",
+      "address": "%QX1.2"
+    },
+    {
+      "name": "DO_Flt_Lamp",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "故障指示灯",
+      "address": "%QX1.3"
+    },
+    {
+      "name": "DO_Idle_Lamp",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "待机指示灯",
+      "address": "%QX1.4"
+    },
+    {
+      "name": "DO_Buzzer",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "报警蜂鸣器",
+      "address": "%QX1.5"
+    },
+    {
+      "name": "LineRun",
+      "type": "Bool",
+      "dir": "static",
+      "comment": "整线运行标志",
+      "address": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "idle",
+      "no": 10,
+      "name": "待机",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "DO_Idle_Lamp",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "out",
+      "no": 20,
+      "name": "启动出料",
+      "comment": "",
+      "timeout": 3500.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "DO_Conv2_Start",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "in",
+      "no": 30,
+      "name": "启动进料",
+      "comment": "",
+      "timeout": 3500.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "DO_Conv2_Start",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "DO_Conv1_Start",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "no": 40,
+      "name": "运行",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "DO_Conv2_Start",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "DO_Conv1_Start",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "DO_Run_Lamp",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "LineRun",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "clear",
+      "no": 50,
+      "name": "停进料走空",
+      "comment": "",
+      "timeout": 6000.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "DO_Conv2_Start",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "fault",
+      "no": 90,
+      "name": "故障",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "DO_Flt_Lamp",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "DO_Buzzer",
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t1",
+      "from": "idle",
+      "to": "out",
+      "condition": "DI_Start_Pb AND DI_EStop_OK AND DI_Door_ClsLs AND DI_Air_Rdy",
+      "comment": ""
+    },
+    {
+      "id": "t2",
+      "from": "out",
+      "to": "in",
+      "condition": "DI_Conv2_Run_Fb",
+      "comment": ""
+    },
+    {
+      "id": "t3",
+      "from": "out",
+      "to": "fault",
+      "condition": "DI_Conv2_Flt OR NOT DI_EStop_OK OR StepTime >= T#3s",
+      "comment": ""
+    },
+    {
+      "id": "t4",
+      "from": "in",
+      "to": "run",
+      "condition": "DI_Conv1_Run_Fb",
+      "comment": ""
+    },
+    {
+      "id": "t5",
+      "from": "in",
+      "to": "fault",
+      "condition": "DI_Conv1_Flt OR DI_Conv2_Flt OR NOT DI_EStop_OK OR StepTime >= T#3s",
+      "comment": ""
+    },
+    {
+      "id": "t6",
+      "from": "run",
+      "to": "fault",
+      "condition": "DI_Conv1_Flt OR DI_Conv2_Flt OR NOT DI_EStop_OK OR NOT DI_Door_ClsLs OR NOT DI_Air_Rdy",
+      "comment": ""
+    },
+    {
+      "id": "t7",
+      "from": "run",
+      "to": "clear",
+      "condition": "DI_Stop_Pb",
+      "comment": ""
+    },
+    {
+      "id": "t8",
+      "from": "clear",
+      "to": "idle",
+      "condition": "StepTime >= T#5s",
+      "comment": ""
+    },
+    {
+      "id": "t9",
+      "from": "fault",
+      "to": "idle",
+      "condition": "DI_Rst_Pb AND DI_EStop_OK",
+      "comment": ""
+    }
+  ],
+  "created_at": "2026-12-16T16:39:56+08:00",
+  "updated_at": "2026-12-16T16:39:56.874484+08:00"
+}

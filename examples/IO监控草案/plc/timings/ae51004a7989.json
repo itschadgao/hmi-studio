@@ -1,0 +1,132 @@
+{
+  "id": "ae51004a7989",
+  "name": "压装工位",
+  "description": "定位气缸夹紧后压头下压保压，返回后推料气缸推出成品。",
+  "targetCycle": 4000.0,
+  "blockName": "FB_Press",
+  "mechanisms": [
+    {
+      "id": "m1",
+      "name": "定位气缸",
+      "kind": "cylinder"
+    },
+    {
+      "id": "m2",
+      "name": "压头",
+      "kind": "axis"
+    },
+    {
+      "id": "m3",
+      "name": "推料气缸",
+      "kind": "cylinder"
+    }
+  ],
+  "actions": [
+    {
+      "id": "a1",
+      "mechanism": "m1",
+      "label": "夹紧",
+      "duration": 250.0,
+      "delay": 0.0,
+      "deps": [],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a2",
+      "mechanism": "m2",
+      "label": "快进",
+      "duration": 400.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a1",
+          "edge": "end"
+        }
+      ],
+      "zone": "压装区",
+      "code": ""
+    },
+    {
+      "id": "a3",
+      "mechanism": "m2",
+      "label": "压装保压",
+      "duration": 1200.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a2",
+          "edge": "end"
+        }
+      ],
+      "zone": "压装区",
+      "code": ""
+    },
+    {
+      "id": "a4",
+      "mechanism": "m2",
+      "label": "返回",
+      "duration": 500.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a3",
+          "edge": "end"
+        }
+      ],
+      "zone": "压装区",
+      "code": ""
+    },
+    {
+      "id": "a5",
+      "mechanism": "m1",
+      "label": "松开",
+      "duration": 250.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a3",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a6",
+      "mechanism": "m3",
+      "label": "推出",
+      "duration": 400.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a4",
+          "edge": "end"
+        },
+        {
+          "action": "a5",
+          "edge": "end"
+        }
+      ],
+      "zone": "压装区",
+      "code": ""
+    },
+    {
+      "id": "a7",
+      "mechanism": "m3",
+      "label": "退回",
+      "duration": 400.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a6",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    }
+  ],
+  "created_at": "2026-12-11T01:03:55+08:00",
+  "updated_at": "2026-12-11T01:03:55+08:00"
+}

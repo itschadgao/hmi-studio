@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="HMI Studio" productName="HMI Studio" productVersion="1.0" creationDateTime="2026-12-10T00:16:18" />
+  <contentHeader name="FB_MotorDol" modificationDateTime="2026-12-10T00:16:18">
+    <coordinateInfo><fbd><scaling x="1" y="1" /></fbd><ld><scaling x="1" y="1" /></ld><sfc><scaling x="1" y="1" /></sfc></coordinateInfo>
+  </contentHeader>
+  <types>
+    <dataTypes>
+    <dataType name="UDT_Motor">
+      <baseType>
+        <struct>
+            <variable name="FbTimeout"><type><TIME /></type><initialValue><simpleValue value="T#3S" /></initialValue><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">运行反馈超时</xhtml></documentation></variable>
+            <variable name="Auto"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">自动模式</xhtml></documentation></variable>
+            <variable name="Running"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">运行中（来自反馈）</xhtml></documentation></variable>
+            <variable name="Fault"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">故障</xhtml></documentation></variable>
+            <variable name="Starts"><type><DINT /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">累计启动次数</xhtml></documentation></variable>
+        </struct>
+      </baseType>
+    </dataType>
+    </dataTypes>
+    <pous>
+    <pou name="FB_MotorDol" pouType="functionBlock">
+      <interface>
+        <inputVars>
+          <variable name="AutoMode"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">1=自动，0=手动</xhtml></documentation></variable>
+          <variable name="AutoCmd"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">自动运行命令</xhtml></documentation></variable>
+          <variable name="ManStart"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动启动（上升沿）</xhtml></documentation></variable>
+          <variable name="ManStop"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动停止</xhtml></documentation></variable>
+          <variable name="RunFb"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">接触器运行反馈</xhtml></documentation></variable>
+          <variable name="Trip"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">热继或断路器跳闸，1=故障</xhtml></documentation></variable>
+          <variable name="Reset"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">故障复位</xhtml></documentation></variable>
+        </inputVars>
+        <outputVars>
+          <variable name="RunCmd"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">输出到接触器</xhtml></documentation></variable>
+          <variable name="Fault"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">综合故障（锁存）</xhtml></documentation></variable>
+        </outputVars>
+        <inOutVars>
+          <variable name="Data"><type><derived name="UDT_Motor" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">电机配置与状态</xhtml></documentation></variable>
+        </inOutVars>
+        <localVars>
+          <variable name="manLatch"><type><BOOL /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动运行保持</xhtml></documentation></variable>
+          <variable name="startEdge"><type><derived name="R_TRIG" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">手动启动上升沿</xhtml></documentation></variable>
+          <variable name="runEdge"><type><derived name="R_TRIG" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">启动计数上升沿</xhtml></documentation></variable>
+          <variable name="fbTimer"><type><derived name="TON" /></type><documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">运行反馈超时</xhtml></documentation></variable>
+        </localVars>
+      </interface>
+      <body>
+        <ST>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">// 手动启停：启动上升沿置位，停止、切到自动或故障时复位
+startEdge(CLK := ManStart);
+IF ManStop OR AutoMode OR Fault THEN
+	manLatch := FALSE;
+ELSIF startEdge.Q THEN
+	manLatch := TRUE;
+END_IF
+
+// 运行反馈监视：有输出但超时没有反馈
+fbTimer(IN := RunCmd AND NOT RunFb, PT := Data.FbTimeout);
+
+// 故障锁存，复位清除
+IF Trip OR fbTimer.Q THEN
+	Fault := TRUE;
+ELSIF Reset THEN
+	Fault := FALSE;
+END_IF
+
+RunCmd := NOT Fault AND ((AutoMode AND AutoCmd) OR (NOT AutoMode AND manLatch));
+
+runEdge(CLK := RunCmd);
+IF runEdge.Q THEN
+	Data.Starts := Data.Starts + 1;
+END_IF
+Data.Auto := AutoMode;
+Data.Running := RunFb;
+Data.Fault := Fault;</xhtml>
+        </ST>
+      </body>
+    </pou>
+    </pous>
+  </types>
+  <instances>
+    <configurations />
+  </instances>
+</project>

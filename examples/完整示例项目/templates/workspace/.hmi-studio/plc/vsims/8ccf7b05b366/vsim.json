@@ -1,0 +1,286 @@
+{
+  "id": "8ccf7b05b366",
+  "name": "光电定位工站",
+  "description": "",
+  "sequenceId": "d1f76bdfd791",
+  "scanMs": 10,
+  "seed": 1,
+  "devices": [
+    {
+      "id": "Slide",
+      "name": "送料滑台",
+      "kind": "cylinder",
+      "extend": "Push",
+      "retracted": "Home",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 1000.0,
+        "tRetract": 1000.0,
+        "stroke": 296.0,
+        "sensorBand": 0.0
+      }
+    }
+  ],
+  "interlocks": [],
+  "faults": [
+    {
+      "id": "blind",
+      "name": "光电常断",
+      "kind": "stuck_off",
+      "target": "AtMark",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": []
+    }
+  ],
+  "scene": {
+    "file": "scene.glb",
+    "bindings": [
+      {
+        "node": "送料滑台_rail_Joint",
+        "device": "Slide",
+        "role": "rod",
+        "axis": "X",
+        "stroke": 0.296,
+        "motion": "translate"
+      }
+    ],
+    "spatial": {
+      "origin": "photo-stop",
+      "links": [
+        {
+          "node": "送料滑台_rail_Base",
+          "parent": "",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "送料滑台_rail_Joint",
+          "parent": "送料滑台_rail_Base",
+          "position": [
+            -0.148,
+            0.047,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "检测块_flag_Base",
+          "parent": "送料滑台_rail_Joint",
+          "position": [
+            0.0,
+            0.017,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "到位光电_eye_Base",
+          "parent": "",
+          "position": [
+            0.02,
+            0.035,
+            0.132
+          ],
+          "rotation": [
+            0.0,
+            0.7071067811865475,
+            0.0,
+            0.7071067811865476
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "激光测距_meter_Base",
+          "parent": "",
+          "position": [
+            0.315,
+            0.035,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            1.0,
+            0.0,
+            6.123233995736766e-17
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "滑台编码器_encode_Base",
+          "parent": "",
+          "position": [
+            -0.23684615384615385,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "id": "rail",
+          "name": "送料滑台",
+          "node": "送料滑台_rail_Joint",
+          "min": [
+            -0.0500000026524067,
+            -0.00950000037252903,
+            -0.04899999871850014
+          ],
+          "max": [
+            0.04999999883770942,
+            0.017874999225139618,
+            0.04899999871850014
+          ],
+          "mass": 1.0,
+          "motion": "translate"
+        },
+        {
+          "id": "flag",
+          "name": "检测块",
+          "node": "检测块_flag_Base",
+          "min": [
+            -0.019999999552965164,
+            -4.470348397012103e-11,
+            -0.019999999552965164
+          ],
+          "max": [
+            0.019999999552965164,
+            0.04600000004470348,
+            0.019999999552965164
+          ],
+          "mass": 0.35,
+          "motion": "fixed"
+        }
+      ],
+      "probes": [
+        {
+          "kind": "photo",
+          "target": "flag",
+          "items": false,
+          "axis": "X",
+          "offset": [
+            22.0,
+            52.0,
+            0.0
+          ],
+          "range": 230.0,
+          "width": 80.0,
+          "height": 80.0,
+          "delay": 0,
+          "normallyClosed": false,
+          "input": "AtMark",
+          "analog": "",
+          "replace": false,
+          "count": 1000,
+          "measure": "position",
+          "id": "eye",
+          "name": "到位光电",
+          "node": "到位光电_eye_Base"
+        },
+        {
+          "kind": "laser",
+          "target": "flag",
+          "items": false,
+          "axis": "X",
+          "offset": [
+            22.0,
+            52.0,
+            0.0
+          ],
+          "range": 550.0,
+          "width": 80.0,
+          "height": 80.0,
+          "delay": 0,
+          "normallyClosed": false,
+          "input": "",
+          "analog": "GapMM",
+          "replace": false,
+          "count": 1000,
+          "measure": "position",
+          "id": "meter",
+          "name": "激光测距",
+          "node": "激光测距_meter_Base"
+        },
+        {
+          "kind": "encoder",
+          "target": "rail",
+          "items": false,
+          "axis": "X",
+          "offset": [
+            17.346153846153847,
+            41.0,
+            0.0
+          ],
+          "range": 300.0,
+          "width": 80.0,
+          "height": 80.0,
+          "delay": 0,
+          "normallyClosed": false,
+          "input": "",
+          "analog": "TravelMM",
+          "replace": false,
+          "count": 1000,
+          "measure": "position",
+          "id": "encode",
+          "name": "滑台编码器",
+          "node": "滑台编码器_encode_Base"
+        }
+      ]
+    }
+  },
+  "updatedAt": "2026-12-14T00:14:01.900796"
+}

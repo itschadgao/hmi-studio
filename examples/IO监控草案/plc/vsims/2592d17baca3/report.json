@@ -1,0 +1,1826 @@
+{
+  "name": "贴标（固定延时演示）",
+  "sequenceName": "贴标（固定延时步序）",
+  "sequenceId": "6247fe812c1a",
+  "configUpdatedAt": "2026-12-11T21:08:08.052953",
+  "sequenceUpdatedAt": "2026-12-11T21:08:08+08:00",
+  "scanMs": 1,
+  "seed": 1,
+  "baseline": {
+    "name": "正常",
+    "outcome": "issues",
+    "passed": false,
+    "t": 19320.0,
+    "cycles": 10,
+    "stepNo": 10,
+    "step": "s10",
+    "cycleMs": 1932.0,
+    "stop": "cycles",
+    "waiting": [
+      {
+        "transition": "t10",
+        "condition": "ProductDetected",
+        "variables": [
+          "ProductDetected"
+        ]
+      },
+      {
+        "transition": "t11",
+        "condition": "StepTime >= T#1700MS",
+        "variables": [
+          "StepTime"
+        ]
+      }
+    ],
+    "issues": [
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P1 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+        "t": 1769.0,
+        "step": "s50",
+        "stepNo": 50,
+        "device": "Feed",
+        "part": "P1"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P2 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+        "t": 3719.0,
+        "step": "s50",
+        "stepNo": 50,
+        "device": "Feed",
+        "part": "P2"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P3 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+        "t": 5669.0,
+        "step": "s50",
+        "stepNo": 50,
+        "device": "Feed",
+        "part": "P3"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P4 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+        "t": 7619.0,
+        "step": "s50",
+        "stepNo": 50,
+        "device": "Feed",
+        "part": "P4"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P5 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+        "t": 9569.0,
+        "step": "s50",
+        "stepNo": 50,
+        "device": "Feed",
+        "part": "P5"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P6 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+        "t": 11519.0,
+        "step": "s50",
+        "stepNo": 50,
+        "device": "Feed",
+        "part": "P6"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P7 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+        "t": 13469.0,
+        "step": "s50",
+        "stepNo": 50,
+        "device": "Feed",
+        "part": "P7"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P8 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+        "t": 15419.0,
+        "step": "s50",
+        "stepNo": 50,
+        "device": "Feed",
+        "part": "P8"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P9 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+        "t": 17369.0,
+        "step": "s50",
+        "stepNo": 50,
+        "device": "Feed",
+        "part": "P9"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P10 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+        "t": 19319.0,
+        "step": "s50",
+        "stepNo": 50,
+        "device": "Feed",
+        "part": "P10"
+      }
+    ],
+    "quality": {
+      "produced": 10,
+      "qualified": 0,
+      "rejected": 0,
+      "falseRejected": 0,
+      "rules": [
+        {
+          "id": "label_position",
+          "name": "贴标位置 10 ± 1 mm",
+          "failures": 10
+        },
+        {
+          "id": "builtin:label_speed",
+          "name": "标签速度匹配",
+          "failures": 0
+        }
+      ],
+      "attributes": {
+        "labelOffset": {
+          "count": 10,
+          "min": 22.050000000002512,
+          "max": 22.050000000002512,
+          "mean": 22.050000000002512
+        },
+        "labelSlip": {
+          "count": 10,
+          "min": 2.6041666666666403,
+          "max": 2.6041666666666403,
+          "mean": 2.6041666666666403
+        }
+      },
+      "rows": [
+        {
+          "part": "P1",
+          "t": 1769.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 22.050000000002512,
+            "labelSlip": 2.6041666666666403
+          },
+          "failed": [
+            "label_position"
+          ]
+        },
+        {
+          "part": "P2",
+          "t": 3719.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 22.050000000002512,
+            "labelSlip": 2.6041666666666403
+          },
+          "failed": [
+            "label_position"
+          ]
+        },
+        {
+          "part": "P3",
+          "t": 5669.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 22.050000000002512,
+            "labelSlip": 2.6041666666666403
+          },
+          "failed": [
+            "label_position"
+          ]
+        },
+        {
+          "part": "P4",
+          "t": 7619.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 22.050000000002512,
+            "labelSlip": 2.6041666666666403
+          },
+          "failed": [
+            "label_position"
+          ]
+        },
+        {
+          "part": "P5",
+          "t": 9569.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 22.050000000002512,
+            "labelSlip": 2.6041666666666403
+          },
+          "failed": [
+            "label_position"
+          ]
+        },
+        {
+          "part": "P6",
+          "t": 11519.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 22.050000000002512,
+            "labelSlip": 2.6041666666666403
+          },
+          "failed": [
+            "label_position"
+          ]
+        },
+        {
+          "part": "P7",
+          "t": 13469.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 22.050000000002512,
+            "labelSlip": 2.6041666666666403
+          },
+          "failed": [
+            "label_position"
+          ]
+        },
+        {
+          "part": "P8",
+          "t": 15419.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 22.050000000002512,
+            "labelSlip": 2.6041666666666403
+          },
+          "failed": [
+            "label_position"
+          ]
+        },
+        {
+          "part": "P9",
+          "t": 17369.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 22.050000000002512,
+            "labelSlip": 2.6041666666666403
+          },
+          "failed": [
+            "label_position"
+          ]
+        },
+        {
+          "part": "P10",
+          "t": 19319.0,
+          "exit": "output",
+          "attrs": {
+            "labeled": true,
+            "labelOffset": 22.050000000002512,
+            "labelSlip": 2.6041666666666403
+          },
+          "failed": [
+            "label_position"
+          ]
+        }
+      ]
+    }
+  },
+  "timing": {
+    "cycle": {
+      "count": 10,
+      "min": 1770.0,
+      "max": 1950.0,
+      "mean": 1932.0
+    },
+    "hourly": 1863.3540372670807,
+    "steps": [
+      {
+        "count": 10,
+        "min": 402.0,
+        "max": 582.0,
+        "mean": 564.0,
+        "id": "s10",
+        "no": 10,
+        "name": "等待产品",
+        "reason": {
+          "devices": [
+            "Feed"
+          ],
+          "variables": [
+            "ProductDetected"
+          ],
+          "condition": "ProductDetected"
+        }
+      },
+      {
+        "count": 10,
+        "min": 547.0,
+        "max": 547.0,
+        "mean": 547.0,
+        "id": "s20",
+        "no": 20,
+        "name": "计算出标时刻",
+        "reason": {
+          "devices": [],
+          "variables": [
+            "StepTime"
+          ],
+          "condition": "StepTime + T#1MS >= T#480MS + 10000 / LineSpeed"
+        }
+      },
+      {
+        "count": 10,
+        "min": 1.0,
+        "max": 1.0,
+        "mean": 1.0,
+        "id": "s30",
+        "no": 30,
+        "name": "开始出标",
+        "reason": {
+          "devices": [],
+          "variables": [],
+          "condition": "TRUE"
+        }
+      },
+      {
+        "count": 10,
+        "min": 519.0,
+        "max": 519.0,
+        "mean": 519.0,
+        "id": "s40",
+        "no": 40,
+        "name": "等待标签检测",
+        "reason": {
+          "devices": [
+            "Feed"
+          ],
+          "variables": [
+            "LabelDetected"
+          ],
+          "condition": "LabelDetected"
+        }
+      },
+      {
+        "count": 10,
+        "min": 301.0,
+        "max": 301.0,
+        "mean": 301.0,
+        "id": "s50",
+        "no": 50,
+        "name": "等待成品出料",
+        "reason": {
+          "devices": [
+            "Feed"
+          ],
+          "variables": [
+            "LabelDetected"
+          ],
+          "condition": "NOT LabelDetected"
+        }
+      }
+    ],
+    "cycles": [
+      {
+        "number": 1,
+        "time": 1770,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 402,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 402,
+            "end": 949,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= T#480MS + 10000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 949,
+            "end": 950,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 950,
+            "end": 1469,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1469,
+            "end": 1770,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 949,
+            "end": 1319
+          },
+          {
+            "id": "Feed",
+            "start": 1,
+            "end": 1770
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 582,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 582,
+            "end": 1129,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= T#480MS + 10000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 1129,
+            "end": 1130,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1130,
+            "end": 1649,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1649,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 1129,
+            "end": 1499
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 582,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 582,
+            "end": 1129,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= T#480MS + 10000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 1129,
+            "end": 1130,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1130,
+            "end": 1649,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1649,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 1129,
+            "end": 1499
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 582,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 582,
+            "end": 1129,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= T#480MS + 10000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 1129,
+            "end": 1130,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1130,
+            "end": 1649,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1649,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 1129,
+            "end": 1499
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 582,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 582,
+            "end": 1129,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= T#480MS + 10000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 1129,
+            "end": 1130,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1130,
+            "end": 1649,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1649,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 1129,
+            "end": 1499
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 582,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 582,
+            "end": 1129,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= T#480MS + 10000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 1129,
+            "end": 1130,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1130,
+            "end": 1649,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1649,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 1129,
+            "end": 1499
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 582,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 582,
+            "end": 1129,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= T#480MS + 10000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 1129,
+            "end": 1130,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1130,
+            "end": 1649,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1649,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 1129,
+            "end": 1499
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 582,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 582,
+            "end": 1129,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= T#480MS + 10000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 1129,
+            "end": 1130,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1130,
+            "end": 1649,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1649,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 1129,
+            "end": 1499
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 582,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 582,
+            "end": 1129,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= T#480MS + 10000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 1129,
+            "end": 1130,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1130,
+            "end": 1649,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1649,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 1129,
+            "end": 1499
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "time": 1950,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 582,
+            "reason": {
+              "variables": [
+                "ProductDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "ProductDetected"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 582,
+            "end": 1129,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime + T#1MS >= T#480MS + 10000 / LineSpeed"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 1129,
+            "end": 1130,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1130,
+            "end": 1649,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "LabelDetected"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1649,
+            "end": 1950,
+            "reason": {
+              "variables": [
+                "LabelDetected"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT LabelDetected"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Head",
+            "start": 1129,
+            "end": 1499
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 1950
+          }
+        ]
+      }
+    ],
+    "bottlenecks": [
+      {
+        "step": "10 等待产品 · 进瓶输送带",
+        "parallel": true
+      },
+      {
+        "step": "20 计算出标时刻",
+        "parallel": false
+      },
+      {
+        "step": "40 等待标签检测 · 进瓶输送带",
+        "parallel": false
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "stock_empty",
+      "injected": true,
+      "name": "标签用完",
+      "outcome": "issues",
+      "passed": false,
+      "t": 1801.0,
+      "cycles": 0,
+      "stepNo": 90,
+      "step": "s90",
+      "cycleMs": 0.0,
+      "stop": "alarm",
+      "waiting": [],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P1 未通过「贴标位置 10 ± 1 mm」（labeloffset = 缺失）",
+          "t": 1769.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Feed",
+          "part": "P1"
+        }
+      ],
+      "quality": {
+        "produced": 1,
+        "qualified": 0,
+        "rejected": 0,
+        "falseRejected": 0,
+        "rules": [
+          {
+            "id": "label_position",
+            "name": "贴标位置 10 ± 1 mm",
+            "failures": 1
+          },
+          {
+            "id": "builtin:label_speed",
+            "name": "标签速度匹配",
+            "failures": 0
+          }
+        ],
+        "attributes": {},
+        "rows": [
+          {
+            "part": "P1",
+            "t": 1769.0,
+            "exit": "output",
+            "attrs": {},
+            "failed": [
+              "label_position"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "slow_label",
+      "injected": true,
+      "name": "出标速度变慢",
+      "outcome": "issues",
+      "passed": false,
+      "t": 19320.0,
+      "cycles": 10,
+      "stepNo": 10,
+      "step": "s10",
+      "cycleMs": 1932.0,
+      "stop": "cycles",
+      "waiting": [
+        {
+          "transition": "t10",
+          "condition": "ProductDetected",
+          "variables": [
+            "ProductDetected"
+          ]
+        },
+        {
+          "transition": "t11",
+          "condition": "StepTime >= T#1700MS",
+          "variables": [
+            "StepTime"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P1 标签起皱或拉伸（贴标头，滑差 27.08%，容差 3%）",
+          "t": 1407.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Head",
+          "part": "P1"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P1 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+          "t": 1769.0,
+          "step": "s50",
+          "stepNo": 50,
+          "device": "Feed",
+          "part": "P1"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P2 标签起皱或拉伸（贴标头，滑差 27.08%，容差 3%）",
+          "t": 3357.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Head",
+          "part": "P2"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P2 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+          "t": 3719.0,
+          "step": "s50",
+          "stepNo": 50,
+          "device": "Feed",
+          "part": "P2"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P3 标签起皱或拉伸（贴标头，滑差 27.08%，容差 3%）",
+          "t": 5307.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Head",
+          "part": "P3"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P3 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+          "t": 5669.0,
+          "step": "s50",
+          "stepNo": 50,
+          "device": "Feed",
+          "part": "P3"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P4 标签起皱或拉伸（贴标头，滑差 27.08%，容差 3%）",
+          "t": 7257.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Head",
+          "part": "P4"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P4 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+          "t": 7619.0,
+          "step": "s50",
+          "stepNo": 50,
+          "device": "Feed",
+          "part": "P4"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P5 标签起皱或拉伸（贴标头，滑差 27.08%，容差 3%）",
+          "t": 9207.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Head",
+          "part": "P5"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P5 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+          "t": 9569.0,
+          "step": "s50",
+          "stepNo": 50,
+          "device": "Feed",
+          "part": "P5"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P6 标签起皱或拉伸（贴标头，滑差 27.08%，容差 3%）",
+          "t": 11157.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Head",
+          "part": "P6"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P6 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+          "t": 11519.0,
+          "step": "s50",
+          "stepNo": 50,
+          "device": "Feed",
+          "part": "P6"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P7 标签起皱或拉伸（贴标头，滑差 27.08%，容差 3%）",
+          "t": 13107.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Head",
+          "part": "P7"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P7 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+          "t": 13469.0,
+          "step": "s50",
+          "stepNo": 50,
+          "device": "Feed",
+          "part": "P7"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P8 标签起皱或拉伸（贴标头，滑差 27.08%，容差 3%）",
+          "t": 15057.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Head",
+          "part": "P8"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P8 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+          "t": 15419.0,
+          "step": "s50",
+          "stepNo": 50,
+          "device": "Feed",
+          "part": "P8"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P9 标签起皱或拉伸（贴标头，滑差 27.08%，容差 3%）",
+          "t": 17007.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Head",
+          "part": "P9"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P9 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+          "t": 17369.0,
+          "step": "s50",
+          "stepNo": 50,
+          "device": "Feed",
+          "part": "P9"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P10 标签起皱或拉伸（贴标头，滑差 27.08%，容差 3%）",
+          "t": 18957.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Head",
+          "part": "P10"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P10 未通过「贴标位置 10 ± 1 mm」（labeloffset = 22.05）",
+          "t": 19319.0,
+          "step": "s50",
+          "stepNo": 50,
+          "device": "Feed",
+          "part": "P10"
+        }
+      ],
+      "quality": {
+        "produced": 10,
+        "qualified": 0,
+        "rejected": 0,
+        "falseRejected": 0,
+        "rules": [
+          {
+            "id": "label_position",
+            "name": "贴标位置 10 ± 1 mm",
+            "failures": 10
+          },
+          {
+            "id": "builtin:label_speed",
+            "name": "标签速度匹配",
+            "failures": 10
+          }
+        ],
+        "attributes": {
+          "labelOffset": {
+            "count": 10,
+            "min": 22.050000000002512,
+            "max": 22.050000000002512,
+            "mean": 22.050000000002512
+          },
+          "labelSlip": {
+            "count": 10,
+            "min": 27.083333333333727,
+            "max": 27.083333333333727,
+            "mean": 27.083333333333727
+          }
+        },
+        "rows": [
+          {
+            "part": "P1",
+            "t": 1769.0,
+            "exit": "output",
+            "attrs": {
+              "labeled": true,
+              "labelOffset": 22.050000000002512,
+              "labelSlip": 27.083333333333727
+            },
+            "failed": [
+              "label_position",
+              "builtin:label_speed"
+            ]
+          },
+          {
+            "part": "P2",
+            "t": 3719.0,
+            "exit": "output",
+            "attrs": {
+              "labeled": true,
+              "labelOffset": 22.050000000002512,
+              "labelSlip": 27.083333333333727
+            },
+            "failed": [
+              "label_position",
+              "builtin:label_speed"
+            ]
+          },
+          {
+            "part": "P3",
+            "t": 5669.0,
+            "exit": "output",
+            "attrs": {
+              "labeled": true,
+              "labelOffset": 22.050000000002512,
+              "labelSlip": 27.083333333333727
+            },
+            "failed": [
+              "label_position",
+              "builtin:label_speed"
+            ]
+          },
+          {
+            "part": "P4",
+            "t": 7619.0,
+            "exit": "output",
+            "attrs": {
+              "labeled": true,
+              "labelOffset": 22.050000000002512,
+              "labelSlip": 27.083333333333727
+            },
+            "failed": [
+              "label_position",
+              "builtin:label_speed"
+            ]
+          },
+          {
+            "part": "P5",
+            "t": 9569.0,
+            "exit": "output",
+            "attrs": {
+              "labeled": true,
+              "labelOffset": 22.050000000002512,
+              "labelSlip": 27.083333333333727
+            },
+            "failed": [
+              "label_position",
+              "builtin:label_speed"
+            ]
+          },
+          {
+            "part": "P6",
+            "t": 11519.0,
+            "exit": "output",
+            "attrs": {
+              "labeled": true,
+              "labelOffset": 22.050000000002512,
+              "labelSlip": 27.083333333333727
+            },
+            "failed": [
+              "label_position",
+              "builtin:label_speed"
+            ]
+          },
+          {
+            "part": "P7",
+            "t": 13469.0,
+            "exit": "output",
+            "attrs": {
+              "labeled": true,
+              "labelOffset": 22.050000000002512,
+              "labelSlip": 27.083333333333727
+            },
+            "failed": [
+              "label_position",
+              "builtin:label_speed"
+            ]
+          },
+          {
+            "part": "P8",
+            "t": 15419.0,
+            "exit": "output",
+            "attrs": {
+              "labeled": true,
+              "labelOffset": 22.050000000002512,
+              "labelSlip": 27.083333333333727
+            },
+            "failed": [
+              "label_position",
+              "builtin:label_speed"
+            ]
+          },
+          {
+            "part": "P9",
+            "t": 17369.0,
+            "exit": "output",
+            "attrs": {
+              "labeled": true,
+              "labelOffset": 22.050000000002512,
+              "labelSlip": 27.083333333333727
+            },
+            "failed": [
+              "label_position",
+              "builtin:label_speed"
+            ]
+          },
+          {
+            "part": "P10",
+            "t": 19319.0,
+            "exit": "output",
+            "attrs": {
+              "labeled": true,
+              "labelOffset": 22.050000000002512,
+              "labelSlip": 27.083333333333727
+            },
+            "failed": [
+              "label_position",
+              "builtin:label_speed"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "product_off",
+      "injected": true,
+      "name": "产品检测常断",
+      "outcome": "alarm",
+      "passed": true,
+      "t": 1701.0,
+      "cycles": 0,
+      "stepNo": 91,
+      "step": "s91",
+      "cycleMs": 0.0,
+      "stop": "alarm",
+      "waiting": [],
+      "issues": [],
+      "quality": {
+        "produced": 0,
+        "qualified": 0,
+        "rejected": 0,
+        "falseRejected": 0,
+        "rules": [
+          {
+            "id": "label_position",
+            "name": "贴标位置 10 ± 1 mm",
+            "failures": 0
+          },
+          {
+            "id": "builtin:label_speed",
+            "name": "标签速度匹配",
+            "failures": 0
+          }
+        ],
+        "attributes": {},
+        "rows": []
+      }
+    }
+  ],
+  "coverage": {
+    "steps": [
+      "s10",
+      "s20",
+      "s30",
+      "s40",
+      "s50",
+      "s90",
+      "s91"
+    ],
+    "transitions": [
+      "t10",
+      "t20",
+      "t30",
+      "t40",
+      "t50",
+      "t41",
+      "t11"
+    ],
+    "missedSteps": [],
+    "missedTransitions": []
+  },
+  "stepLabels": {
+    "s10": "10 等待产品",
+    "s20": "20 计算出标时刻",
+    "s30": "30 开始出标",
+    "s40": "40 等待标签检测",
+    "s50": "50 等待成品出料",
+    "s90": "90 标签检测超时报警",
+    "s91": "91 产品检测超时报警"
+  },
+  "transitionLabels": {
+    "t10": "s10 → s20 · ProductDetected",
+    "t11": "s10 → s91 · StepTime >= T#1700MS",
+    "t20": "s20 → s30 · StepTime + T#1MS >= T#480MS + 10000 / LineSpeed",
+    "t30": "s30 → s40 · TRUE",
+    "t40": "s40 → s50 · LabelDetected",
+    "t41": "s40 → s90 · StepTime >= T#850MS",
+    "t50": "s50 → s10 · NOT LabelDetected"
+  },
+  "devices": [
+    {
+      "id": "Feed",
+      "name": "进瓶输送带",
+      "kind": "conveyor",
+      "run": "FeedRun",
+      "params": {
+        "speed": 150.0,
+        "length": 265.0,
+        "partLength": 90.0,
+        "sensors": [
+          {
+            "id": "ProductDetected",
+            "at": 105.0,
+            "input": "ProductDetected"
+          },
+          {
+            "id": "LabelDetected",
+            "at": 265.0,
+            "input": "LabelDetected",
+            "when": "Part.labeled"
+          }
+        ],
+        "spawn": {
+          "interval": 1950.0,
+          "jitter": 0.0,
+          "maxParts": 3
+        },
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "Head",
+      "name": "贴标头",
+      "kind": "labeler",
+      "dispense": "Dispense",
+      "gap": "LabelGap",
+      "low": "LabelLow",
+      "ready": "LabelReady",
+      "params": {
+        "conveyor": "Feed",
+        "at": 165.0,
+        "labelLength": 54.0,
+        "speed": {
+          "follow": 1.0
+        },
+        "a": 8000.0,
+        "stock": 40,
+        "lowAt": 5,
+        "speedTol": 3.0
+      }
+    }
+  ],
+  "traceDropped": 0,
+  "savedAt": "2026-12-11T21:08:27+08:00"
+}

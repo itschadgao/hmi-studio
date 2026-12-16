@@ -1,0 +1,50 @@
+{
+  "name": "GVL_Plant",
+  "kind": "GVL",
+  "version": "1.0",
+  "platforms": {
+    "codesys": {
+      "interface": [
+        {
+          "section": "Global",
+          "name": "gPump",
+          "type": "FB_MotorDol",
+          "default": "",
+          "comment": "1#泵"
+        },
+        {
+          "section": "Global",
+          "name": "gFlow",
+          "type": "ARRAY[0..3] OF REAL",
+          "default": "",
+          "comment": ""
+        },
+        {
+          "section": "Global",
+          "name": "gName",
+          "type": "STRING(20)",
+          "default": "'abc'",
+          "comment": ""
+        }
+      ],
+      "hash": "9679c7af95b726fc",
+      "body_hash": "9679c7af95b726fc",
+      "declared_version": "",
+      "file": "roundtrip.xml",
+      "imported_at": "2026-12-10T00:13:16+08:00",
+      "refs": [
+        "FB_MotorDol"
+      ],
+      "quoted_refs": [],
+      "warnings": []
+    }
+  },
+  "created_at": "2026-12-10T00:13:16+08:00",
+  "return_type": "",
+  "instance_of": "",
+  "title": "",
+  "dependencies": [
+    "FB_MotorDol"
+  ],
+  "missing": []
+}

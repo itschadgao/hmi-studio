@@ -1,0 +1,235 @@
+{
+  "id": "b485f650421b",
+  "name": "贴标机（示例步序）",
+  "description": "检测工件前沿，按配方速度计算到剥标板的时间及贴标位置修正。",
+  "blockName": "FB_Labeling",
+  "initial": "s10",
+  "variables": [
+    {
+      "name": "ProductDetected",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "产品检测",
+      "address": ""
+    },
+    {
+      "name": "LabelDetected",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "标签检测",
+      "address": ""
+    },
+    {
+      "name": "LabelGap",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "标签间隙",
+      "address": ""
+    },
+    {
+      "name": "LabelLow",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "标签将尽",
+      "address": ""
+    },
+    {
+      "name": "LabelReady",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "贴标头就绪",
+      "address": ""
+    },
+    {
+      "name": "FeedRun",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "输送带运行",
+      "address": ""
+    },
+    {
+      "name": "Dispense",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "出标",
+      "address": ""
+    },
+    {
+      "name": "Alarm",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "检测超时报警",
+      "address": ""
+    },
+    {
+      "name": "LineSpeed",
+      "type": "Real",
+      "dir": "static",
+      "comment": "配方线速 (mm/s)",
+      "address": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "s10",
+      "no": 10,
+      "name": "等待产品",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        },
+        {
+          "qualifier": "P",
+          "target": "LineSpeed",
+          "value": "125"
+        }
+      ]
+    },
+    {
+      "id": "s20",
+      "no": 20,
+      "name": "计算出标时刻",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s30",
+      "no": 30,
+      "name": "开始出标",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Dispense",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s40",
+      "no": 40,
+      "name": "等待标签检测",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s50",
+      "no": 50,
+      "name": "等待成品出料",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s90",
+      "no": 90,
+      "name": "标签检测超时报警",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Alarm",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s91",
+      "no": 91,
+      "name": "产品检测超时报警",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Alarm",
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t10",
+      "from": "s10",
+      "to": "s20",
+      "condition": "ProductDetected",
+      "comment": ""
+    },
+    {
+      "id": "t11",
+      "from": "s10",
+      "to": "s91",
+      "condition": "StepTime >= T#1700MS",
+      "comment": ""
+    },
+    {
+      "id": "t20",
+      "from": "s20",
+      "to": "s30",
+      "condition": "StepTime + T#1MS >= 70000 / LineSpeed",
+      "comment": ""
+    },
+    {
+      "id": "t30",
+      "from": "s30",
+      "to": "s40",
+      "condition": "TRUE",
+      "comment": ""
+    },
+    {
+      "id": "t40",
+      "from": "s40",
+      "to": "s50",
+      "condition": "LabelDetected",
+      "comment": ""
+    },
+    {
+      "id": "t41",
+      "from": "s40",
+      "to": "s90",
+      "condition": "StepTime >= T#850MS",
+      "comment": ""
+    },
+    {
+      "id": "t50",
+      "from": "s50",
+      "to": "s10",
+      "condition": "NOT LabelDetected",
+      "comment": ""
+    }
+  ],
+  "created_at": "2026-12-11T21:07:48+08:00",
+  "updated_at": "2026-12-11T21:07:48+08:00"
+}

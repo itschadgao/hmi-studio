@@ -1,0 +1,3050 @@
+{
+  "schema_version": 1,
+  "source": {
+    "path": "H:\\03_Development\\2026\\HMI Studio\\tmp\\tauri-preview\\plc-projects\\c0bf3541760e\\work\\sources\\sample-C-CODESYS地址旧变量名.xlsx",
+    "sheet_names": [
+      "Sheet1"
+    ],
+    "profile": null
+  },
+  "mapping": {
+    "sheets": [
+      {
+        "name": "Sheet1",
+        "header_row": 1,
+        "data_start_row": 2,
+        "data_end_row": null,
+        "columns": {
+          "address": "B",
+          "description": "D",
+          "signal": null,
+          "byte": null,
+          "bit": null,
+          "name": "C",
+          "comment": null,
+          "data_type": "E",
+          "cabinet": null,
+          "module": null,
+          "channel": null,
+          "index": "A"
+        },
+        "default_signal": null,
+        "address_style": "codesys",
+        "skip_rows_when": [
+          "description 为空且 address 为空"
+        ]
+      }
+    ]
+  },
+  "rules_path": "H:\\03_Development\\2026\\HMI Studio\\tmp\\tauri-preview\\plc\\rules\\naming.md",
+  "points": [
+    {
+      "id": "P0001",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 2
+      },
+      "raw": {
+        "No.": 1,
+        "IEC Address": "%IX0.0",
+        "Old Tag": "xTag001",
+        "注释": "1#泵就绪",
+        "Type": "BOOL"
+      },
+      "description": "1#泵就绪",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 0,
+        "raw": "%IX0.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "就绪",
+          "kind": "term",
+          "en": "Rdy"
+        }
+      ],
+      "name": "DI_Pmp1_Rdy",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0002",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 3
+      },
+      "raw": {
+        "No.": 2,
+        "IEC Address": "%IX0.1",
+        "Old Tag": "xTag002",
+        "注释": "1#泵故障",
+        "Type": "BOOL"
+      },
+      "description": "1#泵故障",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 1,
+        "raw": "%IX0.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        }
+      ],
+      "name": "DI_Pmp1_Flt",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0003",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 4
+      },
+      "raw": {
+        "No.": 3,
+        "IEC Address": "%IX0.2",
+        "Old Tag": null,
+        "注释": "1#泵远程",
+        "Type": "BOOL"
+      },
+      "description": "1#泵远程",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 2,
+        "raw": "%IX0.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "远程",
+          "kind": "term",
+          "en": "Rem"
+        }
+      ],
+      "name": "DI_Pmp1_Rem",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0006",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 7
+      },
+      "raw": {
+        "No.": 6,
+        "IEC Address": "%IX0.3",
+        "Old Tag": null,
+        "注释": "2#泵运行反馈",
+        "Type": "BOOL"
+      },
+      "description": "2#泵运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 3,
+        "raw": "%IX0.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Pmp2_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0007",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 8
+      },
+      "raw": {
+        "No.": 7,
+        "IEC Address": "%IX0.4",
+        "Old Tag": "xTag007",
+        "注释": "2#泵手动",
+        "Type": "BOOL"
+      },
+      "description": "2#泵手动",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 4,
+        "raw": "%IX0.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "手动",
+          "kind": "term",
+          "en": "Man"
+        }
+      ],
+      "name": "DI_Pmp2_Man",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0008",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 9
+      },
+      "raw": {
+        "No.": 8,
+        "IEC Address": "%IX0.5",
+        "Old Tag": "xTag008",
+        "注释": "2#泵就绪",
+        "Type": "BOOL"
+      },
+      "description": "2#泵就绪",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 5,
+        "raw": "%IX0.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "就绪",
+          "kind": "term",
+          "en": "Rdy"
+        }
+      ],
+      "name": "DI_Pmp2_Rdy",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0011",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 12
+      },
+      "raw": {
+        "No.": 11,
+        "IEC Address": "%IX0.6",
+        "Old Tag": "xTag011",
+        "注释": "3#循环泵运行反馈",
+        "Type": "BOOL"
+      },
+      "description": "3#循环泵运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 6,
+        "raw": "%IX0.6"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "3#",
+          "kind": "number",
+          "en": "3"
+        },
+        {
+          "text": "循环",
+          "kind": "term",
+          "en": "Circ"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Circ3_Pmp_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0012",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 13
+      },
+      "raw": {
+        "No.": 12,
+        "IEC Address": "%IX0.7",
+        "Old Tag": null,
+        "注释": "3#循环泵就绪",
+        "Type": "BOOL"
+      },
+      "description": "3#循环泵就绪",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 7,
+        "raw": "%IX0.7"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "3#",
+          "kind": "number",
+          "en": "3"
+        },
+        {
+          "text": "循环",
+          "kind": "term",
+          "en": "Circ"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "就绪",
+          "kind": "term",
+          "en": "Rdy"
+        }
+      ],
+      "name": "DI_Circ3_Pmp_Rdy",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0013",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 14
+      },
+      "raw": {
+        "No.": 13,
+        "IEC Address": "%IX1.0",
+        "Old Tag": "xTag013",
+        "注释": "3#循环泵远程",
+        "Type": "BOOL"
+      },
+      "description": "3#循环泵远程",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 0,
+        "raw": "%IX1.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "3#",
+          "kind": "number",
+          "en": "3"
+        },
+        {
+          "text": "循环",
+          "kind": "term",
+          "en": "Circ"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "远程",
+          "kind": "term",
+          "en": "Rem"
+        }
+      ],
+      "name": "DI_Circ3_Pmp_Rem",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0016",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 17
+      },
+      "raw": {
+        "No.": 16,
+        "IEC Address": "%IX1.1",
+        "Old Tag": "xTag016",
+        "注释": "1#搅拌电机运行反馈",
+        "Type": "BOOL"
+      },
+      "description": "1#搅拌电机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 1,
+        "raw": "%IX1.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Mix1_Mtr_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0017",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 18
+      },
+      "raw": {
+        "No.": 17,
+        "IEC Address": "%IX1.2",
+        "Old Tag": "xTag017",
+        "注释": "1#搅拌电机故障",
+        "Type": "BOOL"
+      },
+      "description": "1#搅拌电机故障",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 2,
+        "raw": "%IX1.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        }
+      ],
+      "name": "DI_Mix1_Mtr_Flt",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0018",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 19
+      },
+      "raw": {
+        "No.": 18,
+        "IEC Address": "%IX1.3",
+        "Old Tag": null,
+        "注释": "1#搅拌电机手动",
+        "Type": "BOOL"
+      },
+      "description": "1#搅拌电机手动",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 3,
+        "raw": "%IX1.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "手动",
+          "kind": "term",
+          "en": "Man"
+        }
+      ],
+      "name": "DI_Mix1_Mtr_Man",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0021",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 22
+      },
+      "raw": {
+        "No.": 21,
+        "IEC Address": "%IX1.4",
+        "Old Tag": null,
+        "注释": "2#搅拌电机运行反馈",
+        "Type": "BOOL"
+      },
+      "description": "2#搅拌电机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 4,
+        "raw": "%IX1.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Mix2_Mtr_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0022",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 23
+      },
+      "raw": {
+        "No.": 22,
+        "IEC Address": "%IX1.5",
+        "Old Tag": "xTag022",
+        "注释": "2#搅拌电机远程",
+        "Type": "BOOL"
+      },
+      "description": "2#搅拌电机远程",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 5,
+        "raw": "%IX1.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "远程",
+          "kind": "term",
+          "en": "Rem"
+        }
+      ],
+      "name": "DI_Mix2_Mtr_Rem",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0023",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 24
+      },
+      "raw": {
+        "No.": 23,
+        "IEC Address": "%IX1.6",
+        "Old Tag": "xTag023",
+        "注释": "2#搅拌电机故障",
+        "Type": "BOOL"
+      },
+      "description": "2#搅拌电机故障",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 6,
+        "raw": "%IX1.6"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        }
+      ],
+      "name": "DI_Mix2_Mtr_Flt",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0026",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 27
+      },
+      "raw": {
+        "No.": 26,
+        "IEC Address": "%IX1.7",
+        "Old Tag": "xTag026",
+        "注释": "进料阀开到位",
+        "Type": "BOOL"
+      },
+      "description": "进料阀开到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 7,
+        "raw": "%IX1.7"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "进料",
+          "kind": "term",
+          "en": "Feed"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "开到位",
+          "kind": "term",
+          "en": "OpnLs"
+        }
+      ],
+      "name": "DI_Feed_Vlv_OpnLs",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0027",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 28
+      },
+      "raw": {
+        "No.": 27,
+        "IEC Address": "%IX2.0",
+        "Old Tag": null,
+        "注释": "进料阀关到位",
+        "Type": "BOOL"
+      },
+      "description": "进料阀关到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 0,
+        "raw": "%IX2.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "进料",
+          "kind": "term",
+          "en": "Feed"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "关到位",
+          "kind": "term",
+          "en": "ClsLs"
+        }
+      ],
+      "name": "DI_Feed_Vlv_ClsLs",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0030",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 31
+      },
+      "raw": {
+        "No.": 30,
+        "IEC Address": "%IX2.1",
+        "Old Tag": null,
+        "注释": "出料阀开到位",
+        "Type": "BOOL"
+      },
+      "description": "出料阀开到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 1,
+        "raw": "%IX2.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "出料",
+          "kind": "term",
+          "en": "Dsch"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "开到位",
+          "kind": "term",
+          "en": "OpnLs"
+        }
+      ],
+      "name": "DI_Dsch_Vlv_OpnLs",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0031",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 32
+      },
+      "raw": {
+        "No.": 31,
+        "IEC Address": "%IX2.2",
+        "Old Tag": "xTag031",
+        "注释": "出料阀关到位",
+        "Type": "BOOL"
+      },
+      "description": "出料阀关到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 2,
+        "raw": "%IX2.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "出料",
+          "kind": "term",
+          "en": "Dsch"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "关到位",
+          "kind": "term",
+          "en": "ClsLs"
+        }
+      ],
+      "name": "DI_Dsch_Vlv_ClsLs",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0034",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 35
+      },
+      "raw": {
+        "No.": 34,
+        "IEC Address": "%IX2.3",
+        "Old Tag": "xTag034",
+        "注释": "1#风机运行反馈",
+        "Type": "BOOL"
+      },
+      "description": "1#风机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 3,
+        "raw": "%IX2.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Fan1_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0035",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 36
+      },
+      "raw": {
+        "No.": 35,
+        "IEC Address": "%IX2.4",
+        "Old Tag": "xTag035",
+        "注释": "1#风机故障",
+        "Type": "BOOL"
+      },
+      "description": "1#风机故障",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 4,
+        "raw": "%IX2.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        }
+      ],
+      "name": "DI_Fan1_Flt",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0036",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 37
+      },
+      "raw": {
+        "No.": 36,
+        "IEC Address": "%IX2.5",
+        "Old Tag": null,
+        "注释": "1#风机手动",
+        "Type": "BOOL"
+      },
+      "description": "1#风机手动",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 5,
+        "raw": "%IX2.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "手动",
+          "kind": "term",
+          "en": "Man"
+        }
+      ],
+      "name": "DI_Fan1_Man",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0039",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 40
+      },
+      "raw": {
+        "No.": 39,
+        "IEC Address": "%IX2.6",
+        "Old Tag": null,
+        "注释": "冷却塔风机手动",
+        "Type": "BOOL"
+      },
+      "description": "冷却塔风机手动",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 6,
+        "raw": "%IX2.6"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "冷却塔",
+          "kind": "term",
+          "en": "CoolT"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "手动",
+          "kind": "term",
+          "en": "Man"
+        }
+      ],
+      "name": "DI_CoolT_Fan_Man",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0040",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 41
+      },
+      "raw": {
+        "No.": 40,
+        "IEC Address": "%IX2.7",
+        "Old Tag": "xTag040",
+        "注释": "冷却塔风机远程",
+        "Type": "BOOL"
+      },
+      "description": "冷却塔风机远程",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 7,
+        "raw": "%IX2.7"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "冷却塔",
+          "kind": "term",
+          "en": "CoolT"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "远程",
+          "kind": "term",
+          "en": "Rem"
+        }
+      ],
+      "name": "DI_CoolT_Fan_Rem",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0041",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 42
+      },
+      "raw": {
+        "No.": 41,
+        "IEC Address": "%IX3.0",
+        "Old Tag": "xTag041",
+        "注释": "冷却塔风机运行反馈",
+        "Type": "BOOL"
+      },
+      "description": "冷却塔风机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 0,
+        "raw": "%IX3.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "冷却塔",
+          "kind": "term",
+          "en": "CoolT"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_CoolT_Fan_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0044",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 45
+      },
+      "raw": {
+        "No.": 44,
+        "IEC Address": "%IX3.1",
+        "Old Tag": "xTag044",
+        "注释": "输送机手动",
+        "Type": "BOOL"
+      },
+      "description": "输送机手动",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 1,
+        "raw": "%IX3.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "手动",
+          "kind": "term",
+          "en": "Man"
+        }
+      ],
+      "name": "DI_Conv_Man",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0045",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 46
+      },
+      "raw": {
+        "No.": 45,
+        "IEC Address": "%IX3.2",
+        "Old Tag": null,
+        "注释": "输送机运行反馈",
+        "Type": "BOOL"
+      },
+      "description": "输送机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 2,
+        "raw": "%IX3.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Conv_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0046",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 47
+      },
+      "raw": {
+        "No.": 46,
+        "IEC Address": "%IX3.3",
+        "Old Tag": "xTag046",
+        "注释": "输送机远程",
+        "Type": "BOOL"
+      },
+      "description": "输送机远程",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 3,
+        "raw": "%IX3.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "远程",
+          "kind": "term",
+          "en": "Rem"
+        }
+      ],
+      "name": "DI_Conv_Rem",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0049",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 50
+      },
+      "raw": {
+        "No.": 49,
+        "IEC Address": "%IX3.4",
+        "Old Tag": "xTag049",
+        "注释": "急停按钮",
+        "Type": "BOOL"
+      },
+      "description": "急停按钮",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 4,
+        "raw": "%IX3.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "急停",
+          "kind": "term",
+          "en": "EStop"
+        },
+        {
+          "text": "按钮",
+          "kind": "term",
+          "en": "Pb"
+        }
+      ],
+      "name": "DI_EStop_Pb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0050",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 51
+      },
+      "raw": {
+        "No.": 50,
+        "IEC Address": "%IX3.5",
+        "Old Tag": "xTag050",
+        "注释": "复位按钮",
+        "Type": "BOOL"
+      },
+      "description": "复位按钮",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 5,
+        "raw": "%IX3.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "复位",
+          "kind": "term",
+          "en": "Rst"
+        },
+        {
+          "text": "按钮",
+          "kind": "term",
+          "en": "Pb"
+        }
+      ],
+      "name": "DI_Rst_Pb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0004",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 5
+      },
+      "raw": {
+        "No.": 4,
+        "IEC Address": "%QX0.0",
+        "Old Tag": "qTag004",
+        "注释": "1#泵启动",
+        "Type": "BOOL"
+      },
+      "description": "1#泵启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 0,
+        "raw": "%QX0.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Pmp1_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0005",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 6
+      },
+      "raw": {
+        "No.": 5,
+        "IEC Address": "%QX0.1",
+        "Old Tag": "qTag005",
+        "注释": "1#泵停止",
+        "Type": "BOOL"
+      },
+      "description": "1#泵停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 1,
+        "raw": "%QX0.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Pmp1_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0009",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 10
+      },
+      "raw": {
+        "No.": 9,
+        "IEC Address": "%QX0.2",
+        "Old Tag": null,
+        "注释": "2#泵启动",
+        "Type": "BOOL"
+      },
+      "description": "2#泵启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 2,
+        "raw": "%QX0.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Pmp2_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0010",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 11
+      },
+      "raw": {
+        "No.": 10,
+        "IEC Address": "%QX0.3",
+        "Old Tag": "qTag010",
+        "注释": "2#泵停止",
+        "Type": "BOOL"
+      },
+      "description": "2#泵停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 3,
+        "raw": "%QX0.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Pmp2_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0014",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 15
+      },
+      "raw": {
+        "No.": 14,
+        "IEC Address": "%QX0.4",
+        "Old Tag": "qTag014",
+        "注释": "3#循环泵启动",
+        "Type": "BOOL"
+      },
+      "description": "3#循环泵启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 4,
+        "raw": "%QX0.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "3#",
+          "kind": "number",
+          "en": "3"
+        },
+        {
+          "text": "循环",
+          "kind": "term",
+          "en": "Circ"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Circ3_Pmp_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0015",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 16
+      },
+      "raw": {
+        "No.": 15,
+        "IEC Address": "%QX0.5",
+        "Old Tag": null,
+        "注释": "3#循环泵停止",
+        "Type": "BOOL"
+      },
+      "description": "3#循环泵停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 5,
+        "raw": "%QX0.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "3#",
+          "kind": "number",
+          "en": "3"
+        },
+        {
+          "text": "循环",
+          "kind": "term",
+          "en": "Circ"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Circ3_Pmp_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0019",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 20
+      },
+      "raw": {
+        "No.": 19,
+        "IEC Address": "%QX0.6",
+        "Old Tag": "qTag019",
+        "注释": "1#搅拌电机启动",
+        "Type": "BOOL"
+      },
+      "description": "1#搅拌电机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 6,
+        "raw": "%QX0.6"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Mix1_Mtr_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0020",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 21
+      },
+      "raw": {
+        "No.": 20,
+        "IEC Address": "%QX0.7",
+        "Old Tag": "qTag020",
+        "注释": "1#搅拌电机停止",
+        "Type": "BOOL"
+      },
+      "description": "1#搅拌电机停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 7,
+        "raw": "%QX0.7"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Mix1_Mtr_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0024",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 25
+      },
+      "raw": {
+        "No.": 24,
+        "IEC Address": "%QX1.0",
+        "Old Tag": null,
+        "注释": "2#搅拌电机启动",
+        "Type": "BOOL"
+      },
+      "description": "2#搅拌电机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 0,
+        "raw": "%QX1.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Mix2_Mtr_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0025",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 26
+      },
+      "raw": {
+        "No.": 25,
+        "IEC Address": "%QX1.1",
+        "Old Tag": "qTag025",
+        "注释": "2#搅拌电机停止",
+        "Type": "BOOL"
+      },
+      "description": "2#搅拌电机停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 1,
+        "raw": "%QX1.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Mix2_Mtr_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0028",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 29
+      },
+      "raw": {
+        "No.": 28,
+        "IEC Address": "%QX1.2",
+        "Old Tag": "qTag028",
+        "注释": "进料阀打开",
+        "Type": "BOOL"
+      },
+      "description": "进料阀打开",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 2,
+        "raw": "%QX1.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "进料",
+          "kind": "term",
+          "en": "Feed"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "打开",
+          "kind": "term",
+          "en": "Open"
+        }
+      ],
+      "name": "DO_Feed_Vlv_Open",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0029",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 30
+      },
+      "raw": {
+        "No.": 29,
+        "IEC Address": "%QX1.3",
+        "Old Tag": "qTag029",
+        "注释": "进料阀关闭",
+        "Type": "BOOL"
+      },
+      "description": "进料阀关闭",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 3,
+        "raw": "%QX1.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "进料",
+          "kind": "term",
+          "en": "Feed"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "关闭",
+          "kind": "term",
+          "en": "Close"
+        }
+      ],
+      "name": "DO_Feed_Vlv_Close",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0032",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 33
+      },
+      "raw": {
+        "No.": 32,
+        "IEC Address": "%QX1.4",
+        "Old Tag": "qTag032",
+        "注释": "出料阀打开",
+        "Type": "BOOL"
+      },
+      "description": "出料阀打开",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 4,
+        "raw": "%QX1.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "出料",
+          "kind": "term",
+          "en": "Dsch"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "打开",
+          "kind": "term",
+          "en": "Open"
+        }
+      ],
+      "name": "DO_Dsch_Vlv_Open",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0033",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 34
+      },
+      "raw": {
+        "No.": 33,
+        "IEC Address": "%QX1.5",
+        "Old Tag": null,
+        "注释": "出料阀关闭",
+        "Type": "BOOL"
+      },
+      "description": "出料阀关闭",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 5,
+        "raw": "%QX1.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "出料",
+          "kind": "term",
+          "en": "Dsch"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "关闭",
+          "kind": "term",
+          "en": "Close"
+        }
+      ],
+      "name": "DO_Dsch_Vlv_Close",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0037",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 38
+      },
+      "raw": {
+        "No.": 37,
+        "IEC Address": "%QX1.6",
+        "Old Tag": "qTag037",
+        "注释": "1#风机启动",
+        "Type": "BOOL"
+      },
+      "description": "1#风机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 6,
+        "raw": "%QX1.6"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Fan1_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0038",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 39
+      },
+      "raw": {
+        "No.": 38,
+        "IEC Address": "%QX1.7",
+        "Old Tag": "qTag038",
+        "注释": "1#风机停止",
+        "Type": "BOOL"
+      },
+      "description": "1#风机停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 7,
+        "raw": "%QX1.7"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Fan1_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0042",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 43
+      },
+      "raw": {
+        "No.": 42,
+        "IEC Address": "%QX2.0",
+        "Old Tag": null,
+        "注释": "冷却塔风机启动",
+        "Type": "BOOL"
+      },
+      "description": "冷却塔风机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 0,
+        "raw": "%QX2.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "冷却塔",
+          "kind": "term",
+          "en": "CoolT"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_CoolT_Fan_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0043",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 44
+      },
+      "raw": {
+        "No.": 43,
+        "IEC Address": "%QX2.1",
+        "Old Tag": "qTag043",
+        "注释": "冷却塔风机停止",
+        "Type": "BOOL"
+      },
+      "description": "冷却塔风机停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 1,
+        "raw": "%QX2.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "冷却塔",
+          "kind": "term",
+          "en": "CoolT"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_CoolT_Fan_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0047",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 48
+      },
+      "raw": {
+        "No.": 47,
+        "IEC Address": "%QX2.2",
+        "Old Tag": "qTag047",
+        "注释": "输送机启动",
+        "Type": "BOOL"
+      },
+      "description": "输送机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 2,
+        "raw": "%QX2.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Conv_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0048",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 49
+      },
+      "raw": {
+        "No.": 48,
+        "IEC Address": "%QX2.3",
+        "Old Tag": null,
+        "注释": "输送机停止",
+        "Type": "BOOL"
+      },
+      "description": "输送机停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 3,
+        "raw": "%QX2.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Conv_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0051",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 52
+      },
+      "raw": {
+        "No.": 51,
+        "IEC Address": "%QX2.4",
+        "Old Tag": null,
+        "注释": "故障指示灯",
+        "Type": "BOOL"
+      },
+      "description": "故障指示灯",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 4,
+        "raw": "%QX2.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        },
+        {
+          "text": "指示灯",
+          "kind": "term",
+          "en": "Lamp"
+        }
+      ],
+      "name": "DO_Flt_Lamp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0052",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 53
+      },
+      "raw": {
+        "No.": 52,
+        "IEC Address": "%QX2.5",
+        "Old Tag": "qTag052",
+        "注释": "运行指示灯",
+        "Type": "BOOL"
+      },
+      "description": "运行指示灯",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 5,
+        "raw": "%QX2.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "指示灯",
+          "kind": "term",
+          "en": "Lamp"
+        }
+      ],
+      "name": "DO_Run_Lamp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0053",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 54
+      },
+      "raw": {
+        "No.": 53,
+        "IEC Address": "%IW32",
+        "Old Tag": "iTag053",
+        "注释": "1#罐液位",
+        "Type": "INT"
+      },
+      "description": "1#罐液位",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 64,
+        "bit": null,
+        "raw": "%IW32"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "罐",
+          "kind": "term",
+          "en": "Tk"
+        },
+        {
+          "text": "液位",
+          "kind": "term",
+          "en": "Lvl"
+        }
+      ],
+      "name": "AI_Tk1_Lvl",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0054",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 55
+      },
+      "raw": {
+        "No.": 54,
+        "IEC Address": "%IW33",
+        "Old Tag": null,
+        "注释": "1#罐温度",
+        "Type": "INT"
+      },
+      "description": "1#罐温度",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 66,
+        "bit": null,
+        "raw": "%IW33"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "罐",
+          "kind": "term",
+          "en": "Tk"
+        },
+        {
+          "text": "温度",
+          "kind": "term",
+          "en": "Temp"
+        }
+      ],
+      "name": "AI_Tk1_Temp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0055",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 56
+      },
+      "raw": {
+        "No.": 55,
+        "IEC Address": "%IW34",
+        "Old Tag": "iTag055",
+        "注释": "2#罐液位",
+        "Type": "INT"
+      },
+      "description": "2#罐液位",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 68,
+        "bit": null,
+        "raw": "%IW34"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "罐",
+          "kind": "term",
+          "en": "Tk"
+        },
+        {
+          "text": "液位",
+          "kind": "term",
+          "en": "Lvl"
+        }
+      ],
+      "name": "AI_Tk2_Lvl",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0056",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 57
+      },
+      "raw": {
+        "No.": 56,
+        "IEC Address": "%IW35",
+        "Old Tag": "iTag056",
+        "注释": "2#罐温度",
+        "Type": "INT"
+      },
+      "description": "2#罐温度",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 70,
+        "bit": null,
+        "raw": "%IW35"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "罐",
+          "kind": "term",
+          "en": "Tk"
+        },
+        {
+          "text": "温度",
+          "kind": "term",
+          "en": "Temp"
+        }
+      ],
+      "name": "AI_Tk2_Temp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0057",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 58
+      },
+      "raw": {
+        "No.": 57,
+        "IEC Address": "%IW36",
+        "Old Tag": null,
+        "注释": "1#泵频率反馈",
+        "Type": "INT"
+      },
+      "description": "1#泵频率反馈",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 72,
+        "bit": null,
+        "raw": "%IW36"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "AI_Pmp1_Freq_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0059",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 60
+      },
+      "raw": {
+        "No.": 59,
+        "IEC Address": "%IW37",
+        "Old Tag": "iTag059",
+        "注释": "2#泵频率反馈",
+        "Type": "INT"
+      },
+      "description": "2#泵频率反馈",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 74,
+        "bit": null,
+        "raw": "%IW37"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "AI_Pmp2_Freq_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0061",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 62
+      },
+      "raw": {
+        "No.": 61,
+        "IEC Address": "%IW38",
+        "Old Tag": "iTag061",
+        "注释": "1#风机频率反馈",
+        "Type": "INT"
+      },
+      "description": "1#风机频率反馈",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 76,
+        "bit": null,
+        "raw": "%IW38"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "AI_Fan1_Freq_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0063",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 64
+      },
+      "raw": {
+        "No.": 63,
+        "IEC Address": "%IW39",
+        "Old Tag": null,
+        "注释": "总管压力",
+        "Type": "INT"
+      },
+      "description": "总管压力",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 78,
+        "bit": null,
+        "raw": "%IW39"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "总管",
+          "kind": "term",
+          "en": "Hdr"
+        },
+        {
+          "text": "压力",
+          "kind": "term",
+          "en": "Press"
+        }
+      ],
+      "name": "AI_Hdr_Press",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0058",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 59
+      },
+      "raw": {
+        "No.": 58,
+        "IEC Address": "%QW32",
+        "Old Tag": "oTag058",
+        "注释": "1#泵频率给定",
+        "Type": "INT"
+      },
+      "description": "1#泵频率给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 64,
+        "bit": null,
+        "raw": "%QW32"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Pmp1_Freq_Sp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0060",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 61
+      },
+      "raw": {
+        "No.": 60,
+        "IEC Address": "%QW33",
+        "Old Tag": null,
+        "注释": "2#泵频率给定",
+        "Type": "INT"
+      },
+      "description": "2#泵频率给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 66,
+        "bit": null,
+        "raw": "%QW33"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Pmp2_Freq_Sp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0062",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 63
+      },
+      "raw": {
+        "No.": 62,
+        "IEC Address": "%QW34",
+        "Old Tag": "oTag062",
+        "注释": "1#风机频率给定",
+        "Type": "INT"
+      },
+      "description": "1#风机频率给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 68,
+        "bit": null,
+        "raw": "%QW34"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Fan1_Freq_Sp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0064",
+      "source": {
+        "sheet": "Sheet1",
+        "row": 65
+      },
+      "raw": {
+        "No.": 64,
+        "IEC Address": "%QW35",
+        "Old Tag": "oTag064",
+        "注释": "调节阀开度给定",
+        "Type": "INT"
+      },
+      "description": "调节阀开度给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 70,
+        "bit": null,
+        "raw": "%QW35"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "调节",
+          "kind": "term",
+          "en": "Reg"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "开度",
+          "kind": "term",
+          "en": "Opn"
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Reg_Vlv_Opn_Sp",
+      "name_status": "auto",
+      "issues": []
+    }
+  ],
+  "pending_terms": [],
+  "history": [
+    {
+      "time": "2026-12-10T12:55:20.501847+00:00",
+      "action": "load",
+      "summary": "从 sample-C-CODESYS地址旧变量名.xlsx 读取了 64 个点位"
+    },
+    {
+      "time": "2026-12-10T12:55:20.504378+00:00",
+      "action": "organize",
+      "summary": "按信号顺序 (DI, DO, AI, AO) 和地址整理了 64 个点位，保留稳定 ID"
+    },
+    {
+      "time": "2026-12-10T12:55:20.507298+00:00",
+      "action": "name",
+      "summary": "完成命名处理，自动命名 64 个点位，待确认 0 个点位，未知词 0 个"
+    },
+    {
+      "time": "2026-12-10T12:55:20.510322+00:00",
+      "action": "validate",
+      "summary": "完成校验：发现 0 个错误，0 个警告"
+    },
+    {
+      "time": "2026-12-10T12:55:20.555258+00:00",
+      "action": "name",
+      "summary": "完成命名处理，自动命名 64 个点位，待确认 0 个点位，未知词 0 个"
+    },
+    {
+      "time": "2026-12-10T12:55:20.558201+00:00",
+      "action": "validate",
+      "summary": "完成校验：发现 0 个错误，0 个警告"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+/* Compact, shared work surfaces for support knowledge and device workflows. */
+.device-page, .knowledge-page-wrapper, .qk-page, .cl-page { background: var(--c-bg); }
+.device-page .device-heading { padding: 12px 20px; }
+.device-page .device-heading .device-pack { color: var(--c-text-3); font-size: var(--fs-meta); }
+.device-page .device-manual, .device-page .device-tickets { padding: 16px 20px; gap: 12px; }
+.device-page .device-tickets { background: var(--c-bg); }
+.device-page .device-original { background: var(--c-subtle); border-left: 2px solid var(--c-border); border-radius: 0; }
+.device-page .device-selected { border-left: 2px solid var(--c-accent); border-radius: 0; }
+.knowledge-page-wrapper .kb-browser, .knowledge-page-wrapper .kb-side,
+.cl-page .cl-list-pane, .cl-page .cl-detail { background: var(--c-bg); }
+.knowledge-page-wrapper .kb-read-chunk { border-radius: 0; }
+.qk-page { max-width: none; margin: 0; padding: 0 20px 16px; gap: 10px; }
+.qk-page .qk-tab.is-active { color: var(--c-accent); }
+.qk-page .qk-tab.is-active::after { background: var(--c-accent); }
+.qk-page .qk-pane { border-radius: 0; }
+.qk-page .qk-empty { border: 0; background: var(--c-bg); }
+.cl-page .cl-card.is-selected { background: var(--c-accent-soft); box-shadow: inset 2px 0 var(--c-accent); }
+.cl-page .cl-card-title { font-size: var(--fs-item); line-height: 1.5; }
+@container workspace (max-width: 860px) {
+  .device-page .device-manual, .device-page .device-tickets { padding: 14px; }
+  .device-page .device-heading { padding: 12px 14px; }
+  .qk-page { padding: 0 12px 12px; }
+  .qk-page .qk-detail { flex-basis: 42%; width: 42%; }
+}
+@container workspace (max-width: 670px) {
+  .device-page .device-heading .device-pack { max-width: 100%; }
+  .knowledge-page-wrapper .kb-browser { grid-template-columns: minmax(150px, 38%) minmax(0, 1fr); }
+  .cl-page .cl-list-pane { flex-basis: 40%; width: 40%; }
+  .cl-page .cl-filters { grid-template-columns: minmax(0, 1fr); }
+  .qk-page .qk-tabs { gap: 12px; overflow-x: auto; }
+  .qk-page .qk-tab { flex: none; }
+}

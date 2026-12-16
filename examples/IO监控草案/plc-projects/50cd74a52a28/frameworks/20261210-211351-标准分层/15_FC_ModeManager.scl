@@ -1,0 +1,18 @@
+﻿FUNCTION "FC_ModeManager" : Void
+TITLE = 模式管理
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	REGION 模式切换（手动 / 自动 / 维护）
+	    // 在此编写
+	END_REGION
+
+	REGION 急停与安全回路
+	    // 在此编写
+	END_REGION
+
+	REGION 故障复位
+	    // 在此编写
+	END_REGION
+END_FUNCTION

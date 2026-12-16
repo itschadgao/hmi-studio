@@ -1,0 +1,168 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--studio-alias-label-primary);
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.card {
+  border: 0.5px solid var(--studio-alias-border-l2);
+  border-radius: 8px;
+  padding: 16px;
+  background: var(--studio-alias-bg-layer-1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.statusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.badgeValid {
+  background: var(--studio-alias-bg-layer-2);
+  color: var(--studio-specific-hmi-success);
+}
+
+.badgeWarn {
+  background: var(--studio-alias-bg-layer-2);
+  color: var(--studio-specific-hmi-warn);
+}
+
+.badgeBad {
+  background: var(--studio-alias-bg-layer-2);
+  color: var(--studio-specific-hmi-danger);
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  font-size: 12px;
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.metaLabel {
+  font-size: 12px;
+  color: var(--studio-alias-label-secondary);
+}
+
+.machineRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.codeBox {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--studio-alias-bg-layer-2);
+  border: 0.5px solid var(--studio-alias-border-l2);
+  user-select: all;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 8px 8px;
+  border-radius: 8px;
+  border: 0.5px solid var(--studio-alias-border-l2);
+  background: var(--studio-alias-bg-base);
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btnPrimary {
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 0.5px solid var(--studio-specific-hmi-accent);
+  background: var(--studio-specific-hmi-accent-fill);
+  color: var(--studio-specific-hmi-on-accent);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btnPrimary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btnSecondary {
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 0.5px solid var(--studio-alias-border-l2);
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--studio-specific-hmi-danger);
+}
+
+.info {
+  margin: 0;
+  font-size: 12px;
+  color: var(--studio-specific-hmi-success);
+}
+
+.codeBox { font-variant-numeric: tabular-nums; }
+
+/* Shared control shape (see --studio-control-*): regular push buttons and cards
+   identical to the rest of Settings. */
+.card { border: 0; border-radius: var(--studio-radius-xl); box-shadow: var(--studio-elevation-panel); }
+.btnPrimary, .btnSecondary {
+  display: inline-flex; align-items: center; justify-content: center; height: var(--studio-control-height); min-height: 0;
+  padding: 0 14px; border: 0; border-radius: var(--studio-control-radius); font: inherit; font-weight: 500; white-space: nowrap;
+}
+.btnPrimary { box-shadow: none; }
+.btnSecondary { color: var(--studio-alias-label-primary); background: var(--studio-alias-bg-layer-1); box-shadow: var(--studio-elevation-control); }
+.btnSecondary[data-disabled] { opacity: .5; cursor: default; }
+.textarea { border-color: var(--studio-alias-border-l3); border-radius: var(--studio-control-radius); background: var(--studio-alias-bg-layer-1); }
+.codeBox { border-radius: var(--studio-control-radius-sm); font-family: var(--studio-font-mono); }
+@media (hover: hover) {
+  .btnPrimary:not([data-disabled]):hover { background: var(--studio-specific-hmi-accent-fill-hover); }
+  .btnSecondary:not([data-disabled]):hover { background: var(--studio-alias-interactive-bg-hover-solid); }
+}

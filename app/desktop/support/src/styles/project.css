@@ -1,0 +1,634 @@
+/* 现场档案样式：顶栏、设备台账、项目会话和默认条件。
+ * 颜色、字号、间距、圆角只用 tokens.css 里的变量（D26）。
+ * 不引用网络资源。
+ */
+
+/* ==========================================================================
+   一、页面骨架
+   ========================================================================== */
+
+.project-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--c-panel);
+}
+
+.project-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  min-width: 0;
+}
+
+.project-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--sp-5) 0 var(--sp-8);
+}
+
+/* 一列居中：与模块页、速查页同一页面容器（F68） */
+.project-column {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 var(--page-pad-x);
+  min-width: 0;
+}
+
+/* ==========================================================================
+   二、顶栏
+   顶部一行换成统一页面头部（pageHeader.ts，F45）；这里只留本页自己的控件
+   ========================================================================== */
+
+/* F68：头部与模块页同款（36px 图标块 + 标题 + 右侧操作） */
+.project-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--page-pad-y) var(--page-pad-x) 0;
+  min-width: 0;
+}
+
+.project-head-badge {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  background: var(--c-ink);
+  color: var(--c-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.project-head-titles {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* 与模块页头部（标题 + 说明两行）同高，标题位置对齐 */
+  min-height: 48px;
+}
+
+.project-head-titlerow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.project-head-title {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-title);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-head-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.project-head-tag {
+  flex: 0 0 auto;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-4);
+}
+
+.project-edit-btn {
+  height: var(--ctl-h);
+  padding: 0 14px;
+  gap: 6px;
+  font-size: var(--ctl-fs);
+  font-weight: var(--ctl-fw);
+}
+
+/* ⋯ 菜单 */
+.project-menu-wrap {
+  position: relative;
+}
+
+.project-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 132px;
+  padding: var(--sp-1);
+  border: 1px solid var(--c-panel-border);
+  border-radius: var(--r-md);
+  background-color: var(--c-panel);
+  box-shadow: var(--shadow-md);
+}
+
+.project-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  color: var(--c-text-2);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.project-menu-item:hover {
+  background-color: var(--c-hover);
+}
+
+.project-menu-item--danger {
+  color: var(--c-danger);
+}
+
+.project-menu-item--danger:hover {
+  background-color: var(--c-accent-soft);
+}
+
+/* ==========================================================================
+   三、项目里的会话
+   ========================================================================== */
+
+.project-sessions {
+  min-width: 0;
+}
+
+.project-sessions-head {
+  margin-bottom: var(--sp-1);
+}
+
+.project-sessions-title {
+  font-size: var(--fs-section);
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.project-session-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 一行（D29 F67，与模块页行同高 56px）：图标 / 标题（弹性）/ 状态 / 时间 */
+.project-session {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 64px 76px;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-width: 0;
+  height: var(--row-h);
+  padding: 0 var(--sp-2);
+  box-sizing: border-box;
+  font: inherit;
+  font-size: var(--ctl-fs);
+  color: var(--c-text);
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid var(--c-line);
+  border-radius: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.project-session:hover {
+  background-color: var(--c-hover);
+}
+
+.project-session-icon {
+  display: inline-flex;
+  color: var(--c-text-4);
+}
+
+.project-session-icon svg {
+  display: block;
+}
+
+.project-session-title {
+  min-width: 0;
+  font-size: var(--fs-item);
+  line-height: var(--lh-body);
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-session-status {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.project-session-pending {
+  padding: 1px 7px;
+  border-radius: var(--r-card);
+  background-color: var(--c-pill-pending-bg);
+  color: var(--c-pill-pending-text);
+  font-size: var(--fs-tiny);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.project-session-time {
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-4);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.project-session-empty {
+  padding: var(--sp-3) 0;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-4);
+}
+
+/* 换成统一空状态组件时不留这圈内边距（组件自己有留白） */
+.project-session-empty--block {
+  padding: 0;
+  color: var(--c-text-2);
+}
+
+/* ==========================================================================
+   四、项目设置（折叠，默认收起）：项目备注与默认条件
+   ========================================================================== */
+
+.project-settings {
+  min-width: 0;
+  border-top: 1px solid var(--c-line);
+  padding-top: var(--sp-3);
+}
+
+.project-settings-summary {
+  cursor: pointer;
+  padding: var(--sp-1) 0;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--c-text-3);
+  list-style: none;
+}
+
+.project-settings-summary::-webkit-details-marker {
+  display: none;
+}
+
+.project-settings-summary::before {
+  content: "›";
+  display: inline-block;
+  width: 12px;
+  margin-right: 4px;
+  transition: transform var(--dur-fast) ease;
+}
+
+.project-settings[open] > .project-settings-summary::before {
+  transform: rotate(90deg);
+}
+
+.project-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--sp-3) 0 var(--sp-2);
+  min-width: 0;
+}
+
+.project-side-block {
+  min-width: 0;
+}
+
+.project-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+  min-height: 18px;
+}
+
+.project-side-title {
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--c-text-3);
+}
+
+.project-notes {
+  width: 100%;
+  min-height: 104px;
+  padding: var(--sp-3);
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  font-size: var(--ctl-fs);
+  line-height: 20px;
+  background-color: var(--c-panel);
+}
+
+.project-side-hint {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-tiny);
+  line-height: 16px;
+  color: var(--c-text-4);
+}
+
+/* 保存状态："保存中…" / "已保存" / "保存失败" */
+.project-save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 16px;
+  font-size: var(--fs-tiny);
+  line-height: 16px;
+  color: var(--c-text-4);
+}
+
+.project-save-state.is-saved {
+  color: var(--c-pill-up-text);
+}
+
+.project-save-state.is-error {
+  color: var(--c-danger);
+}
+
+.project-spin {
+  animation: project-spin 0.9s linear infinite;
+}
+
+@keyframes project-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 默认条件 */
+.project-cond-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.project-cond-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.project-cond-label {
+  font-size: var(--fs-tiny);
+  line-height: 16px;
+  color: var(--c-text-4);
+}
+
+.project-cond-control {
+  width: 100%;
+  height: var(--ctl-h);
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  font-size: var(--ctl-fs);
+}
+
+/* 下拉留出自绘箭头的右边距 */
+select.project-cond-control {
+  padding-right: 28px;
+}
+
+/* ==========================================================================
+   五、应用内确认框与项目对话框
+   ========================================================================== */
+
+.project-confirm-overlay,
+.project-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  /* 与资源包弹窗（1000）同一层级，toast 仍在最上面（9999） */
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-6);
+  background-color: var(--c-overlay);
+}
+
+.project-confirm-card {
+  width: 100%;
+  max-width: 400px;
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+  border-radius: var(--r-xl);
+  background-color: var(--c-panel);
+  box-shadow: var(--shadow-md);
+}
+
+.project-confirm-title {
+  margin: 0 0 var(--sp-2);
+  font-family: var(--font-sans); font-weight: 600;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  font-weight: 400;
+  color: var(--c-text);
+}
+
+.project-confirm-message {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--c-text-2);
+}
+
+.project-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-5);
+}
+
+/* 危险操作按钮（删除项目） */
+.project-btn-danger {
+  background-color: var(--c-danger);
+  border-color: var(--c-danger);
+  color: var(--c-on-accent);
+  font-weight: 600;
+}
+
+.project-btn-danger:hover:not(:disabled) {
+  background-color: var(--c-danger);
+  border-color: var(--c-danger);
+}
+
+/* 项目对话框 */
+.project-dialog-overlay {
+  z-index: 1100;
+}
+
+.project-dialog-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100vh - 80px);
+  border-radius: var(--r-xl);
+  background-color: var(--c-panel);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.project-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--c-line);
+}
+
+.project-dialog-title {
+  margin: 0;
+  font-family: var(--font-sans); font-weight: 600;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  font-weight: 400;
+  color: var(--c-text);
+}
+
+.project-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  overflow-y: auto;
+}
+
+.project-dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.project-dialog-label {
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-3);
+}
+
+.project-dialog-input {
+  width: 100%;
+}
+
+.project-dialog-textarea {
+  min-height: 78px;
+  line-height: var(--lh-body);
+}
+
+.project-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5) var(--sp-4);
+  border-top: 1px solid var(--c-line);
+}
+
+.project-dialog-error {
+  padding: 8px 10px;
+  border: 1px solid var(--c-safety-border);
+  border-radius: var(--r-md);
+  background-color: var(--c-safety-bg);
+  color: var(--c-safety-text);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+}
+
+/* ==========================================================================
+   六、窄窗口
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+  .project-main {
+    padding: var(--sp-6) var(--sp-5) var(--sp-6);
+  }
+
+  .project-head {
+    padding: 10px var(--sp-5);
+  }
+}
+
+/* 尊重系统减少动态效果设置 */
+@media (prefers-reduced-motion: reduce) {
+  .project-spin {
+    animation: none;
+  }
+}
+
+/* F75 现场设备台账。 */
+.project-devices { display: grid; gap: var(--sp-2); min-width: 0; }
+.project-devices[hidden] { display: none; }
+.project-devices-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+.project-devices-head h2 { margin: 0; color: var(--c-ink); font-size: var(--fs-lg); font-weight: 600; }
+.project-register-device svg { color: var(--c-accent); }
+.project-device-status { color: var(--c-text-3); font-size: var(--fs-meta); }
+.project-device-status:empty, .project-device-grid:empty { display: none; }
+.project-device-status .btn { min-height: 26px; margin-inline-start: var(--sp-1); height: auto; padding: 0 var(--sp-2); }
+.project-device-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.project-device-card {
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--c-line-soft);
+  border-radius: var(--r-lg);
+  background: var(--c-table-head);
+}
+.project-device-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-2); }
+.project-device-card h3 { margin: 0; min-width: 0; font-size: var(--fs-base); font-weight: 600; overflow-wrap: anywhere; }
+.project-device-card-actions { display: flex; flex: none; gap: var(--sp-1); }
+.project-device-icon.btn { width: 27px; height: 27px; padding: 0; color: var(--c-text-3); }
+.project-device-icon:hover { color: var(--c-accent-text); }
+.project-device-details { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-1) var(--sp-2); margin: var(--sp-2) 0 0; font-size: var(--fs-meta); }
+.project-device-details dt { color: var(--c-text-3); }
+.project-device-details dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--c-text); }
+.project-device-dialog { width: min(510px, calc(100% - 32px)); }
+.project-device-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin-block-start: var(--sp-3); }
+.project-device-field { display: grid; gap: var(--sp-1); min-width: 0; color: var(--c-text-2); font-size: var(--fs-meta); }
+.project-device-field :is(.input, .textarea) { width: 100%; min-width: 0; }
+.project-device-field textarea { min-height: 90px; resize: vertical; }
+.project-device-field:has(textarea), .project-device-form .shell-dialog-actions, .project-device-form .project-device-error { grid-column: 1 / -1; }
+.project-device-form .project-device-error { margin: 0; color: var(--c-danger); }
+.project-device-error:empty { display: none; }
+
+@container workspace (max-width: 580px) {
+  .project-device-grid { grid-template-columns: minmax(0, 1fr); }
+  .project-head { flex-wrap: wrap; }
+}

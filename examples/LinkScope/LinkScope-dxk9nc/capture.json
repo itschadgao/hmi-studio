@@ -1,0 +1,4148 @@
+{
+  "info": {
+    "session": "sb50d79613d6b4a9b993f113256b68577",
+    "revision": "r1",
+    "mode": "demo",
+    "sourceId": "demo-weigh",
+    "periodMs": 20,
+    "capabilities": [
+      "catalog",
+      "read"
+    ]
+  },
+  "signals": [
+    {
+      "key": "FeedBox",
+      "type": "bool",
+      "unit": ""
+    },
+    {
+      "key": "Home",
+      "type": "bool",
+      "unit": ""
+    },
+    {
+      "key": "AtEnd",
+      "type": "bool",
+      "unit": ""
+    },
+    {
+      "key": "Seen",
+      "type": "bool",
+      "unit": ""
+    },
+    {
+      "key": "WeightKg",
+      "type": "real",
+      "unit": "kg"
+    },
+    {
+      "key": "OffsetMM",
+      "type": "real",
+      "unit": "mm"
+    }
+  ],
+  "batches": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+  ],
+  "roundTripMs": [
+    6.249700000000004,
+    0.18440000000000367,
+    0.16089999999999804,
+    0.12400000000000233,
+    0.1045999999999978,
+    0.0998999999999981,
+    0.11499999999999488,
+    0.13289999999999935,
+    0.13419999999999987,
+    0.1191999999999993,
+    0.10529999999999973,
+    0.07589999999999719,
+    0.07509999999999906,
+    0.07399999999999807,
+    0.08259999999999934,
+    0.06739999999999924,
+    0.07339999999999947,
+    0.0771000000000015,
+    0.08339999999999748,
+    0.10319999999999396,
+    0.09850000000000136,
+    0.09409999999999741,
+    0.10060000000000002,
+    0.08579999999999899,
+    0.073599999999999,
+    0.06340000000000146,
+    0.0677999999999983,
+    0.0829000000000022,
+    0.06960000000000122,
+    0.08200000000000074,
+    0.08169999999999789,
+    0.0910999999999973,
+    0.10190000000000055,
+    0.10030000000000427,
+    0.10560000000000258,
+    0.08480000000000132,
+    0.1700000000000017,
+    0.13210000000000122,
+    0.12019999999999698,
+    0.1577999999999946,
+    0.0911000000000044,
+    0.07620000000000005,
+    0.0677999999999983,
+    0.07840000000000202,
+    0.10020000000000095,
+    0.25450000000000017,
+    0.09799999999999898,
+    0.08109999999999928,
+    0.07739999999999725,
+    0.10869999999999891,
+    0.09200000000000585,
+    0.0782999999999987,
+    0.09450000000000358,
+    0.0666000000000011,
+    0.06519999999999726,
+    0.11519999999999442,
+    0.10529999999999973,
+    0.08299999999999841,
+    0.10519999999999641,
+    0.07260000000000133,
+    0.07390000000000185,
+    0.07609999999999673,
+    0.07509999999999906,
+    0.07039999999999935,
+    0.06769999999999499,
+    0.07809999999999917,
+    0.07339999999999947,
+    0.11520000000000152,
+    0.11430000000000007,
+    0.0829000000000022,
+    0.07639999999999958,
+    0.06440000000000623,
+    0.06300000000000239,
+    0.09790000000000276,
+    0.0799999999999983,
+    0.06519999999999726,
+    0.09470000000000312,
+    0.07209999999999894,
+    0.0625,
+    0.07160000000000366,
+    0.06649999999999778,
+    0.07880000000000109,
+    0.0765000000000029,
+    0.08229999999999649,
+    0.07509999999999906,
+    0.11920000000000641,
+    0.0876000000000019,
+    0.11179999999999524,
+    0.10140000000000526,
+    0.07869999999999777,
+    0.06700000000000017,
+    0.08850000000000335,
+    0.10000000000000142,
+    0.0969999999999942,
+    0.08740000000000236,
+    0.06519999999999726,
+    0.0625,
+    0.0969000000000051,
+    0.0730000000000004,
+    0.09700000000000131,
+    0.11119999999999663,
+    0.10309999999999775,
+    0.09609999999999985,
+    0.09120000000000061,
+    0.0916999999999959,
+    0.09490000000000265,
+    0.09740000000000038,
+    0.09210000000000207,
+    0.08980000000000388,
+    0.09009999999999962,
+    0.07549999999999812,
+    0.08859999999999957,
+    0.08990000000000009,
+    0.07600000000000051,
+    0.08220000000000027,
+    0.07509999999999195,
+    0.08409999999999229,
+    0.10200000000000387,
+    0.07859999999999445,
+    0.08440000000000225,
+    0.0700999999999965,
+    0.08679999999999666,
+    0.0893999999999977,
+    0.09319999999999595,
+    0.07659999999999911,
+    0.07679999999999154,
+    0.09499999999999886,
+    0.07399999999999807
+  ],
+  "frames": [
+    {
+      "seq": 1,
+      "timeMs": 1797099076145,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "timeMs": 1797099076165,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 3,
+      "timeMs": 1797099076185,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "timeMs": 1797099076205,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "timeMs": 1797099076225,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 6,
+      "timeMs": 1797099076245,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 7,
+      "timeMs": 1797099076265,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 8,
+      "timeMs": 1797099076285,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 9,
+      "timeMs": 1797099076305,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 10,
+      "timeMs": 1797099076325,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 11,
+      "timeMs": 1797099076345,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 12,
+      "timeMs": 1797099076365,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 13,
+      "timeMs": 1797099076385,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 14,
+      "timeMs": 1797099076405,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 15,
+      "timeMs": 1797099076425,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 16,
+      "timeMs": 1797099076445,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 17,
+      "timeMs": 1797099076465,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 18,
+      "timeMs": 1797099076485,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 19,
+      "timeMs": 1797099076505,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 20,
+      "timeMs": 1797099076525,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 21,
+      "timeMs": 1797099076545,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 22,
+      "timeMs": 1797099076565,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 23,
+      "timeMs": 1797099076585,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 24,
+      "timeMs": 1797099076605,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 25,
+      "timeMs": 1797099076625,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 26,
+      "timeMs": 1797099076645,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 27,
+      "timeMs": 1797099076665,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 28,
+      "timeMs": 1797099076685,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 29,
+      "timeMs": 1797099076705,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 30,
+      "timeMs": 1797099076725,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 31,
+      "timeMs": 1797099076745,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "bad",
+          "value": null
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 32,
+      "timeMs": 1797099076765,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "stale",
+          "value": null
+        }
+      }
+    },
+    {
+      "seq": 33,
+      "timeMs": 1797099076785,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 34,
+      "timeMs": 1797099076805,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 35,
+      "timeMs": 1797099076825,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 36,
+      "timeMs": 1797099076845,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 37,
+      "timeMs": 1797099076865,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 38,
+      "timeMs": 1797099076885,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 39,
+      "timeMs": 1797099076905,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 40,
+      "timeMs": 1797099076925,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 41,
+      "timeMs": 1797099076945,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 42,
+      "timeMs": 1797099076965,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 43,
+      "timeMs": 1797099076985,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 44,
+      "timeMs": 1797099077005,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 45,
+      "timeMs": 1797099077025,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 46,
+      "timeMs": 1797099077045,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 47,
+      "timeMs": 1797099077065,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 48,
+      "timeMs": 1797099077085,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 49,
+      "timeMs": 1797099077105,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 50,
+      "timeMs": 1797099077125,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 51,
+      "timeMs": 1797099077145,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 52,
+      "timeMs": 1797099077165,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 53,
+      "timeMs": 1797099077185,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 54,
+      "timeMs": 1797099077205,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 55,
+      "timeMs": 1797099077225,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 56,
+      "timeMs": 1797099077245,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 57,
+      "timeMs": 1797099077265,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 58,
+      "timeMs": 1797099077285,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 59,
+      "timeMs": 1797099077305,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 60,
+      "timeMs": 1797099077325,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 61,
+      "timeMs": 1797099077345,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 62,
+      "timeMs": 1797099077365,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 63,
+      "timeMs": 1797099077385,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 64,
+      "timeMs": 1797099077405,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 65,
+      "timeMs": 1797099077425,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 66,
+      "timeMs": 1797099077445,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 67,
+      "timeMs": 1797099077465,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 68,
+      "timeMs": 1797099077485,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 69,
+      "timeMs": 1797099077505,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 70,
+      "timeMs": 1797099077525,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 71,
+      "timeMs": 1797099077545,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 72,
+      "timeMs": 1797099077565,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 73,
+      "timeMs": 1797099077585,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 74,
+      "timeMs": 1797099077605,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 75,
+      "timeMs": 1797099077625,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 76,
+      "timeMs": 1797099077645,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 77,
+      "timeMs": 1797099077665,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 78,
+      "timeMs": 1797099077685,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 79,
+      "timeMs": 1797099077705,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 80,
+      "timeMs": 1797099077725,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 81,
+      "timeMs": 1797099077745,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 82,
+      "timeMs": 1797099077765,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 83,
+      "timeMs": 1797099077785,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 84,
+      "timeMs": 1797099077805,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 85,
+      "timeMs": 1797099077825,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 86,
+      "timeMs": 1797099077845,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 87,
+      "timeMs": 1797099077865,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 88,
+      "timeMs": 1797099077885,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 89,
+      "timeMs": 1797099077905,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 90,
+      "timeMs": 1797099077925,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 91,
+      "timeMs": 1797099077945,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 92,
+      "timeMs": 1797099077965,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 93,
+      "timeMs": 1797099077985,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 94,
+      "timeMs": 1797099078005,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 95,
+      "timeMs": 1797099078025,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 96,
+      "timeMs": 1797099078045,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 97,
+      "timeMs": 1797099078065,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 98,
+      "timeMs": 1797099078085,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 99,
+      "timeMs": 1797099078105,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 100,
+      "timeMs": 1797099078125,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 101,
+      "timeMs": 1797099078145,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 102,
+      "timeMs": 1797099078165,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 103,
+      "timeMs": 1797099078185,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 104,
+      "timeMs": 1797099078205,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": true
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": true
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 105,
+      "timeMs": 1797099078225,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 106,
+      "timeMs": 1797099078245,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": true
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": 0
+        }
+      }
+    },
+    {
+      "seq": 107,
+      "timeMs": 1797099078265,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 108,
+      "timeMs": 1797099078285,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 2.5
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 109,
+      "timeMs": 1797099078305,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 110,
+      "timeMs": 1797099078325,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 111,
+      "timeMs": 1797099078345,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 112,
+      "timeMs": 1797099078365,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 113,
+      "timeMs": 1797099078385,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 114,
+      "timeMs": 1797099078405,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 115,
+      "timeMs": 1797099078425,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 116,
+      "timeMs": 1797099078445,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 117,
+      "timeMs": 1797099078465,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 118,
+      "timeMs": 1797099078485,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 119,
+      "timeMs": 1797099078505,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 120,
+      "timeMs": 1797099078525,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 121,
+      "timeMs": 1797099078545,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 122,
+      "timeMs": 1797099078565,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 123,
+      "timeMs": 1797099078585,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 124,
+      "timeMs": 1797099078605,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": false
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 125,
+      "timeMs": 1797099078625,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 126,
+      "timeMs": 1797099078645,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 127,
+      "timeMs": 1797099078665,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    },
+    {
+      "seq": 128,
+      "timeMs": 1797099078685,
+      "values": {
+        "FeedBox": {
+          "q": "good",
+          "value": false
+        },
+        "Home": {
+          "q": "good",
+          "value": true
+        },
+        "AtEnd": {
+          "q": "good",
+          "value": false
+        },
+        "Seen": {
+          "q": "good",
+          "value": false
+        },
+        "WeightKg": {
+          "q": "good",
+          "value": 0
+        },
+        "OffsetMM": {
+          "q": "good",
+          "value": -1
+        }
+      }
+    }
+  ]
+}

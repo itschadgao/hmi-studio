@@ -1,0 +1,109 @@
+/* 统一页面头部（D19 / F45）
+ * 会话、项目、资料库、案例库共用。基础规格如下。
+ * 高 52px、左右内边距 24px、底部 1px 细线。
+ * 颜色、字号、间距只用 tokens.css 里已有的变量，不引用网络资源。
+ */
+
+.ph-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  height: var(--h-topbar);
+  min-height: var(--h-topbar);
+  padding: 0 var(--sp-6);
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--c-line);
+  background-color: var(--c-canvas);
+  min-width: 0;
+}
+
+/* 标题 + 副标题 + 小标签：同一行，标题可收缩省略 */
+.ph-main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.ph-title {
+  flex: 0 1 auto;
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 600;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 可编辑标题：外观同标题，未进入编辑时是单行省略 */
+.ph-title-input {
+  width: auto;
+  max-width: 45%;
+  border: 0;
+  padding: 2px 4px;
+  border-radius: var(--r-sm);
+  background-color: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+  color: inherit;
+  box-sizing: border-box;
+}
+
+.ph-title-input:not([readonly]) {
+  max-width: 60%;
+  outline: 1px solid var(--c-accent);
+  background-color: var(--c-bg);
+  text-overflow: clip;
+}
+
+.ph-title-input:read-only {
+  cursor: text;
+}
+
+.ph-subtitle {
+  flex: 0 0 auto;
+  max-width: 40%;
+  color: var(--c-text-4);
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ph-subtitle[hidden] {
+  display: none;
+}
+
+.ph-badges {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.ph-badges:empty {
+  display: none;
+}
+
+/* 小标签自己带 display（.tag 是 inline-flex），[hidden] 需要显式压掉 */
+.ph-badges [hidden] {
+  display: none !important;
+}
+
+.ph-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
+}

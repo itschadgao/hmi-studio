@@ -1,0 +1,60 @@
+{
+  "id": "c0bf3541760e",
+  "name": "MCP 试验线",
+  "platform": "codesys",
+  "platform_version": "3.5 SP20",
+  "cpu": "CODESYS Control Win V3",
+  "address": "192.168.10.5",
+  "station": "PLC-Return",
+  "description": "",
+  "created_at": "2026-12-10T20:55:20+08:00",
+  "updated_at": "2026-12-10T21:13:51+08:00",
+  "frameworks": [
+    {
+      "template": "standard",
+      "template_name": "标准分层",
+      "platform": "codesys",
+      "values": {
+        "prefix": "",
+        "motors": "2",
+        "valves": "2",
+        "cycle_ms": "100"
+      },
+      "folder": "H:\\03_Development\\2026\\HMI Studio\\tmp\\tauri-preview\\plc-projects\\c0bf3541760e\\frameworks\\20261210-211351-标准分层",
+      "files": 3,
+      "blocks": 20,
+      "created_at": "2026-12-10T21:13:51+08:00",
+      "io": {
+        "workfiles": [
+          "sample-C-CODESYS地址旧变量名.points.json"
+        ],
+        "inputs": 38,
+        "outputs": 26,
+        "alarms": 5
+      }
+    },
+    {
+      "template": "standard",
+      "template_name": "标准分层",
+      "platform": "codesys",
+      "values": {
+        "prefix": "",
+        "motors": "2",
+        "valves": "2",
+        "cycle_ms": "100"
+      },
+      "folder": "H:\\03_Development\\2026\\HMI Studio\\tmp\\tauri-preview\\plc-projects\\c0bf3541760e\\frameworks\\20261210-211346-标准分层",
+      "files": 3,
+      "blocks": 20,
+      "created_at": "2026-12-10T21:13:46+08:00",
+      "io": {
+        "workfiles": [
+          "sample-C-CODESYS地址旧变量名.points.json"
+        ],
+        "inputs": 38,
+        "outputs": 26,
+        "alarms": 5
+      }
+    }
+  ]
+}

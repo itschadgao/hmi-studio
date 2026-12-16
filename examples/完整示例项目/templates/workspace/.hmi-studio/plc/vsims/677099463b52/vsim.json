@@ -1,0 +1,211 @@
+{
+  "id": "677099463b52",
+  "name": "贴标工位",
+  "description": "125 mm/s 连续送瓶，剥标板前按配方速度定时。贴标位置为距工件前沿 10 ± 1 mm。",
+  "sequenceId": "a9eaf8b1deb5",
+  "scanMs": 1,
+  "seed": 1,
+  "devices": [
+    {
+      "id": "Feed",
+      "name": "进瓶输送带",
+      "kind": "conveyor",
+      "run": "FeedRun",
+      "params": {
+        "speed": 125.0,
+        "length": 265.0,
+        "partLength": 90.0,
+        "sensors": [
+          {
+            "id": "ProductDetected",
+            "at": 105.0,
+            "input": "ProductDetected"
+          },
+          {
+            "id": "LabelDetected",
+            "at": 265.0,
+            "input": "LabelDetected",
+            "when": "Part.labeled"
+          }
+        ],
+        "spawn": {
+          "interval": 1950.0,
+          "jitter": 0.0,
+          "maxParts": 3
+        },
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "Head",
+      "name": "贴标头",
+      "kind": "labeler",
+      "dispense": "Dispense",
+      "gap": "LabelGap",
+      "low": "LabelLow",
+      "ready": "LabelReady",
+      "params": {
+        "conveyor": "Feed",
+        "at": 165.0,
+        "labelLength": 54.0,
+        "speed": {
+          "follow": 1.0
+        },
+        "a": 8000.0,
+        "stock": 40,
+        "lowAt": 5,
+        "speedTol": 3.0
+      }
+    }
+  ],
+  "interlocks": [],
+  "faults": [
+    {
+      "id": "stock_empty",
+      "name": "标签用完",
+      "kind": "no_label",
+      "target": "Head",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": [
+        90
+      ]
+    },
+    {
+      "id": "slow_label",
+      "name": "出标速度变慢",
+      "kind": "slow",
+      "target": "Head",
+      "factor": 1.25,
+      "from": 0.0,
+      "expect": "any",
+      "alarmSteps": []
+    },
+    {
+      "id": "product_off",
+      "name": "产品检测常断",
+      "kind": "stuck_off",
+      "target": "ProductDetected",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": [
+        91
+      ]
+    }
+  ],
+  "quality": [
+    {
+      "id": "label_position",
+      "name": "贴标位置 10 ± 1 mm",
+      "expr": "Part.labelOffset >= 9 AND Part.labelOffset <= 11"
+    }
+  ],
+  "scene": {
+    "file": "scene.glb",
+    "bindings": [
+      {
+        "node": "Feed_Roller_1",
+        "device": "Feed",
+        "role": "belt",
+        "axis": "-Z",
+        "stroke": 843.5211983870454,
+        "motion": "rotate"
+      },
+      {
+        "node": "Feed_Roller_-1",
+        "device": "Feed",
+        "role": "belt",
+        "axis": "-Z",
+        "stroke": 843.5211983870454,
+        "motion": "rotate"
+      },
+      {
+        "node": "Feed_Body",
+        "device": "Feed",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_path_000",
+        "device": "Feed",
+        "role": "path",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_path_001",
+        "device": "Feed",
+        "role": "path",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_sensor_LabelDetected",
+        "device": "Feed",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_sensor_ProductDetected",
+        "device": "Feed",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Head_LabelReel",
+        "device": "Head",
+        "role": "spin",
+        "axis": "Y",
+        "stroke": 57.29577951308232,
+        "motion": "rotate"
+      },
+      {
+        "node": "Head_sensor_LabelLow",
+        "device": "Head",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Head_sensor_LabelReady",
+        "device": "Head",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Head_Module",
+        "device": "Head",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      }
+    ],
+    "camera": {
+      "position": [
+        0.88,
+        0.89,
+        1.05
+      ],
+      "target": [
+        0.14,
+        0.3,
+        0.0
+      ]
+    }
+  },
+  "updatedAt": "2026-12-16T16:39:56.886597"
+}

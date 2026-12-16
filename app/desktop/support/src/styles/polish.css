@@ -1,0 +1,153 @@
+/* 全局细节（D19 / F45）：细滚动条、选中色、统一的 focus 描边、空状态样式。
+ * 由 main.ts（F44）导入；emptyState.ts 也导入一次（Vite 去重，两边都不会漏）。
+ * 颜色只用 tokens.css 里已有的变量（暖色笔记风 D12），不引用网络资源。
+ */
+
+/* ==========================================================================
+   一、细滚动条（8px、圆角、悬停加深）
+   ========================================================================== */
+
+/* Firefox 走标准属性；Chromium（WebView2）走下面的 ::-webkit-* 规则 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-border) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  background-color: var(--c-border);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--c-text-4);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ==========================================================================
+   二、选中文字用浅陶土色
+   ========================================================================== */
+
+::selection {
+  background-color: var(--c-accent-soft);
+  color: var(--c-text);
+}
+
+/* ==========================================================================
+   三、统一的键盘焦点描边（陶土色 2px，圆角跟随元素）
+   styles.css 里已有一套按钮 / 链接的焦点圈（2px 底圈 + 4px 半透明陶土色阴影），
+   这里统一成一条 2px 陶土色描边，圆角跟着元素自己的圆角走。
+   ========================================================================== */
+
+:focus-visible,
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+/* F68：按钮、胶囊、标签页统一的焦点描边（2px 陶土色，偏移 2px） */
+.btn:focus-visible,
+.qk-btn:focus-visible,
+.qk-btn-primary:focus-visible,
+.cr-btn:focus-visible,
+.project-edit-btn:focus-visible,
+.nav-new:focus-visible,
+.tsm-trigger:focus-visible,
+.kb-series-pill:focus-visible,
+.cr-tone:focus-visible,
+.cl-ov-cap:focus-visible,
+.cmp-kind:focus-visible,
+.cmp-chip:focus-visible,
+.cmp-send:focus-visible,
+.qk-tab:focus-visible,
+.session-side-tab:focus-visible,
+.sv-menu-button:focus-visible,
+.session-side-icon-btn:focus-visible,
+.nav-add:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* 输入类控件保持原来的"边框变色 + 外圈高光"，不再叠一条描边 */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible,
+.ph-title-input:focus-visible {
+  outline: none;
+}
+
+/* ==========================================================================
+   四、空状态（emptyState.ts）
+   ========================================================================== */
+
+.es-root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-8) var(--sp-6);
+  box-sizing: border-box;
+  text-align: center;
+  min-height: 180px;
+}
+
+.es-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text-4);
+  opacity: 0.45;
+  margin-bottom: var(--sp-1);
+}
+
+.es-icon svg {
+  display: block;
+}
+
+.es-title {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--c-text-2);
+  font-weight: 500;
+}
+
+.es-desc {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--c-text-4);
+}
+
+.es-action {
+  margin-top: var(--sp-2);
+}
+
+/* 放在网格里的空状态要跨满整行（案例库的案例网格） */
+.cl-grid > .es-root,
+.project-page .es-root,
+.sv-turns .es-root {
+  grid-column: 1 / -1;
+}

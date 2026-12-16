@@ -1,0 +1,2534 @@
+{
+  "name": "追剪（提前落锯演示）",
+  "sequenceName": "追剪（提前落锯演示步序）",
+  "sequenceId": "132257f8ff70",
+  "configUpdatedAt": "2026-12-11T20:30:31.312480",
+  "sequenceUpdatedAt": "2026-12-11T20:30:31+08:00",
+  "scanMs": 10,
+  "seed": 1,
+  "baseline": {
+    "name": "正常",
+    "outcome": "issues",
+    "passed": false,
+    "t": 21240.0,
+    "cycles": 10,
+    "stepNo": 10,
+    "step": "s10",
+    "cycleMs": 2124.0,
+    "stop": "cycles",
+    "waiting": [
+      {
+        "transition": "t11",
+        "condition": "StepTime >= T#100MS",
+        "variables": [
+          "StepTime"
+        ]
+      }
+    ],
+    "issues": [
+      {
+        "level": "error",
+        "kind": "sync",
+        "text": "锯切气缸与材料速度最大偏差 100.00%（0.120 s）",
+        "t": 120.0,
+        "step": "s30",
+        "stepNo": 30,
+        "device": "Saw"
+      },
+      {
+        "level": "error",
+        "kind": "sync",
+        "text": "锯切气缸与材料速度最大偏差 100.00%（1.530 s）",
+        "t": 1530.0,
+        "step": "s30",
+        "stepNo": 30,
+        "device": "Saw"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P1 未通过「切长 1000 ± 1 mm」（length = 705）",
+        "t": 3040.0,
+        "step": "s60",
+        "stepNo": 60,
+        "device": "Outfeed",
+        "part": "P1"
+      },
+      {
+        "level": "error",
+        "kind": "sync",
+        "text": "锯切气缸与材料速度最大偏差 489.78%（3.680 s）",
+        "t": 3350.0,
+        "step": "s30",
+        "stepNo": 30,
+        "device": "Saw"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P2 未通过「切长 1000 ± 1 mm」（length = 477.831368）",
+        "t": 4000.0,
+        "step": "s60",
+        "stepNo": 60,
+        "device": "Outfeed",
+        "part": "P2"
+      },
+      {
+        "level": "error",
+        "kind": "sync",
+        "text": "锯切气缸与材料速度最大偏差 489.78%（5.680 s）",
+        "t": 5350.0,
+        "step": "s30",
+        "stepNo": 30,
+        "device": "Saw"
+      },
+      {
+        "level": "error",
+        "kind": "sync",
+        "text": "锯切气缸与材料速度最大偏差 489.78%（7.680 s）",
+        "t": 7350.0,
+        "step": "s30",
+        "stepNo": 30,
+        "device": "Saw"
+      },
+      {
+        "level": "error",
+        "kind": "sync",
+        "text": "锯切气缸与材料速度最大偏差 489.78%（9.680 s）",
+        "t": 9350.0,
+        "step": "s30",
+        "stepNo": 30,
+        "device": "Saw"
+      },
+      {
+        "level": "error",
+        "kind": "sync",
+        "text": "锯切气缸与材料速度最大偏差 489.78%（11.680 s）",
+        "t": 11350.0,
+        "step": "s30",
+        "stepNo": 30,
+        "device": "Saw"
+      },
+      {
+        "level": "error",
+        "kind": "sync",
+        "text": "锯切气缸与材料速度最大偏差 489.78%（13.680 s）",
+        "t": 13350.0,
+        "step": "s30",
+        "stepNo": 30,
+        "device": "Saw"
+      },
+      {
+        "level": "error",
+        "kind": "sync",
+        "text": "锯切气缸与材料速度最大偏差 489.78%（15.680 s）",
+        "t": 15350.0,
+        "step": "s30",
+        "stepNo": 30,
+        "device": "Saw"
+      },
+      {
+        "level": "error",
+        "kind": "sync",
+        "text": "锯切气缸与材料速度最大偏差 489.78%（17.680 s）",
+        "t": 17350.0,
+        "step": "s30",
+        "stepNo": 30,
+        "device": "Saw"
+      },
+      {
+        "level": "error",
+        "kind": "sync",
+        "text": "锯切气缸与材料速度最大偏差 489.78%（19.680 s）",
+        "t": 19350.0,
+        "step": "s30",
+        "stepNo": 30,
+        "device": "Saw"
+      }
+    ],
+    "quality": {
+      "produced": 10,
+      "qualified": 8,
+      "rejected": 0,
+      "falseRejected": 0,
+      "rules": [
+        {
+          "id": "cut_length",
+          "name": "切长 1000 ± 1 mm",
+          "failures": 2
+        }
+      ],
+      "attributes": {
+        "length": {
+          "count": 10,
+          "min": 477.8313681549166,
+          "max": 1000.0000000000005,
+          "mean": 918.2831368154917
+        }
+      },
+      "rows": [
+        {
+          "part": "P1",
+          "t": 3040.0,
+          "exit": "output",
+          "attrs": {
+            "length": 705.0
+          },
+          "failed": [
+            "cut_length"
+          ]
+        },
+        {
+          "part": "P2",
+          "t": 4000.0,
+          "exit": "output",
+          "attrs": {
+            "length": 477.8313681549166
+          },
+          "failed": [
+            "cut_length"
+          ]
+        },
+        {
+          "part": "P3",
+          "t": 6000.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P4",
+          "t": 8000.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P5",
+          "t": 10000.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P6",
+          "t": 12000.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0000000000005
+          },
+          "failed": []
+        },
+        {
+          "part": "P7",
+          "t": 14000.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P8",
+          "t": 16000.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P9",
+          "t": 18000.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P10",
+          "t": 20000.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        }
+      ],
+      "summary": "料头 1 段"
+    }
+  },
+  "timing": {
+    "cycle": {
+      "count": 10,
+      "min": 2000.0,
+      "max": 3240.0,
+      "mean": 2124.0
+    },
+    "hourly": 1694.915254237288,
+    "steps": [
+      {
+        "count": 10,
+        "min": 10.0,
+        "max": 20.0,
+        "mean": 11.0,
+        "id": "s10",
+        "no": 10,
+        "name": "送料",
+        "reason": {
+          "devices": [
+            "Encoder"
+          ],
+          "variables": [
+            "MaterialRunning"
+          ],
+          "condition": "MaterialRunning"
+        }
+      },
+      {
+        "count": 11,
+        "min": 10.0,
+        "max": 10.0,
+        "mean": 10.0,
+        "id": "s20",
+        "no": 20,
+        "name": "等待同步",
+        "reason": {
+          "devices": [],
+          "variables": [],
+          "condition": "MaterialRunning"
+        }
+      },
+      {
+        "count": 11,
+        "min": 160.0,
+        "max": 160.0,
+        "mean": 160.0,
+        "id": "s30",
+        "no": 30,
+        "name": "落锯",
+        "reason": {
+          "devices": [
+            "Saw"
+          ],
+          "variables": [
+            "BladeDown"
+          ],
+          "condition": "BladeDown"
+        }
+      },
+      {
+        "count": 11,
+        "min": 380.0,
+        "max": 380.0,
+        "mean": 380.0,
+        "id": "s40",
+        "no": 40,
+        "name": "锯切停留",
+        "reason": {
+          "devices": [],
+          "variables": [
+            "StepTime"
+          ],
+          "condition": "StepTime >= T#370MS"
+        }
+      },
+      {
+        "count": 11,
+        "min": 110.0,
+        "max": 110.0,
+        "mean": 110.0,
+        "id": "s50",
+        "no": 50,
+        "name": "抬锯",
+        "reason": {
+          "devices": [
+            "Saw"
+          ],
+          "variables": [
+            "BladeUp"
+          ],
+          "condition": "BladeUp"
+        }
+      },
+      {
+        "count": 11,
+        "min": 740.0,
+        "max": 1330.0,
+        "mean": 1260.0,
+        "id": "s60",
+        "no": 60,
+        "name": "等待输送",
+        "reason": {
+          "devices": [
+            "Carriage"
+          ],
+          "variables": [
+            "InSync"
+          ],
+          "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+        }
+      },
+      {
+        "count": 1,
+        "min": 10.0,
+        "max": 10.0,
+        "mean": 10.0,
+        "id": "s70",
+        "no": 70,
+        "name": "料头完成",
+        "reason": {
+          "devices": [],
+          "variables": [],
+          "condition": "TRUE"
+        }
+      }
+    ],
+    "cycles": [
+      {
+        "number": 1,
+        "time": 3240,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 20,
+            "reason": {
+              "variables": [
+                "MaterialRunning"
+              ],
+              "devices": [
+                "Encoder"
+              ],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 20,
+            "end": 30,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 30,
+            "end": 190,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 190,
+            "end": 570,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 570,
+            "end": 680,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 680,
+            "end": 1420,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND NOT Primed"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 1420,
+            "end": 1430,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 1430,
+            "end": 1440,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 1440,
+            "end": 1600,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1600,
+            "end": 1980,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1980,
+            "end": 2090,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2090,
+            "end": 3240,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 30,
+            "end": 190
+          },
+          {
+            "id": "Saw",
+            "start": 570,
+            "end": 680
+          },
+          {
+            "id": "Saw",
+            "start": 1440,
+            "end": 1600
+          },
+          {
+            "id": "Saw",
+            "start": 1980,
+            "end": 2090
+          },
+          {
+            "id": "Carriage",
+            "start": 2230,
+            "end": 3240
+          },
+          {
+            "id": "Material",
+            "start": 10,
+            "end": 3240
+          },
+          {
+            "id": "Outfeed",
+            "start": 10,
+            "end": 3240
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 20,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 20,
+            "end": 180,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 180,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 560,
+            "end": 670,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 670,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 20,
+            "end": 180
+          },
+          {
+            "id": "Carriage",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Saw",
+            "start": 560,
+            "end": 670
+          },
+          {
+            "id": "Carriage",
+            "start": 990,
+            "end": 2000
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 20,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 20,
+            "end": 180,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 180,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 560,
+            "end": 670,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 670,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 20,
+            "end": 180
+          },
+          {
+            "id": "Carriage",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Saw",
+            "start": 560,
+            "end": 670
+          },
+          {
+            "id": "Carriage",
+            "start": 990,
+            "end": 2000
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 20,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 20,
+            "end": 180,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 180,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 560,
+            "end": 670,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 670,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 20,
+            "end": 180
+          },
+          {
+            "id": "Carriage",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Saw",
+            "start": 560,
+            "end": 670
+          },
+          {
+            "id": "Carriage",
+            "start": 990,
+            "end": 2000
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 20,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 20,
+            "end": 180,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 180,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 560,
+            "end": 670,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 670,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 20,
+            "end": 180
+          },
+          {
+            "id": "Carriage",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Saw",
+            "start": 560,
+            "end": 670
+          },
+          {
+            "id": "Carriage",
+            "start": 990,
+            "end": 2000
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 20,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 20,
+            "end": 180,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 180,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 560,
+            "end": 670,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 670,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 20,
+            "end": 180
+          },
+          {
+            "id": "Carriage",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Saw",
+            "start": 560,
+            "end": 670
+          },
+          {
+            "id": "Carriage",
+            "start": 990,
+            "end": 2000
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 20,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 20,
+            "end": 180,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 180,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 560,
+            "end": 670,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 670,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 20,
+            "end": 180
+          },
+          {
+            "id": "Carriage",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Saw",
+            "start": 560,
+            "end": 670
+          },
+          {
+            "id": "Carriage",
+            "start": 990,
+            "end": 2000
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 20,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 20,
+            "end": 180,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 180,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 560,
+            "end": 670,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 670,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 20,
+            "end": 180
+          },
+          {
+            "id": "Carriage",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Saw",
+            "start": 560,
+            "end": 670
+          },
+          {
+            "id": "Carriage",
+            "start": 990,
+            "end": 2000
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 20,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 20,
+            "end": 180,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 180,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 560,
+            "end": 670,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 670,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 20,
+            "end": 180
+          },
+          {
+            "id": "Carriage",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Saw",
+            "start": 560,
+            "end": 670
+          },
+          {
+            "id": "Carriage",
+            "start": 990,
+            "end": 2000
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 20,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 20,
+            "end": 180,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 180,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 560,
+            "end": 670,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 670,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 20,
+            "end": 180
+          },
+          {
+            "id": "Carriage",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Saw",
+            "start": 560,
+            "end": 670
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Carriage",
+            "start": 990,
+            "end": 2000
+          }
+        ]
+      }
+    ],
+    "bottlenecks": [
+      {
+        "step": "60 等待输送 · 追剪小车",
+        "parallel": false
+      },
+      {
+        "step": "40 锯切停留",
+        "parallel": false
+      },
+      {
+        "step": "30 落锯 · 锯切气缸",
+        "parallel": false
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "feed_fast",
+      "injected": true,
+      "name": "线速提高 20%",
+      "outcome": "issues",
+      "passed": false,
+      "t": 17700.0,
+      "cycles": 10,
+      "stepNo": 10,
+      "step": "s10",
+      "cycleMs": 1770.0,
+      "stop": "cycles",
+      "waiting": [
+        {
+          "transition": "t11",
+          "condition": "StepTime >= T#100MS",
+          "variables": [
+            "StepTime"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 100.00%（0.120 s）",
+          "t": 120.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 100.00%（1.530 s）",
+          "t": 1530.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P1 未通过「切长 1000 ± 1 mm」（length = 846）",
+          "t": 2880.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Outfeed",
+          "part": "P1"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 489.45%（3.070 s）",
+          "t": 2940.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P2 未通过「切长 1000 ± 1 mm」（length = 508.537743）",
+          "t": 3730.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P2"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 489.86%（4.730 s）",
+          "t": 4480.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P3 未通过「切长 1000 ± 1 mm」（length = 828.130383）",
+          "t": 5110.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P3"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 489.97%（6.400 s）",
+          "t": 6140.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P4 未通过「切长 1000 ± 1 mm」（length = 996.001645）",
+          "t": 6770.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P4"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 489.45%（8.070 s）",
+          "t": 7810.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P5 未通过「切长 1000 ± 1 mm」（length = 1001.9969）",
+          "t": 8440.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P5"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 489.86%（9.730 s）",
+          "t": 9480.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P6 未通过「切长 1000 ± 1 mm」（length = 1002.00146）",
+          "t": 10110.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P6"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 489.97%（11.400 s）",
+          "t": 11140.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P7 未通过「切长 1000 ± 1 mm」（length = 996.001645）",
+          "t": 11770.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P7"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 489.45%（13.070 s）",
+          "t": 12810.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P8 未通过「切长 1000 ± 1 mm」（length = 1001.9969）",
+          "t": 13440.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P8"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 489.86%（14.730 s）",
+          "t": 14480.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P9 未通过「切长 1000 ± 1 mm」（length = 1002.00146）",
+          "t": 15110.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P9"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 489.97%（16.400 s）",
+          "t": 16140.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P10 未通过「切长 1000 ± 1 mm」（length = 996.001645）",
+          "t": 16770.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P10"
+        }
+      ],
+      "quality": {
+        "produced": 10,
+        "qualified": 0,
+        "rejected": 0,
+        "falseRejected": 0,
+        "rules": [
+          {
+            "id": "cut_length",
+            "name": "切长 1000 ± 1 mm",
+            "failures": 10
+          }
+        ],
+        "attributes": {
+          "length": {
+            "count": 10,
+            "min": 508.53774339661413,
+            "max": 1002.0014564493358,
+            "mean": 917.8669771434668
+          }
+        },
+        "rows": [
+          {
+            "part": "P1",
+            "t": 2880.0,
+            "exit": "output",
+            "attrs": {
+              "length": 846.0
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P2",
+            "t": 3730.0,
+            "exit": "output",
+            "attrs": {
+              "length": 508.53774339661413
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P3",
+            "t": 5110.0,
+            "exit": "output",
+            "attrs": {
+              "length": 828.130382909796
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P4",
+            "t": 6770.0,
+            "exit": "output",
+            "attrs": {
+              "length": 996.0016451282563
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P5",
+            "t": 8440.0,
+            "exit": "output",
+            "attrs": {
+              "length": 1001.9968984224079
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P6",
+            "t": 10110.0,
+            "exit": "output",
+            "attrs": {
+              "length": 1002.0014564493358
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P7",
+            "t": 11770.0,
+            "exit": "output",
+            "attrs": {
+              "length": 996.0016451282563
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P8",
+            "t": 13440.0,
+            "exit": "output",
+            "attrs": {
+              "length": 1001.9968984224079
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P9",
+            "t": 15110.0,
+            "exit": "output",
+            "attrs": {
+              "length": 1002.0014564493358
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P10",
+            "t": 16770.0,
+            "exit": "output",
+            "attrs": {
+              "length": 996.0016451282563
+            },
+            "failed": [
+              "cut_length"
+            ]
+          }
+        ],
+        "summary": "料头 1 段"
+      }
+    },
+    {
+      "id": "blade_off",
+      "injected": true,
+      "name": "锯切到位开关失效",
+      "outcome": "issues",
+      "passed": false,
+      "t": 340.0,
+      "cycles": 0,
+      "stepNo": 90,
+      "step": "s90",
+      "cycleMs": 0.0,
+      "stop": "alarm",
+      "waiting": [],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 100.00%（0.120 s）",
+          "t": 120.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        }
+      ],
+      "quality": {
+        "produced": 0,
+        "qualified": 0,
+        "rejected": 0,
+        "falseRejected": 0,
+        "rules": [
+          {
+            "id": "cut_length",
+            "name": "切长 1000 ± 1 mm",
+            "failures": 0
+          }
+        ],
+        "attributes": {},
+        "rows": [],
+        "summary": "料头 1 段"
+      }
+    },
+    {
+      "id": "sync_off",
+      "injected": true,
+      "name": "同步信号常断",
+      "outcome": "issues",
+      "passed": false,
+      "t": 15520.0,
+      "cycles": 10,
+      "stepNo": 10,
+      "step": "s10",
+      "cycleMs": 1552.0,
+      "stop": "cycles",
+      "waiting": [
+        {
+          "transition": "t11",
+          "condition": "StepTime >= T#100MS",
+          "variables": [
+            "StepTime"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 100.00%（0.120 s）",
+          "t": 120.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 100.00%（1.530 s）",
+          "t": 1530.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P1 未通过「切长 1000 ± 1 mm」（length = 705）",
+          "t": 3040.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Outfeed",
+          "part": "P1"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 98.77%（3.240 s）",
+          "t": 3240.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P2 未通过「切长 1000 ± 1 mm」（length = 422.777778）",
+          "t": 3890.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P2"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 99.71%（4.560 s）",
+          "t": 4350.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 369.62%（5.760 s）",
+          "t": 5760.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P3 未通过「切长 1000 ± 1 mm」（length = 950.173067）",
+          "t": 5790.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Outfeed",
+          "part": "P3"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 489.13%（7.670 s）",
+          "t": 7240.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P4 未通过「切长 1000 ± 1 mm」（length = 731.923872）",
+          "t": 7250.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Outfeed",
+          "part": "P4"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P5 未通过「切长 1000 ± 1 mm」（length = 321.775688）",
+          "t": 7900.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P5"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P6 未通过「切长 1000 ± 1 mm」（length = 996.127373）",
+          "t": 9890.0,
+          "step": "s10",
+          "stepNo": 10,
+          "device": "Outfeed",
+          "part": "P6"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 100.00%（9.990 s）",
+          "t": 9990.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 489.78%（11.680 s）",
+          "t": 11400.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P7 未通过「切长 1000 ± 1 mm」（length = 807.222222）",
+          "t": 11500.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Outfeed",
+          "part": "P7"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P8 未通过「切长 1000 ± 1 mm」（length = 271.788617）",
+          "t": 12050.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P8"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 98.77%（13.240 s）",
+          "t": 13240.0,
+          "step": "s40",
+          "stepNo": 40,
+          "device": "Saw"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P9 未通过「切长 1000 ± 1 mm」（length = 920.98916）",
+          "t": 13890.0,
+          "step": "s60",
+          "stepNo": 60,
+          "device": "Outfeed",
+          "part": "P9"
+        },
+        {
+          "level": "error",
+          "kind": "sync",
+          "text": "锯切气缸与材料速度最大偏差 100.00%（14.220 s）",
+          "t": 14220.0,
+          "step": "s30",
+          "stepNo": 30,
+          "device": "Saw"
+        }
+      ],
+      "quality": {
+        "produced": 9,
+        "qualified": 0,
+        "rejected": 0,
+        "falseRejected": 0,
+        "rules": [
+          {
+            "id": "cut_length",
+            "name": "切长 1000 ± 1 mm",
+            "failures": 9
+          }
+        ],
+        "attributes": {
+          "length": {
+            "count": 9,
+            "min": 271.7886174261821,
+            "max": 996.1273733413614,
+            "mean": 680.8641975308642
+          }
+        },
+        "rows": [
+          {
+            "part": "P1",
+            "t": 3040.0,
+            "exit": "output",
+            "attrs": {
+              "length": 705.0
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P2",
+            "t": 3890.0,
+            "exit": "output",
+            "attrs": {
+              "length": 422.7777777777778
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P3",
+            "t": 5790.0,
+            "exit": "output",
+            "attrs": {
+              "length": 950.1730665038517
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P4",
+            "t": 7250.0,
+            "exit": "output",
+            "attrs": {
+              "length": 731.9238724685051
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P5",
+            "t": 7900.0,
+            "exit": "output",
+            "attrs": {
+              "length": 321.7756876862818
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P6",
+            "t": 9890.0,
+            "exit": "output",
+            "attrs": {
+              "length": 996.1273733413614
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P7",
+            "t": 11500.0,
+            "exit": "output",
+            "attrs": {
+              "length": 807.2222222222222
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P8",
+            "t": 12050.0,
+            "exit": "output",
+            "attrs": {
+              "length": 271.7886174261821
+            },
+            "failed": [
+              "cut_length"
+            ]
+          },
+          {
+            "part": "P9",
+            "t": 13890.0,
+            "exit": "output",
+            "attrs": {
+              "length": 920.9891603515953
+            },
+            "failed": [
+              "cut_length"
+            ]
+          }
+        ],
+        "summary": "料头 1 段"
+      }
+    }
+  ],
+  "coverage": {
+    "steps": [
+      "s10",
+      "s20",
+      "s30",
+      "s40",
+      "s50",
+      "s60",
+      "s70",
+      "s90"
+    ],
+    "transitions": [
+      "t10",
+      "t20",
+      "t30",
+      "t40",
+      "t50",
+      "t61",
+      "t70",
+      "t60",
+      "t31"
+    ],
+    "missedSteps": [],
+    "missedTransitions": [
+      "t11",
+      "t21",
+      "t41",
+      "t51",
+      "t63"
+    ]
+  },
+  "stepLabels": {
+    "s10": "10 送料",
+    "s20": "20 等待同步",
+    "s30": "30 落锯",
+    "s40": "40 锯切停留",
+    "s50": "50 抬锯",
+    "s60": "60 等待输送",
+    "s70": "70 料头完成",
+    "s90": "90 追剪报警"
+  },
+  "transitionLabels": {
+    "t10": "s10 → s20 · MaterialRunning",
+    "t11": "s10 → s90 · StepTime >= T#100MS",
+    "t21": "s20 → s90 · NOT MaterialRunning OR StepTime >= T#2800MS",
+    "t20": "s20 → s30 · MaterialRunning",
+    "t31": "s30 → s90 · NOT MaterialRunning OR StepTime >= T#300MS",
+    "t30": "s30 → s40 · BladeDown",
+    "t41": "s40 → s90 · NOT MaterialRunning",
+    "t40": "s40 → s50 · StepTime >= T#370MS",
+    "t51": "s50 → s90 · NOT MaterialRunning OR StepTime >= T#260MS",
+    "t50": "s50 → s60 · BladeUp",
+    "t63": "s60 → s90 · NOT MaterialRunning",
+    "t60": "s60 → s10 · StepTime >= T#730MS AND NOT InSync AND Primed",
+    "t61": "s60 → s70 · StepTime >= T#730MS AND NOT InSync AND NOT Primed",
+    "t70": "s70 → s20 · TRUE"
+  },
+  "devices": [
+    {
+      "id": "Material",
+      "name": "材料线",
+      "kind": "conveyor",
+      "run": "FeedRun",
+      "params": {
+        "speed": 500.0,
+        "length": 1450.0,
+        "partLength": 50.0,
+        "sensors": [],
+        "spawn": {
+          "mode": "strip",
+          "outfeed": "Outfeed"
+        },
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "Carriage",
+      "name": "追剪小车",
+      "kind": "follower",
+      "engage": "Engage",
+      "inSync": "InSync",
+      "actual": "CarriagePos",
+      "params": {
+        "master": {
+          "conveyor": "Material"
+        },
+        "coupling": {
+          "mode": "cam",
+          "masterCycle": 1000.0,
+          "cam": {
+            "id": "example_flying_saw",
+            "name": "追剪 1000 mm（示例）",
+            "profile": {
+              "name": "追剪 1000 mm（示例）",
+              "cycle": 360.0,
+              "unit": "mm",
+              "rpm": 30.0,
+              "sampleCount": 721,
+              "vLimit": 0.0,
+              "aLimit": 0.0,
+              "mechType": "screw",
+              "screwLead": 20.0,
+              "loadMass": 25.0,
+              "description": "由追剪预置曲线换算。100° 至 220° 内从轴走长等于材料走长。",
+              "points": [
+                {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "curve": "dwell"
+                },
+                {
+                  "x": 40.0,
+                  "y": 0.0,
+                  "curve": "quintic"
+                },
+                {
+                  "x": 100.0,
+                  "y": 60.0,
+                  "curve": "linear"
+                },
+                {
+                  "x": 220.0,
+                  "y": 393.3333333333333,
+                  "curve": "quintic"
+                },
+                {
+                  "x": 260.0,
+                  "y": 433.3333333333333,
+                  "curve": "cycloidal"
+                },
+                {
+                  "x": 340.0,
+                  "y": 0.0,
+                  "curve": "dwell"
+                },
+                {
+                  "x": 360.0,
+                  "y": 0.0
+                }
+              ]
+            }
+          }
+        },
+        "min": 0.0,
+        "max": 440.0,
+        "syncTol": 3.0,
+        "v": 600.0,
+        "a": 2000.0
+      }
+    },
+    {
+      "id": "Saw",
+      "name": "锯切气缸",
+      "kind": "cylinder",
+      "extend": "LowerSaw",
+      "extended": "BladeDown",
+      "retracted": "BladeUp",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 160.0,
+        "tRetract": 110.0,
+        "stroke": 135.0,
+        "sensorBand": 0.0,
+        "cut": {
+          "strip": "Material",
+          "carriage": "Carriage",
+          "at": 970.0
+        }
+      }
+    },
+    {
+      "id": "Outfeed",
+      "name": "成品输送",
+      "kind": "conveyor",
+      "run": "OutRun",
+      "params": {
+        "speed": 1800.0,
+        "length": 850.0,
+        "partLength": 80.0,
+        "sensors": [],
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "Encoder",
+      "name": "材料走长检测",
+      "kind": "sensor",
+      "input": "MaterialRunning",
+      "params": {
+        "expr": "Material.running"
+      }
+    }
+  ],
+  "traceDropped": 0,
+  "savedAt": "2026-12-11T20:30:51+08:00"
+}

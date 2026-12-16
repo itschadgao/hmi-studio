@@ -1,0 +1,151 @@
+{
+  "path": {
+    "fields": {
+      "x": "20",
+      "y": "0",
+      "vmax": "300",
+      "accel": "2500",
+      "corner": "blend",
+      "tolerance": "0.5"
+    },
+    "rows": [
+      {
+        "kind": "line",
+        "x": "230",
+        "y": "0",
+        "r": ""
+      },
+      {
+        "kind": "ccw",
+        "x": "250",
+        "y": "20",
+        "r": "20"
+      },
+      {
+        "kind": "line",
+        "x": "250",
+        "y": "165",
+        "r": ""
+      },
+      {
+        "kind": "ccw",
+        "x": "230",
+        "y": "185",
+        "r": "20"
+      },
+      {
+        "kind": "line",
+        "x": "20",
+        "y": "185",
+        "r": ""
+      },
+      {
+        "kind": "ccw",
+        "x": "0",
+        "y": "165",
+        "r": "20"
+      },
+      {
+        "kind": "line",
+        "x": "0",
+        "y": "20",
+        "r": ""
+      },
+      {
+        "kind": "ccw",
+        "x": "20",
+        "y": "0",
+        "r": "20"
+      }
+    ]
+  },
+  "axes": {
+    "fields": {
+      "distance": "2000",
+      "speed": "30",
+      "accel": "2500",
+      "jerk": "25000",
+      "cross": "45",
+      "tolerance": "1.5",
+      "gain": "25",
+      "response": "15",
+      "tension": "80",
+      "stiffness": "2",
+      "mass": "15",
+      "drag": "18",
+      "ratioA": "1",
+      "delayA": "1",
+      "vmaxA": "1500",
+      "amaxA": "6000",
+      "ratioB": "1.2",
+      "delayB": "6",
+      "vmaxB": "1800",
+      "amaxB": "7200",
+      "ratioC": "1",
+      "delayC": "2",
+      "vmaxC": "1500",
+      "amaxC": "6000"
+    },
+    "rows": []
+  },
+  "marks": {
+    "fields": {
+      "pitch": "60",
+      "speed": "12",
+      "count": "120",
+      "tolerance": "0.5",
+      "gain": "80",
+      "limit": "1",
+      "changeAt": "30",
+      "jump": "2",
+      "slip": "0.05",
+      "speedChange": "20",
+      "missAt": "31",
+      "missing": "2",
+      "initial": "1.5",
+      "window": "10",
+      "resolution": "0.05",
+      "delay": "1.2",
+      "compensate": "1.2"
+    },
+    "rows": []
+  },
+  "tension": {
+    "fields": {
+      "direction": "1",
+      "feedback": "0",
+      "speed": "30",
+      "start": "260",
+      "tension": "12",
+      "stiffness": "10",
+      "kp": "0.012",
+      "ti": "250",
+      "load": "0.1",
+      "accelTime": "1.5",
+      "hold": "4",
+      "stopTime": "1.5",
+      "cycle": "5",
+      "sensor": "5",
+      "damping": "0.25",
+      "feed": "90",
+      "travel": "20",
+      "spring": "3",
+      "drag": "0.4",
+      "core": "90",
+      "full": "600",
+      "thickness": "0.03",
+      "width": "1000",
+      "density": "0.91",
+      "taper": "0",
+      "coreInertia": "0.02",
+      "motorInertia": "0.0015",
+      "ratio": "5",
+      "efficiency": "95",
+      "friction": "0.3",
+      "maxTorque": "24",
+      "ratedSpeed": "3000",
+      "maxSpeed": "4000"
+    },
+    "rows": []
+  }
+}

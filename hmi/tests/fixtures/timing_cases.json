@@ -1,0 +1,41 @@
+{
+  "note": "Shared by app/desktop/tests/timingEngine.spec.ts and hmi/tests/test_plc_timing.py: both engines must agree.",
+  "cases": [
+    {
+      "name": "overlap-start-edge",
+      "chart": {"name": "t", "description": "", "targetCycle": 1000, "blockName": "FB_T",
+        "mechanisms": [{"id": "m1", "name": "升降", "kind": "cylinder"}, {"id": "m2", "name": "横移", "kind": "axis"}],
+        "actions": [
+          {"id": "a1", "mechanism": "m1", "label": "下降", "duration": 300, "delay": 0, "deps": [], "zone": "", "code": ""},
+          {"id": "a2", "mechanism": "m1", "label": "上升", "duration": 300, "delay": 0, "deps": [{"action": "a1", "edge": "end"}], "zone": "", "code": ""},
+          {"id": "a3", "mechanism": "m2", "label": "横移", "duration": 600, "delay": 150, "deps": [{"action": "a2", "edge": "start"}], "zone": "", "code": ""},
+          {"id": "a4", "mechanism": "m2", "label": "旁路", "duration": 200, "delay": 0, "deps": [{"action": "a1", "edge": "end"}], "zone": "", "code": ""}
+        ]},
+      "expect": {"cycle": 1050, "times": {"a1": [0, 300], "a2": [300, 600], "a3": [450, 1050], "a4": [300, 500]},
+        "critical": ["a1", "a2", "a3"], "slack": {"a4": 550}, "issues": ["overlap", "target"]}
+    },
+    {
+      "name": "zone-and-join",
+      "chart": {"name": "t", "description": "", "targetCycle": 0, "blockName": "FB_T",
+        "mechanisms": [{"id": "m1", "name": "压头", "kind": "axis"}, {"id": "m2", "name": "推料", "kind": "cylinder"}],
+        "actions": [
+          {"id": "a1", "mechanism": "m1", "label": "压装", "duration": 1000, "delay": 0, "deps": [], "zone": "压装区", "code": "Press"},
+          {"id": "a2", "mechanism": "m2", "label": "推出", "duration": 400, "delay": 500, "deps": [], "zone": "压装区", "code": ""},
+          {"id": "a3", "mechanism": "m2", "label": "退回", "duration": 400, "delay": 0, "deps": [{"action": "a1", "edge": "end"}, {"action": "a2", "edge": "end"}], "zone": "", "code": ""}
+        ]},
+      "expect": {"cycle": 1400, "times": {"a1": [0, 1000], "a2": [500, 900], "a3": [1000, 1400]},
+        "critical": ["a1", "a3"], "slack": {"a2": 100}, "issues": ["zone"]}
+    },
+    {
+      "name": "loop",
+      "chart": {"name": "t", "description": "", "targetCycle": 0, "blockName": "FB_T",
+        "mechanisms": [{"id": "m1", "name": "甲", "kind": "other"}],
+        "actions": [
+          {"id": "a1", "mechanism": "m1", "label": "一", "duration": 100, "delay": 0, "deps": [{"action": "a2", "edge": "end"}], "zone": "", "code": ""},
+          {"id": "a2", "mechanism": "m1", "label": "二", "duration": 100, "delay": 0, "deps": [{"action": "a1", "edge": "end"}], "zone": "", "code": ""},
+          {"id": "a3", "mechanism": "m9", "label": "三", "duration": 100, "delay": 0, "deps": [{"action": "a7", "edge": "end"}], "zone": "", "code": ""}
+        ]},
+      "expect": {"cycle": 100, "times": {"a3": [0, 100]}, "critical": ["a3"], "slack": {}, "issues": ["missing", "missing", "loop"]}
+    }
+  ]
+}

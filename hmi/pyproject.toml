@@ -1,0 +1,20 @@
+[project]
+name = "hmi-studio"
+version = "0.4.11"
+description = "Local HMI editor for McgsPro and EasyBuilder Pro"
+requires-python = ">=3.11"
+dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "pydantic>=2.12", "mcp==2.3.0", "openpyxl==3.1.5", "xlrd==2.0.2"]
+
+[project.optional-dependencies]
+native = ["capstone==5.0.9", "pefile==2024.8.26"]
+dev = ["pytest==9.1.1"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["backend", "backend.fblib", "plc_kernel", "plc_kernel.excel", "plc_kernel.export", "plc_kernel.naming", "plc_kernel.rules"]
+
+[tool.setuptools.package-data]
+backend = ["assembly_catalog.json"]

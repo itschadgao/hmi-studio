@@ -1,0 +1,1119 @@
+.root, .bar {
+  --hmi-panel: var(--studio-specific-hmi-workbench-panel, var(--studio-specific-sidebar-fill));
+  --hmi-header: var(--studio-specific-hmi-workbench-header, var(--hmi-panel));
+  --hmi-tools: var(--studio-specific-hmi-workbench-tools, var(--studio-alias-bg-layer-1));
+  --hmi-layer: var(--studio-alias-bg-layer-1);
+  --hmi-stroke: var(--studio-alias-border-l2);
+  --hmi-ink: var(--studio-alias-label-primary);
+  --hmi-muted: var(--studio-alias-label-secondary);
+  --hmi-accent: var(--studio-specific-hmi-accent);
+  --hmi-selection: var(--studio-specific-hmi-accent-soft);
+  --hmi-mat: var(--studio-specific-hmi-workbench-stage, var(--studio-specific-hmi-canvas-mat));
+}
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--studio-alias-bg-base);
+  color: var(--hmi-ink);
+  font: var(--studio-text-body)/1.45 var(--studio-font-family);
+}
+
+.bar, .actions, .projectMeta, .utilityActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.bar {
+  flex: 0 0 48px;
+  padding: 0 12px;
+  gap: 10px;
+  background: var(--hmi-header);
+  border-bottom: 0.5px solid var(--hmi-stroke);
+}
+.headerBrand {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding-inline-end: 12px;
+  border-inline-end: .5px solid var(--hmi-stroke);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.brandMark {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background: var(--studio-specific-hmi-brand-mark) center / contain no-repeat;
+}
+.bar .projectMeta { flex: 0 1 auto; gap: 8px; }
+.bar > .toolbarSpacer { min-width: 0; }
+.editorActions { display: flex; flex: none; align-items: center; gap: 6px; }
+.editorActions .titlebarSeparator { margin: 0 2px; }
+.headerSave {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  color: var(--hmi-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.headerSave > span:first-child {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--studio-specific-hmi-success);
+}
+.headerSave[data-save-state='dirty'] > span:first-child { background: var(--studio-specific-hmi-warn); }
+.headerSave[data-save-state='saving'] > span:first-child { background: var(--hmi-accent); }
+.paneToggle, .leftPaneToggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+  color: var(--hmi-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.leftPaneToggle {
+  border: .5px solid var(--hmi-stroke);
+  color: var(--hmi-ink);
+  background: var(--hmi-tools);
+}
+.paneToggle[aria-expanded='true'] { color: var(--hmi-accent); background: var(--hmi-selection); }
+:global(html[data-windows-titlebar]:not([data-fullscreen]):has([data-hmi-caption-brand])) .headerBrand { display: none; }
+.root[data-compact-header] .bar { padding-inline: 6px; gap: 6px; }
+.root[data-compact-header] :is(.headerBrand, .editorActions, .projectMeta) { gap: 4px; }
+.root[data-compact-header] .headerBrand { padding-inline-end: 6px; }
+.root[data-compact-header] .brandMark { width: 21px; height: 21px; }
+.root[data-compact-header] .headerBrand > :last-child { display: none; }
+.root[data-compact-header] :is(.headerSave > :last-child, .exportButton > span, .simulateToggle > span) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.root[data-compact-header] :is(.exportButton, .simulateToggle) { width: 32px; padding-inline: 0; }
+.utilityActions { margin-inline-start: auto; }
+.toolbarSpacer { flex: 1; }
+.rightPanelToggle svg { transform: scaleX(-1); }
+.workspaceTrail { flex: 0 1 auto; max-width: 22%; color: var(--hmi-muted); }
+.workspaceTrail, .projectMenu strong, .workspaceDisclosure span, .projectRow span:last-child, .listBtn span,
+.resolutionLabel, .targetChip {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.breadcrumbDivider { color: var(--hmi-muted); }
+.targetChip {
+  flex: none;
+  color: var(--hmi-platform, var(--hmi-muted));
+  background: color-mix(in srgb, var(--hmi-platform, var(--hmi-muted)) 12%, transparent);
+  font-weight: 500;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+.projectMenu { position: relative; min-width: 0; -webkit-app-region: no-drag; }
+.projectMenu strong { font-weight: 500; }
+.projectMenu svg { flex: none; }
+
+.btnPrimary, .btnSecondary, .btnIcon, .btnDanger, .ghostIcon, .exportButton, .projectTrigger, .modeButton, .saveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 6px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  color: var(--studio-alias-label-primary);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btnSecondary { background: var(--studio-alias-bg-layer-1); box-shadow: var(--studio-elevation-control); }
+.btnPrimary, .exportButton { background: var(--studio-specific-hmi-accent-fill); color: var(--studio-specific-hmi-on-accent); padding-inline: 12px; }
+.btnDanger { color: var(--studio-specific-hmi-danger); }
+.ghostIcon { width: 28px; padding: 0; color: var(--studio-alias-label-secondary); }
+.btnIcon { min-width: 28px; color: var(--studio-alias-label-secondary); }
+.projectTrigger { width: 100%; max-width: 240px; min-width: 0; justify-content: flex-start; }
+.saveButton { color: var(--hmi-muted); }
+.saveButton:disabled[data-saved] { opacity: 1; }
+.ghostIcon[aria-expanded="true"], .ghostIcon[aria-pressed="true"], .btnIcon[aria-pressed="true"], .modeButton[aria-pressed="true"] {
+  color: var(--studio-specific-hmi-accent);
+  background: var(--studio-specific-hmi-accent-soft);
+}
+.modeSwitch { display: inline-flex; flex: none; gap: 2px; padding: 2px; border-radius: 6px; background: var(--studio-alias-bg-base); }
+.modeButton { height: 24px; color: var(--hmi-muted); }
+.root button:disabled, .wizard button:disabled { cursor: default; opacity: .48; }
+.root input:disabled, .root select:disabled { opacity: .62; }
+
+.input, .select, .wizardBody input:not([type="radio"]), .wizardBody select {
+  min-width: 0;
+  width: 100%;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 0.5px solid var(--studio-alias-border-l3);
+  border-radius: 6px;
+  background: var(--studio-alias-bg-base);
+  color: var(--studio-alias-label-primary);
+  font: inherit;
+}
+.select { padding-right: 4px; }
+.root :is(button, select, input):focus-visible, .wizard :is(button, select, input):focus-visible,
+.bar :is(button, select, input):focus-visible {
+  outline: var(--studio-focus-ring-width) solid var(--studio-focus-ring-color);
+  outline-offset: 1px;
+}
+.input:focus-visible, .wizardBody :is(input:not([type="radio"]), select):focus-visible {
+  outline: 0;
+  border-color: var(--studio-specific-hmi-accent);
+  box-shadow: 0 0 0 3px var(--studio-specific-hmi-accent-soft);
+}
+
+.workArea, .canvasSeat { display: flex; flex: 1; min-width: 0; min-height: 0; }
+.workArea { overflow: hidden; }
+.projectPanel, .inspectorStack {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  max-width: 36%;
+  box-sizing: border-box;
+  background: var(--hmi-panel);
+}
+.projectPanel { padding: 8px; gap: 4px; }
+.centerStack { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.assistantPanel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-width: calc(100% - 280px);
+  background: var(--hmi-panel);
+}
+.assistantPanel > :global([data-slot]) { display: contents; }
+.assistantPanel[hidden] { display: none; }
+.emptyCanvas { flex: 1; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; }
+.emptyCanvas h2 { margin: 0; font-size: 18px; font-weight: 500; }
+
+.workspaceHeading, .workspaceRow, .workspaceDisclosure, .projectRow, .workspaceActions { display: flex; align-items: center; }
+.workspaceHeading { height: 28px; justify-content: space-between; padding: 0 4px 0 8px; }
+.workspaceHeading h2 { margin: 0; color: var(--hmi-muted); font-size: 12px; font-weight: 500; }
+.workspaceTree { overflow: auto; min-height: 0; }
+.workspaceGroup { margin-bottom: 4px; }
+.workspaceRow { gap: 2px; border-radius: 6px; }
+.workspaceDisclosure, .projectRow, .emptyWorkspaceAction, .textButton {
+  min-width: 0;
+  min-height: 28px;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+.workspaceDisclosure { flex: 1; gap: 4px; padding: 0 4px; font-weight: 500; }
+.workspaceDisclosure svg, .projectRow .projectMark { flex: none; }
+.workspaceActions { gap: 2px; padding-right: 2px; }
+.workspaceActions .ghostIcon { width: 24px; height: 24px; }
+.workspaceChildren { margin: 2px 0 4px 16px; padding-left: 8px; border-left: 0.5px solid var(--hmi-stroke); }
+.projectRow { width: 100%; gap: 8px; padding: 0 8px; }
+.projectRow[aria-current] { background: var(--hmi-selection); color: var(--hmi-accent); }
+.projectMark {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--hmi-platform, var(--studio-alias-label-secondary));
+  background: color-mix(in srgb, var(--hmi-platform, var(--studio-alias-label-secondary)) 14%, transparent);
+  font: 500 10px/1 ui-monospace, Consolas, monospace;
+}
+.projectMark[data-platform="mcgs"], .targetChip[data-platform="mcgs"] { --hmi-platform: var(--studio-specific-hmi-platform-mcgs); }
+.projectMark[data-platform="weintek"], .targetChip[data-platform="weintek"] { --hmi-platform: var(--studio-specific-hmi-platform-weintek); }
+.projectMark[data-platform="flexem"], .targetChip[data-platform="flexem"] { --hmi-platform: var(--studio-specific-hmi-platform-flexem); }
+.projectMark[data-platform="siemens"], .targetChip[data-platform="siemens"] { --hmi-platform: var(--studio-specific-hmi-platform-siemens); }
+.projectMark[data-platform="kinco"], .targetChip[data-platform="kinco"] { --hmi-platform: var(--studio-specific-hmi-platform-kinco); }
+.workspaceEmpty, .emptyWorkspaceAction { padding: 4px 8px; color: var(--hmi-muted); }
+.workspaceEmpty { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.textButton { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+
+.resizeRail {
+  flex: 0 0 4px;
+  touch-action: none;
+  cursor: col-resize;
+  background: linear-gradient(to right, transparent 1.75px, var(--hmi-stroke) 1.75px 2.25px, transparent 2.25px);
+}
+.resizeRail:focus-visible { outline: 1px solid var(--hmi-accent); outline-offset: -1px; }
+.canvasColumn { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--hmi-mat); }
+.pageHeader { display: flex; align-items: center; gap: 4px; flex: 0 0 34px; background: var(--studio-alias-bg-base); border-bottom: 0.5px solid var(--hmi-stroke); }
+.pageTabs { display: flex; align-self: stretch; align-items: stretch; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.pageTab {
+  flex: none;
+  min-width: 92px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 2px solid transparent;
+  border-inline-end: 0.5px solid var(--hmi-stroke);
+  color: var(--hmi-muted);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.pageTab[aria-selected="true"] { border-top-color: var(--hmi-accent); background: var(--hmi-panel); color: var(--hmi-ink); }
+.canvasToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  min-height: 36px;
+  padding: 0 8px;
+  background: var(--hmi-panel);
+  border-bottom: 0.5px solid var(--hmi-stroke);
+}
+.canvasToolbar .actions, .selectionTools { gap: 2px; }
+.selectionTools { display: flex; align-items: center; margin-inline-start: auto; color: var(--hmi-muted); }
+.selectionTools > span { flex: none; padding-inline: 4px; }
+.selectionTools .btnIcon { min-width: 24px; height: 24px; padding-inline: 4px; }
+.canvasBottomBar {
+  order: 5;
+  display: flex;
+  flex: none;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 8px;
+  color: var(--hmi-muted);
+  background: var(--hmi-panel);
+  border-top: 0.5px solid var(--hmi-stroke);
+}
+.canvasBottomBar .actions { gap: 4px; }
+.canvasBottomBar .btnIcon, .canvasBottomBar .ghostIcon, .canvasBottomBar .select { height: 24px; }
+.canvasBottomBar .btnIcon, .canvasBottomBar .ghostIcon { min-width: 24px; width: 24px; padding: 0; }
+.canvasBottomBar .zoomTrigger { height: 24px; font-variant-numeric: tabular-nums; }
+.canvasBottomBar > span, .resolutionLabel, .revision, .geomGrid input, .colorValue, .steps i {
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.canvasBottomBar > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.canvasArea {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+  background: var(--hmi-mat) radial-gradient(var(--studio-specific-hmi-canvas-dot) 1px, transparent 1px) 0 0 / 12px 12px;
+}
+.canvasStage { position: relative; display: flex; min-width: 100%; min-height: 100%; align-items: center; justify-content: center; margin: auto; }
+.canvasWrap { position: relative; box-shadow: 0 0 0 1px var(--studio-alias-border-l3), var(--studio-elevation-prominent); }
+.resolutionLabel { position: absolute; bottom: calc(100% + 5px); left: 0; color: var(--hmi-muted); }
+.projectValueStatus { color: var(--hmi-ink); }
+.screen { position: relative; isolation: isolate; overflow: hidden; user-select: none; font-family: "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif; }
+.screenGrid::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0;
+  background-image: linear-gradient(to right, var(--studio-specific-hmi-screen-grid) 1px, transparent 1px),
+                    linear-gradient(to bottom, var(--studio-specific-hmi-screen-grid) 1px, transparent 1px);
+  background-size: inherit;
+}
+.control { position: absolute; display: flex; align-items: center; box-sizing: border-box; line-height: 1.2; cursor: move; }
+.control[aria-disabled='true'] { cursor: not-allowed; }
+.control[data-project-value-unavailable] { outline: 1px dashed var(--studio-specific-hmi-warn); outline-offset: -1px; }
+.controlChosen { outline: 1px solid var(--hmi-accent); outline-offset: 1px; }
+.controlChanged { outline: 1px dashed var(--studio-specific-hmi-warn); outline-offset: 1px; }
+.controlFocused { outline: 2px solid var(--studio-specific-hmi-warn); outline-offset: 2px; }
+.handleBr {
+  position: absolute;
+  bottom: -5px;
+  right: -5px;
+  width: 8px;
+  height: 8px;
+  background: var(--hmi-accent);
+  border: 1px solid var(--studio-specific-hmi-on-accent);
+  cursor: nwse-resize;
+}
+.marquee { position: absolute; pointer-events: none; z-index: 100; border: 1px solid var(--hmi-accent); background: var(--hmi-selection); }
+.controlText { pointer-events: none; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+
+.inspectorNav, .rightPanel { display: flex; flex-direction: column; min-height: 0; padding: 8px; gap: 8px; }
+.inspectorNav { flex-shrink: 0; min-height: 80px; overflow: hidden; }
+.rightPanel { flex: 1; overflow: auto; }
+.inspectList { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; }
+.inspectList > small { padding: 4px; color: var(--hmi-muted); }
+.panelHeading { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 24px; font-weight: 500; }
+.panelHeading small { color: var(--hmi-muted); font-size: 12px; }
+.listBtn {
+  display: flex;
+  align-items: center;
+  flex: 0 0 28px;
+  gap: 8px;
+  width: 100%;
+  padding: 0 8px;
+  text-align: left;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.listBtn svg { flex: none; color: var(--hmi-muted); }
+.listBtnActive { background: var(--hmi-selection); color: var(--hmi-accent); }
+.listBtnActive svg { color: currentColor; }
+.inspectorSplitter { flex: 0 0 5px; cursor: row-resize; background: var(--hmi-stroke); touch-action: none; }
+.inspectorSplitter:focus-visible { background: var(--hmi-accent); }
+.inspectorReadonlyReason { margin: 0; padding: 8px; color: var(--hmi-muted); background: var(--hmi-selection); border-inline-start: 1px solid var(--hmi-accent); }
+.inspectorSection { margin: 8px 0 0; padding-top: 8px; border-top: 0.5px solid var(--hmi-stroke); color: var(--hmi-ink); font-size: 12px; font-weight: 500; }
+.formBlock, .inspectorFields { display: grid; gap: 4px; }
+.inspectorFields { gap: 8px; }
+.formBlock label, .fieldLabel, .statusNote { color: var(--studio-alias-label-secondary); font-size: 12px; }
+.geomGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+.geomField { display: flex; align-items: center; height: 28px; border: 0.5px solid var(--hmi-stroke); border-radius: 6px; color: var(--hmi-muted); background: var(--studio-alias-bg-base); }
+.geomField > span { padding-inline: 8px 1px; }
+.geomField input { border: 0; background: transparent; }
+.colorValue { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--hmi-muted); }
+.colorValue input { width: 28px; padding: 2px; flex: none; cursor: pointer; }
+.inspectorTools { display: flex; justify-content: flex-end; gap: 4px; padding-top: 8px; border-top: 0.5px solid var(--hmi-stroke); }
+
+.statusBar {
+  display: flex;
+  flex: 0 0 24px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+  background: var(--hmi-panel);
+  border-top: 0.5px solid var(--hmi-stroke);
+  color: var(--hmi-muted);
+  white-space: nowrap;
+}
+.dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; margin-right: 4px; }
+.dotGreen { background: var(--studio-specific-hmi-success); }
+.dotOrange { background: var(--studio-specific-hmi-warn); }
+.statusWarning { color: var(--studio-specific-hmi-warn); }
+.statusLicense { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; }
+.statusLicense .btnIcon { height: 20px; }
+.banner { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; margin: 8px 12px 0; border-radius: var(--studio-radius-lg); }
+.bannerWarn { color: var(--hmi-ink); background: color-mix(in srgb, var(--studio-specific-hmi-warn) 12%, var(--studio-alias-bg-base)); box-shadow: inset 3px 0 0 var(--studio-specific-hmi-warn); }
+.bannerErr { color: var(--hmi-ink); background: color-mix(in srgb, var(--studio-specific-hmi-danger) 10%, var(--studio-alias-bg-base)); box-shadow: inset 3px 0 0 var(--studio-specific-hmi-danger); }
+.bannerInfo { color: var(--studio-alias-label-primary); background: var(--studio-specific-hmi-accent-soft); box-shadow: inset 3px 0 0 var(--studio-specific-hmi-accent); }
+.toast {
+  position: absolute;
+  bottom: 32px;
+  right: 16px;
+  padding: 8px 12px;
+  border-radius: var(--studio-radius-lg);
+  color: var(--hmi-ink);
+  background: var(--studio-floating-fill);
+  backdrop-filter: var(--studio-menu-backdrop-filter);
+  box-shadow: var(--studio-elevation-prominent);
+  z-index: 50;
+}
+
+.modalBackdrop { position: fixed; inset: 0; display: grid; place-items: center; background: var(--studio-alias-bg-mask-3); padding: 16px; z-index: 1200; }
+.modal, .wizard {
+  color: var(--studio-alias-label-primary);
+  background: var(--studio-alias-bg-layer-1);
+  border: 0;
+  border-radius: var(--studio-radius-xl);
+  box-shadow: var(--studio-elevation-prominent);
+  box-sizing: border-box;
+  font: var(--studio-text-body)/1.45 var(--studio-font-family);
+}
+.modal { width: min(584px, 100%); max-height: min(90vh, 100%); overflow: auto; padding: 20px; display: grid; gap: 14px; }
+.modalHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.modalHeader h3 { margin: 0; font-size: var(--studio-text-title3); font-weight: 600; }
+.modalBody { display: grid; gap: 8px; }
+.modalRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.modalRow > .input { flex: 1; }
+.modalFooter { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.variableRow { display: grid; grid-template-columns: minmax(0, 1fr) 92px 80px 28px; gap: 4px; align-items: center; }
+.dropZone { display: grid; place-items: center; gap: 8px; padding: 16px; border: 1px dashed var(--studio-alias-border-l4); border-radius: 6px; text-align: center; }
+.card { display: grid; gap: 4px; padding: 8px; border: 0.5px solid var(--studio-alias-border-l2); border-radius: 6px; }
+.cardHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.projectList { display: grid; gap: 4px; max-height: 248px; overflow: auto; }
+.modalError { color: var(--studio-specific-hmi-danger); }
+
+.wizard { width: min(calc(100% - 32px), 648px); max-height: calc(100% - 32px); padding: 0; overflow: auto; }
+.wizard::backdrop { background: var(--studio-alias-bg-mask-3); }
+.wizard form { display: flex; flex-direction: column; }
+.wizard :is(header, footer) { display: flex; align-items: center; gap: 8px; padding: 14px 20px; }
+.wizard header { justify-content: space-between; }
+.wizard header h2 { margin: 0; font-size: var(--studio-text-title3); font-weight: 600; }
+.wizard header span { color: var(--studio-alias-label-secondary); }
+.wizard footer { position: sticky; bottom: 0; z-index: 1; justify-content: flex-end; background: var(--studio-alias-bg-layer-1); border-top: 0.5px solid var(--studio-alias-border-l2); }
+.steps { display: flex; align-items: center; gap: 8px; list-style: none; margin: 0; padding: 10px 20px; background: var(--studio-specific-sidebar-fill); font-size: var(--studio-text-footnote); }
+.steps li { display: flex; align-items: center; flex: 1; gap: 8px; white-space: nowrap; color: var(--studio-alias-label-secondary); }
+.steps li:last-child { flex: none; }
+.steps li:not(:last-child)::after { content: ""; flex: 1; height: 0.5px; background: var(--studio-alias-border-l3); }
+.steps i { display: grid; place-items: center; width: 20px; height: 20px; background: var(--studio-alias-interactive-bg-active); border-radius: 50%; font-style: normal; }
+.steps li[aria-current] { color: var(--studio-specific-hmi-accent); }
+.steps li[aria-current] i { background: var(--studio-specific-hmi-accent-fill); color: var(--studio-specific-hmi-on-accent); }
+.wizardBody { display: grid; gap: 14px; padding: 16px 20px 20px; }
+.wizardBody > label { display: grid; gap: 4px; }
+.wizardBody p { margin: 0; }
+.wizardBody fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+.wizardBody legend { margin-bottom: 8px; font-weight: 500; }
+.wizardBody input[type="radio"] { accent-color: var(--studio-specific-hmi-accent); }
+.wizardSummary { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+.wizardSummary dt { color: var(--studio-alias-label-secondary); }
+.wizardSummary dd { margin: 0; overflow-wrap: anywhere; }
+.templateChoices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.blankChoice { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.templateChoice {
+  display: grid;
+  position: relative;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "radio title check" "preview preview preview" "desc desc desc";
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+  border: 0.5px solid var(--studio-alias-border-l3);
+  border-radius: var(--studio-radius-lg);
+  cursor: pointer;
+}
+.templateChoice:has(input:checked) { box-shadow: inset 0 0 0 2px var(--studio-specific-hmi-accent); background: var(--studio-specific-hmi-accent-soft); }
+.templateChoice:has(input:focus-visible), .paletteChoice:has(input:focus-visible) { outline: 1px solid var(--studio-specific-hmi-accent); outline-offset: 2px; }
+.templateChoice > input { grid-area: radio; margin: 0 4px 0 0; }
+.templateChoice > strong { grid-area: title; font-weight: 500; }
+.templateChoice > span { grid-area: desc; color: var(--studio-alias-label-secondary); }
+.templateChoice > svg[role="img"] { grid-area: preview; max-height: 104px; }
+.templateCheck { grid-area: check; visibility: hidden; color: var(--studio-specific-hmi-accent); }
+.templateChoice:has(input:checked) .templateCheck { visibility: visible; }
+.paletteChoices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.paletteChoice { display: flex; position: relative; align-items: center; gap: 4px; min-width: 0; padding: 4px; border: 0.5px solid var(--studio-alias-border-l3); border-radius: 6px; cursor: pointer; }
+.paletteChoice:has(input:checked) { box-shadow: inset 0 0 0 1px var(--studio-specific-hmi-accent); }
+.palettePreview { display: flex; flex: 1; align-items: center; gap: 4px; padding: 4px; border-radius: 4px; background: var(--studio-alias-bg-layer-2); }
+.palettePreview i { width: 12px; height: 12px; border-radius: 4px; background: var(--studio-specific-hmi-accent); }
+
+.proposalPreview { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.proposalPreview header {
+  display: flex; align-items: center; gap: 8px; margin: 8px 8px 0; padding: 0 6px 0 12px; min-height: 36px;
+  border-radius: var(--studio-radius-lg); color: var(--hmi-ink);
+  background: color-mix(in srgb, var(--studio-specific-hmi-warn) 12%, var(--studio-alias-bg-layer-1));
+  box-shadow: inset 3px 0 0 var(--studio-specific-hmi-warn), var(--studio-elevation-control);
+}
+.proposalPreview header strong { font-weight: 600; }
+.proposalPreview header span { font-size: 12px; color: var(--studio-alias-label-secondary); }
+.proposalPreview header button { margin-left: auto; height: 26px; }
+.proposalPreview .canvasToolbar { display: none; }
+.proposalInspector { overflow: auto; padding: 8px; }
+.proposalInspector h3 { margin: 0 0 8px; font-size: var(--studio-text-body); font-weight: 600; }
+.proposalInspector > div { display: grid; gap: 4px; border-top: 0.5px solid var(--hmi-stroke); padding: 8px 0; }
+.proposalInspector small { color: var(--hmi-muted); }
+.proposalInspector :is(ins, del) { overflow-wrap: anywhere; padding: 1px 4px; border-radius: 4px; font-size: 12px; }
+.proposalInspector ins { text-decoration: none; background: var(--studio-alias-code-diff-added); }
+.proposalInspector del { background: var(--studio-alias-code-diff-deleted); }
+
+@media (hover: hover) {
+  .btnPrimary:hover:not(:disabled), .exportButton:hover:not(:disabled) { background: var(--studio-specific-hmi-accent-fill-hover); }
+  .btnSecondary:hover:not(:disabled), .btnIcon:hover:not(:disabled), .modeButton:hover:not(:disabled), .projectTrigger:hover:not(:disabled),
+  .ghostIcon:hover:not(:disabled), .listBtn:hover:not(.listBtnActive), .workspaceRow:hover, .projectRow:hover:not([aria-current]),
+  .emptyWorkspaceAction:hover, .pageTab:hover:not([aria-selected="true"]) {
+    background: var(--studio-alias-interactive-bg-hover);
+  }
+  .btnDanger:hover:not(:disabled) { background: var(--studio-alias-interactive-bg-hover-danger); }
+  .workspaceActions { opacity: 0; }
+  .workspaceRow:hover .workspaceActions, .workspaceRow:focus-within .workspaceActions, .workspaceGroup[data-active] .workspaceActions { opacity: 1; }
+  .resizeRail:hover, .inspectorSplitter:hover { background: var(--hmi-accent); }
+  .templateChoice:hover, .paletteChoice:hover { border-color: var(--studio-specific-hmi-accent); }
+}
+
+@media (max-width: 1100px) {
+  .bar { gap: 4px; }
+  .bar .workspaceTrail { display: none; }
+  .targetChip { display: none; }
+}
+@media (max-width: 800px) {
+  .bar .saveButton span, .modeButton span { display: none; }
+  .canvasToolbar { flex-wrap: wrap; }
+}
+@media (max-width: 480px) {
+  .templateChoices { grid-template-columns: minmax(0, 1fr); }
+  .paletteChoices { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+.activityRail {
+  flex: 0 0 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-block: 8px;
+  background: var(--hmi-panel);
+  border-inline-end: .5px solid var(--hmi-stroke);
+}
+.activityRail button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--hmi-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.activityRail button[aria-pressed=true] { color: var(--hmi-accent); background: var(--hmi-selection); }
+.bottomPanel {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-height: 100px;
+  max-height: 50%;
+  overflow: auto;
+  background: var(--hmi-panel);
+  border-top: .5px solid var(--hmi-stroke);
+}
+.panelResize {
+  flex: 0 0 5px;
+  cursor: ns-resize;
+  touch-action: none;
+  border-bottom: .5px solid var(--hmi-stroke);
+}
+.panelResize:focus-visible { background: var(--hmi-selection); outline: 1px solid var(--hmi-accent); outline-offset: -1px; }
+.pluginEditorTabs, .paneHeading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 38px;
+  padding-inline: 8px;
+  border-bottom: .5px solid var(--hmi-stroke);
+  background: var(--hmi-panel);
+}
+.pluginEditorTabs { gap: 4px; overflow: auto; }
+.pluginEditorTabs > span { display: flex; align-items: center; flex: none; }
+.pluginEditorTabs button, .paneTabs button {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  min-width: 0;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  padding-inline: 9px;
+  color: var(--hmi-muted);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pluginEditorTabs button[aria-selected=true], .paneTabs button[aria-selected=true] {
+  color: var(--hmi-accent);
+  background: var(--hmi-selection);
+  font-weight: 500;
+}
+.paneHeading { justify-content: space-between; }
+.paneTabs { display: flex; align-items: center; gap: 4px; }
+.paneTabs button:focus-visible { outline-offset: -2px; }
+.pluginEditorTabs button[aria-label="关闭底部面板"] { margin-inline-start: auto; }
+.workArea { position: relative; }
+:is(.projectPanel, .rightColumns, .inspectorBody, .paneContent)[hidden] { display: none; }
+.paneContent { flex: 1; min-height: 0; overflow: auto; }
+.paneNote { margin: 12px; color: var(--hmi-muted); }
+.layerList { display: grid; margin: 0; padding: 6px; gap: 2px; list-style: none; }
+.layerList button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  gap: 8px;
+  padding: 0 8px;
+  color: var(--hmi-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.layerList button > svg { flex: none; }
+.layerList button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layerList button[aria-pressed=true] { color: var(--hmi-accent); background: var(--hmi-selection); }
+.drawerScrim { position: absolute; inset: 0; z-index: 8; background: var(--studio-alias-bg-mask-3); }
+.inspectorContribution { min-height: 0; display: flex; flex-direction: column; }
+.inspectorContribution:first-child { flex: 1; }
+.inspectorContribution > h3 { font-size: 12px; font-weight: 500; padding: 8px; margin: 0; border-top: .5px solid var(--hmi-stroke); }
+.assistantButton { position: relative; }
+.assistantBadge {
+  position: absolute;
+  inset: -3px -4px auto auto;
+  display: inline-grid;
+  min-width: 15px;
+  height: 15px;
+  align-items: center;
+  padding-inline: 2px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: var(--studio-specific-hmi-warn);
+  color: var(--studio-specific-hmi-on-accent);
+  font: 500 10px/1 system-ui,sans-serif;
+}
+.panelEmpty { margin: 0; padding: 10px 12px; color: var(--hmi-muted); }
+.problemList { display: grid; gap: 4px; margin: 0; padding: 6px 8px; list-style: none; overflow: auto; }
+.problemRow, .outputRow { display: flex; width: 100%; align-items: center; gap: 12px; padding: 5px 8px; }
+.problemRow {
+  justify-content: space-between;
+  color: var(--hmi-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.problemRow small, .outputRow small { color: var(--hmi-muted); }
+.outputRow a { color: var(--hmi-accent); }
+.outputRow small[role=alert] { color: var(--studio-specific-hmi-danger); }
+.stage2Toolbar {
+  display: flex;
+  flex: 0 0 36px;
+  align-items: center;
+  gap: 3px;
+  padding: 0 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  background: var(--hmi-panel);
+  border-bottom: .5px solid var(--hmi-stroke);
+}
+.stage2Toolbar > * { flex-shrink: 0; }
+.stage2Toolbar .toolbarSpacer { flex: 1 1 0; min-width: 4px; }
+.stage2Toolbar .btnIcon { min-width: 30px; width: 30px; height: 30px; padding: 0; }
+.toolbarGroup { display: flex; align-items: center; gap: 2px; padding-inline: 3px; border-inline-start: .5px solid var(--hmi-stroke); }
+.statusSpacer { flex: 1; }
+.statusDimensions { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bar .projectTrigger { max-width: 360px; height: 32px; justify-content: flex-start; font-size: 14px; }
+.bar .projectTrigger strong { min-width: 0; }
+.bar .exportButton { height: 32px; }
+.canvasViewBar {
+  display: flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding-inline: 10px;
+  color: var(--hmi-muted);
+  background: var(--hmi-tools);
+  border-block-start: .5px solid var(--hmi-stroke);
+}
+.canvasDimensions { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.viewTools, .viewToggles, .zoomOptions { display: flex; align-items: center; flex: none; gap: 2px; }
+.viewToggles, .zoomOptions { border-inline-end: .5px solid var(--hmi-stroke); padding-inline-end: 4px; margin-inline-end: 2px; }
+.canvasViewBar .btnIcon { width: 28px; height: 28px; padding: 0; }
+.zoomMenu, .viewPreset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  gap: 4px;
+  padding-inline: 6px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--hmi-ink);
+  background: transparent;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.zoomMenu { min-width: 64px; }
+.viewPreset[aria-pressed=true] { color: var(--hmi-accent); background: var(--hmi-selection); }
+.bar .projectTrigger strong { font-weight: 500; }
+.bar .ghostIcon[aria-pressed], .bar .ghostIcon[aria-expanded] { background: transparent; }
+.bar .ghostIcon[aria-pressed=true], .bar .ghostIcon[aria-expanded=true] { color: var(--hmi-accent); }
+
+.homeTitle { margin-inline-start: 4px; font-size: 13px; font-weight: 500; }
+.projectPanel { padding: 0; gap: 0; border: 0; max-width: none; }
+.rightColumns { flex: none; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--hmi-panel); }
+.workspaceHomeBody { position: relative; flex: 1; display: flex; min-width: 0; min-height: 0; }
+.workspaceHomeBody > :first-child { flex: 1; min-width: 0; }
+.workspaceHomeBody > .assistantPanel { border-inline-start: 1px solid var(--hmi-stroke); }
+.workspaceHomeBody > .assistantPanel[data-overlay] {
+  position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 8;
+  box-shadow: var(--studio-elevation-prominent);
+}
+.canvasSkeleton {
+  display: grid; align-content: center; justify-items: center; gap: 14px; padding: 28px;
+  background: var(--hmi-mat); color: var(--studio-alias-label-secondary);
+}
+.canvasSkeleton::before {
+  content: ""; width: min(86%, 720px); aspect-ratio: 5 / 3; border: 1px solid var(--hmi-stroke);
+  border-radius: 4px; background: var(--studio-alias-bg-layer-1);
+}
+.inspectorBody { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px; }
+.rightColumns > .assistantPanel { flex: 1; width: 100%; max-width: none; }
+:is(.projectPanel, .rightColumns)[data-drawer] {
+  position: absolute;
+  inset-block: 0;
+  max-width: calc(100% - 32px);
+  z-index: 9;
+  box-shadow: var(--studio-elevation-prominent);
+}
+.projectPanel[data-drawer] { inset-inline-start: 0; }
+.rightColumns[data-drawer] { inset-inline-end: 0; }
+.workArea .resizeRail { position: relative; flex: 0 0 1px; width: 1px; background: var(--hmi-stroke); cursor: col-resize; }
+.workArea .resizeRail::after { position: absolute; content: ""; inset: 0 -3px; }
+.workArea[data-drawer-open] .resizeRail { pointer-events: none; }
+.engineeringTree { overflow: auto; padding: 4px 6px; }
+.engineeringTree section + section { margin-block-start: 8px; }
+.treeHeading { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; padding-inline: 6px; }
+.treeHeading h3 { margin: 0; font-size: 11px; font-weight: 550; color: var(--hmi-muted); }
+.treeHeading .ghostIcon, .pageTreeActions .ghostIcon { width: 24px; height: 24px; }
+.pageTreeRow, .treeLink { align-items: center; display: flex; gap: 7px; min-width: 0; }
+.pageTreeRow { flex: 1; min-height: 28px; padding-block: 3px; box-sizing: border-box; }
+.engineeringTree :global(.react-aria-TreeItem) {
+  display: flex; align-items: center; min-height: 30px; gap: 2px; padding-inline-end: 4px;
+  border-radius: 4px; cursor: pointer;
+}
+.engineeringTree :global(.react-aria-TreeItem[data-selected]) { background: var(--hmi-selection); color: var(--hmi-accent); }
+.engineeringTree :global(.react-aria-TreeItem button[slot=drag]) { flex: none; width: 16px; padding: 0; opacity: 0; }
+.engineeringTree :global(.react-aria-TreeItem:focus-within button[slot=drag]) { opacity: 1; }
+.pageTreeRow > svg, .treeLink > svg { flex: none; }
+.pageTreeRow > span, .treeLink > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pageTreeActions { display: flex; flex: none; margin-inline-start: auto; opacity: 0; }
+.pageTreeRow:focus-within .pageTreeActions,
+.engineeringTree :global(.react-aria-TreeItem):focus-within .pageTreeActions { opacity: 1; }
+.treeLink {
+  width: 100%; padding: 3px 8px; min-height: 28px; border: 0; border-radius: 4px;
+  background: transparent; color: var(--hmi-ink); font: inherit; text-align: start; cursor: pointer;
+}
+.treeLink[aria-current=page] { background: var(--hmi-selection); color: var(--hmi-accent); }
+.treeLink small { flex: none; color: var(--hmi-muted); }
+.openProjectList { display: grid; gap: 4px; list-style: none; padding: 0; margin: 0; }
+.centerStack > .pluginEditorTabs { flex-basis: 38px; background: var(--hmi-tools); }
+.centerStack > .stage2Toolbar { flex-basis: 38px; background: var(--hmi-tools); }
+.bottomPanel .pluginEditorTabs > button:last-child:not([role=tab]) { margin-inline-start: auto; }
+.simulateSeat { display: inline-flex; }
+.bar .assistantButton { width: auto; padding-inline: 8px; gap: 5px; }
+.statusBar .statusIssue { display: inline-flex; align-items: center; gap: 4px; }
+.outputSpinner {
+  width: 10px; height: 10px; border: 1px solid var(--hmi-stroke); border-top-color: var(--hmi-accent);
+  border-radius: 50%; animation: output-spin .8s linear infinite;
+}
+@keyframes output-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .outputSpinner { animation: none; } }
+.titlebarActions, .layoutButtons { display: flex; flex: none; align-items: center; gap: 2px; }
+.titlebarActions > :last-child { margin-inline-start: 8px; }
+.titlebarSeparator { width: 1px; height: 16px; margin-inline: 3px 4px; background: var(--hmi-stroke); }
+.simulateToggle { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 6px; min-height: 32px; padding: 0 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.simulateToggle[aria-pressed=true] { color: var(--hmi-accent); background: var(--hmi-selection); }
+.inspectorIdentity { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.inspectorIdentity code { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--hmi-muted); }
+.inspectorIdentity > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.inspectorField { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 6px; }
+.compatibilityHint { display: block; color: var(--studio-specific-hmi-warn); }
+@media (hover: hover) {
+  .bar .ghostIcon:hover, .simulateToggle:hover { background: var(--studio-alias-interactive-bg-hover); }
+}
+.statusIssue {
+  display: inline-flex; gap: 4px; align-items: center; height: 20px;
+  padding-inline: 5px; border: 0; color: var(--hmi-muted); background: transparent; font: inherit; cursor: pointer;
+}
+.outputFeed { display: grid; gap: 6px; padding: 8px; overflow: auto; }
+.outputTask { display: grid; gap: 3px; padding: 8px; border: .5px solid var(--hmi-stroke); border-radius: 6px; }
+.outputTask > strong { font-weight: 500; }
+.outputTask > div { color: var(--hmi-muted); }
+.outputTask > .outputWarning { color: var(--studio-specific-hmi-warn); }
+.outputTask a { color: var(--hmi-accent); }
+.outputTask pre { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (hover: hover) {
+  .activityRail button:hover, .pluginEditorTabs button:hover, .rightTabs button:hover, .problemRow:hover {
+    background: var(--studio-alias-interactive-bg-hover);
+  }
+}
+
+@media (hover: hover) {
+  .engineeringTree :global(.react-aria-TreeItem:hover:not([data-selected])),
+  .treeLink:hover:not([aria-current=page]) { background: var(--studio-alias-interactive-bg-hover); }
+  .engineeringTree :global(.react-aria-TreeItem:hover button[slot=drag]),
+  .pageTreeRow:hover .pageTreeActions { opacity: 1; }
+  :is(.projectTrigger, .paneToggle, .leftPaneToggle, .simulateToggle, .zoomMenu, .viewPreset):hover:not([disabled]),
+  .paneTabs button:hover:not([aria-selected=true]), .layerList button:hover:not([aria-pressed=true]) {
+    background: var(--studio-alias-interactive-bg-hover);
+  }
+}
+
+/* ---- T010 visual refresh (Apple HIG): segmented pane tabs, neutral toolbars,
+   accent kept for selection and the single primary action. ---- */
+
+/* Pane headings: segmented control instead of filled tabs. */
+.paneHeading { min-height: 44px; padding-inline: 10px; border-bottom: 0; }
+.paneTabs { gap: 2px; padding: 2px; border-radius: var(--studio-radius-md); background: var(--studio-alias-interactive-bg-hover); }
+.paneTabs button { height: 24px; padding-inline: 12px; border-radius: 5px; color: var(--hmi-muted); font-size: var(--studio-text-footnote); }
+.paneTabs button[aria-selected=true] {
+  color: var(--hmi-ink);
+  background: var(--studio-alias-bg-layer-1);
+  box-shadow: var(--studio-elevation-control);
+  font-weight: 500;
+}
+
+/* Editor and drawer tabs: quiet text tabs, selection by weight and a soft fill. */
+.pluginEditorTabs button { height: 26px; padding-inline: 10px; }
+.pluginEditorTabs button[aria-selected=true] { color: var(--hmi-ink); background: var(--studio-alias-interactive-bg-active); }
+
+/* Sidebar rows: 28px, inset, rounded; selection is a soft accent wash with primary ink. */
+.engineeringTree { padding: 2px 8px 8px; }
+.engineeringTree :global(.react-aria-TreeItem) { min-height: 28px; border-radius: var(--studio-radius-md); }
+.engineeringTree :global(.react-aria-TreeItem[data-selected]),
+.treeLink[aria-current=page], .projectRow[aria-current], .listBtnActive, .layerList button[aria-pressed=true] {
+  color: var(--hmi-ink);
+  background: var(--hmi-selection);
+}
+.engineeringTree :global(.react-aria-TreeItem[data-selected]) svg,
+.treeLink[aria-current=page] svg, .layerList button[aria-pressed=true] svg { color: var(--hmi-accent); }
+.treeLink { border-radius: var(--studio-radius-md); }
+.treeHeading { min-height: 26px; padding-inline: 8px 2px; margin-block-start: 6px; }
+.treeHeading h3 { font-size: var(--studio-text-caption); font-weight: 600; color: var(--hmi-muted); letter-spacing: .02em; }
+.layerList button { height: 28px; }
+
+/* Panels meet the canvas along a single hairline. */
+.projectPanel { border-inline-end: .5px solid var(--hmi-stroke); }
+.rightColumns { border-inline-start: .5px solid var(--hmi-stroke); }
+.workArea .resizeRail { background: transparent; }
+
+/* Center column: borderless tool items, quiet bars. */
+.centerStack > .pluginEditorTabs { min-height: 36px; flex-basis: 36px; border-bottom: 0; }
+.centerStack > .stage2Toolbar { flex-basis: 40px; border-bottom: .5px solid var(--hmi-stroke); gap: 2px; }
+.stage2Toolbar .btnIcon, .stage2Toolbar .ghostIcon { color: var(--hmi-ink); }
+.toolbarGroup { border-inline-start: 0; padding-inline: 8px 0; }
+.canvasViewBar { flex-basis: 32px; padding-inline: 8px; background: var(--hmi-tools); }
+.canvasViewBar .btnIcon, .zoomMenu, .viewPreset { height: 24px; }
+.canvasViewBar .btnIcon { width: 24px; }
+.viewToggles, .zoomOptions { border-inline-end: 0; padding-inline-end: 6px; }
+.viewPreset[aria-pressed=true], .simulateToggle[aria-pressed=true], .paneToggle[aria-expanded='true'],
+.bar .ghostIcon[aria-pressed=true], .bar .ghostIcon[aria-expanded=true] {
+  color: var(--hmi-accent);
+  background: var(--hmi-selection);
+}
+.canvasWrap { border-radius: 2px; box-shadow: 0 0 0 .5px var(--studio-alias-border-l3), var(--studio-elevation-panel); }
+
+/* Status bar: caption-sized, secondary ink. */
+.statusBar { flex-basis: 26px; gap: 14px; padding-inline: 12px; font-size: var(--studio-text-footnote); }
+.assistantBadge { border-radius: 8px; font: 600 10px/1 var(--studio-font-family); color: #1d1d1f; }
+
+/* Bottom panel. */
+.bottomPanel .pluginEditorTabs { min-height: 34px; border-bottom: .5px solid var(--hmi-stroke); }
+
+/* Toolbar rendered in place (no host title bar). */
+.bar { flex-basis: 48px; background: var(--hmi-header); }
+.leftPaneToggle { border: 0; background: transparent; color: var(--hmi-muted); }
+.bar .projectTrigger { height: 28px; font-size: var(--studio-text-body); padding-inline: 6px; }
+.bar .projectTrigger strong { font-weight: 600; }
+.bar .exportButton { height: 28px; }
+.simulateToggle { min-height: 28px; }
+.editorActions { gap: 4px; }
+.titlebarSeparator { width: 0; margin-inline: 4px; }
+.headerSave { font-size: var(--studio-text-footnote); }
+
+/* Toolbar hosted in the desktop title bar: the bar dissolves into the host row,
+   the sidebar toggle leads, and the project follows the workspace as a breadcrumb. */
+:global(.desktop-header-slot) > .bar { display: contents; }
+:global(.desktop-header-slot) .leftPaneToggle { order: -1; }
+:global(.desktop-header-slot) .projectMeta { flex: 0 1 auto; min-width: 0; }
+:global(.desktop-header-slot) .toolbarSpacer { flex: 1; }
+:global(.desktop-header-slot) .editorActions { order: 1; }
+
+@media (hover: hover) {
+  .leftPaneToggle:hover, .stage2Toolbar .btnIcon:hover:not(:disabled) { background: var(--studio-alias-interactive-bg-hover); }
+  .paneTabs button:hover:not([aria-selected=true]) { background: transparent; color: var(--hmi-ink); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paneTabs button, .listBtn, .treeLink, .layerList button, .btnPrimary, .exportButton, .btnSecondary, .ghostIcon, .btnIcon {
+    transition: background-color var(--studio-duration-fast) var(--ds-ease-in-out), color var(--studio-duration-fast) var(--ds-ease-in-out);
+  }
+}
+
+/* ---- T011 layout: tool panels float as cards on one window ground; the
+   canvas owns the middle and its tools hover over it as glass capsules. ---- */
+.root { background: var(--studio-specific-hmi-window); }
+.bar { background: var(--studio-specific-hmi-window); border-bottom: 0; }
+.workArea { padding: 0 8px; }
+.projectPanel, .rightColumns {
+  border: 0;
+  border-radius: var(--studio-radius-xl);
+  background: var(--hmi-panel);
+  box-shadow: var(--studio-elevation-panel);
+  overflow: hidden;
+}
+.projectPanel { border-inline-end: 0; }
+.rightColumns { border-inline-start: 0; }
+:is(.projectPanel, .rightColumns)[data-drawer] { inset-block: 0 8px; box-shadow: var(--studio-elevation-prominent); }
+.projectPanel[data-drawer] { inset-inline-start: 8px; }
+.rightColumns[data-drawer] { inset-inline-end: 8px; }
+
+/* The gutter between cards is the resize handle; a hairline appears on hover. */
+.workArea .resizeRail { flex: 0 0 8px; width: 8px; background: transparent; }
+.workArea .resizeRail::after { inset: 12px 3.5px; border-radius: 1px; background: transparent; }
+@media (hover: hover) {
+  .workArea .resizeRail:hover { background: transparent; }
+  .workArea .resizeRail:hover::after { background: var(--hmi-accent); }
+}
+.workArea .resizeRail:focus-visible { outline: 0; }
+.workArea .resizeRail:focus-visible::after { background: var(--hmi-accent); }
+
+/* Left card: one outline — screens, layers of the open screen, data. */
+.projectPanel .paneContent { padding-block: 6px 10px; }
+.paneTitle { font-weight: 600; }
+.layerSection { margin-block-start: 8px; padding-inline: 8px; }
+.layerSection .treeHeading { padding-inline: 8px 10px; }
+.treeHeading small { color: var(--hmi-muted); font-size: var(--studio-text-caption); font-variant-numeric: tabular-nums; }
+.layerSection .layerList { padding: 0; }
+.layerList button { gap: 8px; color: var(--hmi-ink); }
+.layerList button > svg { color: var(--hmi-muted); }
+
+/* Right card. */
+.rightColumns .paneHeading { min-height: 48px; padding-inline: 12px; }
+.inspectorBody { padding: 4px 16px 16px; }
+
+/* Center: transparent, the canvas mat is the window ground itself. */
+.centerStack { background: transparent; }
+.centerStack > .pluginEditorTabs { min-height: 36px; flex-basis: 36px; padding-inline: 4px; background: transparent; }
+.canvasRegion { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
+.canvasArea { background-color: var(--studio-specific-hmi-window); }
+
+/* Floating edit dock, top center. */
+.canvasRegion > .stage2Toolbar {
+  position: absolute;
+  z-index: 6;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  height: 40px;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 0 6px;
+  gap: 2px;
+  border: 0;
+  border-radius: var(--studio-radius-xl);
+  background: var(--studio-floating-fill);
+  backdrop-filter: var(--studio-menu-backdrop-filter);
+  box-shadow: var(--studio-elevation-prominent);
+  scrollbar-width: none;
+}
+.canvasRegion > .stage2Toolbar .btnIcon { width: 32px; min-width: 32px; height: 32px; border-radius: 8px; }
+.canvasRegion > .stage2Toolbar :global(.hmi-kit-button) { min-height: 32px; box-shadow: none; background: transparent; border-radius: 8px; }
+.canvasRegion > .stage2Toolbar .toolbarGroup { padding-inline: 4px 0; margin-inline-start: 4px; border-inline-start: .5px solid var(--hmi-stroke); }
+.dockDivider { flex: none; width: .5px; height: 20px; margin-inline: 4px; background: var(--hmi-stroke); }
+@media (hover: hover) {
+  .canvasRegion > .stage2Toolbar :global(.hmi-kit-button):not([data-disabled]):hover { background: var(--studio-alias-interactive-bg-hover); }
+}
+
+/* Floating view capsule, bottom right; canvas size as a quiet caption, bottom left. */
+.canvasRegion > .canvasViewBar {
+  position: absolute;
+  z-index: 6;
+  right: 12px;
+  bottom: 12px;
+  flex: none;
+  height: 36px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--studio-radius-lg);
+  background: var(--studio-floating-fill);
+  backdrop-filter: var(--studio-menu-backdrop-filter);
+  box-shadow: var(--studio-elevation-panel);
+}
+.canvasRegion > .canvasViewBar .viewToggles, .canvasRegion > .canvasViewBar .zoomOptions {
+  padding-inline-end: 4px; margin-inline-end: 4px; border-inline-end: .5px solid var(--hmi-stroke);
+}
+.canvasRegion > .canvasViewBar :is(.btnIcon, .zoomMenu, .viewPreset) { height: 28px; border-radius: 7px; }
+.canvasRegion > .canvasViewBar .btnIcon { width: 28px; }
+.canvasRegion > .canvasDimensions {
+  position: absolute;
+  z-index: 5;
+  left: 14px;
+  bottom: 20px;
+  color: var(--hmi-muted);
+  font-size: var(--studio-text-footnote);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Screen on the mat: a crisp device edge and a soft, long shadow. */
+.canvasWrap { border-radius: 3px; box-shadow: 0 0 0 .5px rgb(0 0 0 / 14%), 0 2px 6px rgb(0 0 0 / 6%), 0 18px 48px rgb(0 0 0 / 14%); }
+:global(body[data-studio-dark-theme]) .canvasWrap { box-shadow: 0 0 0 .5px rgb(255 255 255 / 10%), 0 18px 48px rgb(0 0 0 / 55%); }
+.resolutionLabel { bottom: calc(100% + 8px); font-size: var(--studio-text-footnote); font-weight: 500; }
+
+/* Bottom drawer becomes a card under the canvas. */
+.bottomPanel { margin-block-start: 8px; border: 0; border-radius: var(--studio-radius-xl); background: var(--hmi-panel); box-shadow: var(--studio-elevation-panel); overflow: hidden; }
+.bottomPanel .panelResize { border-bottom: 0; }
+.bottomPanel .pluginEditorTabs { background: transparent; }
+
+/* Status line on the window ground. */
+.statusBar { flex-basis: 30px; background: var(--studio-specific-hmi-window); border-top: 0; padding-inline: 16px; }
+
+/* Home sits on the window ground too. */
+.workspaceHomeBody { background: var(--studio-specific-hmi-window); }
+.canvasRegion > .stage2Toolbar .btnSecondary { height: 32px; padding-inline: 10px; background: transparent; box-shadow: none; border-radius: 8px; }
+@media (hover: hover) {
+  .canvasRegion > .stage2Toolbar .btnSecondary:hover:not(:disabled) { background: var(--studio-alias-interactive-bg-hover); }
+}
+.layerSection .layerList { gap: 0; }
+.layerSection .layerList button { height: 28px; }
+
+/* ── T012 controls ─────────────────────────────────────────────────────────
+   Radius follows height: 28px controls use 6px, 30–32px use 8px. Title-bar
+   items are all small (28px); the floating canvas dock keeps 32/8 so its
+   corners stay concentric with the 12px dock. */
+.bar :is(.leftPaneToggle, .paneToggle) { width: 28px; min-width: 28px; height: 28px; padding: 0; border-radius: var(--studio-control-radius-sm); }
+.bar .projectTrigger { height: 28px; border-radius: var(--studio-control-radius-sm); }
+.bar :is(.simulateToggle, .exportButton) { height: 28px; min-height: 0; border-radius: var(--studio-control-radius-sm); font-weight: 500; }
+.canvasRegion > .canvasViewBar :is(.btnIcon, .zoomMenu, .viewPreset) { border-radius: var(--studio-control-radius-sm); }
+.paneTabs button { border-radius: var(--studio-control-radius-sm); }
+/* Wizard and import dialogs are dialogs: regular control size. */
+.wizardBody :is(input:not([type="radio"]):not([type="checkbox"]), select) { height: var(--studio-control-height); padding-inline: 10px; border-radius: var(--studio-control-radius); background: var(--studio-alias-bg-layer-1); }
+
+/* T015 title bar cleanup: simulate lives in the canvas dock, export at the foot of the project pane. */
+.canvasRegion > .stage2Toolbar .simulateToggle {
+  height: 32px; min-height: 0; padding: 0 12px 0 10px; border-radius: 8px; font-weight: 500;
+  color: var(--studio-specific-hmi-success); background: transparent;
+}
+.canvasRegion > .stage2Toolbar .simulateToggle:hover { background: var(--studio-alias-interactive-bg-hover); }
+.canvasRegion > .stage2Toolbar .simulateToggle[aria-pressed=true] {
+  color: var(--studio-specific-hmi-on-accent); background: var(--studio-specific-hmi-danger);
+}
+.exportFooter {
+  display: grid; flex: none; gap: 8px; padding: 12px; margin-top: auto;
+  border-top: .5px solid var(--hmi-stroke);
+}
+.exportTarget { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
+.exportFooter .exportButton {
+  width: 100%; height: var(--studio-control-height); gap: 6px; border: 0; border-radius: var(--studio-control-radius);
+  font: inherit; font-weight: 500; cursor: pointer;
+}
+.exportFooter > :not(span):not(.exportButton) { min-width: 0; }
+.bar .projectMeta { gap: 6px; }

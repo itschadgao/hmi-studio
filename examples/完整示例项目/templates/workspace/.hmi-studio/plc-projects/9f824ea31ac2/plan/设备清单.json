@@ -1,0 +1,222 @@
+{
+  "author": "engineer",
+  "devices": [
+    {
+      "name": "Conv1",
+      "type": "motor_vfd",
+      "description": "进料输送，GD350 变频器",
+      "points": [
+        "P0009",
+        "P0010",
+        "P0033",
+        "P0049",
+        "P0057"
+      ],
+      "block": "FB_MotorDol",
+      "cabinet": "CP01 主控柜",
+      "comment": "启停、反馈和故障用 FB_MotorDol，频率给定与反馈另做换算。",
+      "confirmed": true
+    },
+    {
+      "name": "Conv2",
+      "type": "motor_vfd",
+      "description": "出料输送，GD350 变频器",
+      "points": [
+        "P0011",
+        "P0012",
+        "P0034",
+        "P0050",
+        "P0058"
+      ],
+      "block": "FB_MotorDol",
+      "cabinet": "CP01 主控柜",
+      "comment": "启停、反馈和故障用 FB_MotorDol，频率给定与反馈另做换算。",
+      "confirmed": true
+    },
+    {
+      "name": "Weigh_Cyl",
+      "type": "valve_onoff",
+      "description": "检重滑台气缸",
+      "points": [
+        "P0035",
+        "P0017",
+        "P0018"
+      ],
+      "block": "FB_Valve2Pos",
+      "cabinet": "CP01 主控柜",
+      "comment": "两个到位开关对应开到位和关到位。",
+      "confirmed": true
+    },
+    {
+      "name": "Feed_Cyl",
+      "type": "valve_onoff",
+      "description": "送料滑台气缸",
+      "points": [
+        "P0036",
+        "P0020",
+        "P0021"
+      ],
+      "block": "FB_Valve2Pos",
+      "cabinet": "CP01 主控柜",
+      "comment": "",
+      "confirmed": true
+    },
+    {
+      "name": "CylX",
+      "type": "valve_onoff",
+      "description": "取放水平气缸",
+      "points": [
+        "P0039",
+        "P0025",
+        "P0026"
+      ],
+      "block": "FB_Valve2Pos",
+      "cabinet": "CP01 主控柜",
+      "comment": "",
+      "confirmed": true
+    },
+    {
+      "name": "CylZ",
+      "type": "valve_onoff",
+      "description": "取放垂直气缸",
+      "points": [
+        "P0040",
+        "P0027",
+        "P0028"
+      ],
+      "block": "FB_Valve2Pos",
+      "cabinet": "CP01 主控柜",
+      "comment": "",
+      "confirmed": true
+    },
+    {
+      "name": "Gripper",
+      "type": "other",
+      "description": "取料夹爪",
+      "points": [
+        "P0041",
+        "P0029",
+        "P0030",
+        "P0031"
+      ],
+      "block": "",
+      "cabinet": "CP01 主控柜",
+      "comment": "",
+      "confirmed": true
+    },
+    {
+      "name": "Scale",
+      "type": "measurement",
+      "description": "检重秤",
+      "points": [
+        "P0051"
+      ],
+      "block": "FC_AnalogScale",
+      "cabinet": "CP01 主控柜",
+      "comment": "",
+      "confirmed": true
+    },
+    {
+      "name": "Camera",
+      "type": "sensor",
+      "description": "外观检测相机",
+      "points": [
+        "P0019",
+        "P0052"
+      ],
+      "block": "FC_AnalogScale",
+      "cabinet": "CP01 主控柜",
+      "comment": "",
+      "confirmed": true
+    },
+    {
+      "name": "Laser",
+      "type": "measurement",
+      "description": "激光测距与滑台位移",
+      "points": [
+        "P0055",
+        "P0056"
+      ],
+      "block": "FC_AnalogScale",
+      "cabinet": "CP01 主控柜",
+      "comment": "",
+      "confirmed": true
+    },
+    {
+      "name": "Labeler",
+      "type": "other",
+      "description": "贴标头与标签检测",
+      "points": [
+        "P0037",
+        "P0038",
+        "P0022",
+        "P0023",
+        "P0024"
+      ],
+      "block": "",
+      "cabinet": "CP01 主控柜",
+      "comment": "",
+      "confirmed": true
+    },
+    {
+      "name": "GlueHeater",
+      "type": "other",
+      "description": "热熔胶加热",
+      "points": [
+        "P0047",
+        "P0053",
+        "P0059"
+      ],
+      "block": "",
+      "cabinet": "CP01 主控柜",
+      "comment": "温度由 PID 回路调节，参数见 PID 模块。",
+      "confirmed": true
+    },
+    {
+      "name": "LabelReel",
+      "type": "other",
+      "description": "标签卷张力",
+      "points": [
+        "P0054",
+        "P0060"
+      ],
+      "block": "",
+      "cabinet": "CP01 主控柜",
+      "comment": "",
+      "confirmed": true
+    },
+    {
+      "name": "Operator",
+      "type": "operator",
+      "description": "按钮、三色灯和蜂鸣器",
+      "points": [
+        "P0002",
+        "P0003",
+        "P0004",
+        "P0005",
+        "P0043",
+        "P0044",
+        "P0045",
+        "P0046"
+      ],
+      "block": "",
+      "cabinet": "CP01 主控柜",
+      "comment": "",
+      "confirmed": true
+    },
+    {
+      "name": "Safety",
+      "type": "sensor",
+      "description": "急停、安全门和气源",
+      "points": [
+        "P0001",
+        "P0006",
+        "P0007"
+      ],
+      "block": "",
+      "cabinet": "CP01 主控柜",
+      "comment": "",
+      "confirmed": true
+    }
+  ]
+}

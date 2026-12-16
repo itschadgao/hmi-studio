@@ -1,0 +1,719 @@
+{
+ "note": "Shared by app/desktop/tests/sizingEngine.spec.ts and hmi/tests/test_plc_sizing.py; numbers compare with relative tolerance 1e-9. Regenerate only after checking a change by hand.",
+ "cases": [
+  {
+   "name": "screw",
+   "sizing": {
+    "name": "丝杠水平模组",
+    "description": "水平丝杠模组，负载 20 kg，300 mm 往返，各停 300 ms。",
+    "mechanism": {
+     "kind": "ballscrew",
+     "mass": 20,
+     "angle": 0,
+     "friction": 0.05,
+     "efficiency": 0.9,
+     "force": 0,
+     "lead": 20,
+     "screwDiameter": 16,
+     "screwLength": 600,
+     "pulleyDiameter": 40,
+     "pulleyInertia": 1,
+     "beltMass": 0.3,
+     "loadInertia": 100,
+     "frictionTorque": 0
+    },
+    "drive": {
+     "ratio": 1,
+     "gearEfficiency": 1,
+     "gearInertia": 0,
+     "couplingInertia": 0.1
+    },
+    "moves": [
+     {
+      "id": "v1",
+      "kind": "move",
+      "distance": 300,
+      "time": 600,
+      "accel": 100
+     },
+     {
+      "id": "v2",
+      "kind": "dwell",
+      "distance": 0,
+      "time": 300,
+      "accel": 0
+     },
+     {
+      "id": "v3",
+      "kind": "move",
+      "distance": -300,
+      "time": 600,
+      "accel": 100
+     },
+     {
+      "id": "v4",
+      "kind": "dwell",
+      "distance": 0,
+      "time": 300,
+      "accel": 0
+     }
+    ],
+    "motors": [
+     {
+      "id": "m1",
+      "name": "示例 200 W",
+      "ratedPower": 200,
+      "ratedTorque": 0.64,
+      "peakTorque": 1.91,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.14
+     },
+     {
+      "id": "m2",
+      "name": "示例 400 W",
+      "ratedPower": 400,
+      "ratedTorque": 1.27,
+      "peakTorque": 3.82,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.26
+     },
+     {
+      "id": "m3",
+      "name": "示例 750 W",
+      "ratedPower": 750,
+      "ratedTorque": 2.39,
+      "peakTorque": 7.16,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.87
+     }
+    ],
+    "selected": "m2",
+    "safety": 1.5,
+    "inertiaLimit": 10,
+    "brake": false
+   },
+   "expect": {
+    "cycle": 1800,
+    "phases": 8,
+    "shaftInertia": 2.3294642134861503,
+    "loadInertia": 2.4294642134861504,
+    "maxSpeed": 1800,
+    "peak": 0.5414153293068139,
+    "rms": 0.22283328082420054,
+    "peakPower": 102.0543852654711,
+    "regenEnergy": 7.27479510060661,
+    "issues": [],
+    "motors": [
+     {
+      "id": "m1",
+      "peak": 0.5678047075969682,
+      "rms": 0.23504833831812488,
+      "ratio": 17.353315810615356,
+      "regenPower": 4.317901756900841,
+      "ok": true,
+      "issues": [
+       "inertia"
+      ]
+     },
+     {
+      "id": "m2",
+      "peak": 0.5904241747028147,
+      "rms": 0.24553637162143857,
+      "ratio": 9.344093128792887,
+      "regenPower": 4.554772262526986,
+      "ok": true,
+      "issues": []
+     },
+     {
+      "id": "m3",
+      "peak": 0.7054064658242011,
+      "rms": 0.29904185701278535,
+      "ratio": 2.7924876017082187,
+      "regenPower": 5.758863999459888,
+      "ok": true,
+      "issues": []
+     }
+    ],
+    "best": {
+     "inertiaRatio": 2.993238671435591,
+     "speedRatio": 1.6666666666666667
+    }
+   }
+  },
+  {
+   "name": "vertical-brake",
+   "sizing": {
+    "name": "丝杠竖直轴",
+    "description": "竖直丝杠，负载 8 kg，上升 150 mm、停顿、下降。停顿时不抱闸。",
+    "mechanism": {
+     "kind": "ballscrew",
+     "mass": 8,
+     "angle": 90,
+     "friction": 0.05,
+     "efficiency": 0.9,
+     "force": 0,
+     "lead": 10,
+     "screwDiameter": 15,
+     "screwLength": 400,
+     "pulleyDiameter": 40,
+     "pulleyInertia": 1,
+     "beltMass": 0.3,
+     "loadInertia": 100,
+     "frictionTorque": 0
+    },
+    "drive": {
+     "ratio": 1,
+     "gearEfficiency": 1,
+     "gearInertia": 0,
+     "couplingInertia": 0.1
+    },
+    "moves": [
+     {
+      "id": "v1",
+      "kind": "move",
+      "distance": 150,
+      "time": 500,
+      "accel": 120
+     },
+     {
+      "id": "v2",
+      "kind": "dwell",
+      "distance": 0,
+      "time": 400,
+      "accel": 0
+     },
+     {
+      "id": "v3",
+      "kind": "move",
+      "distance": -150,
+      "time": 500,
+      "accel": 120
+     },
+     {
+      "id": "v4",
+      "kind": "dwell",
+      "distance": 0,
+      "time": 400,
+      "accel": 0
+     }
+    ],
+    "motors": [
+     {
+      "id": "m1",
+      "name": "示例 200 W",
+      "ratedPower": 200,
+      "ratedTorque": 0.64,
+      "peakTorque": 1.91,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.14
+     },
+     {
+      "id": "m2",
+      "name": "示例 400 W",
+      "ratedPower": 400,
+      "ratedTorque": 1.27,
+      "peakTorque": 3.82,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.26
+     },
+     {
+      "id": "m3",
+      "name": "示例 750 W",
+      "ratedPower": 750,
+      "ratedTorque": 2.39,
+      "peakTorque": 7.16,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.87
+     }
+    ],
+    "selected": "m2",
+    "safety": 1.5,
+    "inertiaLimit": 10,
+    "brake": true
+   },
+   "expect": {
+    "cycle": 1800,
+    "phases": 8,
+    "shaftInertia": 0.35870343672100913,
+    "loadInertia": 0.45870343672100916,
+    "maxSpeed": 2368.4210526315787,
+    "peak": 0.24177982725237804,
+    "rms": 0.10624738653673076,
+    "peakPower": 59.966347032811576,
+    "regenEnergy": 10.591181999999998,
+    "issues": [],
+    "motors": [
+     {
+      "id": "m1",
+      "peak": 0.2707155490617577,
+      "rms": 0.11393519199938015,
+      "ratio": 3.2764531194357795,
+      "regenPower": 5.9166667818965095,
+      "ok": true,
+      "issues": []
+     },
+     {
+      "id": "m2",
+      "peak": 0.2955175963269403,
+      "rms": 0.12160405692856945,
+      "ratio": 1.7642439873884967,
+      "regenPower": 6.27090787896833,
+      "ok": true,
+      "issues": []
+     },
+     {
+      "id": "m3",
+      "peak": 0.42159466992495176,
+      "rms": 0.17041803343493603,
+      "ratio": 0.5272453295643783,
+      "regenPower": 8.355554237924183,
+      "ok": true,
+      "issues": []
+     }
+    ],
+    "best": {
+     "inertiaRatio": 1.1745759246524305,
+     "speedRatio": 1.2666666666666668
+    }
+   }
+  },
+  {
+   "name": "rack-incline",
+   "sizing": {
+    "name": "rack",
+    "description": "水平丝杠模组，负载 20 kg，300 mm 往返，各停 300 ms。",
+    "mechanism": {
+     "kind": "rack",
+     "mass": 20,
+     "angle": 30,
+     "friction": 0.05,
+     "efficiency": 0.9,
+     "force": 20,
+     "lead": 20,
+     "screwDiameter": 16,
+     "screwLength": 600,
+     "pulleyDiameter": 50,
+     "pulleyInertia": 3,
+     "beltMass": 0.3,
+     "loadInertia": 100,
+     "frictionTorque": 0
+    },
+    "drive": {
+     "ratio": 5,
+     "gearEfficiency": 0.95,
+     "gearInertia": 0.1,
+     "couplingInertia": 0
+    },
+    "moves": [
+     {
+      "id": "v1",
+      "kind": "move",
+      "distance": 300,
+      "time": 600,
+      "accel": 100
+     },
+     {
+      "id": "v2",
+      "kind": "dwell",
+      "distance": 0,
+      "time": 300,
+      "accel": 0
+     },
+     {
+      "id": "v3",
+      "kind": "move",
+      "distance": -300,
+      "time": 600,
+      "accel": 100
+     },
+     {
+      "id": "v4",
+      "kind": "dwell",
+      "distance": 0,
+      "time": 300,
+      "accel": 0
+     }
+    ],
+    "motors": [
+     {
+      "id": "m1",
+      "name": "示例 200 W",
+      "ratedPower": 200,
+      "ratedTorque": 0.64,
+      "peakTorque": 1.91,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.14
+     },
+     {
+      "id": "m2",
+      "name": "示例 400 W",
+      "ratedPower": 400,
+      "ratedTorque": 1.27,
+      "peakTorque": 3.82,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.26
+     },
+     {
+      "id": "m3",
+      "name": "示例 750 W",
+      "ratedPower": 750,
+      "ratedTorque": 2.39,
+      "peakTorque": 7.16,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.87
+     }
+    ],
+    "selected": "m2",
+    "safety": 1.5,
+    "inertiaLimit": 10,
+    "brake": false
+   },
+   "expect": {
+    "cycle": 1800,
+    "phases": 8,
+    "shaftInertia": 128.00000000000003,
+    "loadInertia": 5.220000000000001,
+    "maxSpeed": 1145.9155902616465,
+    "peak": 1.4707094036609512,
+    "rms": 0.62147434600467,
+    "peakPower": 176.48512843931414,
+    "regenEnergy": 19.28495879219267,
+    "issues": [],
+    "motors": [
+     {
+      "id": "m1",
+      "peak": 1.487509403660951,
+      "rms": 0.6254463403490506,
+      "ratio": 37.285714285714285,
+      "regenPower": 10.794144591646555,
+      "ok": false,
+      "issues": [
+       "peak",
+       "rms",
+       "inertia"
+      ]
+     },
+     {
+      "id": "m2",
+      "peak": 1.501909403660951,
+      "rms": 0.6289103188482523,
+      "ratio": 20.07692307692308,
+      "regenPower": 10.890144591646557,
+      "ok": true,
+      "issues": [
+       "inertia"
+      ]
+     },
+     {
+      "id": "m3",
+      "peak": 1.5751094036609512,
+      "rms": 0.6473334228594328,
+      "ratio": 6.000000000000001,
+      "regenPower": 11.378144591646556,
+      "ok": true,
+      "issues": []
+     }
+    ],
+    "best": {
+     "inertiaRatio": 22.188007849009168,
+     "speedRatio": 13.08996938995747
+    }
+   }
+  },
+  {
+   "name": "rotary",
+   "sizing": {
+    "name": "分度转盘",
+    "description": "转盘 Φ400 mm、10 kg 加夹具，每次 90°，减速比 10。",
+    "mechanism": {
+     "kind": "rotary",
+     "mass": 10,
+     "angle": 0,
+     "friction": 0.05,
+     "efficiency": 0.9,
+     "force": 0,
+     "lead": 10,
+     "screwDiameter": 16,
+     "screwLength": 500,
+     "pulleyDiameter": 40,
+     "pulleyInertia": 1,
+     "beltMass": 0.3,
+     "loadInertia": 2400,
+     "frictionTorque": 1
+    },
+    "drive": {
+     "ratio": 10,
+     "gearEfficiency": 0.9,
+     "gearInertia": 0.2,
+     "couplingInertia": 0
+    },
+    "moves": [
+     {
+      "id": "v1",
+      "kind": "move",
+      "distance": 90,
+      "time": 500,
+      "accel": 150
+     },
+     {
+      "id": "v2",
+      "kind": "dwell",
+      "distance": 0,
+      "time": 500,
+      "accel": 0
+     }
+    ],
+    "motors": [
+     {
+      "id": "m1",
+      "name": "示例 200 W",
+      "ratedPower": 200,
+      "ratedTorque": 0.64,
+      "peakTorque": 1.91,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.14
+     },
+     {
+      "id": "m2",
+      "name": "示例 400 W",
+      "ratedPower": 400,
+      "ratedTorque": 1.27,
+      "peakTorque": 3.82,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.26
+     },
+     {
+      "id": "m3",
+      "name": "示例 750 W",
+      "ratedPower": 750,
+      "ratedTorque": 2.39,
+      "peakTorque": 7.16,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.87
+     }
+    ],
+    "selected": "m3",
+    "safety": 1.5,
+    "inertiaLimit": 10,
+    "brake": false
+   },
+   "expect": {
+    "cycle": 1000,
+    "phases": 4,
+    "shaftInertia": 2400,
+    "loadInertia": 24.200000000000003,
+    "maxSpeed": 428.57142857142856,
+    "peak": 1.015957221587732,
+    "rms": 0.4431414892748462,
+    "peakPower": 45.596053481450234,
+    "regenEnergy": 1.7053039277409574,
+    "issues": [],
+    "motors": [
+     {
+      "id": "m1",
+      "peak": 1.0201460117925183,
+      "rms": 0.44530099887931207,
+      "ratio": 172.85714285714286,
+      "regenPower": 1.7194033625996563,
+      "ok": true,
+      "issues": [
+       "rms",
+       "inertia"
+      ]
+     },
+     {
+      "id": "m2",
+      "peak": 1.023736403396621,
+      "rms": 0.44715307564101114,
+      "ratio": 93.07692307692308,
+      "regenPower": 1.7314885924785415,
+      "ok": true,
+      "issues": [
+       "inertia"
+      ]
+     },
+     {
+      "id": "m3",
+      "peak": 1.041987560717476,
+      "rms": 0.45658260096221676,
+      "ratio": 27.81609195402299,
+      "regenPower": 1.792921844362873,
+      "ok": true,
+      "issues": [
+       "inertia"
+      ]
+     }
+    ],
+    "best": {
+     "inertiaRatio": 52.522573143889026,
+     "speedRatio": 70
+    }
+   }
+  },
+  {
+   "name": "bad-input",
+   "sizing": {
+    "name": "bad",
+    "description": "同步带横移，负载 5 kg，800 mm 往返，减速比 3。",
+    "mechanism": {
+     "kind": "belt",
+     "mass": 5,
+     "angle": 0,
+     "friction": 0.05,
+     "efficiency": 0,
+     "force": 0,
+     "lead": 10,
+     "screwDiameter": 16,
+     "screwLength": 500,
+     "pulleyDiameter": 40,
+     "pulleyInertia": 1.6,
+     "beltMass": 0.4,
+     "loadInertia": 100,
+     "frictionTorque": 0
+    },
+    "drive": {
+     "ratio": 3,
+     "gearEfficiency": 0.95,
+     "gearInertia": 0.05,
+     "couplingInertia": 0
+    },
+    "moves": [
+     {
+      "id": "v1",
+      "kind": "move",
+      "distance": 800,
+      "time": 700,
+      "accel": 400
+     },
+     {
+      "id": "v2",
+      "kind": "dwell",
+      "distance": 0,
+      "time": 200,
+      "accel": 0
+     },
+     {
+      "id": "v3",
+      "kind": "move",
+      "distance": -800,
+      "time": 0,
+      "accel": 150
+     },
+     {
+      "id": "v4",
+      "kind": "dwell",
+      "distance": 0,
+      "time": 200,
+      "accel": 0
+     }
+    ],
+    "motors": [
+     {
+      "id": "m1",
+      "name": "示例 200 W",
+      "ratedPower": 200,
+      "ratedTorque": 0.64,
+      "peakTorque": 0.3,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.14
+     },
+     {
+      "id": "m2",
+      "name": "示例 400 W",
+      "ratedPower": 400,
+      "ratedTorque": 1.27,
+      "peakTorque": 3.82,
+      "ratedSpeed": 3000,
+      "maxSpeed": 1500,
+      "inertia": 0.26
+     },
+     {
+      "id": "m3",
+      "name": "示例 750 W",
+      "ratedPower": 750,
+      "ratedTorque": 2.39,
+      "peakTorque": 7.16,
+      "ratedSpeed": 3000,
+      "maxSpeed": 6000,
+      "inertia": 0.87
+     }
+    ],
+    "selected": "m2",
+    "safety": 1.5,
+    "inertiaLimit": 10,
+    "brake": false
+   },
+   "expect": {
+    "cycle": 1100,
+    "phases": 4,
+    "shaftInertia": 23.200000000000003,
+    "loadInertia": 2.627777777777778,
+    "maxSpeed": 3274.044543604705,
+    "peak": 268861.4283673471,
+    "rms": 151658.2991833512,
+    "peakPower": 92181061.15451904,
+    "regenEnergy": 0.29389172137581654,
+    "issues": [
+     "mechanism",
+     "accel",
+     "time"
+    ],
+    "motors": [
+     {
+      "id": "m1",
+      "peak": 268861.44208163285,
+      "rms": 151658.306919252,
+      "ratio": 18.769841269841272,
+      "regenPower": 1.015226240211782,
+      "ok": false,
+      "issues": [
+       "peak",
+       "rms",
+       "inertia"
+      ]
+     },
+     {
+      "id": "m2",
+      "peak": 268861.4538367349,
+      "rms": 151658.3135500244,
+      "ratio": 10.106837606837608,
+      "regenPower": 1.6564136242563088,
+      "ok": false,
+      "issues": [
+       "peak",
+       "speed",
+       "rms",
+       "inertia"
+      ]
+     },
+     {
+      "id": "m3",
+      "peak": 268861.5135918369,
+      "rms": 151658.34725645537,
+      "ratio": 3.0204342273307794,
+      "regenPower": 4.915782826482656,
+      "ok": false,
+      "issues": [
+       "peak",
+       "rms"
+      ]
+     }
+    ],
+    "best": null
+   }
+  }
+ ]
+}

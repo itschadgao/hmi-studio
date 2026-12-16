@@ -1,0 +1,58 @@
+/* Servo sizing: reuses the cam editor's three-pane frame. Speed is a quiet accent area, torque the strong line;
+   the selected motor's rated and peak torque are dashed limits so the margin reads at a glance. */
+.page {
+  --sz-speed: var(--studio-specific-hmi-accent);
+  --sz-torque: var(--studio-alias-label-primary);
+  --sz-grid: var(--studio-alias-border-l2);
+}
+.metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.unitField :global(.hmi-field) { padding-right: 58px; }
+
+.chart { flex: 1; min-height: 240px; display: flex; flex-direction: column; padding: 8px 12px 4px; user-select: none; }
+.plot { flex: 1; min-height: 200px; overflow: hidden; }
+.chart svg { display: block; touch-action: none; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 20px; padding: 0 4px 4px 52px; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend span::before { content: ''; width: 14px; height: 8px; border-radius: 2px; }
+.legend span[data-series=speed]::before { background: color-mix(in srgb, var(--sz-speed) 22%, transparent); box-shadow: inset 0 -2px 0 var(--sz-speed); }
+.legend span[data-series=torque]::before { height: 2px; background: var(--sz-torque); }
+.legend span[data-series=limit]::before { height: 0; border-top: 1.5px dashed var(--studio-specific-hmi-danger); border-radius: 0; }
+.legend b { margin-left: auto; color: var(--studio-alias-label-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.grid line { stroke: var(--sz-grid); stroke-width: .5; }
+.grid text { fill: var(--studio-alias-label-secondary); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.speed { fill: color-mix(in srgb, var(--sz-speed) 14%, transparent); stroke: var(--sz-speed); stroke-width: 1.5; stroke-linejoin: round; }
+.torque { fill: none; stroke: var(--sz-torque); stroke-width: 2; stroke-linejoin: round; }
+.zero { stroke: var(--studio-alias-label-secondary); stroke-width: .75; opacity: .6; }
+.limits line { stroke: var(--studio-specific-hmi-warn, #b26a00); stroke-width: 1; stroke-dasharray: 4 4; }
+.limits line[data-peak] { stroke: var(--studio-specific-hmi-danger); }
+.cursor { stroke: var(--studio-alias-label-secondary); stroke-width: .75; stroke-dasharray: 2 3; }
+
+.motorTable td small { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); }
+.motorTable td[data-bad] { color: var(--studio-specific-hmi-danger); }
+.motorTable th:first-child, .motorTable td:first-child { width: 36px; padding-left: 16px; }
+.motorTable input { accent-color: var(--studio-specific-hmi-accent); }
+.motorTable tr[aria-selected=true] { background: var(--studio-specific-hmi-accent-soft); }
+.verdict { display: inline-flex; align-items: center; gap: 6px; font-size: var(--studio-text-footnote); }
+.verdict::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--studio-specific-hmi-success, #1f8a4c); }
+.verdict[data-state=warn]::before { background: var(--studio-specific-hmi-warn, #c27c00); }
+.verdict[data-state=bad] { color: var(--studio-specific-hmi-danger); }
+.verdict[data-state=bad]::before { background: var(--studio-specific-hmi-danger); }
+.motorEmpty { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px 16px; box-shadow: inset 0 .5px 0 var(--studio-alias-border-l2); }
+
+/* Motion list */
+.moveHead, .moves li { display: grid; grid-template-columns: 18px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.moveHead { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); margin-bottom: -6px; }
+.moves { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.moves li[data-kind=dwell] { opacity: .85; }
+.moves :global(.hmi-field) { padding-right: 8px !important; }
+.moveNo { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); font-variant-numeric: tabular-nums; text-align: center; }
+.dwell { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); padding-left: 8px; }
+.inlineIssue { grid-column: 2 / -1; margin: 0; color: var(--studio-specific-hmi-danger); font-size: var(--studio-text-caption); line-height: 16px; }
+.check { display: flex; align-items: flex-start; gap: 6px; font-size: var(--studio-text-footnote); cursor: pointer; }
+.check input { margin-top: 2px; accent-color: var(--studio-specific-hmi-accent); }
+
+/* Motor cards */
+.motorCard { display: grid; gap: 10px; margin: 0; padding: 10px; border: 0; border-radius: var(--studio-radius-md); background: var(--studio-alias-bg-layer-2); }
+.motorCard[data-selected] { box-shadow: 0 0 0 1.5px var(--studio-specific-hmi-accent); }
+.motorHead { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: end; }
+.motorTable th, .motorTable td { padding: 0 8px; }

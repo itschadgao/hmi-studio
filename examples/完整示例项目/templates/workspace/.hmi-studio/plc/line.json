@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "nonce": "89f0afc4df9c4acb955433c6",
+  "plan": {
+    "periodMs": 20,
+    "stations": [
+      {
+        "vsimId": "217c0a5c07f3",
+        "sceneRevision": "1797178180534458300",
+        "configUpdatedAt": "2026-12-14T00:09:40.537308",
+        "sequenceId": "767d259a4885",
+        "sequenceUpdatedAt": "2026-12-14T00:09:40.418567+08:00",
+        "signals": [
+          {
+            "id": "01b02184e2c4",
+            "name": "检重滑台送箱",
+            "port": "FeedBox",
+            "unit": "",
+            "type": "bool",
+            "direction": "command"
+          },
+          {
+            "id": "c2f681856bb0",
+            "name": "检重滑台原位",
+            "port": "Home",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "54ae54bedc3d",
+            "name": "检重滑台到秤",
+            "port": "AtEnd",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "f5d21c8b857d",
+            "name": "相机检出样箱",
+            "port": "Seen",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "7c56acf0d302",
+            "name": "检重重量",
+            "port": "WeightKg",
+            "unit": "kg",
+            "type": "real",
+            "direction": "feedback"
+          },
+          {
+            "id": "ea53e693bfd1",
+            "name": "视觉偏移",
+            "port": "OffsetMM",
+            "unit": "mm",
+            "type": "real",
+            "direction": "feedback"
+          }
+        ]
+      },
+      {
+        "vsimId": "8ccf7b05b366",
+        "sceneRevision": "1797178441897579400",
+        "configUpdatedAt": "2026-12-14T00:14:01.900796",
+        "sequenceId": "d1f76bdfd791",
+        "sequenceUpdatedAt": "2026-12-14T00:14:01.881994+08:00",
+        "signals": [
+          {
+            "id": "54ae54bedc3d",
+            "name": "检重滑台到秤",
+            "port": "Push",
+            "unit": "",
+            "type": "bool",
+            "direction": "command"
+          },
+          {
+            "id": "0191c087dca5",
+            "name": "送料滑台原位",
+            "port": "Home",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "38e3a0d7d6ef",
+            "name": "定位光电到位",
+            "port": "AtMark",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "23b017cdfe3d",
+            "name": "激光测距",
+            "port": "GapMM",
+            "unit": "mm",
+            "type": "real",
+            "direction": "feedback"
+          },
+          {
+            "id": "94723b459abb",
+            "name": "送料滑台位移",
+            "port": "TravelMM",
+            "unit": "mm",
+            "type": "real",
+            "direction": "feedback"
+          }
+        ]
+      }
+    ]
+  }
+}

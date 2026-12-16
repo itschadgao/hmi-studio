@@ -1,0 +1,252 @@
+{
+  "name": "多单元产线 副本",
+  "description": "按单元数重复：每个单元一个 FC 和一个单元数据块，单元内的电机从功能块库建实例。公共部分为输入映射、模式管理、报警汇总、输出映射和 HMI 接口。",
+  "parameters": [
+    {
+      "key": "prefix",
+      "label": "块名前缀",
+      "kind": "text",
+      "default": "",
+      "min": null,
+      "max": null,
+      "help": "加在每个块名前，例如 L1_；留空则不加"
+    },
+    {
+      "key": "units",
+      "label": "单元数",
+      "kind": "int",
+      "default": 3,
+      "min": 1,
+      "max": 32,
+      "help": ""
+    },
+    {
+      "key": "motors",
+      "label": "每单元电机数",
+      "kind": "int",
+      "default": 2,
+      "min": 0,
+      "max": 16,
+      "help": "功能块库 FB_MotorDol 的实例数"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "inputs",
+      "kind": "FC",
+      "name": "${prefix}InputMap",
+      "title": "输入映射",
+      "folder": "01_输入映射",
+      "repeat": null,
+      "regions": [
+        "数字量输入",
+        "模拟量输入"
+      ],
+      "members": [],
+      "calls": [],
+      "retain": false
+    },
+    {
+      "id": "mode",
+      "kind": "FC",
+      "name": "${prefix}ModeManager",
+      "title": "模式管理",
+      "folder": "02_模式管理",
+      "repeat": null,
+      "regions": [
+        "产线模式切换",
+        "急停与安全回路",
+        "故障复位"
+      ],
+      "members": [],
+      "calls": [],
+      "retain": false
+    },
+    {
+      "id": "unit",
+      "kind": "FC",
+      "name": "${prefix}Unit${i}",
+      "title": "单元 ${i}",
+      "folder": "03_单元",
+      "repeat": "units",
+      "regions": [
+        "单元状态机",
+        "设备联锁"
+      ],
+      "members": [],
+      "calls": [],
+      "retain": false
+    },
+    {
+      "id": "unit_data",
+      "kind": "DB",
+      "name": "${prefix}Unit${i}",
+      "title": "单元 ${i} 数据",
+      "folder": "03_单元",
+      "repeat": "units",
+      "regions": [],
+      "members": [
+        {
+          "name": "Step",
+          "type": "Int",
+          "default": "",
+          "comment": "当前步"
+        },
+        {
+          "name": "Busy",
+          "type": "Bool",
+          "default": "",
+          "comment": "运行中"
+        },
+        {
+          "name": "Done",
+          "type": "Bool",
+          "default": "",
+          "comment": "完成"
+        },
+        {
+          "name": "Fault",
+          "type": "Bool",
+          "default": "",
+          "comment": "故障"
+        }
+      ],
+      "calls": [],
+      "retain": false
+    },
+    {
+      "id": "alarms",
+      "kind": "FC",
+      "name": "${prefix}AlarmSummary",
+      "title": "报警汇总",
+      "folder": "04_报警",
+      "repeat": null,
+      "regions": [
+        "各单元报警汇总",
+        "报警复位"
+      ],
+      "members": [],
+      "calls": [],
+      "retain": false
+    },
+    {
+      "id": "outputs",
+      "kind": "FC",
+      "name": "${prefix}OutputMap",
+      "title": "输出映射",
+      "folder": "05_输出映射",
+      "repeat": null,
+      "regions": [
+        "数字量输出",
+        "模拟量输出"
+      ],
+      "members": [],
+      "calls": [],
+      "retain": false
+    },
+    {
+      "id": "init",
+      "kind": "FC",
+      "name": "${prefix}Init",
+      "title": "启动初始化",
+      "folder": "06_启动",
+      "repeat": null,
+      "regions": [
+        "单元步号复位"
+      ],
+      "members": [],
+      "calls": [],
+      "retain": false
+    },
+    {
+      "id": "hmi",
+      "kind": "DB",
+      "name": "${prefix}Hmi",
+      "title": "HMI 接口",
+      "folder": "07_数据",
+      "repeat": null,
+      "regions": [],
+      "members": [
+        {
+          "name": "ModeRequest",
+          "type": "Int",
+          "default": "",
+          "comment": "HMI 模式请求：1=手动 2=自动"
+        },
+        {
+          "name": "StartCmd",
+          "type": "Bool",
+          "default": "",
+          "comment": "产线启动"
+        },
+        {
+          "name": "StopCmd",
+          "type": "Bool",
+          "default": "",
+          "comment": "产线停止"
+        },
+        {
+          "name": "ResetCmd",
+          "type": "Bool",
+          "default": "",
+          "comment": "复位"
+        },
+        {
+          "name": "UnitFault",
+          "type": "Array[1..${units}] of Bool",
+          "default": "",
+          "comment": "各单元故障"
+        }
+      ],
+      "calls": [],
+      "retain": false
+    }
+  ],
+  "instances": [
+    {
+      "id": "motors",
+      "block": "FB_MotorDol",
+      "name": "${prefix}U${i}_Motor${n}",
+      "count": "${motors}",
+      "caller": "unit",
+      "db": "unit_data",
+      "comment": "单元电机"
+    }
+  ],
+  "entries": [
+    {
+      "id": "main",
+      "kind": "main",
+      "name": "${prefix}Main",
+      "title": "主循环",
+      "interval": "",
+      "calls": [
+        "inputs",
+        "mode",
+        "unit",
+        "alarms",
+        "outputs"
+      ]
+    },
+    {
+      "id": "startup",
+      "kind": "startup",
+      "name": "${prefix}Startup",
+      "title": "启动",
+      "interval": "",
+      "calls": [
+        "init"
+      ]
+    },
+    {
+      "id": "entry1",
+      "kind": "cyclic",
+      "name": "${prefix}Cyclic1",
+      "title": "循环中断",
+      "interval": "100",
+      "calls": []
+    }
+  ],
+  "updated_at": "2026-12-10T17:00:49+08:00",
+  "based_on": "multi_unit"
+}

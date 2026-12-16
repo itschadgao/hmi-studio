@@ -1,0 +1,76 @@
+.timeline {
+  --line: var(--studio-alias-border-l2);
+  --muted: var(--studio-alias-label-secondary);
+  --surface: var(--studio-alias-bg-layer-1);
+  --accent: var(--studio-specific-hmi-accent);
+  container-type: inline-size;
+  min-width: 0;
+  border-block-start: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--studio-alias-label-primary);
+  font-size: var(--studio-text-footnote);
+}
+.controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 10px;
+  padding: 6px 9px;
+}
+.transport, .seek, .meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.timeline button, .timeline select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--studio-radius-md);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.timeline select { padding-inline-end: 3px; }
+.timeline .play {
+  min-width: 62px;
+  border-color: transparent;
+  background: var(--studio-specific-hmi-accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+.timeline button:enabled:hover { background: var(--studio-alias-interactive-bg-hover); }
+.timeline .iconButton { width: 28px; padding: 0; }
+.timeline :is(button, select):disabled { opacity: .5; cursor: default; }
+.timeline :is(button, select, input):focus-visible {
+  outline: var(--studio-focus-ring-width) solid var(--studio-focus-ring-color);
+  outline-offset: 1px;
+}
+.seek input {
+  flex: 1;
+  width: 100%;
+  min-width: 35px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--studio-specific-hmi-accent-fill);
+}
+.seek .time, .meta small {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.time span, .meta small, .empty { color: var(--muted); }
+.meta small { font-size: inherit; }
+.empty { display: block; padding: 7px 9px; }
+
+@container (max-width: 560px) {
+  .controls { grid-template-columns: minmax(0, 1fr) auto; }
+  .seek { grid-row: 2; grid-column: 1 / -1; }
+}

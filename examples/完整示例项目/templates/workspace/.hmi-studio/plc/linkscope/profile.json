@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "revision": "ce2c025a21254fa586b8250c",
+  "profile": {
+    "info": {
+      "sourceId": "example-packline",
+      "revision": "r1",
+      "periodMs": 50,
+      "name": "示例采集源 · 包装线",
+      "mode": "demo"
+    },
+    "signals": [
+      {
+        "key": "FeedBox",
+        "type": "bool",
+        "unit": "",
+        "name": "检重滑台送箱"
+      },
+      {
+        "key": "PositionMm",
+        "type": "real",
+        "unit": "mm",
+        "name": "滑台位移"
+      },
+      {
+        "key": "WeightKg",
+        "type": "real",
+        "unit": "kg",
+        "name": "检重重量"
+      },
+      {
+        "key": "Seen",
+        "type": "bool",
+        "unit": "",
+        "name": "相机检出"
+      },
+      {
+        "key": "ProcessValue",
+        "type": "real",
+        "unit": "°C",
+        "name": "热熔胶温度"
+      },
+      {
+        "key": "SetPoint",
+        "type": "real",
+        "unit": "°C",
+        "name": "胶温设定"
+      },
+      {
+        "key": "Output",
+        "type": "real",
+        "unit": "%",
+        "name": "加热功率"
+      }
+    ],
+    "bindings": {
+      "scope:a": "FeedBox",
+      "scope:b": "PositionMm",
+      "scope:c": "WeightKg",
+      "scope:d": "Seen",
+      "pid:pv": "ProcessValue",
+      "pid:sp": "SetPoint",
+      "pid:out": "Output",
+      "motion:position": "PositionMm"
+    },
+    "units": {}
+  }
+}

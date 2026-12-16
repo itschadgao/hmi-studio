@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "nonce": "7c4f96313acf43209d25fad7",
+  "plan": {
+    "periodMs": 20,
+    "stations": [
+      {
+        "vsimId": "0a12e67d327c",
+        "sceneRevision": "1797180348091841700",
+        "configUpdatedAt": "2026-12-14T00:45:48.095375",
+        "sequenceId": "c892f66a90b4",
+        "sequenceUpdatedAt": "2026-12-14T00:45:48.066367+08:00",
+        "signals": [
+          {
+            "id": "b988d8fa3a81",
+            "name": "CloseJaw",
+            "port": "CloseJaw",
+            "unit": "",
+            "type": "bool",
+            "direction": "command"
+          },
+          {
+            "id": "308bb18d6664",
+            "name": "Raise",
+            "port": "Raise",
+            "unit": "",
+            "type": "bool",
+            "direction": "command"
+          },
+          {
+            "id": "c4617a5b5bc3",
+            "name": "HasPart",
+            "port": "HasPart",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "7e21981584d6",
+            "name": "Closed",
+            "port": "Closed",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "bc54f9386cc5",
+            "name": "Opened",
+            "port": "Opened",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "e254d9bf5ed7",
+            "name": "Up",
+            "port": "Up",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "14dd94a0f75f",
+            "name": "Down",
+            "port": "Down",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "5aa3e547e00d",
+            "name": "Landed",
+            "port": "Landed",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          }
+        ]
+      }
+    ]
+  }
+}

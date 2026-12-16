@@ -1,0 +1,1671 @@
+{
+  "name": "追剪（示例）",
+  "sequenceName": "追剪（示例步序）",
+  "sequenceId": "e8050882ece9",
+  "configUpdatedAt": "2026-12-11T20:30:12.193132",
+  "sequenceUpdatedAt": "2026-12-11T20:30:12+08:00",
+  "scanMs": 10,
+  "seed": 1,
+  "baseline": {
+    "name": "正常",
+    "outcome": "passed",
+    "passed": true,
+    "t": 23960.0,
+    "cycles": 10,
+    "stepNo": 10,
+    "step": "s10",
+    "cycleMs": 2396.0,
+    "stop": "cycles",
+    "waiting": [
+      {
+        "transition": "t11",
+        "condition": "StepTime >= T#100MS",
+        "variables": [
+          "StepTime"
+        ]
+      }
+    ],
+    "issues": [],
+    "quality": {
+      "produced": 10,
+      "qualified": 10,
+      "rejected": 0,
+      "falseRejected": 0,
+      "rules": [
+        {
+          "id": "cut_length",
+          "name": "切长 1000 ± 1 mm",
+          "failures": 0
+        }
+      ],
+      "attributes": {
+        "length": {
+          "count": 10,
+          "min": 999.9999999999995,
+          "max": 1000.0,
+          "mean": 999.9999999999999
+        }
+      },
+      "rows": [
+        {
+          "part": "P1",
+          "t": 5890.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P2",
+          "t": 7890.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P3",
+          "t": 9890.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P4",
+          "t": 11890.0,
+          "exit": "output",
+          "attrs": {
+            "length": 999.9999999999995
+          },
+          "failed": []
+        },
+        {
+          "part": "P5",
+          "t": 13890.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P6",
+          "t": 15890.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P7",
+          "t": 17890.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P8",
+          "t": 19890.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P9",
+          "t": 21890.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        },
+        {
+          "part": "P10",
+          "t": 23890.0,
+          "exit": "output",
+          "attrs": {
+            "length": 1000.0
+          },
+          "failed": []
+        }
+      ],
+      "summary": "料头 1 段"
+    }
+  },
+  "timing": {
+    "cycle": {
+      "count": 10,
+      "min": 2000.0,
+      "max": 5960.0,
+      "mean": 2396.0
+    },
+    "hourly": 1502.5041736227045,
+    "steps": [
+      {
+        "count": 10,
+        "min": 10.0,
+        "max": 20.0,
+        "mean": 11.0,
+        "id": "s10",
+        "no": 10,
+        "name": "送料",
+        "reason": {
+          "devices": [
+            "Encoder"
+          ],
+          "variables": [
+            "MaterialRunning"
+          ],
+          "condition": "MaterialRunning"
+        }
+      },
+      {
+        "count": 11,
+        "min": 600.0,
+        "max": 2550.0,
+        "mean": 777.2727272727273,
+        "id": "s20",
+        "no": 20,
+        "name": "等待同步",
+        "reason": {
+          "devices": [
+            "Carriage"
+          ],
+          "variables": [
+            "InSync"
+          ],
+          "condition": "MaterialRunning AND InSync"
+        }
+      },
+      {
+        "count": 11,
+        "min": 160.0,
+        "max": 160.0,
+        "mean": 160.0,
+        "id": "s30",
+        "no": 30,
+        "name": "落锯",
+        "reason": {
+          "devices": [
+            "Saw"
+          ],
+          "variables": [
+            "BladeDown"
+          ],
+          "condition": "BladeDown"
+        }
+      },
+      {
+        "count": 11,
+        "min": 380.0,
+        "max": 380.0,
+        "mean": 380.0,
+        "id": "s40",
+        "no": 40,
+        "name": "锯切停留",
+        "reason": {
+          "devices": [],
+          "variables": [
+            "StepTime"
+          ],
+          "condition": "StepTime >= T#370MS"
+        }
+      },
+      {
+        "count": 11,
+        "min": 110.0,
+        "max": 110.0,
+        "mean": 110.0,
+        "id": "s50",
+        "no": 50,
+        "name": "抬锯",
+        "reason": {
+          "devices": [
+            "Saw"
+          ],
+          "variables": [
+            "BladeUp"
+          ],
+          "condition": "BladeUp"
+        }
+      },
+      {
+        "count": 11,
+        "min": 740.0,
+        "max": 740.0,
+        "mean": 740.0,
+        "id": "s60",
+        "no": 60,
+        "name": "等待输送",
+        "reason": {
+          "devices": [],
+          "variables": [
+            "StepTime"
+          ],
+          "condition": "StepTime >= T#730MS AND NOT InSync AND NOT Primed"
+        }
+      },
+      {
+        "count": 1,
+        "min": 10.0,
+        "max": 10.0,
+        "mean": 10.0,
+        "id": "s70",
+        "no": 70,
+        "name": "料头完成",
+        "reason": {
+          "devices": [],
+          "variables": [],
+          "condition": "TRUE"
+        }
+      }
+    ],
+    "cycles": [
+      {
+        "number": 1,
+        "time": 5960,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 20,
+            "reason": {
+              "variables": [
+                "MaterialRunning"
+              ],
+              "devices": [
+                "Encoder"
+              ],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 20,
+            "end": 2570,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "MaterialRunning AND InSync"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 2570,
+            "end": 2730,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 2730,
+            "end": 3110,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 3110,
+            "end": 3220,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 3220,
+            "end": 3960,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND NOT Primed"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 3960,
+            "end": 3970,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "TRUE"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 3970,
+            "end": 4570,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "MaterialRunning AND InSync"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 4570,
+            "end": 4730,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 4730,
+            "end": 5110,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 5110,
+            "end": 5220,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 5220,
+            "end": 5960,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 2570,
+            "end": 2730
+          },
+          {
+            "id": "Saw",
+            "start": 3110,
+            "end": 3220
+          },
+          {
+            "id": "Carriage",
+            "start": 2230,
+            "end": 3900
+          },
+          {
+            "id": "Saw",
+            "start": 4570,
+            "end": 4730
+          },
+          {
+            "id": "Saw",
+            "start": 5110,
+            "end": 5220
+          },
+          {
+            "id": "Carriage",
+            "start": 4230,
+            "end": 5900
+          },
+          {
+            "id": "Material",
+            "start": 10,
+            "end": 5960
+          },
+          {
+            "id": "Outfeed",
+            "start": 10,
+            "end": 5960
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 610,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "MaterialRunning AND InSync"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 610,
+            "end": 770,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 770,
+            "end": 1150,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1150,
+            "end": 1260,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 1260,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 610,
+            "end": 770
+          },
+          {
+            "id": "Saw",
+            "start": 1150,
+            "end": 1260
+          },
+          {
+            "id": "Carriage",
+            "start": 270,
+            "end": 1940
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 610,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "MaterialRunning AND InSync"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 610,
+            "end": 770,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 770,
+            "end": 1150,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1150,
+            "end": 1260,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 1260,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 610,
+            "end": 770
+          },
+          {
+            "id": "Saw",
+            "start": 1150,
+            "end": 1260
+          },
+          {
+            "id": "Carriage",
+            "start": 270,
+            "end": 1940
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 610,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "MaterialRunning AND InSync"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 610,
+            "end": 770,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 770,
+            "end": 1150,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1150,
+            "end": 1260,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 1260,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 610,
+            "end": 770
+          },
+          {
+            "id": "Saw",
+            "start": 1150,
+            "end": 1260
+          },
+          {
+            "id": "Carriage",
+            "start": 270,
+            "end": 1940
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 610,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "MaterialRunning AND InSync"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 610,
+            "end": 770,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 770,
+            "end": 1150,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1150,
+            "end": 1260,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 1260,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 610,
+            "end": 770
+          },
+          {
+            "id": "Saw",
+            "start": 1150,
+            "end": 1260
+          },
+          {
+            "id": "Carriage",
+            "start": 270,
+            "end": 1940
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 610,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "MaterialRunning AND InSync"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 610,
+            "end": 770,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 770,
+            "end": 1150,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1150,
+            "end": 1260,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 1260,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 610,
+            "end": 770
+          },
+          {
+            "id": "Saw",
+            "start": 1150,
+            "end": 1260
+          },
+          {
+            "id": "Carriage",
+            "start": 270,
+            "end": 1940
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 610,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "MaterialRunning AND InSync"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 610,
+            "end": 770,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 770,
+            "end": 1150,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1150,
+            "end": 1260,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 1260,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 610,
+            "end": 770
+          },
+          {
+            "id": "Saw",
+            "start": 1150,
+            "end": 1260
+          },
+          {
+            "id": "Carriage",
+            "start": 270,
+            "end": 1940
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 610,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "MaterialRunning AND InSync"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 610,
+            "end": 770,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 770,
+            "end": 1150,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1150,
+            "end": 1260,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 1260,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 610,
+            "end": 770
+          },
+          {
+            "id": "Saw",
+            "start": 1150,
+            "end": 1260
+          },
+          {
+            "id": "Carriage",
+            "start": 270,
+            "end": 1940
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 610,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "MaterialRunning AND InSync"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 610,
+            "end": 770,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 770,
+            "end": 1150,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1150,
+            "end": 1260,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 1260,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 610,
+            "end": 770
+          },
+          {
+            "id": "Saw",
+            "start": 1150,
+            "end": 1260
+          },
+          {
+            "id": "Carriage",
+            "start": 270,
+            "end": 1940
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "time": 2000,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 10,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "MaterialRunning"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 10,
+            "end": 610,
+            "reason": {
+              "variables": [
+                "InSync"
+              ],
+              "devices": [
+                "Carriage"
+              ],
+              "condition": "MaterialRunning AND InSync"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 610,
+            "end": 770,
+            "reason": {
+              "variables": [
+                "BladeDown"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeDown"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 770,
+            "end": 1150,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#370MS"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1150,
+            "end": 1260,
+            "reason": {
+              "variables": [
+                "BladeUp"
+              ],
+              "devices": [
+                "Saw"
+              ],
+              "condition": "BladeUp"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 1260,
+            "end": 2000,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#730MS AND NOT InSync AND Primed"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Saw",
+            "start": 610,
+            "end": 770
+          },
+          {
+            "id": "Saw",
+            "start": 1150,
+            "end": 1260
+          },
+          {
+            "id": "Carriage",
+            "start": 270,
+            "end": 1940
+          },
+          {
+            "id": "Material",
+            "start": 0,
+            "end": 2000
+          },
+          {
+            "id": "Outfeed",
+            "start": 0,
+            "end": 2000
+          }
+        ]
+      }
+    ],
+    "bottlenecks": [
+      {
+        "step": "20 等待同步 · 追剪小车",
+        "parallel": false
+      },
+      {
+        "step": "60 等待输送",
+        "parallel": false
+      },
+      {
+        "step": "40 锯切停留",
+        "parallel": false
+      }
+    ]
+  },
+  "scenarios": [],
+  "coverage": {
+    "steps": [
+      "s10",
+      "s20",
+      "s30",
+      "s40",
+      "s50",
+      "s60",
+      "s70"
+    ],
+    "transitions": [
+      "t10",
+      "t20",
+      "t30",
+      "t40",
+      "t50",
+      "t61",
+      "t70",
+      "t60"
+    ],
+    "missedSteps": [
+      "s90"
+    ],
+    "missedTransitions": [
+      "t11",
+      "t21",
+      "t31",
+      "t41",
+      "t51",
+      "t63"
+    ]
+  },
+  "stepLabels": {
+    "s10": "10 送料",
+    "s20": "20 等待同步",
+    "s30": "30 落锯",
+    "s40": "40 锯切停留",
+    "s50": "50 抬锯",
+    "s60": "60 等待输送",
+    "s70": "70 料头完成",
+    "s90": "90 追剪报警"
+  },
+  "transitionLabels": {
+    "t10": "s10 → s20 · MaterialRunning",
+    "t11": "s10 → s90 · StepTime >= T#100MS",
+    "t21": "s20 → s90 · NOT MaterialRunning OR StepTime >= T#2800MS",
+    "t20": "s20 → s30 · MaterialRunning AND InSync",
+    "t31": "s30 → s90 · NOT MaterialRunning OR StepTime >= T#300MS",
+    "t30": "s30 → s40 · BladeDown",
+    "t41": "s40 → s90 · NOT MaterialRunning",
+    "t40": "s40 → s50 · StepTime >= T#370MS",
+    "t51": "s50 → s90 · NOT MaterialRunning OR StepTime >= T#260MS",
+    "t50": "s50 → s60 · BladeUp",
+    "t63": "s60 → s90 · NOT MaterialRunning",
+    "t60": "s60 → s10 · StepTime >= T#730MS AND NOT InSync AND Primed",
+    "t61": "s60 → s70 · StepTime >= T#730MS AND NOT InSync AND NOT Primed",
+    "t70": "s70 → s20 · TRUE"
+  },
+  "devices": [
+    {
+      "id": "Material",
+      "name": "材料线",
+      "kind": "conveyor",
+      "run": "FeedRun",
+      "params": {
+        "speed": 500.0,
+        "length": 1450.0,
+        "partLength": 50.0,
+        "sensors": [],
+        "spawn": {
+          "mode": "strip",
+          "outfeed": "Outfeed"
+        },
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "Carriage",
+      "name": "追剪小车",
+      "kind": "follower",
+      "engage": "Engage",
+      "inSync": "InSync",
+      "actual": "CarriagePos",
+      "params": {
+        "master": {
+          "conveyor": "Material"
+        },
+        "coupling": {
+          "mode": "cam",
+          "masterCycle": 1000.0,
+          "cam": {
+            "id": "example_flying_saw",
+            "name": "追剪 1000 mm（示例）",
+            "profile": {
+              "name": "追剪 1000 mm（示例）",
+              "cycle": 360.0,
+              "unit": "mm",
+              "rpm": 30.0,
+              "sampleCount": 721,
+              "vLimit": 0.0,
+              "aLimit": 0.0,
+              "mechType": "screw",
+              "screwLead": 20.0,
+              "loadMass": 25.0,
+              "description": "由追剪预置曲线换算。100° 至 220° 内从轴走长等于材料走长。",
+              "points": [
+                {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "curve": "dwell"
+                },
+                {
+                  "x": 40.0,
+                  "y": 0.0,
+                  "curve": "quintic"
+                },
+                {
+                  "x": 100.0,
+                  "y": 60.0,
+                  "curve": "linear"
+                },
+                {
+                  "x": 220.0,
+                  "y": 393.3333333333333,
+                  "curve": "quintic"
+                },
+                {
+                  "x": 260.0,
+                  "y": 433.3333333333333,
+                  "curve": "cycloidal"
+                },
+                {
+                  "x": 340.0,
+                  "y": 0.0,
+                  "curve": "dwell"
+                },
+                {
+                  "x": 360.0,
+                  "y": 0.0
+                }
+              ]
+            }
+          }
+        },
+        "min": 0.0,
+        "max": 440.0,
+        "syncTol": 3.0,
+        "v": 600.0,
+        "a": 2000.0
+      }
+    },
+    {
+      "id": "Saw",
+      "name": "锯切气缸",
+      "kind": "cylinder",
+      "extend": "LowerSaw",
+      "extended": "BladeDown",
+      "retracted": "BladeUp",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 160.0,
+        "tRetract": 110.0,
+        "stroke": 135.0,
+        "sensorBand": 0.0,
+        "cut": {
+          "strip": "Material",
+          "carriage": "Carriage",
+          "at": 970.0
+        }
+      }
+    },
+    {
+      "id": "Outfeed",
+      "name": "成品输送",
+      "kind": "conveyor",
+      "run": "OutRun",
+      "params": {
+        "speed": 1800.0,
+        "length": 850.0,
+        "partLength": 80.0,
+        "sensors": [],
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "Encoder",
+      "name": "材料走长检测",
+      "kind": "sensor",
+      "input": "MaterialRunning",
+      "params": {
+        "expr": "Material.running"
+      }
+    }
+  ],
+  "traceDropped": 0,
+  "savedAt": "2026-12-12T10:18:08+08:00"
+}

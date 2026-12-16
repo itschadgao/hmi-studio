@@ -1,0 +1,522 @@
+{
+  "id": "d12354ab91a3",
+  "revision": "2026-12-14T00:09:40.427478",
+  "name": "称重与视觉检测",
+  "parts": [
+    {
+      "id": "p4ed10fc41d89",
+      "name": "检重秤",
+      "kind": "scale",
+      "asset": "",
+      "isolate": "",
+      "excluded": [],
+      "parent": "",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        450.0,
+        59.0,
+        350.0
+      ],
+      "scale": 1.0,
+      "color": "#aebdcd",
+      "joint": "fixed",
+      "axis": "X",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moving": "",
+      "stroke": 90.0,
+      "source": "",
+      "ratio": 1.0,
+      "duration": 2.0,
+      "delay": 0.0,
+      "curve": "quintic",
+      "device": "",
+      "zone": false,
+      "probe": {
+        "kind": "weight",
+        "target": "p21e52a249d50",
+        "items": false,
+        "axis": "Y",
+        "offset": [
+          0.0,
+          58.0,
+          0.0
+        ],
+        "range": 40.0,
+        "width": 450.0,
+        "height": 350.0,
+        "delay": 0,
+        "normallyClosed": false,
+        "input": "",
+        "analog": "WeightKg",
+        "replace": false,
+        "count": 1000,
+        "measure": "position"
+      },
+      "mass": 1
+    },
+    {
+      "id": "p21e52a249d50",
+      "name": "样箱 · 2.5 kg",
+      "kind": "carton",
+      "asset": "",
+      "isolate": "",
+      "excluded": [],
+      "parent": "pa973f602ee23",
+      "position": [
+        132.8,
+        -36.2,
+        -290.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        410.0,
+        270.0,
+        300.0
+      ],
+      "scale": 0.61,
+      "color": "#aebdcd",
+      "joint": "fixed",
+      "axis": "X",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moving": "",
+      "stroke": 90.0,
+      "source": "",
+      "ratio": 1.0,
+      "duration": 2.0,
+      "delay": 0.0,
+      "curve": "quintic",
+      "device": "",
+      "zone": false,
+      "mass": 2.5
+    },
+    {
+      "id": "p750e53c704eb",
+      "name": "外观检测",
+      "kind": "vision",
+      "asset": "",
+      "isolate": "",
+      "excluded": [],
+      "parent": "",
+      "position": [
+        0.0,
+        89.0,
+        -265.0
+      ],
+      "rotation": [
+        0.0,
+        -90.0,
+        0.0
+      ],
+      "size": [
+        89.0,
+        84.0,
+        64.0
+      ],
+      "scale": 1.0,
+      "color": "#aebdcd",
+      "joint": "fixed",
+      "axis": "X",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moving": "",
+      "stroke": 90.0,
+      "source": "",
+      "ratio": 1.0,
+      "duration": 2.0,
+      "delay": 0.0,
+      "curve": "quintic",
+      "device": "",
+      "zone": false,
+      "probe": {
+        "kind": "vision",
+        "target": "p21e52a249d50",
+        "items": false,
+        "axis": "X",
+        "offset": [
+          22.0,
+          52.0,
+          0.0
+        ],
+        "range": 330.0,
+        "width": 140.0,
+        "height": 140.0,
+        "delay": 0,
+        "normallyClosed": false,
+        "input": "Seen",
+        "analog": "OffsetMM",
+        "replace": false,
+        "count": 1000,
+        "measure": "position"
+      },
+      "mass": 1
+    },
+    {
+      "id": "p49138b652075",
+      "name": "相机支座",
+      "kind": "box",
+      "asset": "",
+      "isolate": "",
+      "excluded": [],
+      "parent": "",
+      "position": [
+        0.0,
+        0.0,
+        -282.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        74.0,
+        89.0,
+        95.0
+      ],
+      "scale": 1.0,
+      "color": "#52697a",
+      "joint": "fixed",
+      "axis": "X",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moving": "",
+      "stroke": 90.0,
+      "source": "",
+      "ratio": 1.0,
+      "duration": 2.0,
+      "delay": 0.0,
+      "curve": "quintic",
+      "device": "",
+      "zone": false,
+      "mass": 1
+    },
+    {
+      "id": "p37336875f71e",
+      "name": "上料平台",
+      "kind": "box",
+      "asset": "",
+      "isolate": "",
+      "excluded": [],
+      "parent": "",
+      "position": [
+        -452.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        449.0,
+        58.0,
+        332.0
+      ],
+      "scale": 1.0,
+      "color": "#52697a",
+      "joint": "fixed",
+      "axis": "X",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moving": "",
+      "stroke": 90.0,
+      "source": "",
+      "ratio": 1.0,
+      "duration": 2.0,
+      "delay": 0.0,
+      "curve": "quintic",
+      "device": "",
+      "zone": false,
+      "mass": 1
+    },
+    {
+      "id": "pa973f602ee23",
+      "name": "检重滑台",
+      "kind": "rodless",
+      "asset": "",
+      "isolate": "",
+      "excluded": [],
+      "parent": "",
+      "position": [
+        -376.0,
+        0.0,
+        290.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        510.0,
+        104.0,
+        128.0
+      ],
+      "scale": 1.7,
+      "color": "#aebdcd",
+      "joint": "translate",
+      "axis": "X",
+      "pivot": [
+        -154.0,
+        56.0,
+        0.0
+      ],
+      "moving": "Drive",
+      "stroke": 505.0,
+      "source": "",
+      "ratio": 1.0,
+      "duration": 2.5,
+      "delay": 0.0,
+      "curve": "quintic",
+      "device": "Transfer",
+      "zone": false,
+      "mass": 1
+    },
+    {
+      "id": "p37d0684f56f9",
+      "name": "推料悬臂",
+      "kind": "box",
+      "asset": "",
+      "isolate": "",
+      "excluded": [],
+      "parent": "pa973f602ee23",
+      "position": [
+        0.0,
+        49.0,
+        -161.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        15.0,
+        23.0,
+        378.0
+      ],
+      "scale": 1.0,
+      "color": "#8c9ba8",
+      "joint": "fixed",
+      "axis": "X",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moving": "",
+      "stroke": 90.0,
+      "source": "",
+      "ratio": 1.0,
+      "duration": 2.0,
+      "delay": 0.0,
+      "curve": "quintic",
+      "device": "",
+      "zone": false,
+      "mass": 1
+    },
+    {
+      "id": "p60836668659e",
+      "name": "推板",
+      "kind": "box",
+      "asset": "",
+      "isolate": "",
+      "excluded": [],
+      "parent": "pa973f602ee23",
+      "position": [
+        0.0,
+        -11.0,
+        -290.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        15.0,
+        60.0,
+        140.0
+      ],
+      "scale": 1.0,
+      "color": "#246b92",
+      "joint": "fixed",
+      "axis": "X",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moving": "",
+      "stroke": 90.0,
+      "source": "",
+      "ratio": 1.0,
+      "duration": 2.0,
+      "delay": 0.0,
+      "curve": "quintic",
+      "device": "",
+      "zone": false,
+      "mass": 1
+    },
+    {
+      "id": "pcac765ad7c15",
+      "name": "三色信号灯",
+      "kind": "stacklight",
+      "asset": "",
+      "isolate": "",
+      "excluded": [],
+      "parent": "",
+      "position": [
+        326.0,
+        0.0,
+        -125.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        70.0,
+        229.0,
+        70.0
+      ],
+      "scale": 1.0,
+      "color": "#aebdcd",
+      "joint": "fixed",
+      "axis": "X",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moving": "",
+      "stroke": 90.0,
+      "source": "",
+      "ratio": 1.0,
+      "duration": 2.0,
+      "delay": 0.0,
+      "curve": "quintic",
+      "device": "",
+      "zone": false,
+      "mass": 1
+    },
+    {
+      "id": "p46b1095fa83e",
+      "name": "触摸屏",
+      "kind": "panel",
+      "asset": "",
+      "isolate": "",
+      "excluded": [],
+      "parent": "",
+      "position": [
+        335.0,
+        43.0,
+        64.0
+      ],
+      "rotation": [
+        -12.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        260.0,
+        180.0,
+        60.0
+      ],
+      "scale": 0.68,
+      "color": "#aebdcd",
+      "joint": "fixed",
+      "axis": "X",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moving": "",
+      "stroke": 90.0,
+      "source": "",
+      "ratio": 1.0,
+      "duration": 2.0,
+      "delay": 0.0,
+      "curve": "quintic",
+      "device": "",
+      "zone": false,
+      "mass": 1
+    },
+    {
+      "id": "p1a0e3f988e86",
+      "name": "显示支架",
+      "kind": "box",
+      "asset": "",
+      "isolate": "",
+      "excluded": [],
+      "parent": "",
+      "position": [
+        335.0,
+        0.0,
+        47.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        128.0,
+        52.0,
+        55.0
+      ],
+      "scale": 1.0,
+      "color": "#52697a",
+      "joint": "fixed",
+      "axis": "X",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moving": "",
+      "stroke": 90.0,
+      "source": "",
+      "ratio": 1.0,
+      "duration": 2.0,
+      "delay": 0.0,
+      "curve": "quintic",
+      "device": "",
+      "zone": false,
+      "mass": 1
+    }
+  ]
+}

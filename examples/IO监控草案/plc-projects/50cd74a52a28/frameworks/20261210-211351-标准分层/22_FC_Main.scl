@@ -1,0 +1,15 @@
+﻿FUNCTION "FC_Main" : Void
+TITLE = 主循环
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	// 在程序循环 OB1（Main）中调用本 FC
+	REGION 调用
+	    "FC_InputMap"();
+	    "FC_ModeManager"();
+	    "FC_DeviceControl"();
+	    "FC_AlarmSummary"();
+	    "FC_OutputMap"();
+	END_REGION
+END_FUNCTION

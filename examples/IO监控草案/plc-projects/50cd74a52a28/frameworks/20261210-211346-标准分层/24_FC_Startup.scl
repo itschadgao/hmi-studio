@@ -1,0 +1,11 @@
+﻿FUNCTION "FC_Startup" : Void
+TITLE = 启动
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	// 在启动 OB100（Startup）中调用本 FC
+	REGION 调用
+	    "FC_Init"();
+	END_REGION
+END_FUNCTION

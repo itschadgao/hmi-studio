@@ -1,0 +1,775 @@
+{
+  "name": "称重与视觉检测",
+  "sequenceName": "检重与视觉复核",
+  "sequenceId": "767d259a4885",
+  "configUpdatedAt": "2026-12-14T00:09:40.537308",
+  "sequenceUpdatedAt": "2026-12-14T00:09:40.418567+08:00",
+  "scanMs": 10,
+  "seed": 1,
+  "baseline": {
+    "name": "正常",
+    "outcome": "passed",
+    "passed": true,
+    "t": 53110.0,
+    "cycles": 10,
+    "stepNo": 10,
+    "step": "feed",
+    "cycleMs": 5311.0,
+    "stop": "cycles",
+    "waiting": [
+      {
+        "transition": "sent",
+        "condition": "AtEnd",
+        "variables": [
+          "AtEnd"
+        ]
+      }
+    ],
+    "issues": []
+  },
+  "timing": {
+    "cycle": {
+      "count": 10,
+      "min": 5310.0,
+      "max": 5320.0,
+      "mean": 5311.0
+    },
+    "hourly": 677.8384485031067,
+    "steps": [
+      {
+        "count": 10,
+        "min": 2500.0,
+        "max": 2510.0,
+        "mean": 2501.0,
+        "id": "feed",
+        "no": 10,
+        "name": "送至秤台",
+        "reason": {
+          "devices": [
+            "Transfer"
+          ],
+          "variables": [
+            "AtEnd"
+          ],
+          "condition": "AtEnd"
+        }
+      },
+      {
+        "count": 10,
+        "min": 310.0,
+        "max": 310.0,
+        "mean": 310.0,
+        "id": "check",
+        "no": 20,
+        "name": "确认重量和位置",
+        "reason": {
+          "devices": [],
+          "variables": [
+            "StepTime"
+          ],
+          "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5"
+        }
+      },
+      {
+        "count": 10,
+        "min": 2500.0,
+        "max": 2500.0,
+        "mean": 2500.0,
+        "id": "back",
+        "no": 30,
+        "name": "样箱退回",
+        "reason": {
+          "devices": [
+            "Transfer"
+          ],
+          "variables": [
+            "Home"
+          ],
+          "condition": "Home AND NOT Seen AND WeightKg < 0.01"
+        }
+      }
+    ],
+    "cycles": [
+      {
+        "number": 1,
+        "time": 5320,
+        "steps": [
+          {
+            "id": "feed",
+            "start": 0,
+            "end": 2510,
+            "reason": {
+              "variables": [
+                "AtEnd"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "AtEnd"
+            }
+          },
+          {
+            "id": "check",
+            "start": 2510,
+            "end": 2820,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5"
+            }
+          },
+          {
+            "id": "back",
+            "start": 2820,
+            "end": 5320,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "Home AND NOT Seen AND WeightKg < 0.01"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Transfer",
+            "start": 10,
+            "end": 2510
+          },
+          {
+            "id": "Transfer",
+            "start": 2820,
+            "end": 5320
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "time": 5310,
+        "steps": [
+          {
+            "id": "feed",
+            "start": 0,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "AtEnd"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "AtEnd"
+            }
+          },
+          {
+            "id": "check",
+            "start": 2500,
+            "end": 2810,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5"
+            }
+          },
+          {
+            "id": "back",
+            "start": 2810,
+            "end": 5310,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "Home AND NOT Seen AND WeightKg < 0.01"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Transfer",
+            "start": 0,
+            "end": 2500
+          },
+          {
+            "id": "Transfer",
+            "start": 2810,
+            "end": 5310
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "time": 5310,
+        "steps": [
+          {
+            "id": "feed",
+            "start": 0,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "AtEnd"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "AtEnd"
+            }
+          },
+          {
+            "id": "check",
+            "start": 2500,
+            "end": 2810,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5"
+            }
+          },
+          {
+            "id": "back",
+            "start": 2810,
+            "end": 5310,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "Home AND NOT Seen AND WeightKg < 0.01"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Transfer",
+            "start": 0,
+            "end": 2500
+          },
+          {
+            "id": "Transfer",
+            "start": 2810,
+            "end": 5310
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "time": 5310,
+        "steps": [
+          {
+            "id": "feed",
+            "start": 0,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "AtEnd"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "AtEnd"
+            }
+          },
+          {
+            "id": "check",
+            "start": 2500,
+            "end": 2810,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5"
+            }
+          },
+          {
+            "id": "back",
+            "start": 2810,
+            "end": 5310,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "Home AND NOT Seen AND WeightKg < 0.01"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Transfer",
+            "start": 0,
+            "end": 2500
+          },
+          {
+            "id": "Transfer",
+            "start": 2810,
+            "end": 5310
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "time": 5310,
+        "steps": [
+          {
+            "id": "feed",
+            "start": 0,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "AtEnd"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "AtEnd"
+            }
+          },
+          {
+            "id": "check",
+            "start": 2500,
+            "end": 2810,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5"
+            }
+          },
+          {
+            "id": "back",
+            "start": 2810,
+            "end": 5310,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "Home AND NOT Seen AND WeightKg < 0.01"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Transfer",
+            "start": 0,
+            "end": 2500
+          },
+          {
+            "id": "Transfer",
+            "start": 2810,
+            "end": 5310
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "time": 5310,
+        "steps": [
+          {
+            "id": "feed",
+            "start": 0,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "AtEnd"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "AtEnd"
+            }
+          },
+          {
+            "id": "check",
+            "start": 2500,
+            "end": 2810,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5"
+            }
+          },
+          {
+            "id": "back",
+            "start": 2810,
+            "end": 5310,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "Home AND NOT Seen AND WeightKg < 0.01"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Transfer",
+            "start": 0,
+            "end": 2500
+          },
+          {
+            "id": "Transfer",
+            "start": 2810,
+            "end": 5310
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "time": 5310,
+        "steps": [
+          {
+            "id": "feed",
+            "start": 0,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "AtEnd"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "AtEnd"
+            }
+          },
+          {
+            "id": "check",
+            "start": 2500,
+            "end": 2810,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5"
+            }
+          },
+          {
+            "id": "back",
+            "start": 2810,
+            "end": 5310,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "Home AND NOT Seen AND WeightKg < 0.01"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Transfer",
+            "start": 0,
+            "end": 2500
+          },
+          {
+            "id": "Transfer",
+            "start": 2810,
+            "end": 5310
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "time": 5310,
+        "steps": [
+          {
+            "id": "feed",
+            "start": 0,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "AtEnd"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "AtEnd"
+            }
+          },
+          {
+            "id": "check",
+            "start": 2500,
+            "end": 2810,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5"
+            }
+          },
+          {
+            "id": "back",
+            "start": 2810,
+            "end": 5310,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "Home AND NOT Seen AND WeightKg < 0.01"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Transfer",
+            "start": 0,
+            "end": 2500
+          },
+          {
+            "id": "Transfer",
+            "start": 2810,
+            "end": 5310
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "time": 5310,
+        "steps": [
+          {
+            "id": "feed",
+            "start": 0,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "AtEnd"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "AtEnd"
+            }
+          },
+          {
+            "id": "check",
+            "start": 2500,
+            "end": 2810,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5"
+            }
+          },
+          {
+            "id": "back",
+            "start": 2810,
+            "end": 5310,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "Home AND NOT Seen AND WeightKg < 0.01"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Transfer",
+            "start": 0,
+            "end": 2500
+          },
+          {
+            "id": "Transfer",
+            "start": 2810,
+            "end": 5310
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "time": 5310,
+        "steps": [
+          {
+            "id": "feed",
+            "start": 0,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "AtEnd"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "AtEnd"
+            }
+          },
+          {
+            "id": "check",
+            "start": 2500,
+            "end": 2810,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5"
+            }
+          },
+          {
+            "id": "back",
+            "start": 2810,
+            "end": 5310,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Transfer"
+              ],
+              "condition": "Home AND NOT Seen AND WeightKg < 0.01"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Transfer",
+            "start": 0,
+            "end": 2500
+          },
+          {
+            "id": "Transfer",
+            "start": 2810,
+            "end": 5310
+          }
+        ]
+      }
+    ],
+    "bottlenecks": [
+      {
+        "step": "10 送至秤台 · 检重滑台",
+        "parallel": true
+      },
+      {
+        "step": "30 样箱退回 · 检重滑台",
+        "parallel": true
+      },
+      {
+        "step": "20 确认重量和位置",
+        "parallel": false
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "lost",
+      "injected": true,
+      "name": "相机未检出样箱",
+      "outcome": "alarm",
+      "passed": true,
+      "t": 3720.0,
+      "cycles": 0,
+      "stepNo": 20,
+      "step": "check",
+      "cycleMs": 0.0,
+      "stop": "fault",
+      "waiting": [
+        {
+          "transition": "verified",
+          "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5",
+          "variables": [
+            "Seen"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "timeout",
+          "text": "步序等待超时",
+          "t": 3720.0,
+          "step": "check",
+          "stepNo": 20,
+          "waiting": [
+            {
+              "transition": "verified",
+              "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5",
+              "variables": [
+                "Seen"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "steps": [
+      "feed",
+      "check",
+      "back"
+    ],
+    "transitions": [
+      "sent",
+      "verified",
+      "reset"
+    ],
+    "missedSteps": [],
+    "missedTransitions": []
+  },
+  "stepLabels": {
+    "feed": "10 送至秤台",
+    "check": "20 确认重量和位置",
+    "back": "30 样箱退回"
+  },
+  "transitionLabels": {
+    "sent": "feed → check · AtEnd",
+    "verified": "check → back · StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5",
+    "reset": "back → feed · Home AND NOT Seen AND WeightKg < 0.01"
+  },
+  "devices": [
+    {
+      "id": "Transfer",
+      "name": "检重滑台",
+      "kind": "cylinder",
+      "extend": "FeedBox",
+      "extended": "AtEnd",
+      "retracted": "Home",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 2500.0,
+        "tRetract": 2500.0,
+        "stroke": 505.0,
+        "sensorBand": 0.0
+      }
+    }
+  ],
+  "traceDropped": 0,
+  "savedAt": "2026-12-16T16:41:50+08:00"
+}

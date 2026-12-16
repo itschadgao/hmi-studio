@@ -1,0 +1,809 @@
+/* 技术支持平台 - 全局样式表 */
+@import "./tokens.css";
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  color: var(--c-text);
+  background-color: var(--c-frame);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* 全局细滚动条规范（WebView2 支持的 ::-webkit-scrollbar） */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--ctl-border);
+  border-radius: var(--r-sm);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ctl-border-hover);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ctl-border) transparent;
+}
+
+/* 全局焦点框规范 */
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   一、基础组件类（供全局与后续卡复用）
+   ========================================================================== */
+
+/* 按钮基础类 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--ctl-h);
+  padding: 0 14px;
+  border-radius: var(--ctl-radius);
+  border: 1px solid var(--ctl-border);
+  background-color: var(--c-bg);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: var(--ctl-fs);
+  font-weight: var(--ctl-fw);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.btn:hover:not(:disabled) {
+  background-color: var(--c-subtle);
+  border-color: var(--ctl-border-hover);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 主色按钮 */
+.btn-primary {
+  background-color: var(--c-accent);
+  color: var(--c-on-accent);
+  border-color: var(--c-accent);
+  font-weight: var(--ctl-fw);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--c-accent-hover);
+  border-color: var(--c-accent-hover);
+}
+
+/* 主按钮禁用：统一为半透明 + 禁止光标 */
+.btn-primary:disabled {
+  background-color: var(--c-accent);
+  border-color: var(--c-accent);
+  color: var(--c-on-accent);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 透明幽灵按钮 */
+.btn-ghost {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--c-text-3);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--c-hover);
+  color: var(--c-text);
+}
+
+/* 正方形图标按钮（32x32） */
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--ctl-radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* 表单输入控件（F14 统一规格：--ctl-* 变量） */
+.input,
+.select,
+.textarea {
+  height: var(--ctl-h);
+  padding: 0 var(--ctl-pad-x);
+  border-radius: var(--ctl-radius);
+  border: 1px solid var(--ctl-border);
+  background-color: var(--ctl-bg);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: var(--fs-body);
+  outline: none;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.input:hover:not(:disabled),
+.select:hover:not(:disabled),
+.textarea:hover:not(:disabled) {
+  border-color: var(--ctl-border-hover);
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: var(--c-accent);
+  box-shadow: none;
+}
+
+.select option {
+  background-color: var(--c-panel);
+  color: var(--c-text);
+  font-family: inherit;
+}
+
+.input:disabled,
+.select:disabled,
+.textarea:disabled {
+  background-color: var(--ctl-bg-disabled);
+  color: var(--c-text-4);
+  cursor: not-allowed;
+}
+
+.textarea {
+  height: auto;
+  min-height: 64px;
+  padding: 8px var(--ctl-pad-x);
+  line-height: var(--lh-body);
+  resize: vertical;
+}
+
+/* 标签 Tag */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  white-space: nowrap;
+}
+
+.tag-mono {
+  font-family: var(--font-mono);
+}
+
+.tag-plan {
+  color: var(--c-text-3);
+  border: none;
+  background-color: var(--c-pill-bg);
+  border-radius: var(--r-card);
+  padding: 2px 10px;
+}
+
+.tag-demo {
+  background-color: var(--c-demo-bg);
+  border: 1px solid var(--c-demo-border);
+  color: var(--c-demo-text);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Workspace layout is owned by the support shell. */
+/* 视图切换淡入动画（120ms，开启减少动态效果时关闭） */
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.view-container {
+  animation: viewFadeIn 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-container {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   应用内提示 Toast
+   ========================================================================== */
+
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+  pointer-events: none;
+}
+
+.toast-item {
+  pointer-events: auto;
+  background-color: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  color: var(--c-text);
+  animation: toastFadeIn var(--dur-fast) ease;
+}
+
+@keyframes toastFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-item.toast-info {
+  border-left: 3px solid var(--c-accent);
+}
+
+.toast-item.toast-success {
+  border-left: 3px solid var(--c-success);
+}
+
+.toast-item.toast-error {
+  border-left: 3px solid var(--c-danger);
+}
+
+.toast-text {
+  flex: 1;
+  word-break: break-word;
+}
+
+.toast-close-btn {
+  color: var(--c-text-4);
+  width: 24px;
+  height: 24px;
+}
+
+.toast-close-btn:hover {
+  color: var(--c-text);
+}
+
+/* 关键词高亮 */
+.kw-highlight {
+  background-color: var(--c-highlight);
+  color: inherit;
+  padding: 0 2px;
+  border-radius: var(--r-sm);
+}
+
+/* 知识库与通用标题 */
+.view-knowledge {
+  background-color: var(--c-canvas);
+  padding: 18px 48px 20px 56px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.knowledge-page-wrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+/* 页面大标题（40px 衬线，案例页共用此类） */
+.page-title {
+  margin: 0;
+  font-family: var(--font-sans); font-weight: 600;
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  font-weight: 400;
+  color: var(--c-text);
+}
+
+.kb-error-alert {
+  background-color: var(--c-demo-bg);
+  border: 1px solid var(--c-demo-border);
+  color: var(--c-danger);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  font-size: var(--fs-meta);
+  line-height: 20px;
+  word-break: break-all;
+}
+
+/* 案例编辑器 */
+/* ---- 编辑态：大标题 + 表单 + 右栏 ---- */
+.cases-edit-page {
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 18px 48px 20px 56px;
+  box-sizing: border-box;
+  gap: 20px;
+}
+
+.cases-edit-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cases-edit-subtitle {
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-4);
+}
+
+.case-page-workspace {
+  flex: none;
+  overflow: visible;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 40px;
+  box-sizing: border-box;
+}
+
+/* 表单区：白底输入、细线分隔，不用卡片盒 */
+.case-form-card {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.case-form-group-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.case-group-header-label {
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.case-section-divider {
+  height: 1px;
+  background: var(--c-line);
+  margin: 24px 0;
+}
+
+.case-meta-3grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.case-input,
+.case-select {
+  height: var(--ctl-h);
+}
+
+.input-mono {
+  font-family: var(--font-mono);
+}
+
+.case-textarea {
+  height: 72px;
+  min-height: 72px;
+  resize: vertical;
+  line-height: 20px;
+}
+
+.case-safety-alert {
+  background: var(--c-safety-bg);
+  border: 1px solid var(--c-safety-border);
+  color: var(--c-safety-text);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  font-size: var(--fs-meta);
+  line-height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.safety-alert-icon {
+  flex-shrink: 0;
+}
+
+.case-desensitize-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.case-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--c-accent);
+  cursor: pointer;
+}
+
+.checkbox-text {
+  font-size: var(--fs-item);
+  color: var(--c-text);
+}
+
+.case-review-notice {
+  margin: 0 0 0 24px;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-4);
+}
+
+/* 底部操作条（"存为草稿""导出案例"放在表单底部，与禁用原因说明在一起） */
+.case-form-actions-row {
+  border-top: 1px solid var(--c-line);
+  margin-top: 24px;
+  padding-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-case-draft {
+  height: var(--ctl-h);
+  padding: 0 16px;
+}
+
+.btn-case-export {
+  height: var(--ctl-h);
+  padding: 0 16px;
+}
+
+.case-disabled-reason {
+  font-size: var(--fs-meta);
+  color: var(--c-warning);
+}
+
+.case-export-success-box {
+  margin-top: 16px;
+  background: var(--c-pill-up-bg);
+  color: var(--c-pill-up-text);
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  font-size: var(--fs-meta);
+  line-height: 20px;
+}
+
+.case-export-label {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.case-export-path-row {
+  font-family: var(--font-mono);
+  word-break: break-all;
+  user-select: all;
+}
+
+/* 右栏：来源记录 / 经验闭环 / 导出位置（细线分隔的区块） */
+.case-right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 340px;
+  min-width: 340px;
+  align-self: start;
+}
+
+.case-side-card {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 20px 0 4px;
+  border-top: 1px solid var(--c-line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+.case-side-card-title {
+  margin: 0;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.source-record-line1 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.source-code-span {
+  font-family: var(--font-mono);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--c-accent-hover);
+}
+
+.source-meta-span {
+  font-size: var(--fs-meta);
+  color: var(--c-text-3);
+}
+
+.source-record-line2 {
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-4);
+}
+
+.btn-link-action {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: var(--fs-meta);
+  color: var(--c-accent-hover);
+  cursor: pointer;
+  text-align: left;
+  display: inline-block;
+  align-self: flex-start;
+  font-family: inherit;
+}
+
+.btn-link-action:hover {
+  color: var(--c-accent-hover);
+  text-decoration: underline;
+}
+
+/* 经验闭环（竖向步骤条） */
+.case-steps-container {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+
+.case-step-item {
+  display: flex;
+  gap: 12px;
+}
+
+.step-marker-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 22px;
+  flex-shrink: 0;
+}
+
+.step-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-meta);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.step-v-line {
+  width: 2px;
+  flex: 1;
+  min-height: 24px;
+  margin: 2px 0;
+}
+
+.step-done .step-dot {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  border: none;
+}
+
+.step-done .step-v-line {
+  background: var(--c-accent);
+}
+
+.step-current .step-dot {
+  background: var(--c-panel);
+  border: 2px solid var(--c-accent);
+  color: var(--c-accent-hover);
+  font-weight: 700;
+}
+
+.step-current .step-v-line {
+  background: var(--c-border);
+}
+
+.step-current .step-title {
+  color: var(--c-accent-hover);
+}
+
+.step-pending .step-dot {
+  background: var(--c-panel);
+  border: 2px solid var(--c-border);
+  color: var(--c-text-4);
+  font-weight: 700;
+}
+
+.step-text-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 16px;
+}
+
+.case-step-item:last-child .step-text-col {
+  padding-bottom: 0;
+}
+
+.step-title {
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.step-desc {
+  font-size: var(--fs-meta);
+  line-height: 16px;
+  color: var(--c-text-4);
+}
+
+.case-export-loc-path {
+  font-size: var(--fs-meta);
+  line-height: 20px;
+  color: var(--c-text-2);
+  font-weight: 500;
+}
+
+.case-export-loc-desc {
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-4);
+}
+
+/* 顶部条上的返回排查 + 草稿状态（外壳移入顶部条） */
+.case-page-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.case-draft-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+  margin-left: auto;
+}
+
+.draft-check-icon {
+  color: var(--c-success);
+}
+
+.draft-status-text {
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+}
+
+/* 窄窗口（案例页） */
+@media (max-width: 1099px) {
+  .cases-list-page,
+  .cases-edit-page { padding: 20px 24px 24px; }
+  .case-page-workspace { grid-template-columns: 1fr; gap: 24px; }
+  .case-right-column { width: 100%; min-width: 0; }
+  .case-meta-3grid { grid-template-columns: 1fr; }
+}
+
+/* 1. 窗口高度小于 720px 时导航自适应 */
+@media (max-height: 719px) {
+  .nav-scroll {
+    padding-bottom: 6px;
+  }
+
+  .nav-item {
+    height: 32px;
+  }
+
+}
+
+/* 2. 宽度小于 1180px（<= 1179px）时的适配规则 */
+@media (max-width: 1179px) {
+  /* 案例沉淀：右栏改为 300px */
+  .case-page-workspace {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+
+/* 3. 宽度小于 1100px（<= 1099px）时的适配规则 */
+@media (max-width: 1099px) {
+  /* 案例沉淀：右栏移到表单下方（单列） */
+  .case-page-workspace {
+    grid-template-columns: 1fr;
+  }
+
+}
+[hidden] {
+  display: none !important;
+}
+
+/* 演示横幅左对齐、常规字重 */
+.demo-banner { justify-content: flex-start; font-weight: 400; height: 32px; min-height: 32px; padding: 0 20px; font-size: var(--fs-meta); gap: 8px; }
+
+.case-form-group-section .form-group { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-bottom: 14px; min-width: 0; }
+.case-form-group-section .form-group:last-child { margin-bottom: 0; }
+.case-form-group-section .form-label { font-size: var(--fs-meta); color: var(--c-text-2); }
+.case-input, .case-select, .case-textarea { width: 100%; min-width: 0; }
+.case-textarea { min-height: 76px; font-size: var(--fs-item); line-height: 22px; }
+.required-star { color: var(--c-danger); }

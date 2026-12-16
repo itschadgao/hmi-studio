@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "nonce": "a6c5885dd311441bbb8f4aa9",
+  "plan": {
+    "periodMs": 20,
+    "stations": [
+      {
+        "vsimId": "217c0a5c07f3",
+        "sceneRevision": "1797178180534458300",
+        "configUpdatedAt": "2026-12-14T00:09:40.537308",
+        "sequenceId": "767d259a4885",
+        "sequenceUpdatedAt": "2026-12-14T00:09:40.418567+08:00",
+        "signals": [
+          {
+            "id": "01b02184e2c4",
+            "name": "FeedBox",
+            "port": "FeedBox",
+            "unit": "",
+            "type": "bool",
+            "direction": "command"
+          },
+          {
+            "id": "c2f681856bb0",
+            "name": "Home",
+            "port": "Home",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "54ae54bedc3d",
+            "name": "AtEnd",
+            "port": "AtEnd",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "f5d21c8b857d",
+            "name": "Seen",
+            "port": "Seen",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "7c56acf0d302",
+            "name": "WeightKg",
+            "port": "WeightKg",
+            "unit": "kg",
+            "type": "real",
+            "direction": "feedback"
+          },
+          {
+            "id": "ea53e693bfd1",
+            "name": "OffsetMM",
+            "port": "OffsetMM",
+            "unit": "mm",
+            "type": "real",
+            "direction": "feedback"
+          }
+        ]
+      },
+      {
+        "vsimId": "8ccf7b05b366",
+        "sceneRevision": "1797178441897579400",
+        "configUpdatedAt": "2026-12-14T00:14:01.900796",
+        "sequenceId": "d1f76bdfd791",
+        "sequenceUpdatedAt": "2026-12-14T00:14:01.881994+08:00",
+        "signals": [
+          {
+            "id": "54ae54bedc3d",
+            "name": "AtEnd",
+            "port": "Push",
+            "unit": "",
+            "type": "bool",
+            "direction": "command"
+          },
+          {
+            "id": "0191c087dca5",
+            "name": "光电定位工站 Home",
+            "port": "Home",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "38e3a0d7d6ef",
+            "name": "AtMark",
+            "port": "AtMark",
+            "unit": "",
+            "type": "bool",
+            "direction": "feedback"
+          },
+          {
+            "id": "23b017cdfe3d",
+            "name": "GapMM",
+            "port": "GapMM",
+            "unit": "mm",
+            "type": "real",
+            "direction": "feedback"
+          },
+          {
+            "id": "94723b459abb",
+            "name": "TravelMM",
+            "port": "TravelMM",
+            "unit": "mm",
+            "type": "real",
+            "direction": "feedback"
+          }
+        ]
+      }
+    ]
+  }
+}

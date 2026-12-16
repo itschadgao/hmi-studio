@@ -1,0 +1,402 @@
+{
+  "id": "b7e02e4b7a64",
+  "name": "灌装线",
+  "description": "瓶检后剔除不良瓶，合格瓶粗灌、精灌及关阀，按出口逐瓶判定。",
+  "sequenceId": "2e1ce3663b1e",
+  "scanMs": 10,
+  "seed": 11,
+  "devices": [
+    {
+      "id": "Feed",
+      "name": "进出瓶输送带",
+      "kind": "conveyor",
+      "run": "FeedRun",
+      "params": {
+        "speed": 500.0,
+        "length": 900.0,
+        "partLength": 50.0,
+        "sensors": [
+          {
+            "id": "BottleIn",
+            "at": 345.0,
+            "input": "BottleIn"
+          },
+          {
+            "id": "BottleOK",
+            "at": 345.0,
+            "input": "BottleOK",
+            "when": "Part.ok"
+          },
+          {
+            "id": "BottleOut",
+            "at": 900.0,
+            "input": "BottleOut"
+          }
+        ],
+        "spawn": {
+          "interval": 280.0,
+          "jitter": 0.0,
+          "maxParts": 1,
+          "defects": [
+            {
+              "attr": "ok",
+              "rate": 0.22
+            }
+          ]
+        },
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "Gate",
+      "name": "挡瓶气缸",
+      "kind": "cylinder",
+      "extend": "Gate",
+      "retracted": "GateBack",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 130.0,
+        "tRetract": 130.0,
+        "stroke": 48.0,
+        "sensorBand": 0.02
+      }
+    },
+    {
+      "id": "Clamp",
+      "name": "瓶身夹具",
+      "kind": "gripper",
+      "close": "Clamp",
+      "closed": "ClampClosed",
+      "opened": "ClampOpened",
+      "params": {
+        "kind": "jaw",
+        "tClose": 160.0,
+        "tOpen": 160.0
+      }
+    },
+    {
+      "id": "Head",
+      "name": "灌装头升降缸",
+      "kind": "cylinder",
+      "extend": "HeadLower",
+      "extended": "HeadDown",
+      "retracted": "HeadUp",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 200.0,
+        "tRetract": 200.0,
+        "stroke": 105.0,
+        "sensorBand": 0.02
+      }
+    },
+    {
+      "id": "Doser",
+      "name": "灌装计量",
+      "kind": "doser",
+      "valve": "FillValve",
+      "fine": "FineValve",
+      "full": "LevelOK",
+      "amount": "Amount",
+      "params": {
+        "conveyor": "Feed",
+        "at": 320.0,
+        "tolerance": 15.0,
+        "flow": 300.0,
+        "fineFlow": 100.0,
+        "fullAt": 500.0,
+        "afterflow": 2.5,
+        "jitter": 0.0,
+        "attr": "fill"
+      }
+    },
+    {
+      "id": "Reject",
+      "name": "剔除推杆",
+      "kind": "cylinder",
+      "extend": "RejectPush",
+      "extended": "RejectOut",
+      "retracted": "RejectBack",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 190.0,
+        "tRetract": 190.0,
+        "stroke": 125.0,
+        "sensorBand": 0.02,
+        "reject": {
+          "conveyor": "Feed",
+          "at": 320.0,
+          "tolerance": 15.0
+        }
+      }
+    }
+  ],
+  "interlocks": [],
+  "faults": [
+    {
+      "id": "inspection_on",
+      "name": "瓶检开关常通",
+      "kind": "stuck_on",
+      "target": "BottleOK",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "any",
+      "alarmSteps": []
+    },
+    {
+      "id": "level_off",
+      "name": "到量信号失效",
+      "kind": "stuck_off",
+      "target": "LevelOK",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": []
+    },
+    {
+      "id": "slow_flow",
+      "name": "流量变小",
+      "kind": "slow",
+      "target": "Doser",
+      "factor": 1.5,
+      "from": 0.0,
+      "expect": "any",
+      "alarmSteps": []
+    },
+    {
+      "id": "no_bottle",
+      "name": "不来瓶",
+      "kind": "no_part",
+      "target": "Feed",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": []
+    }
+  ],
+  "quality": [
+    {
+      "id": "fill_amount",
+      "name": "灌装量 500 ± 5",
+      "expr": "Part.fill >= 495 AND Part.fill <= 505"
+    },
+    {
+      "id": "bottle_ok",
+      "name": "瓶身检验",
+      "expr": "Part.ok"
+    }
+  ],
+  "scene": {
+    "file": "scene.glb",
+    "bindings": [
+      {
+        "node": "Clamp_Attach",
+        "device": "Clamp",
+        "role": "attach",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Clamp_finger_l",
+        "device": "Clamp",
+        "role": "finger_l",
+        "axis": "X",
+        "stroke": 0.018,
+        "motion": "translate"
+      },
+      {
+        "node": "Clamp_finger_r",
+        "device": "Clamp",
+        "role": "finger_r",
+        "axis": "-X",
+        "stroke": 0.018,
+        "motion": "translate"
+      },
+      {
+        "node": "Clamp_sensor_ClampClosed",
+        "device": "Clamp",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Clamp_sensor_ClampOpened",
+        "device": "Clamp",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Clamp_Body",
+        "device": "Clamp",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_Roller_1",
+        "device": "Feed",
+        "role": "belt",
+        "axis": "-X",
+        "stroke": 2578.3100780887044,
+        "motion": "rotate"
+      },
+      {
+        "node": "Feed_Roller_-1",
+        "device": "Feed",
+        "role": "belt",
+        "axis": "-X",
+        "stroke": 2578.3100780887044,
+        "motion": "rotate"
+      },
+      {
+        "node": "Feed_Body",
+        "device": "Feed",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_path_000",
+        "device": "Feed",
+        "role": "path",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_path_001",
+        "device": "Feed",
+        "role": "path",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_sensor_BottleIn",
+        "device": "Feed",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_sensor_BottleOK",
+        "device": "Feed",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_sensor_BottleOut",
+        "device": "Feed",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Gate_sensor_GateBack",
+        "device": "Gate",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Gate_Body",
+        "device": "Gate",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Gate_Rod",
+        "device": "Gate",
+        "role": "rod",
+        "axis": "-X",
+        "stroke": 0.048,
+        "motion": "translate"
+      },
+      {
+        "node": "Head_sensor_HeadDown",
+        "device": "Head",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Head_sensor_HeadUp",
+        "device": "Head",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Head_Body",
+        "device": "Head",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Head_Rod",
+        "device": "Head",
+        "role": "rod",
+        "axis": "-Y",
+        "stroke": 0.105,
+        "motion": "translate"
+      },
+      {
+        "node": "Reject_sensor_RejectBack",
+        "device": "Reject",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Reject_sensor_RejectOut",
+        "device": "Reject",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Reject_Body",
+        "device": "Reject",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Reject_Rod",
+        "device": "Reject",
+        "role": "rod",
+        "axis": "X",
+        "stroke": 0.125,
+        "motion": "translate"
+      },
+      {
+        "node": "Doser_sensor_full",
+        "device": "Doser",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      }
+    ]
+  },
+  "updatedAt": "2026-12-11T18:25:12.456144"
+}

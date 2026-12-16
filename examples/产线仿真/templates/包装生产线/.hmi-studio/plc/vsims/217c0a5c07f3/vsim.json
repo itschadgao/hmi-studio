@@ -1,0 +1,226 @@
+{
+  "id": "217c0a5c07f3",
+  "name": "称重与视觉检测",
+  "description": "",
+  "sequenceId": "767d259a4885",
+  "scanMs": 10,
+  "seed": 1,
+  "devices": [
+    {
+      "id": "Transfer",
+      "name": "检重滑台",
+      "kind": "cylinder",
+      "extend": "FeedBox",
+      "extended": "AtEnd",
+      "retracted": "Home",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 2500.0,
+        "tRetract": 2500.0,
+        "stroke": 505.0,
+        "sensorBand": 0.0
+      }
+    }
+  ],
+  "interlocks": [],
+  "faults": [
+    {
+      "id": "lost",
+      "name": "相机未检出样箱",
+      "kind": "stuck_off",
+      "target": "Seen",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": []
+    }
+  ],
+  "scene": {
+    "file": "scene.glb",
+    "bindings": [
+      {
+        "node": "检重滑台_pa973f602ee23_Joint",
+        "device": "Transfer",
+        "role": "rod",
+        "axis": "X",
+        "stroke": 0.505,
+        "motion": "translate"
+      }
+    ],
+    "spatial": {
+      "origin": "d12354ab91a3",
+      "links": [
+        {
+          "node": "检重秤_p4ed10fc41d89_Base",
+          "parent": "",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "检重滑台_pa973f602ee23_Base",
+          "parent": "",
+          "position": [
+            -0.376,
+            0.0,
+            0.29
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "检重滑台_pa973f602ee23_Joint",
+          "parent": "检重滑台_pa973f602ee23_Base",
+          "position": [
+            -0.2618,
+            0.09519999999999999,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "样箱___2_5_kg_p21e52a249d50_Base",
+          "parent": "检重滑台_pa973f602ee23_Joint",
+          "position": [
+            0.1328,
+            -0.0362,
+            -0.29
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "外观检测_p750e53c704eb_Base",
+          "parent": "",
+          "position": [
+            0.0,
+            0.089,
+            -0.265
+          ],
+          "rotation": [
+            0.0,
+            -0.7071067811865475,
+            0.0,
+            0.7071067811865476
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "id": "p21e52a249d50",
+          "name": "样箱 · 2.5 kg",
+          "node": "样箱___2_5_kg_p21e52a249d50_Base",
+          "min": [
+            -0.12511099994182587,
+            0.00030500516295432767,
+            -0.09180499970912934
+          ],
+          "max": [
+            0.12511099994182587,
+            0.16466951057314871,
+            0.09302499309182166
+          ],
+          "mass": 2.5,
+          "motion": "fixed"
+        }
+      ],
+      "probes": [
+        {
+          "kind": "weight",
+          "target": "p21e52a249d50",
+          "items": false,
+          "axis": "Y",
+          "offset": [
+            0.0,
+            58.0,
+            0.0
+          ],
+          "range": 40.0,
+          "width": 450.0,
+          "height": 350.0,
+          "delay": 0,
+          "normallyClosed": false,
+          "input": "",
+          "analog": "WeightKg",
+          "replace": false,
+          "count": 1000,
+          "measure": "position",
+          "id": "p4ed10fc41d89",
+          "name": "检重秤",
+          "node": "检重秤_p4ed10fc41d89_Base"
+        },
+        {
+          "kind": "vision",
+          "target": "p21e52a249d50",
+          "items": false,
+          "axis": "X",
+          "offset": [
+            22.0,
+            52.0,
+            0.0
+          ],
+          "range": 330.0,
+          "width": 140.0,
+          "height": 140.0,
+          "delay": 0,
+          "normallyClosed": false,
+          "input": "Seen",
+          "analog": "OffsetMM",
+          "replace": false,
+          "count": 1000,
+          "measure": "position",
+          "id": "p750e53c704eb",
+          "name": "外观检测",
+          "node": "外观检测_p750e53c704eb_Base"
+        }
+      ]
+    }
+  },
+  "updatedAt": "2026-12-14T00:09:40.537308"
+}

@@ -1,0 +1,155 @@
+/* Program structure templates: framed three-pane view like the function block library and the cam editor.
+   Template list | parameters, checks and call structure | source, editor and import guide. */
+.page { container-type: inline-size; }
+
+.shell {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: 196px minmax(0, 1fr) minmax(340px, 400px);
+  border-radius: var(--studio-radius-lg); background: var(--studio-alias-bg-layer-1); overflow: hidden;
+  box-shadow: 0 0 0 .5px var(--studio-alias-border-l2), var(--studio-elevation-panel);
+}
+.nav button { height: auto; min-height: 40px; padding-block: 5px; }
+.navText { display: grid; flex: 1; min-width: 0; }
+.navText > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.navText small { color: var(--studio-alias-label-secondary); }
+.nav button[aria-current] .navText small { color: inherit; opacity: .8; }
+.loading { margin: 0; padding: 16px; }
+
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; box-shadow: inset -.5px 0 0 var(--studio-alias-border-l2); }
+.mainHead { display: flex; align-items: center; gap: 12px; padding: 12px 16px; box-shadow: inset 0 -.5px 0 var(--studio-alias-border-l2); }
+.title { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.title h2 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; line-height: 22px; font-weight: 600; }
+.title > span { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
+.saveState { margin-left: 10px; }
+.saveState[data-state=dirty], .saveState[data-state=saving] { color: var(--studio-specific-hmi-warn, #b26a00); }
+.saveState[data-state=failed] { color: var(--studio-specific-hmi-danger); }
+.scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 20px; }
+.description { margin: 0; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); line-height: 19px; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.params { display: contents; }
+.field { display: grid; gap: 4px; min-width: 0; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
+.field > span { display: flex; align-items: baseline; gap: 6px; }
+.field > span small { color: var(--studio-alias-label-tertiary, var(--studio-alias-label-secondary)); font-size: var(--studio-text-caption); font-variant-numeric: tabular-nums; }
+.controls .field :global(.hmi-field) { width: 120px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+.controls .field :global(button.hmi-field) { width: 180px; }
+.field textarea:global(.hmi-field) { width: 100%; box-sizing: border-box; resize: vertical; font-family: var(--studio-font-mono); font-size: 12px; line-height: 18px; }
+
+.verdict { display: flex; gap: 10px; margin: 0; padding: 10px 12px; border-radius: var(--studio-radius-md); background: rgb(31 138 76 / 10%); color: var(--studio-specific-hmi-success, #1f8a4c); }
+.verdict[data-level=warning] { background: rgb(178 94 0 / 9%); color: var(--studio-specific-hmi-warn, #b26a00); }
+.verdict[data-level=error] { background: rgb(215 0 21 / 8%); color: var(--studio-specific-hmi-danger); }
+.verdict > svg { flex: none; margin-top: 2px; }
+.verdict > div { display: grid; gap: 4px; min-width: 0; }
+.verdict strong { font-weight: 600; }
+.verdict ul { display: grid; gap: 3px; margin: 0; padding-left: 16px; color: var(--studio-alias-label-primary); font-size: var(--studio-text-footnote); line-height: 18px; }
+.verdict li[data-level=warning] { color: var(--studio-alias-label-secondary); }
+
+.structure { display: grid; gap: 12px; }
+.structure section { display: grid; gap: 4px; }
+.structure h3 { margin: 0; padding: 0 2px; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); font-weight: 600; }
+.structure ul { display: grid; gap: 1px; margin: 0; padding: 3px; border-radius: var(--studio-radius-md); list-style: none;
+  box-shadow: inset 0 0 0 .5px var(--studio-alias-border-l2); }
+.structure button {
+  position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 3px 10px; border: 0; border-radius: 6px;
+  background: none; color: var(--studio-alias-label-primary); font: inherit; text-align: left; cursor: pointer;
+}
+.structure button:hover { background: var(--studio-alias-interactive-bg-hover); }
+.structure button[aria-current] { background: var(--studio-specific-hmi-accent-soft); }
+.structure button:focus-visible { outline: 2px solid var(--studio-focus-ring-color); outline-offset: -2px; }
+.structure button small { margin-left: auto; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); white-space: nowrap; }
+.rowName { font-family: var(--studio-font-mono); font-size: 12.5px; white-space: nowrap; }
+.rowTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
+.elbow { width: 8px; height: 8px; margin-left: -12px; border-left: 1px solid var(--studio-alias-border-l2); border-bottom: 1px solid var(--studio-alias-border-l2); border-bottom-left-radius: 3px; transform: translateY(-3px); }
+.structure [data-kind=OB], .item [data-kind=OB] { color: var(--studio-specific-hmi-accent); background: var(--studio-specific-hmi-accent-soft); }
+
+/* Inspector */
+.inspector { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.inspectorTabs { padding: 10px 12px; box-shadow: inset 0 -.5px 0 var(--studio-alias-border-l2); }
+.inspectorTabs [role=tablist] { display: flex; }
+.inspectorTabs [role=tab] { flex: 1; }
+.inspectorTabs [role=tab][aria-selected=true] { background: var(--studio-alias-bg-layer-1); color: var(--studio-alias-label-primary); box-shadow: var(--studio-elevation-control); font-weight: 500; }
+.inspectorBody { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; padding: 12px 14px 16px; }
+.paneNote { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center;
+  color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); line-height: 19px; }
+.sourcePane { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.sourcePane > pre { flex: 1; min-height: 160px; }
+.sourceTitle { margin: 0; font-weight: 600; font-size: var(--studio-text-footnote); overflow-wrap: anywhere; }
+.hint { margin: 0; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); line-height: 18px; }
+.guide { flex: 1; min-height: 0; white-space: pre-wrap; font-family: inherit; font-size: 12px; }
+
+/* Template editor */
+.editor { display: grid; gap: 12px; }
+.group { display: grid; gap: 8px; }
+.group > summary { cursor: pointer; font-weight: 600; font-size: var(--studio-text-body); padding: 4px 0; }
+details.group:not(:first-child) { padding-top: 10px; box-shadow: inset 0 .5px 0 var(--studio-alias-border-l2); }
+.item { display: grid; gap: 8px; padding: 10px; border-radius: var(--studio-radius-md); background: var(--studio-alias-bg-layer-2, var(--studio-alias-interactive-bg-hover));
+  box-shadow: 0 0 0 .5px var(--studio-alias-border-l1); }
+.itemHead { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; }
+summary.itemHead { cursor: pointer; }
+.itemHead > span:not([data-kind]) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.itemHead code { color: var(--studio-alias-label-secondary); font-size: 11.5px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+details.item[open] > summary { margin-bottom: 2px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+.grid2 :global(.hmi-field) { width: 100%; box-sizing: border-box; }
+.calls { display: grid; gap: 2px; margin: 0 0 4px; padding: 0; list-style: none; }
+.calls li { display: flex; align-items: center; gap: 2px; min-height: 26px; padding: 0 2px 0 8px; border-radius: 6px; background: var(--studio-alias-bg-layer-1);
+  color: var(--studio-alias-label-primary); }
+.calls li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calls li[class] { background: none; }
+.mini { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none;
+  color: var(--studio-alias-label-secondary); cursor: pointer; }
+.mini:hover:not(:disabled) { background: var(--studio-alias-interactive-bg-hover); color: var(--studio-alias-label-primary); }
+.mini:disabled { opacity: .35; cursor: default; }
+.itemHead .mini { margin-left: auto; }
+.check { display: flex; align-items: center; gap: 6px; font-size: var(--studio-text-footnote); }
+
+/* The "程序框架" item of a PLC project */
+.projectPane { min-height: 0; }
+.projectBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); }
+.projectMain { min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 20px;
+  box-shadow: inset -.5px 0 0 var(--studio-alias-border-l2); }
+.projectSource { min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; padding: 12px 14px 16px; }
+.done { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0; color: var(--studio-specific-hmi-success, #1f8a4c); font-size: var(--studio-text-footnote); word-break: break-all; }
+.io { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 28px; }
+.io fieldset { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.io legend { width: 100%; margin-bottom: 4px; padding: 0; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
+.io fieldset label { align-items: baseline; }
+.io fieldset small { margin-left: 4px; color: var(--studio-alias-label-secondary); }
+.io .field :global(.hmi-field) { width: 100px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+.ioReport { display: grid; gap: 6px; font-size: var(--studio-text-footnote); }
+.ioReport p { margin: 0; }
+.ioReport ul { margin: 4px 0 0; padding-left: 18px; color: var(--studio-alias-label-secondary); }
+.ioReport summary { cursor: pointer; color: var(--studio-alias-label-secondary); }
+.ioReport details { min-width: 0; overflow-x: auto; }
+.ioReport table { margin-top: 6px; }
+.warn { color: var(--studio-specific-hmi-warn, #b26a00); }
+.history { display: grid; gap: 6px; min-width: 0; overflow-x: auto; }
+.history h3 { margin: 0; font-size: var(--studio-text-body); font-weight: 600; }
+.history p { margin: 0; }
+.history td:nth-child(3) { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+
+@container (max-width: 1100px) {
+  .shell { grid-template-columns: 180px minmax(0, 1fr) 320px; }
+}
+@container (max-width: 900px) {
+  /* The template list becomes one wrapping row of chips across the top, so every template stays visible;
+     content and details stay side by side below it. */
+  .shell { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr); }
+  .nav { grid-column: 1 / -1; min-height: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 12px;
+    overflow: visible; box-shadow: inset 0 -.5px 0 var(--studio-alias-border-l2); }
+  .nav h2 { padding: 0 2px 0 4px; }
+  .nav h2 ~ h2 { margin-left: 6px; }
+  .nav ul, .nav h2 + ul { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+  .nav button { width: auto; height: 30px; min-height: 0; padding: 0 12px; border-radius: 15px;
+    box-shadow: inset 0 0 0 .5px var(--studio-alias-border-l2); }
+  .nav button > svg { display: none; }
+  .nav .navText small, .nav p { display: none; }
+  /* Project framework: one scrolling column, source preview below the structure. */
+  .projectBody { display: block; overflow: auto; }
+  .projectMain { min-height: auto; overflow: visible; box-shadow: inset 0 -.5px 0 var(--studio-alias-border-l2); }
+  .projectSource { min-height: 360px; overflow: visible; }
+}
+@container (max-width: 640px) {
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(420px, 1fr) auto; overflow: auto; }
+  .main { box-shadow: inset 0 -.5px 0 var(--studio-alias-border-l2); }
+  .inspector { min-height: 420px; }
+}

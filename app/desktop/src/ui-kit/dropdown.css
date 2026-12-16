@@ -1,0 +1,185 @@
+/* Shared by the workbench and the embedded support document. */
+body {
+  --pick-panel: var(--studio-alias-bg-layer-1, var(--c-panel));
+  --pick-ink: var(--studio-alias-label-primary, var(--c-text));
+  --pick-muted: var(--studio-alias-label-secondary, var(--c-text-3));
+  --pick-border: color-mix(in srgb, var(--pick-ink) 19%, var(--pick-panel));
+  --pick-accent: var(--studio-specific-hmi-accent, var(--c-accent-text));
+  --pick-soft: color-mix(in srgb, var(--pick-accent) 11%, var(--pick-panel));
+  --pick-hover: color-mix(in srgb, var(--pick-ink) 6%, var(--pick-panel));
+  --pick-ring: 0 0 0 3px color-mix(in srgb, var(--pick-accent) 13%, transparent);
+  --pick-shadow: 0 3px 8px rgb(0 0 0 / 6%), 0 10px 26px rgb(0 0 0 / 12%);
+  --pick-chevron: polygon(7% 31%, 16% 22%, 50% 56%, 84% 22%, 93% 31%, 50% 75%);
+}
+
+/* Respect compact editors and table cells. Never style a native multi-select,
+   a list box, or the hidden form control maintained by React Aria. */
+body select:not([multiple], [size]:not([size="0"], [size="1"]), [tabindex="-1"]),
+.react-aria-Select > button.hmi-select-trigger,
+.react-aria-ComboBox > input.hmi-field,
+body .ant-select.ant-select-outlined {
+  box-sizing: border-box;
+  max-width: 100%;
+  border: 1px solid var(--pick-border);
+  border-radius: 8px;
+  color: var(--pick-ink);
+  background-color: var(--pick-panel);
+  line-height: 1.4;
+  transition: border-color .12s, box-shadow .12s;
+}
+body select:not([multiple], [size]:not([size="0"], [size="1"]), [tabindex="-1"]) {
+  min-width: 0;
+  padding: 4px 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  cursor: pointer;
+}
+.react-aria-Select, .react-aria-ComboBox { min-width: 0; max-width: 100%; }
+.react-aria-Select > button.hmi-select-trigger {
+  min-width: 0;
+  overflow: hidden;
+  gap: 4px;
+  padding-inline: 9px;
+}
+.hmi-select-value, .react-aria-ComboBox > input.hmi-field {
+  min-width: 0;
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hmi-select-value { padding-inline-start: 16px; }
+.react-aria-ComboBox { position: relative; display: flex; align-items: center; }
+.react-aria-ComboBox > input.hmi-field { padding-inline: 30px; }
+.react-aria-ComboBox > button.hmi-combo-toggle {
+  position: absolute; inset: 1px 1px 1px auto; display: grid; width: 28px; place-items: center;
+  background: transparent; border: 0; border-radius: 7px; cursor: pointer;
+}
+.hmi-select-arrow {
+  display: inline-block; flex: none; width: 12px; height: 12px;
+  background: var(--pick-muted); clip-path: var(--pick-chevron);
+}
+.react-aria-Select[data-open] .hmi-select-arrow,
+.react-aria-ComboBox[data-open] .hmi-select-arrow { transform: rotate(180deg); background: var(--pick-accent); }
+body select:not([multiple]):enabled:hover,
+.react-aria-Select > .hmi-select-trigger[data-hovered],
+.react-aria-ComboBox:hover > input.hmi-field,
+body .ant-select.ant-select-outlined:not(.ant-select-disabled):hover {
+  border-color: color-mix(in srgb, var(--pick-accent) 60%, var(--pick-border));
+}
+body select:not([multiple]):enabled:is(:focus-visible, :open),
+.react-aria-Select > .hmi-select-trigger:is([aria-expanded=true], [data-focus-visible]),
+.react-aria-ComboBox:focus-within > input.hmi-field,
+body .ant-select.ant-select-outlined:not(.ant-select-disabled):not(.ant-select-status-error):is(.ant-select-focused, .ant-select-open) {
+  border-color: var(--pick-accent);
+  box-shadow: var(--pick-ring);
+}
+body select:not([multiple]):disabled, .react-aria-Select [data-disabled], button.hmi-combo-toggle[data-disabled] {
+  opacity: .55; cursor: default;
+}
+
+/* Use the native top layer for select elements, including modal dialogs. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select:has(> .hmi-native-value), select:has(> .hmi-native-value)::picker(select) { appearance: base-select; }
+  body select:has(> .hmi-native-value):not([hidden]) {
+    display: inline-grid; grid-template-columns: minmax(0, 1fr) 12px; align-content: center;
+    align-items: center; gap: 0; padding-inline: 8px; overflow: hidden;
+  }
+  body select > button.hmi-native-value {
+    all: unset; display: block; box-sizing: border-box; min-width: 0; width: 100%;
+    padding-inline: 12px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: inherit; color: inherit; text-align: center;
+  }
+  select:has(> .hmi-native-value)::picker-icon {
+    content: ""; align-self: center; flex: none; width: 12px; height: 12px;
+    background: var(--pick-muted); clip-path: var(--pick-chevron);
+  }
+  select:open::picker-icon { transform: rotate(180deg); background: var(--pick-accent); }
+  select:has(> .hmi-native-value)::picker(select) {
+    box-sizing: border-box;
+    width: clamp(min(144px, 100vw - 16px), anchor-size(width), 100vw - 16px);
+    max-height: min(320px, 100dvh - 16px);
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--pick-border);
+    border-radius: 10px;
+    box-shadow: var(--pick-shadow);
+    background: var(--pick-panel); color: var(--pick-ink);
+    font: inherit; text-align: start; overflow: auto; overscroll-behavior: contain;
+  }
+  select:has(> .hmi-native-value) option {
+    position: relative; display: flex; align-items: center; justify-content: center; text-align: center;
+    box-sizing: border-box; min-height: 30px; padding: 5px 24px; border-radius: 6px;
+    white-space: normal; overflow-wrap: anywhere; font: inherit; line-height: 1.45;
+    color: var(--pick-ink); background: transparent; cursor: pointer;
+  }
+  select:has(> .hmi-native-value) option::checkmark { display: none; }
+  select:has(> .hmi-native-value) option:enabled:hover { background: var(--pick-hover); }
+  select:has(> .hmi-native-value) option:checked {
+    color: var(--pick-accent); background: var(--pick-soft); font-weight: 500;
+  }
+  select:has(> .hmi-native-value) option:focus-visible { outline: 1px solid var(--pick-accent); outline-offset: -1px; }
+  select:has(> .hmi-native-value) option:disabled { color: var(--pick-muted); opacity: .55; cursor: default; }
+}
+
+/* Popovers and Ant's portal render outside the trigger's component tree. */
+.hmi-popover.hmi-option-menu, body div.ant-select-dropdown[class*="ant-select-dropdown-placement-"] {
+  box-sizing: border-box; padding: 4px; border: 1px solid var(--pick-border); border-radius: 10px;
+  box-shadow: var(--pick-shadow); color: var(--pick-ink); background: var(--pick-panel);
+  max-width: calc(100vw - 16px); overscroll-behavior: contain;
+}
+.hmi-popover.hmi-option-menu {
+  width: clamp(min(144px, 100vw - 16px), var(--trigger-width, 240px), 100vw - 16px);
+  max-height: min(320px, 100dvh - 16px);
+  backdrop-filter: none;
+}
+.hmi-option-menu [role=listbox] { outline: none; }
+.hmi-option-menu [role=option], body .ant-select-dropdown .ant-select-item.ant-select-item-option {
+  position: relative; display: flex; align-items: center; box-sizing: border-box; text-align: center;
+  padding: 5px 24px; min-height: 30px; font-weight: 400; line-height: 1.45;
+  border-radius: 6px; cursor: pointer; outline: none; color: var(--pick-ink);
+}
+.hmi-option-menu [role=option] > span, body .ant-select-dropdown .ant-select-item-option-content {
+  flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: normal;
+}
+.hmi-option-menu [role=option]:is([data-focused], [data-hovered]),
+body .ant-select-dropdown .ant-select-item-option.ant-select-item-option-active {
+  background: var(--pick-hover);
+}
+.hmi-option-menu [role=option][data-selected],
+body .ant-select-dropdown .ant-select-item-option.ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background: var(--pick-soft); color: var(--pick-accent); font-weight: 500;
+}
+.hmi-option-menu [role=option][data-focus-visible] {
+  outline: 1px solid var(--pick-accent); outline-offset: -1px;
+}
+body .ant-select.ant-select-single:not(.ant-select-disabled) .ant-select-suffix { color: var(--pick-muted); }
+body .ant-select.ant-select-single.ant-select-open:not(.ant-select-show-search) .ant-select-content-has-value {
+  opacity: 1;
+}
+body .ant-select.ant-select-single.ant-select-open .ant-select-suffix .anticon-down {
+  color: var(--pick-accent); transform: rotate(180deg);
+}
+body .ant-select.ant-select-single .ant-select-content {
+  text-align: center; padding-inline-start: 16px; min-width: 0; text-overflow: ellipsis;
+}
+body .ant-select-single .ant-select-input { text-align: center; }
+body .ant-select-dropdown .ant-select-item-option-state { position: absolute; inset-inline-end: 9px; }
+select:has(> .hmi-native-value) option:checked::after,
+.hmi-option-menu [role=option][data-selected]::after { position: absolute; inset-inline-end: 9px; }
+select:has(> .hmi-native-value) option:checked::after,
+.hmi-option-menu [role=option][data-selected]::after,
+body .ant-select-dropdown .ant-select-item-option-selected .ant-select-item-option-state:empty::after {
+  content: ""; display: block; flex: none; width: 5px; height: 10px; margin: -2px 4px 0 2px;
+  border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg);
+}
+.hmi-option-menu [role=option][data-disabled],
+body .ant-select-dropdown .ant-select-item-option.ant-select-item-option-disabled {
+  color: var(--pick-muted); opacity: .55; cursor: default;
+}
+@media (forced-colors: active) {
+  .hmi-select-arrow { background: ButtonText; forced-color-adjust: none; }
+  .hmi-option-menu [role=option][data-selected], select option:checked { outline: 1px solid Highlight; outline-offset: -1px; }
+}

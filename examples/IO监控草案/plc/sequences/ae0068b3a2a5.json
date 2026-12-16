@@ -1,0 +1,45 @@
+{
+  "id": "ae0068b3a2a5",
+  "name": "Claude 复核",
+  "description": "",
+  "blockName": "FB_Sequence",
+  "initial": "s1",
+  "variables": [
+    {
+      "name": "Start",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "启动",
+      "address": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "no": 10,
+      "name": "初始",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": []
+    },
+    {
+      "id": "s2",
+      "no": 20,
+      "name": "夹取",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": []
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t1",
+      "from": "s1",
+      "to": "s2",
+      "condition": "StepTime >= T#2S",
+      "comment": ""
+    }
+  ],
+  "created_at": "2026-12-12T02:11:10+08:00",
+  "updated_at": "2026-12-12T02:12:23.928743+08:00"
+}

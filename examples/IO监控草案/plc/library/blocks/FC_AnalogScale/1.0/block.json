@@ -1,0 +1,167 @@
+{
+  "name": "FC_AnalogScale",
+  "kind": "FC",
+  "version": "1.0",
+  "platforms": {
+    "tia": {
+      "interface": [
+        {
+          "section": "Input",
+          "name": "Raw",
+          "type": "Int",
+          "default": "",
+          "comment": "通道原始值"
+        },
+        {
+          "section": "Input",
+          "name": "RawLow",
+          "type": "Int",
+          "default": "",
+          "comment": "原始值下限，如 0"
+        },
+        {
+          "section": "Input",
+          "name": "RawHigh",
+          "type": "Int",
+          "default": "",
+          "comment": "原始值上限，如 27648"
+        },
+        {
+          "section": "Input",
+          "name": "EngLow",
+          "type": "Real",
+          "default": "",
+          "comment": "工程量下限"
+        },
+        {
+          "section": "Input",
+          "name": "EngHigh",
+          "type": "Real",
+          "default": "",
+          "comment": "工程量上限"
+        },
+        {
+          "section": "Output",
+          "name": "Bad",
+          "type": "Bool",
+          "default": "",
+          "comment": "量程无效或信号超出测量范围，此时返回工程量下限"
+        },
+        {
+          "section": "Temp",
+          "name": "span",
+          "type": "Real",
+          "default": "",
+          "comment": ""
+        },
+        {
+          "section": "Temp",
+          "name": "margin",
+          "type": "Real",
+          "default": "",
+          "comment": ""
+        },
+        {
+          "section": "Temp",
+          "name": "value",
+          "type": "Real",
+          "default": "",
+          "comment": ""
+        }
+      ],
+      "hash": "d3bdcf0888d44414",
+      "body_hash": "737f916631ce4abf",
+      "declared_version": "1.0",
+      "file": "FC_AnalogScale.scl",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [
+        "INT_TO_REAL"
+      ],
+      "quoted_refs": [],
+      "warnings": []
+    },
+    "codesys": {
+      "interface": [
+        {
+          "section": "Input",
+          "name": "Raw",
+          "type": "INT",
+          "default": "",
+          "comment": "通道原始值"
+        },
+        {
+          "section": "Input",
+          "name": "RawLow",
+          "type": "INT",
+          "default": "",
+          "comment": "原始值下限，如 0"
+        },
+        {
+          "section": "Input",
+          "name": "RawHigh",
+          "type": "INT",
+          "default": "",
+          "comment": "原始值上限，如 27648"
+        },
+        {
+          "section": "Input",
+          "name": "EngLow",
+          "type": "REAL",
+          "default": "",
+          "comment": "工程量下限"
+        },
+        {
+          "section": "Input",
+          "name": "EngHigh",
+          "type": "REAL",
+          "default": "",
+          "comment": "工程量上限"
+        },
+        {
+          "section": "Output",
+          "name": "Bad",
+          "type": "BOOL",
+          "default": "",
+          "comment": "量程无效或信号超出测量范围，此时返回工程量下限"
+        },
+        {
+          "section": "Temp",
+          "name": "span",
+          "type": "REAL",
+          "default": "",
+          "comment": ""
+        },
+        {
+          "section": "Temp",
+          "name": "margin",
+          "type": "REAL",
+          "default": "",
+          "comment": ""
+        },
+        {
+          "section": "Temp",
+          "name": "value",
+          "type": "REAL",
+          "default": "",
+          "comment": ""
+        }
+      ],
+      "hash": "12fb83055a381f09",
+      "body_hash": "71e36a55f2512f68",
+      "declared_version": "",
+      "file": "FC_AnalogScale.st",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [
+        "INT_TO_REAL"
+      ],
+      "quoted_refs": [],
+      "warnings": []
+    }
+  },
+  "created_at": "2026-12-10T00:13:11+08:00",
+  "return_type": "Real",
+  "instance_of": "",
+  "title": "模拟量量程转换",
+  "dependencies": [],
+  "missing": []
+}

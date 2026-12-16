@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "status": "SOURCE_UPDATED_FINAL_UNIFIED_VALIDATION_PENDING",
+  "install_relative_root": "assets/pro-native-bridge/hot-attach",
+  "default_bootstrap_dependency": "../bootstrap",
+  "allowlist": [
+    {
+      "file": "prepare_hot_attach.py",
+      "sha256": "664be6e17d92f2f0e1a37e603393d48d0958250b0574c60d7a92a4801cddc19e",
+      "bytes": 11650
+    },
+    {
+      "file": "build_hook_pe.py",
+      "sha256": "66721db214723dfe818aa5db11b80773ffec9e55de534fe308fc00c03307e81a",
+      "bytes": 7975
+    },
+    {
+      "file": "build_native_loop.py",
+      "sha256": "75fedbbb524a4df1acfc3321dcbd89dd78bc6a8a51f9f133258575e2660fce1a",
+      "bytes": 6786
+    },
+    {
+      "file": "source/HotAttachComEntry.cs",
+      "sha256": "db8bb5239942a441e252653c369b553145560b4abcc2655cd531a6c4577107fd",
+      "bytes": 1316
+    },
+    {
+      "file": "source/HotAttachClient.cs",
+      "sha256": "d6af6f85c0cea96533e1ea65ecb92f9e6f704b9a24d49dee882a9aeb796acacc",
+      "bytes": 13572
+    },
+    {
+      "file": "source/OwnMessageLoopHost.cs",
+      "sha256": "93fc1b3995b8b02a225bd764decdf13bfd4a20130f5aaf99a9d998695e0eee05",
+      "bytes": 1282
+    },
+    {
+      "file": "source/OwnPingEngine.cs",
+      "sha256": "50b95539611f06688110f4f6cec4857e9d2c77ecba5ad04392bc36f135130fe1",
+      "bytes": 1040
+    },
+    {
+      "file": "README.md",
+      "sha256": "bacd346667b5798ad588dd463482de85ae489e5249f4a449bdff960d58c5ee20",
+      "bytes": 10449
+    },
+    {
+      "file": "validation-summary.json",
+      "sha256": "bb293c1bbd12756514b0b703f011765c3bba5143809a4fba423b7b32a8be70fd",
+      "bytes": 4169
+    }
+  ],
+  "bootstrap_dependencies": [
+    {
+      "file": "../bootstrap/source/Bootstrap.cs",
+      "sha256": "143d738e53ef110a005b333791757e02cda63d2fea5265b9cb22aa2c6802a06d"
+    },
+    {
+      "file": "../bootstrap/source/BootstrapLayout.cs",
+      "sha256": "253ad8022d5a8de104c4659fb475b5a413a5d7f7ebb198d41134315709ba5bb9"
+    },
+    {
+      "file": "../bootstrap/source/EngineLoader.cs",
+      "sha256": "52fbbfbd773da059d33e9773b8a379982a5353842c88468f9e4a2c489c81bc89"
+    },
+    {
+      "file": "../bootstrap/source/DurableQueuePump.cs",
+      "sha256": "5f027c965665e5dfee3f55db89f9050b8daa2f8cf6062c4e3e50bc296b807f51"
+    },
+    {
+      "file": "../bootstrap/source/NullSafeDispatch.cs",
+      "sha256": "e56f2f7547300dd740a038803eff4ba65c0ed829c5e1a2c7ede0a7b081a47bf7"
+    },
+    {
+      "file": "../bootstrap/build_native_wrapper.py",
+      "sha256": "63d9d6bc8864072dac5849f61fadf15d4c24f5c91de25907f5452f72fd134ce7"
+    },
+    {
+      "file": "../bootstrap/loader-capability.current.json",
+      "sha256": "d141f8aacc667d6e21b99bf05da88d2f1ce0f3386c10c8dcbde617748cdc5f42"
+    },
+    {
+      "file": "../bootstrap/stage_engine.py",
+      "sha256": "7d0ca26f7640f2adc344da246372c479966d11f86f8b7944423b8664eb68195c"
+    },
+    {
+      "file": "../bootstrap/pe_image.py",
+      "sha256": "c4b1f16670f9c1da8cf716c55fc3192ade3f863e5934369997dfe0456af67574"
+    },
+    {
+      "file": "../bootstrap/select_engine.py",
+      "sha256": "b5949a54721207ef57590126f0d6a87959054de04bbabaf33f98aa7f2d2e522a"
+    },
+    {
+      "file": "../bootstrap/managed_pe.py",
+      "sha256": "a8a9d5aa56f51b87c212a1bde735ad833231e13f860d95949c680dd8234846ff"
+    }
+  ],
+  "exclude_everything_else": true,
+  "excluded_local_directories": [
+    "own-loop-*",
+    "own-native-loop-*",
+    "pro-ping-prepared-*",
+    "compile-final-*",
+    "__pycache__"
+  ],
+  "distribution_contains_vendor_binaries_or_projects": false,
+  "unbound_templates_have_task_paths_or_PIDs": false,
+  "staging_contract": {
+    "bootstrap_scope_sha256_key_present": true,
+    "engines_directory_created_in_Pro_mode": true,
+    "pro_without_ping_only_leaves_active_engine_absent": true,
+    "existing_stage_engine_py_used": true,
+    "matching_scope_task_runtime_install_required": true,
+    "old_active_engine_not_overwritten": true
+  },
+  "real_Pro_hot_attach_verified": true,
+  "own_pure_native_cold_CLR_mechanism_verified": true,
+  "no_current_user_project_operated": true,
+  "real_Pro_verification_scope": "Ping-only connection layer, same original UI thread, no native project object read or manufacturer business method; not project or new-machine acceptance.",
+  "Medium_HKCU_registration_verified": false,
+  "current_revision": "0104-portability",
+  "current_revision_verification": "../../../references/pro-native-portability-validation.json",
+  "historical_status": "SOURCE_READY_PORTABILITY_BOUND_COMPILE_AND_OWN_HOST_TESTED",
+  "current_source_revision": "adaptive-native-locator-v5",
+  "existing_engine_selection_command": "../bootstrap/select_engine.py"
+}

@@ -1,0 +1,1049 @@
+/* 资料库页补充样式（F18 / F22 / F58）：两栏（左：资料列表；右：手册阅读 或 故障代码表）。
+   只使用 tokens.css 里已有的变量；本文件不覆盖 styles.css 里的任何既有选择器。
+   D27 / F58：两栏与案例库一致；章节目录改为阅读区右上角"目录"按钮浮出的面板。 */
+
+/* ==========================================================================
+   零、页面骨架（页面没有统一头部：标题在左栏顶部）
+   ========================================================================== */
+
+.view-knowledge {
+  padding: 0;
+}
+
+.knowledge-page-wrapper {
+  gap: 0;
+}
+
+.kb-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.kb-fill-height {
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==========================================================================
+   一、两栏框架：左 280px 列表（自己滚动），右 minmax(0, 1fr) 阅读区
+   ========================================================================== */
+
+.kb-browser {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--c-canvas);
+}
+
+.kb-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--c-frame);
+  border-right: 1px solid var(--c-border);
+}
+
+/* 左栏顶部：页面标题 + 资源包名称 / 版本 */
+.kb-side-head {
+  flex: none;
+  padding: var(--sp-5) var(--sp-4) var(--sp-3);
+  border-bottom: 1px solid var(--c-line-soft);
+  min-width: 0;
+}
+
+.kb-side-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.kb-side-title {
+  font: 600 var(--fs-title)/var(--lh-title) var(--font-sans);
+  color: var(--c-text);
+  white-space: nowrap;
+}
+
+.kb-side-sub {
+  margin-top: 2px;
+  font-size: var(--fs-meta);
+  line-height: 16px;
+  color: var(--c-text-4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kb-side-filter {
+  flex: none;
+  padding: var(--sp-3) var(--sp-4) var(--sp-2);
+}
+
+.kb-side-filter-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.kb-pane-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* 系列胶囊（D29 F67）：全部 + 各系列；选中黑底白字，可换行 */
+.kb-series-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+
+.kb-series-bar[hidden] {
+  display: none;
+}
+
+.kb-series-pill {
+  max-width: 100%;
+  height: var(--ctl-h-sm);
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--chip-radius);
+  background: var(--c-panel);
+  color: var(--c-text-2);
+  font-family: inherit;
+  font-size: var(--ctl-fs-sm);
+  font-weight: var(--ctl-fw);
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.kb-series-pill:hover {
+  color: var(--c-text);
+  border-color: var(--ctl-border-hover);
+}
+
+.kb-series-pill.is-active {
+  background: var(--c-ink);
+  border-color: var(--c-ink);
+  color: var(--c-on-accent);
+}
+
+/* 手册 / 其他 分组的小字标题 */
+.kb-doc-group {
+  padding: var(--sp-3) 16px var(--sp-1);
+  font-size: var(--fs-meta);
+  line-height: 16px;
+  color: var(--c-text-4);
+}
+
+/* 列表里的状态与空文案 */
+.kb-list-status {
+  padding: 24px 12px;
+  text-align: center;
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+}
+
+/* 右栏：两个面板，只显示当前的一个 */
+.kb-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--c-canvas);
+}
+
+.kb-main > .kb-tab-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kb-tab-panel[hidden] {
+  display: none;
+}
+
+/* 未打开资源包时的右栏空状态：文字与结构交给 emptyState.ts，这里只保证它撑满面板 */
+.kb-tab-empty {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ==========================================================================
+   二、左栏文档列表（故障代码表入口和文档行共用同一套样式）
+   ========================================================================== */
+
+.kb-doc-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--row-h-sm);
+  box-sizing: border-box;
+  padding: 8px 16px;
+  border: none;
+  border-bottom: 1px solid var(--c-line-soft);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--ctl-fs);
+  color: var(--c-text);
+  text-align: left;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.kb-doc-row[hidden] {
+  display: none;
+}
+
+.kb-doc-row:hover {
+  background: var(--c-hover);
+}
+
+/* 选中项：白底 + 1px 边框环（D29） */
+.kb-doc-row.is-active {
+  background: var(--c-panel);
+  box-shadow: inset 0 0 0 1px var(--c-border);
+}
+
+.kb-doc-row-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 标题一行，超出省略 */
+.kb-doc-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-item);
+  line-height: 20px;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kb-doc-type {
+  flex-shrink: 0;
+  font-size: var(--fs-tiny);
+  line-height: 16px;
+  color: var(--c-text-3);
+  background: var(--c-pill-bg);
+  border-radius: var(--r-md);
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.kb-doc-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--fs-meta);
+  line-height: 16px;
+  color: var(--c-text-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kb-doc-meta-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   三、手册阅读（右栏）：工具条 + 原文 + 浮出的章节目录
+   ========================================================================== */
+
+.kb-read-col {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 工具条 44px：当前手册名在左，"目录"按钮在右上角 */
+.kb-read-bar {
+  flex: none;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-6);
+  border-bottom: 1px solid var(--c-line-soft);
+  min-width: 0;
+}
+
+.kb-read-bar-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-item);
+  font-weight: 600;
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kb-outline-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--ctl-h);
+  padding: 0 var(--ctl-pad-x);
+}
+
+.kb-outline-btn.is-active {
+  background: var(--c-hover);
+}
+
+.kb-outline-btn svg {
+  display: block;
+}
+
+/* 章节目录浮层：宽 280px，最高 70vh，自己滚动，--shadow-md */
+.kb-outline-pop {
+  position: absolute;
+  top: 52px;
+  right: var(--sp-6);
+  z-index: 20;
+  width: 280px;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.kb-outline-pop[hidden] {
+  display: none;
+}
+
+.kb-outline-pop .kb-outline-tree {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 6px;
+}
+
+.kb-outline-search-box {
+  flex-shrink: 0;
+  padding: 10px 12px 6px;
+}
+
+.kb-outline-search {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.kb-outline-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.kb-outline-row:hover {
+  background: var(--c-hover);
+}
+
+.kb-outline-row.is-active {
+  background: var(--c-list-selected);
+}
+
+.kb-outline-twist {
+  flex-shrink: 0;
+  width: 16px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text-3);
+}
+
+/* 无子章节的行用占位符对齐折叠箭头 */
+.kb-outline-twist.is-leaf {
+  visibility: hidden;
+}
+
+.kb-outline-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-all;
+}
+
+.kb-outline-page {
+  flex-shrink: 0;
+  margin-left: 6px;
+  font-size: var(--fs-tiny);
+  line-height: 18px;
+  color: var(--c-text-4);
+  white-space: nowrap;
+}
+
+/* 原文区（D29 F67）：白底，内容列最宽 720px 居中，内边距 40px 48px，自己滚动 */
+.kb-read-scroll {
+  padding: 40px 48px;
+  background: var(--c-panel);
+}
+
+.kb-read-placeholder,
+.kb-read-status {
+  padding: 32px 0;
+  text-align: center;
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.kb-read-chunk {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--c-line-soft);
+  box-sizing: border-box;
+}
+
+.kb-read-chunk:last-child {
+  border-bottom: none;
+}
+
+/* 提示段落（kind = note）：浅灰底、左侧细线、标"提示"，不给出出处复制按钮 */
+.kb-read-chunk.is-note {
+  background: var(--c-subtle);
+  border-left: 3px solid var(--c-line);
+  border-bottom: none;
+  border-radius: var(--r-sm);
+  margin: 12px auto;
+  padding: 12px 16px;
+}
+
+.kb-read-chunk-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.kb-read-note-tag {
+  flex-shrink: 0;
+  font-size: var(--fs-tiny);
+  line-height: 16px;
+  color: var(--c-text-3);
+  background: var(--c-hover);
+  border-radius: var(--r-md);
+  padding: 0 6px;
+}
+
+.kb-read-loc {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 小号安静按钮：段落"复制出处"、代码行展开后的"复制"共用 */
+.kb-mini-btn {
+  appearance: none;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--fs-tiny);
+  line-height: 18px;
+  color: var(--c-text-4);
+  padding: 2px 6px;
+  border-radius: var(--r-sm);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.kb-mini-btn:hover {
+  background: var(--c-hover);
+  color: var(--c-text);
+}
+
+.kb-read-text {
+  font-size: var(--fs-item);
+  line-height: 1.8;
+  color: var(--c-text);
+  overflow-wrap: break-word;
+}
+
+.kb-read-footer {
+  display: flex;
+  justify-content: center;
+  padding: 18px 0 8px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.kb-read-end {
+  padding: 18px 0 8px;
+  text-align: center;
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* ==========================================================================
+   三之二、资源包概览（没选手册时的阅读区，F61）：内容最宽 760px 居中，上下 24px
+   ========================================================================== */
+
+.kb-overview {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.kb-ov-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kb-ov-title {
+  margin: 0;
+  font: 600 var(--fs-xl)/28px var(--font-sans);
+  color: var(--c-text);
+  overflow-wrap: anywhere;
+}
+
+.kb-ov-ver {
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+}
+
+.kb-ov-meta {
+  margin-top: 4px;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-4);
+}
+
+.kb-ov-label {
+  margin-bottom: 8px;
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+}
+
+.kb-ov-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+/* 系列卡：同工作台的卡片样式（1px 边框、圆角、面板底色） */
+.kb-ov-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  background: var(--c-panel);
+}
+
+.kb-ov-card-name {
+  font: 600 var(--fs-section)/20px var(--font-sans);
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kb-ov-card-count {
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-4);
+}
+
+.kb-ov-doc {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 3px 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-2);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.kb-ov-doc:hover,
+.kb-ov-more:hover {
+  color: var(--c-accent);
+}
+
+.kb-ov-more {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+  cursor: pointer;
+}
+
+/* 故障代码表入口：和系列卡同样的边框，整行可点 */
+.kb-ov-codes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  background: var(--c-panel);
+  font-family: inherit;
+  font-size: var(--fs-item);
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.kb-ov-codes:hover {
+  background: var(--c-hover);
+}
+
+.kb-ov-codes svg {
+  flex: none;
+  color: var(--c-text-3);
+}
+
+/* ==========================================================================
+   四、故障代码表（右栏的第二个面板）
+   ========================================================================== */
+
+.kb-fc-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 24px 0;
+  box-sizing: border-box;
+}
+
+.kb-fc-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.kb-fc-series {
+  width: 180px;
+  flex-shrink: 0;
+}
+
+.kb-fc-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.kb-fc-count {
+  flex-shrink: 0;
+  font-size: var(--fs-meta);
+  color: var(--c-text-3);
+  white-space: nowrap;
+}
+
+.kb-fc-hint {
+  margin-top: 8px;
+  font-size: var(--fs-meta);
+  line-height: 20px;
+  color: var(--c-warning);
+  flex-shrink: 0;
+}
+
+.kb-fc-header,
+.kb-fc-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 150px 160px 24px;
+  gap: 10px;
+  align-items: center;
+}
+
+.kb-fc-header {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--c-line);
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+  flex-shrink: 0;
+}
+
+.kb-fc-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.kb-fc-row {
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-bottom: 1px solid var(--c-line-soft);
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.kb-fc-row:hover {
+  background: var(--c-hover);
+}
+
+.kb-fc-row.is-open {
+  background: var(--c-subtle);
+}
+
+.kb-fc-code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-item);
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kb-fc-name {
+  font-size: var(--fs-item);
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kb-fc-series-cell {
+  font-size: var(--fs-meta);
+  color: var(--c-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kb-fc-page {
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kb-fc-caret {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text-4);
+  transition: transform var(--dur-fast) ease;
+}
+
+.kb-fc-row.is-open .kb-fc-caret {
+  transform: rotate(180deg);
+}
+
+.kb-fc-status {
+  padding: 32px 0;
+  text-align: center;
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+}
+
+/* 展开行：左内边距对齐"名称"列 */
+.kb-fc-detail {
+  padding: 12px 16px 16px 132px;
+  border-bottom: 1px solid var(--c-line-soft);
+  background: var(--c-subtle);
+}
+
+.kb-fc-detail-desc {
+  font-size: var(--fs-item);
+  line-height: 22px;
+  color: var(--c-text);
+  overflow-wrap: anywhere;
+}
+
+.kb-fc-desc-empty {
+  color: var(--c-text-4);
+  font-style: italic;
+  font-size: var(--fs-meta);
+}
+
+.kb-fc-desc-group {
+  margin-bottom: 8px;
+}
+
+.kb-fc-desc-group:last-child {
+  margin-bottom: 0;
+}
+
+.kb-fc-desc-label {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--c-text);
+  margin-bottom: 4px;
+}
+
+.kb-fc-desc-list {
+  margin: 0;
+  padding-left: 20px;
+  list-style-type: disc;
+}
+
+.kb-fc-desc-list li {
+  font-size: var(--fs-item);
+  line-height: 20px;
+  color: var(--c-text-2);
+  margin-bottom: 3px;
+}
+
+.kb-fc-desc-list li:last-child {
+  margin-bottom: 0;
+}
+
+.kb-fc-detail-src {
+  margin-top: 8px;
+  font-size: var(--fs-meta);
+  line-height: 18px;
+  color: var(--c-text-4);
+  overflow-wrap: anywhere;
+}
+
+.kb-fc-detail-actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   五、关于
+   ========================================================================== */
+
+.kb-about {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.kb-ab-title {
+  margin: 0 0 6px;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.kb-ab-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.kb-ab-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--c-line-soft);
+}
+
+.kb-ab-row:last-child {
+  border-bottom: none;
+}
+
+.kb-ab-label {
+  font-size: var(--fs-meta);
+  line-height: 20px;
+  color: var(--c-text-4);
+}
+
+.kb-ab-value {
+  font-size: var(--fs-item);
+  line-height: 20px;
+  color: var(--c-text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kb-ab-mono {
+  font-family: var(--font-mono);
+}
+
+.kb-ab-empty {
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+  padding: 4px 0;
+}
+
+.kb-ab-inline-tag {
+  margin-left: 8px;
+}
+
+.kb-ab-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kb-ab-list li {
+  font-size: var(--fs-item);
+  line-height: 22px;
+  color: var(--c-text);
+}
+
+.kb-ab-note {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--c-line);
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+}
+
+/* ==========================================================================
+   六、小屏适配（最小 1024×640，不出现横向滚动条）
+   ========================================================================== */
+
+@media (max-width: 1279px) {
+  .kb-fc-header,
+  .kb-fc-row {
+    grid-template-columns: 88px minmax(0, 1fr) 116px 136px 22px;
+  }
+
+  .kb-fc-detail {
+    padding-left: 110px;
+  }
+}
+
+/* ==========================================================================
+   七、章节目录常驻（D29 F67）：窗口宽 ≥ 1200px 时，目录固定在阅读区右侧 240px，
+   不再显示"目录"按钮；窗口更窄时仍用上面的浮出面板。
+   ========================================================================== */
+
+@container workspace (min-width: 1230px) {
+  .kb-read-col {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-rows: 44px minmax(0, 1fr);
+  }
+
+  .kb-read-col > .kb-read-bar {
+    grid-column: 1;
+    grid-row: 1;
+    border-right: none;
+  }
+
+  .kb-read-col > .kb-read-scroll {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 0;
+  }
+
+  .kb-outline-btn {
+    display: none;
+  }
+
+  /* 目录面板：右侧整列，顶部标题与工具条等高；覆盖浮出面板的定位与阴影 */
+  .kb-read-col > .kb-outline-pop,
+  .kb-read-col > .kb-outline-pop[hidden] {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1 / 3;
+    position: static;
+    top: auto;
+    right: auto;
+    width: auto;
+    max-height: none;
+    min-height: 0;
+    border: none;
+    border-left: 1px solid var(--c-border);
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--c-frame);
+  }
+
+  .kb-read-col > .kb-outline-pop::before {
+    content: "目录";
+    flex: none;
+    height: 44px;
+    box-sizing: border-box;
+    padding: 0 var(--sp-4);
+    line-height: 44px;
+    font-size: var(--fs-item);
+    font-weight: 600;
+    color: var(--c-text);
+    border-bottom: 1px solid var(--c-line-soft);
+  }
+}

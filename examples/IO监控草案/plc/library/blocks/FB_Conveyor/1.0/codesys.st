@@ -1,0 +1,10 @@
+FUNCTION_BLOCK FB_Conveyor
+VAR_INPUT
+  Start : BOOL; (* 启动 *)
+  Stop : BOOL;
+END_VAR
+VAR_OUTPUT
+  Run : BOOL;
+END_VAR
+Run := (Start OR Run) AND NOT Stop;
+END_FUNCTION_BLOCK

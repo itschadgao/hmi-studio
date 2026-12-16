@@ -1,0 +1,2255 @@
+{
+  "name": "取放工站",
+  "sequenceName": "取放工站（虚拟调试示例）",
+  "sequenceId": "9a99c5f98c00",
+  "configUpdatedAt": "2026-12-11T15:22:08.793863",
+  "sequenceUpdatedAt": "2026-12-11T15:22:08+08:00",
+  "scanMs": 10,
+  "seed": 39,
+  "baseline": {
+    "name": "正常",
+    "outcome": "passed",
+    "passed": true,
+    "t": 34810.0,
+    "cycles": 10,
+    "stepNo": 10,
+    "step": "s10",
+    "cycleMs": 3481.0,
+    "stop": "cycles",
+    "waiting": [
+      {
+        "transition": "t1",
+        "condition": "X_FeedAtPick",
+        "variables": [
+          "X_FeedAtPick"
+        ]
+      },
+      {
+        "transition": "t2",
+        "condition": "StepTime >= T#3500MS",
+        "variables": [
+          "StepTime"
+        ]
+      }
+    ],
+    "issues": []
+  },
+  "timing": {
+    "cycle": {
+      "count": 10,
+      "min": 3480.0,
+      "max": 3490.0,
+      "mean": 3481.0
+    },
+    "hourly": 1034.1855788566504,
+    "steps": [
+      {
+        "count": 10,
+        "min": 560.0,
+        "max": 570.0,
+        "mean": 561.0,
+        "id": "s10",
+        "no": 10,
+        "name": "等候来料",
+        "reason": {
+          "devices": [
+            "Feed"
+          ],
+          "variables": [
+            "X_FeedAtPick"
+          ],
+          "condition": "X_FeedAtPick"
+        }
+      },
+      {
+        "count": 10,
+        "min": 400.0,
+        "max": 400.0,
+        "mean": 400.0,
+        "id": "s20",
+        "no": 20,
+        "name": "下降取料",
+        "reason": {
+          "devices": [
+            "CylZ"
+          ],
+          "variables": [
+            "X_ZExt"
+          ],
+          "condition": "X_ZExt"
+        }
+      },
+      {
+        "count": 10,
+        "min": 220.0,
+        "max": 220.0,
+        "mean": 220.0,
+        "id": "s30",
+        "no": 30,
+        "name": "夹紧工件",
+        "reason": {
+          "devices": [
+            "Grip"
+          ],
+          "variables": [
+            "X_GripClosed",
+            "X_Holding"
+          ],
+          "condition": "X_GripClosed AND X_Holding"
+        }
+      },
+      {
+        "count": 10,
+        "min": 380.0,
+        "max": 380.0,
+        "mean": 380.0,
+        "id": "s40",
+        "no": 40,
+        "name": "抬升工件",
+        "reason": {
+          "devices": [
+            "CylZ"
+          ],
+          "variables": [
+            "X_ZRet"
+          ],
+          "condition": "X_ZRet"
+        }
+      },
+      {
+        "count": 10,
+        "min": 480.0,
+        "max": 480.0,
+        "mean": 480.0,
+        "id": "s50",
+        "no": 50,
+        "name": "横移到出料位",
+        "reason": {
+          "devices": [
+            "CylX"
+          ],
+          "variables": [
+            "X_XExt"
+          ],
+          "condition": "X_XExt"
+        }
+      },
+      {
+        "count": 10,
+        "min": 400.0,
+        "max": 400.0,
+        "mean": 400.0,
+        "id": "s60",
+        "no": 60,
+        "name": "下降放料",
+        "reason": {
+          "devices": [
+            "CylZ"
+          ],
+          "variables": [
+            "X_ZExt"
+          ],
+          "condition": "X_ZExt"
+        }
+      },
+      {
+        "count": 10,
+        "min": 190.0,
+        "max": 190.0,
+        "mean": 190.0,
+        "id": "s70",
+        "no": 70,
+        "name": "张开放料",
+        "reason": {
+          "devices": [
+            "Grip"
+          ],
+          "variables": [
+            "X_GripOpen"
+          ],
+          "condition": "X_GripOpen"
+        }
+      },
+      {
+        "count": 10,
+        "min": 380.0,
+        "max": 380.0,
+        "mean": 380.0,
+        "id": "s80",
+        "no": 80,
+        "name": "抬升夹爪",
+        "reason": {
+          "devices": [
+            "CylZ"
+          ],
+          "variables": [
+            "X_ZRet"
+          ],
+          "condition": "X_ZRet"
+        }
+      },
+      {
+        "count": 10,
+        "min": 470.0,
+        "max": 470.0,
+        "mean": 470.0,
+        "id": "s90",
+        "no": 90,
+        "name": "横移复位",
+        "reason": {
+          "devices": [
+            "CylX"
+          ],
+          "variables": [
+            "X_XRet"
+          ],
+          "condition": "X_XRet"
+        }
+      }
+    ],
+    "cycles": [
+      {
+        "number": 1,
+        "time": 3490,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 570,
+            "reason": {
+              "variables": [
+                "X_FeedAtPick"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "X_FeedAtPick"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 570,
+            "end": 970,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 970,
+            "end": 1190,
+            "reason": {
+              "variables": [
+                "X_GripClosed",
+                "X_Holding"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripClosed AND X_Holding"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1190,
+            "end": 1570,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1570,
+            "end": 2050,
+            "reason": {
+              "variables": [
+                "X_XExt"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XExt"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2050,
+            "end": 2450,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 2450,
+            "end": 2640,
+            "reason": {
+              "variables": [
+                "X_GripOpen"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripOpen"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 2640,
+            "end": 3020,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 3020,
+            "end": 3490,
+            "reason": {
+              "variables": [
+                "X_XRet"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XRet"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Feed",
+            "start": 10,
+            "end": 580
+          },
+          {
+            "id": "CylZ",
+            "start": 570,
+            "end": 970
+          },
+          {
+            "id": "Grip",
+            "start": 970,
+            "end": 1190
+          },
+          {
+            "id": "CylZ",
+            "start": 1190,
+            "end": 1570
+          },
+          {
+            "id": "CylX",
+            "start": 1570,
+            "end": 2050
+          },
+          {
+            "id": "CylZ",
+            "start": 2050,
+            "end": 2450
+          },
+          {
+            "id": "Grip",
+            "start": 2450,
+            "end": 2640
+          },
+          {
+            "id": "CylZ",
+            "start": 2640,
+            "end": 3020
+          },
+          {
+            "id": "CylX",
+            "start": 3020,
+            "end": 3490
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "time": 3480,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "X_FeedAtPick"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "X_FeedAtPick"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 560,
+            "end": 960,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 960,
+            "end": 1180,
+            "reason": {
+              "variables": [
+                "X_GripClosed",
+                "X_Holding"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripClosed AND X_Holding"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1180,
+            "end": 1560,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1560,
+            "end": 2040,
+            "reason": {
+              "variables": [
+                "X_XExt"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XExt"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2040,
+            "end": 2440,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 2440,
+            "end": 2630,
+            "reason": {
+              "variables": [
+                "X_GripOpen"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripOpen"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 2630,
+            "end": 3010,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 3010,
+            "end": 3480,
+            "reason": {
+              "variables": [
+                "X_XRet"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XRet"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 570
+          },
+          {
+            "id": "CylZ",
+            "start": 560,
+            "end": 960
+          },
+          {
+            "id": "Grip",
+            "start": 960,
+            "end": 1180
+          },
+          {
+            "id": "CylZ",
+            "start": 1180,
+            "end": 1560
+          },
+          {
+            "id": "CylX",
+            "start": 1560,
+            "end": 2040
+          },
+          {
+            "id": "CylZ",
+            "start": 2040,
+            "end": 2440
+          },
+          {
+            "id": "Grip",
+            "start": 2440,
+            "end": 2630
+          },
+          {
+            "id": "CylZ",
+            "start": 2630,
+            "end": 3010
+          },
+          {
+            "id": "CylX",
+            "start": 3010,
+            "end": 3480
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "time": 3480,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "X_FeedAtPick"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "X_FeedAtPick"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 560,
+            "end": 960,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 960,
+            "end": 1180,
+            "reason": {
+              "variables": [
+                "X_GripClosed",
+                "X_Holding"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripClosed AND X_Holding"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1180,
+            "end": 1560,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1560,
+            "end": 2040,
+            "reason": {
+              "variables": [
+                "X_XExt"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XExt"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2040,
+            "end": 2440,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 2440,
+            "end": 2630,
+            "reason": {
+              "variables": [
+                "X_GripOpen"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripOpen"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 2630,
+            "end": 3010,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 3010,
+            "end": 3480,
+            "reason": {
+              "variables": [
+                "X_XRet"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XRet"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 570
+          },
+          {
+            "id": "CylZ",
+            "start": 560,
+            "end": 960
+          },
+          {
+            "id": "Grip",
+            "start": 960,
+            "end": 1180
+          },
+          {
+            "id": "CylZ",
+            "start": 1180,
+            "end": 1560
+          },
+          {
+            "id": "CylX",
+            "start": 1560,
+            "end": 2040
+          },
+          {
+            "id": "CylZ",
+            "start": 2040,
+            "end": 2440
+          },
+          {
+            "id": "Grip",
+            "start": 2440,
+            "end": 2630
+          },
+          {
+            "id": "CylZ",
+            "start": 2630,
+            "end": 3010
+          },
+          {
+            "id": "CylX",
+            "start": 3010,
+            "end": 3480
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "time": 3480,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "X_FeedAtPick"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "X_FeedAtPick"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 560,
+            "end": 960,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 960,
+            "end": 1180,
+            "reason": {
+              "variables": [
+                "X_GripClosed",
+                "X_Holding"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripClosed AND X_Holding"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1180,
+            "end": 1560,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1560,
+            "end": 2040,
+            "reason": {
+              "variables": [
+                "X_XExt"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XExt"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2040,
+            "end": 2440,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 2440,
+            "end": 2630,
+            "reason": {
+              "variables": [
+                "X_GripOpen"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripOpen"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 2630,
+            "end": 3010,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 3010,
+            "end": 3480,
+            "reason": {
+              "variables": [
+                "X_XRet"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XRet"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 570
+          },
+          {
+            "id": "CylZ",
+            "start": 560,
+            "end": 960
+          },
+          {
+            "id": "Grip",
+            "start": 960,
+            "end": 1180
+          },
+          {
+            "id": "CylZ",
+            "start": 1180,
+            "end": 1560
+          },
+          {
+            "id": "CylX",
+            "start": 1560,
+            "end": 2040
+          },
+          {
+            "id": "CylZ",
+            "start": 2040,
+            "end": 2440
+          },
+          {
+            "id": "Grip",
+            "start": 2440,
+            "end": 2630
+          },
+          {
+            "id": "CylZ",
+            "start": 2630,
+            "end": 3010
+          },
+          {
+            "id": "CylX",
+            "start": 3010,
+            "end": 3480
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "time": 3480,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "X_FeedAtPick"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "X_FeedAtPick"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 560,
+            "end": 960,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 960,
+            "end": 1180,
+            "reason": {
+              "variables": [
+                "X_GripClosed",
+                "X_Holding"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripClosed AND X_Holding"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1180,
+            "end": 1560,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1560,
+            "end": 2040,
+            "reason": {
+              "variables": [
+                "X_XExt"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XExt"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2040,
+            "end": 2440,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 2440,
+            "end": 2630,
+            "reason": {
+              "variables": [
+                "X_GripOpen"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripOpen"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 2630,
+            "end": 3010,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 3010,
+            "end": 3480,
+            "reason": {
+              "variables": [
+                "X_XRet"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XRet"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 570
+          },
+          {
+            "id": "CylZ",
+            "start": 560,
+            "end": 960
+          },
+          {
+            "id": "Grip",
+            "start": 960,
+            "end": 1180
+          },
+          {
+            "id": "CylZ",
+            "start": 1180,
+            "end": 1560
+          },
+          {
+            "id": "CylX",
+            "start": 1560,
+            "end": 2040
+          },
+          {
+            "id": "CylZ",
+            "start": 2040,
+            "end": 2440
+          },
+          {
+            "id": "Grip",
+            "start": 2440,
+            "end": 2630
+          },
+          {
+            "id": "CylZ",
+            "start": 2630,
+            "end": 3010
+          },
+          {
+            "id": "CylX",
+            "start": 3010,
+            "end": 3480
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "time": 3480,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "X_FeedAtPick"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "X_FeedAtPick"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 560,
+            "end": 960,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 960,
+            "end": 1180,
+            "reason": {
+              "variables": [
+                "X_GripClosed",
+                "X_Holding"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripClosed AND X_Holding"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1180,
+            "end": 1560,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1560,
+            "end": 2040,
+            "reason": {
+              "variables": [
+                "X_XExt"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XExt"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2040,
+            "end": 2440,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 2440,
+            "end": 2630,
+            "reason": {
+              "variables": [
+                "X_GripOpen"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripOpen"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 2630,
+            "end": 3010,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 3010,
+            "end": 3480,
+            "reason": {
+              "variables": [
+                "X_XRet"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XRet"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 570
+          },
+          {
+            "id": "CylZ",
+            "start": 560,
+            "end": 960
+          },
+          {
+            "id": "Grip",
+            "start": 960,
+            "end": 1180
+          },
+          {
+            "id": "CylZ",
+            "start": 1180,
+            "end": 1560
+          },
+          {
+            "id": "CylX",
+            "start": 1560,
+            "end": 2040
+          },
+          {
+            "id": "CylZ",
+            "start": 2040,
+            "end": 2440
+          },
+          {
+            "id": "Grip",
+            "start": 2440,
+            "end": 2630
+          },
+          {
+            "id": "CylZ",
+            "start": 2630,
+            "end": 3010
+          },
+          {
+            "id": "CylX",
+            "start": 3010,
+            "end": 3480
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "time": 3480,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "X_FeedAtPick"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "X_FeedAtPick"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 560,
+            "end": 960,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 960,
+            "end": 1180,
+            "reason": {
+              "variables": [
+                "X_GripClosed",
+                "X_Holding"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripClosed AND X_Holding"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1180,
+            "end": 1560,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1560,
+            "end": 2040,
+            "reason": {
+              "variables": [
+                "X_XExt"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XExt"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2040,
+            "end": 2440,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 2440,
+            "end": 2630,
+            "reason": {
+              "variables": [
+                "X_GripOpen"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripOpen"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 2630,
+            "end": 3010,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 3010,
+            "end": 3480,
+            "reason": {
+              "variables": [
+                "X_XRet"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XRet"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 570
+          },
+          {
+            "id": "CylZ",
+            "start": 560,
+            "end": 960
+          },
+          {
+            "id": "Grip",
+            "start": 960,
+            "end": 1180
+          },
+          {
+            "id": "CylZ",
+            "start": 1180,
+            "end": 1560
+          },
+          {
+            "id": "CylX",
+            "start": 1560,
+            "end": 2040
+          },
+          {
+            "id": "CylZ",
+            "start": 2040,
+            "end": 2440
+          },
+          {
+            "id": "Grip",
+            "start": 2440,
+            "end": 2630
+          },
+          {
+            "id": "CylZ",
+            "start": 2630,
+            "end": 3010
+          },
+          {
+            "id": "CylX",
+            "start": 3010,
+            "end": 3480
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "time": 3480,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "X_FeedAtPick"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "X_FeedAtPick"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 560,
+            "end": 960,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 960,
+            "end": 1180,
+            "reason": {
+              "variables": [
+                "X_GripClosed",
+                "X_Holding"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripClosed AND X_Holding"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1180,
+            "end": 1560,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1560,
+            "end": 2040,
+            "reason": {
+              "variables": [
+                "X_XExt"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XExt"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2040,
+            "end": 2440,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 2440,
+            "end": 2630,
+            "reason": {
+              "variables": [
+                "X_GripOpen"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripOpen"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 2630,
+            "end": 3010,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 3010,
+            "end": 3480,
+            "reason": {
+              "variables": [
+                "X_XRet"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XRet"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 570
+          },
+          {
+            "id": "CylZ",
+            "start": 560,
+            "end": 960
+          },
+          {
+            "id": "Grip",
+            "start": 960,
+            "end": 1180
+          },
+          {
+            "id": "CylZ",
+            "start": 1180,
+            "end": 1560
+          },
+          {
+            "id": "CylX",
+            "start": 1560,
+            "end": 2040
+          },
+          {
+            "id": "CylZ",
+            "start": 2040,
+            "end": 2440
+          },
+          {
+            "id": "Grip",
+            "start": 2440,
+            "end": 2630
+          },
+          {
+            "id": "CylZ",
+            "start": 2630,
+            "end": 3010
+          },
+          {
+            "id": "CylX",
+            "start": 3010,
+            "end": 3480
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "time": 3480,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "X_FeedAtPick"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "X_FeedAtPick"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 560,
+            "end": 960,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 960,
+            "end": 1180,
+            "reason": {
+              "variables": [
+                "X_GripClosed",
+                "X_Holding"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripClosed AND X_Holding"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1180,
+            "end": 1560,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1560,
+            "end": 2040,
+            "reason": {
+              "variables": [
+                "X_XExt"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XExt"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2040,
+            "end": 2440,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 2440,
+            "end": 2630,
+            "reason": {
+              "variables": [
+                "X_GripOpen"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripOpen"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 2630,
+            "end": 3010,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 3010,
+            "end": 3480,
+            "reason": {
+              "variables": [
+                "X_XRet"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XRet"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 570
+          },
+          {
+            "id": "CylZ",
+            "start": 560,
+            "end": 960
+          },
+          {
+            "id": "Grip",
+            "start": 960,
+            "end": 1180
+          },
+          {
+            "id": "CylZ",
+            "start": 1180,
+            "end": 1560
+          },
+          {
+            "id": "CylX",
+            "start": 1560,
+            "end": 2040
+          },
+          {
+            "id": "CylZ",
+            "start": 2040,
+            "end": 2440
+          },
+          {
+            "id": "Grip",
+            "start": 2440,
+            "end": 2630
+          },
+          {
+            "id": "CylZ",
+            "start": 2630,
+            "end": 3010
+          },
+          {
+            "id": "CylX",
+            "start": 3010,
+            "end": 3480
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "time": 3480,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 560,
+            "reason": {
+              "variables": [
+                "X_FeedAtPick"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "X_FeedAtPick"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 560,
+            "end": 960,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 960,
+            "end": 1180,
+            "reason": {
+              "variables": [
+                "X_GripClosed",
+                "X_Holding"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripClosed AND X_Holding"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 1180,
+            "end": 1560,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1560,
+            "end": 2040,
+            "reason": {
+              "variables": [
+                "X_XExt"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XExt"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2040,
+            "end": 2440,
+            "reason": {
+              "variables": [
+                "X_ZExt"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZExt"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 2440,
+            "end": 2630,
+            "reason": {
+              "variables": [
+                "X_GripOpen"
+              ],
+              "devices": [
+                "Grip"
+              ],
+              "condition": "X_GripOpen"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 2630,
+            "end": 3010,
+            "reason": {
+              "variables": [
+                "X_ZRet"
+              ],
+              "devices": [
+                "CylZ"
+              ],
+              "condition": "X_ZRet"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 3010,
+            "end": 3480,
+            "reason": {
+              "variables": [
+                "X_XRet"
+              ],
+              "devices": [
+                "CylX"
+              ],
+              "condition": "X_XRet"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 570
+          },
+          {
+            "id": "CylZ",
+            "start": 560,
+            "end": 960
+          },
+          {
+            "id": "Grip",
+            "start": 960,
+            "end": 1180
+          },
+          {
+            "id": "CylZ",
+            "start": 1180,
+            "end": 1560
+          },
+          {
+            "id": "CylX",
+            "start": 1560,
+            "end": 2040
+          },
+          {
+            "id": "CylZ",
+            "start": 2040,
+            "end": 2440
+          },
+          {
+            "id": "Grip",
+            "start": 2440,
+            "end": 2630
+          },
+          {
+            "id": "CylZ",
+            "start": 2630,
+            "end": 3010
+          },
+          {
+            "id": "CylX",
+            "start": 3010,
+            "end": 3480
+          }
+        ]
+      }
+    ],
+    "bottlenecks": [
+      {
+        "step": "10 等候来料 · 进料输送带",
+        "parallel": true
+      },
+      {
+        "step": "50 横移到出料位 · 水平气缸",
+        "parallel": true
+      },
+      {
+        "step": "90 横移复位 · 水平气缸",
+        "parallel": true
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "clamp_switch",
+      "injected": true,
+      "name": "夹紧到位开关失效",
+      "outcome": "alarm",
+      "passed": true,
+      "t": 1730.0,
+      "cycles": 0,
+      "stepNo": 30,
+      "step": "s30",
+      "cycleMs": 0.0,
+      "stop": "fault",
+      "waiting": [
+        {
+          "transition": "t4",
+          "condition": "X_GripClosed AND X_Holding",
+          "variables": [
+            "X_GripClosed"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "timeout",
+          "text": "步序等待超时",
+          "t": 1730.0,
+          "step": "s30",
+          "stepNo": 30,
+          "waiting": [
+            {
+              "transition": "t4",
+              "condition": "X_GripClosed AND X_Holding",
+              "variables": [
+                "X_GripClosed"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slow_z",
+      "injected": true,
+      "name": "垂直缸动作变慢 3 倍",
+      "outcome": "alarm",
+      "passed": true,
+      "t": 1480.0,
+      "cycles": 0,
+      "stepNo": 20,
+      "step": "s20",
+      "cycleMs": 0.0,
+      "stop": "fault",
+      "waiting": [
+        {
+          "transition": "t3",
+          "condition": "X_ZExt",
+          "variables": [
+            "X_ZExt"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "timeout",
+          "text": "步序等待超时",
+          "t": 1480.0,
+          "step": "s20",
+          "stepNo": 20,
+          "waiting": [
+            {
+              "transition": "t3",
+              "condition": "X_ZExt",
+              "variables": [
+                "X_ZExt"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no_feed",
+      "injected": true,
+      "name": "不来料",
+      "outcome": "alarm",
+      "passed": true,
+      "t": 3510.0,
+      "cycles": 0,
+      "stepNo": 900,
+      "step": "s900",
+      "cycleMs": 0.0,
+      "stop": "alarm",
+      "waiting": [],
+      "issues": []
+    }
+  ],
+  "coverage": {
+    "steps": [
+      "s10",
+      "s20",
+      "s30",
+      "s40",
+      "s50",
+      "s60",
+      "s70",
+      "s80",
+      "s90",
+      "s900"
+    ],
+    "transitions": [
+      "t1",
+      "t3",
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8",
+      "t9",
+      "t10",
+      "t2"
+    ],
+    "missedSteps": [],
+    "missedTransitions": []
+  },
+  "stepLabels": {
+    "s10": "10 等候来料",
+    "s20": "20 下降取料",
+    "s30": "30 夹紧工件",
+    "s40": "40 抬升工件",
+    "s50": "50 横移到出料位",
+    "s60": "60 下降放料",
+    "s70": "70 张开放料",
+    "s80": "80 抬升夹爪",
+    "s90": "90 横移复位",
+    "s900": "900 来料超时报警"
+  },
+  "transitionLabels": {
+    "t1": "s10 → s20 · X_FeedAtPick",
+    "t2": "s10 → s900 · StepTime >= T#3500MS",
+    "t3": "s20 → s30 · X_ZExt",
+    "t4": "s30 → s40 · X_GripClosed AND X_Holding",
+    "t5": "s40 → s50 · X_ZRet",
+    "t6": "s50 → s60 · X_XExt",
+    "t7": "s60 → s70 · X_ZExt",
+    "t8": "s70 → s80 · X_GripOpen",
+    "t9": "s80 → s90 · X_ZRet",
+    "t10": "s90 → s10 · X_XRet"
+  },
+  "devices": [
+    {
+      "id": "Feed",
+      "name": "进料输送带",
+      "kind": "conveyor",
+      "run": "Y_FeedRun",
+      "params": {
+        "speed": 500.0,
+        "length": 900.0,
+        "partLength": 50.0,
+        "sensors": [
+          {
+            "id": "AtPick",
+            "at": 300.0,
+            "input": "X_FeedAtPick"
+          }
+        ],
+        "spawn": {
+          "interval": 2400.0,
+          "jitter": 120.0,
+          "maxParts": 3
+        },
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "CylX",
+      "name": "水平气缸",
+      "kind": "cylinder",
+      "extend": "Y_XExt",
+      "extended": "X_XExt",
+      "retracted": "X_XRet",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 480.0,
+        "tRetract": 470.0,
+        "stroke": 350.0,
+        "sensorBand": 0.02
+      }
+    },
+    {
+      "id": "CylZ",
+      "name": "垂直气缸",
+      "kind": "cylinder",
+      "extend": "Y_ZExt",
+      "extended": "X_ZExt",
+      "retracted": "X_ZRet",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 400.0,
+        "tRetract": 380.0,
+        "stroke": 180.0,
+        "sensorBand": 0.02
+      }
+    },
+    {
+      "id": "Grip",
+      "name": "取料夹爪",
+      "kind": "gripper",
+      "close": "Y_Grip",
+      "closed": "X_GripClosed",
+      "opened": "X_GripOpen",
+      "part": "X_Holding",
+      "params": {
+        "kind": "jaw",
+        "tClose": 220.0,
+        "tOpen": 190.0,
+        "pickFrom": {
+          "device": "Feed",
+          "at": 300.0,
+          "tolerance": 65.0
+        }
+      }
+    }
+  ],
+  "traceDropped": 0,
+  "savedAt": "2026-12-11T15:22:21+08:00"
+}

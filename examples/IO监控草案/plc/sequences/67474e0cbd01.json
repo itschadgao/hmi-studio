@@ -1,0 +1,322 @@
+{
+  "id": "67474e0cbd01",
+  "name": "取放工站（虚拟调试示例）",
+  "description": "进料光电到位后取料，移至出料位放下，退回初始位置并继续进料。",
+  "blockName": "FB_PickPlace",
+  "initial": "s10",
+  "variables": [
+    {
+      "name": "Y_FeedRun",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "进料输送",
+      "address": ""
+    },
+    {
+      "name": "Y_XExt",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "水平缸伸出",
+      "address": ""
+    },
+    {
+      "name": "Y_ZExt",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "垂直缸下降",
+      "address": ""
+    },
+    {
+      "name": "Y_Grip",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "夹紧",
+      "address": ""
+    },
+    {
+      "name": "X_FeedAtPick",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "到料光电",
+      "address": ""
+    },
+    {
+      "name": "X_XExt",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "水平缸伸出到位",
+      "address": ""
+    },
+    {
+      "name": "X_XRet",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "水平缸缩回到位",
+      "address": ""
+    },
+    {
+      "name": "X_ZExt",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "垂直缸下降到位",
+      "address": ""
+    },
+    {
+      "name": "X_ZRet",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "垂直缸上升到位",
+      "address": ""
+    },
+    {
+      "name": "X_GripClosed",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "夹紧到位",
+      "address": ""
+    },
+    {
+      "name": "X_GripOpen",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "夹爪张开",
+      "address": ""
+    },
+    {
+      "name": "X_Holding",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "夹爪有料",
+      "address": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "s10",
+      "no": 10,
+      "name": "等候来料",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Y_FeedRun",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s20",
+      "no": 20,
+      "name": "下降取料",
+      "comment": "",
+      "timeout": 900.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Y_ZExt",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s30",
+      "no": 30,
+      "name": "夹紧工件",
+      "comment": "",
+      "timeout": 750.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Y_ZExt",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Y_Grip",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s40",
+      "no": 40,
+      "name": "抬升工件",
+      "comment": "",
+      "timeout": 850.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Y_Grip",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s50",
+      "no": 50,
+      "name": "横移到出料位",
+      "comment": "",
+      "timeout": 1000.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Y_XExt",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Y_Grip",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s60",
+      "no": 60,
+      "name": "下降放料",
+      "comment": "",
+      "timeout": 900.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Y_XExt",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Y_ZExt",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Y_Grip",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s70",
+      "no": 70,
+      "name": "张开放料",
+      "comment": "",
+      "timeout": 700.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Y_XExt",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Y_ZExt",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s80",
+      "no": 80,
+      "name": "抬升夹爪",
+      "comment": "",
+      "timeout": 850.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Y_XExt",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s90",
+      "no": 90,
+      "name": "横移复位",
+      "comment": "",
+      "timeout": 1000.0,
+      "actions": []
+    },
+    {
+      "id": "s900",
+      "no": 900,
+      "name": "来料超时报警",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": []
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t1",
+      "from": "s10",
+      "to": "s20",
+      "condition": "X_FeedAtPick",
+      "comment": ""
+    },
+    {
+      "id": "t2",
+      "from": "s10",
+      "to": "s900",
+      "condition": "StepTime >= T#3500MS",
+      "comment": ""
+    },
+    {
+      "id": "t3",
+      "from": "s20",
+      "to": "s30",
+      "condition": "X_ZExt",
+      "comment": ""
+    },
+    {
+      "id": "t4",
+      "from": "s30",
+      "to": "s40",
+      "condition": "X_GripClosed AND X_Holding",
+      "comment": ""
+    },
+    {
+      "id": "t5",
+      "from": "s40",
+      "to": "s50",
+      "condition": "X_ZRet",
+      "comment": ""
+    },
+    {
+      "id": "t6",
+      "from": "s50",
+      "to": "s60",
+      "condition": "X_XExt",
+      "comment": ""
+    },
+    {
+      "id": "t7",
+      "from": "s60",
+      "to": "s70",
+      "condition": "X_ZExt",
+      "comment": ""
+    },
+    {
+      "id": "t8",
+      "from": "s70",
+      "to": "s80",
+      "condition": "X_GripOpen",
+      "comment": ""
+    },
+    {
+      "id": "t9",
+      "from": "s80",
+      "to": "s90",
+      "condition": "X_ZRet",
+      "comment": ""
+    },
+    {
+      "id": "t10",
+      "from": "s90",
+      "to": "s10",
+      "condition": "X_XRet",
+      "comment": ""
+    }
+  ],
+  "created_at": "2026-12-11T16:22:08+08:00",
+  "updated_at": "2026-12-11T16:22:08+08:00"
+}

@@ -1,0 +1,14 @@
+﻿FUNCTION "FC_Init" : Void
+TITLE = 启动初始化
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	REGION 参数初始化
+	    // 在此编写
+	END_REGION
+
+	REGION 输出复位
+	    // 在此编写
+	END_REGION
+END_FUNCTION

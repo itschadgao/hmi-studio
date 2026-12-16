@@ -1,0 +1,41 @@
+FUNCTION_BLOCK "FB_AlarmLatch"
+TITLE = 报警锁存与确认
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      Cond : Bool;   // 报警条件
+      Delay : Time := T#0S;   // 条件持续多久才报警
+      Ack : Bool;   // 确认
+      Reset : Bool;   // 复位（条件消失且已确认后清除报警）
+   END_VAR
+
+   VAR_OUTPUT
+      Present : Bool;   // 条件当前存在（已延时）
+      Active : Bool;   // 报警（锁存）
+      Unacked : Bool;   // 未确认
+   END_VAR
+
+   VAR
+      delayTimer : TON_TIME;
+      presentEdge : R_TRIG;
+   END_VAR
+
+
+BEGIN
+	#delayTimer(IN := #Cond,
+	            PT := #Delay);
+	#Present := #delayTimer.Q;
+
+	#presentEdge(CLK := #Present);
+	IF #presentEdge.Q THEN
+	    #Active := TRUE;
+	    #Unacked := TRUE;
+	END_IF;
+
+	IF #Ack THEN
+	    #Unacked := FALSE;
+	END_IF;
+	IF #Reset AND NOT #Present AND NOT #Unacked THEN
+	    #Active := FALSE;
+	END_IF;
+END_FUNCTION_BLOCK

@@ -1,0 +1,11 @@
+﻿FUNCTION "FC_Diag" : Void
+TITLE = 诊断
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	// 在诊断中断 OB82、机架或站故障 OB86、编程错误 OB121 中按需调用本 FC
+	REGION 调用
+	    "FC_Diagnostic"();
+	END_REGION
+END_FUNCTION

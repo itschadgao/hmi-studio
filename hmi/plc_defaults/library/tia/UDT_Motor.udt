@@ -1,0 +1,11 @@
+TYPE "UDT_Motor"
+VERSION : 1.0
+   STRUCT
+      FbTimeout : Time := T#3S;   // 运行反馈超时
+      Auto : Bool;   // 自动模式
+      Running : Bool;   // 运行中（来自反馈）
+      Fault : Bool;   // 故障
+      Starts : DInt;   // 累计启动次数
+   END_STRUCT;
+
+END_TYPE

@@ -1,0 +1,77 @@
+.sv-root .turn-disclaimer.turn-demo {
+  color: var(--c-demo-text);
+  background-color: var(--c-demo-bg);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+}
+
+/* Match the host appearance without changing exported pages or document previews. */
+:root[data-studio-dark-theme] {
+  color-scheme: dark;
+  --c-frame: #202124;
+  --c-panel: #2b2d31;
+  --c-bg: #303237;
+  --c-canvas: #25272b;
+  --c-table-head: #25272b;
+  --c-subtle: #35383f;
+  --c-panel-border: #474950;
+  --c-border: #4b4e57;
+  --ctl-bg: var(--c-bg);
+  --ctl-border: var(--c-border);
+  --ctl-border-hover: #78828f;
+  --c-line: #414349;
+  --c-line-soft: rgb(255 255 255 / 10%);
+  --c-hover: rgb(255 255 255 / 8%);
+  --c-shell-hover: var(--c-hover);
+  --c-pill-bg: var(--c-hover);
+  --c-ink: #fafafa;
+  --c-text: #e8eaed;
+  --c-text-2: #c8cbd2;
+  --c-text-3: #afb4bd;
+  --c-text-4: #a2a7b2;
+  --c-accent: #70aaff;
+  --c-on-accent: #081f3f;
+  --c-accent-hover: #9bc5ff;
+  --c-accent-soft: #243f67;
+  --c-accent-border: #496d9f;
+  --c-overlay: rgb(0 0 0 / 52%);
+  --c-demo-bg: #483313;
+  --c-demo-border: #765521;
+  --c-demo-text: #ffd277;
+  --c-safety-bg: var(--c-demo-bg);
+  --c-safety-text: var(--c-demo-text);
+  --c-safety-border: var(--c-demo-border);
+  --c-highlight: #624c1d;
+  --c-success: #7ad89a;
+  --c-success-soft: #193929;
+  --c-warning: #ffd277;
+  --c-danger: #ff9b9b;
+  --c-error-soft: #4c2828;
+  --c-pill-pending-bg: var(--c-demo-bg);
+  --c-pill-pending-text: var(--c-demo-text);
+  --c-pill-up-bg: var(--c-success-soft);
+  --c-pill-up-text: var(--c-success);
+  --c-pill-down-bg: var(--c-error-soft);
+  --c-pill-down-text: var(--c-danger);
+}
+:root[data-studio-dark-theme] .docs-studio-page {
+  --studio-controls-bg: var(--c-table-head);
+  --studio-stage-bg: var(--c-frame);
+}
+:root[data-studio-dark-theme] .sv-root .ai-answer :is(.ai-safety, .ai-seg-safety) {
+  background: var(--c-safety-bg);
+}
+/* Keep the printable sheet and its text on paper colors, independent of the editor. */
+:root[data-studio-dark-theme] .report-paper {
+  color-scheme: light;
+  --c-panel: #fff;
+  --c-ink: #111827;
+  --c-text: #1f2937;
+  --c-text-2: #4b5563;
+  --c-text-3: #626c7c;
+  --c-accent-text: #165dff;
+  --c-line: #edf0f3;
+  --c-table-head: #fafafb;
+  --c-safety-text: #613400;
+  --c-safety-border: #ffe58f;
+}

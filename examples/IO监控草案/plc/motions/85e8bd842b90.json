@@ -1,0 +1,35 @@
+{
+  "id": "85e8bd842b90",
+  "name": "龙门直线插补",
+  "description": "XY 龙门从原点到 (800, 300) 走直线，Y 轴加速度较低。",
+  "mode": "linear",
+  "timeMode": "fastest",
+  "duration": 1.0,
+  "cycle": 2.0,
+  "axes": [
+    {
+      "id": "a1",
+      "name": "X",
+      "unit": "mm",
+      "start": 0.0,
+      "end": 800.0,
+      "vmax": 1000.0,
+      "amax": 8000.0,
+      "dmax": 8000.0,
+      "jerk": 200000.0
+    },
+    {
+      "id": "a2",
+      "name": "Y",
+      "unit": "mm",
+      "start": 0.0,
+      "end": 300.0,
+      "vmax": 800.0,
+      "amax": 4000.0,
+      "dmax": 4000.0,
+      "jerk": 100000.0
+    }
+  ],
+  "created_at": "2026-12-11T02:25:32+08:00",
+  "updated_at": "2026-12-11T02:25:32+08:00"
+}

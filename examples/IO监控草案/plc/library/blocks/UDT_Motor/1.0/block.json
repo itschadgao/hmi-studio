@@ -1,0 +1,107 @@
+{
+  "name": "UDT_Motor",
+  "kind": "UDT",
+  "version": "1.0",
+  "platforms": {
+    "tia": {
+      "interface": [
+        {
+          "section": "Member",
+          "name": "FbTimeout",
+          "type": "Time",
+          "default": "T#3S",
+          "comment": "运行反馈超时"
+        },
+        {
+          "section": "Member",
+          "name": "Auto",
+          "type": "Bool",
+          "default": "",
+          "comment": "自动模式"
+        },
+        {
+          "section": "Member",
+          "name": "Running",
+          "type": "Bool",
+          "default": "",
+          "comment": "运行中（来自反馈）"
+        },
+        {
+          "section": "Member",
+          "name": "Fault",
+          "type": "Bool",
+          "default": "",
+          "comment": "故障"
+        },
+        {
+          "section": "Member",
+          "name": "Starts",
+          "type": "DInt",
+          "default": "",
+          "comment": "累计启动次数"
+        }
+      ],
+      "hash": "c128ef1ab1e4ddd4",
+      "body_hash": "5c60ceb5f60dac2f",
+      "declared_version": "1.0",
+      "file": "UDT_Motor.udt",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [],
+      "quoted_refs": [],
+      "warnings": []
+    },
+    "codesys": {
+      "interface": [
+        {
+          "section": "Member",
+          "name": "FbTimeout",
+          "type": "TIME",
+          "default": "T#3S",
+          "comment": "运行反馈超时"
+        },
+        {
+          "section": "Member",
+          "name": "Auto",
+          "type": "BOOL",
+          "default": "",
+          "comment": "自动模式"
+        },
+        {
+          "section": "Member",
+          "name": "Running",
+          "type": "BOOL",
+          "default": "",
+          "comment": "运行中（来自反馈）"
+        },
+        {
+          "section": "Member",
+          "name": "Fault",
+          "type": "BOOL",
+          "default": "",
+          "comment": "故障"
+        },
+        {
+          "section": "Member",
+          "name": "Starts",
+          "type": "DINT",
+          "default": "",
+          "comment": "累计启动次数"
+        }
+      ],
+      "hash": "3cef217bf4ec9eca",
+      "body_hash": "c754e8a12ae38bfd",
+      "declared_version": "",
+      "file": "UDT_Motor.st",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [],
+      "quoted_refs": [],
+      "warnings": []
+    }
+  },
+  "created_at": "2026-12-10T00:13:11+08:00",
+  "return_type": "",
+  "instance_of": "",
+  "title": "",
+  "dependencies": [],
+  "missing": []
+}

@@ -1,0 +1,297 @@
+/* ==========================================================================
+   触发框
+   ========================================================================== */
+
+.tsm {
+  position: relative;
+  display: inline-block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+  /* 触发框字号继承它，这样筛选条里的 13px 小字能传下来 */
+  font-size: var(--fs-body);
+}
+
+.tsm--full {
+  display: block;
+  width: 100%;
+}
+
+.tsm-trigger {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  height: var(--ctl-h);
+  box-sizing: border-box;
+  padding: 0 28px;
+  border: 1px solid var(--pick-border);
+  border-radius: 8px;
+  background-color: var(--pick-panel);
+  color: var(--pick-ink);
+  font-family: inherit;
+  font-size: var(--ctl-fs);
+  line-height: var(--lh-sm);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.tsm-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--pick-accent) 60%, var(--pick-border));
+}
+
+.tsm .tsm-trigger:focus-visible,
+.tsm.is-open .tsm-trigger {
+  border-color: var(--pick-accent);
+  box-shadow: var(--pick-ring);
+  outline: none;
+}
+
+.tsm-trigger:disabled {
+  border-color: var(--c-border);
+  background-color: var(--ctl-bg-disabled);
+  color: var(--pick-muted);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tsm-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tsm-value.is-placeholder {
+  color: var(--pick-muted);
+}
+
+.tsm-arrow {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  color: var(--pick-muted);
+  transition: transform var(--dur-fast) ease;
+}
+
+.tsm.is-open .tsm-arrow {
+  transform: translateY(-50%) rotate(180deg);
+  color: var(--pick-accent);
+}
+
+/* ==========================================================================
+   弹出列表
+   ========================================================================== */
+
+.tsm-popup,
+.cmp-popover {
+  position: fixed;
+  z-index: 1400;
+  inset: auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: min(320px, var(--dropdown-available-height, 320px));
+  padding: 4px;
+  border: 1px solid var(--pick-border);
+  border-radius: 10px;
+  background-color: var(--pick-panel);
+  color: var(--pick-ink);
+  box-shadow: var(--pick-shadow);
+}
+
+.tsm-popup[hidden],
+.cmp-popover[hidden] {
+  display: none;
+}
+
+.cmp-popover {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cmp-chip {
+  border-radius: 8px;
+}
+
+.cmp-chip--add,
+.cmp-chip-main {
+  position: relative;
+  justify-content: center;
+  text-align: center;
+}
+
+.cmp-chip--add {
+  padding-inline: 24px;
+}
+
+.cmp-chip-main {
+  padding-inline: 16px;
+}
+
+.cmp-chip[aria-expanded="true"],
+.cmp-chip:has(> .cmp-chip-main[aria-expanded="true"]) {
+  border-color: var(--pick-accent);
+  box-shadow: var(--pick-ring);
+}
+
+.cmp-chip--add > svg,
+.cmp-chip-main > svg {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 0;
+  color: var(--pick-muted);
+  stroke-width: 1.6;
+  transform: translateY(-50%);
+}
+
+.cmp-chip--add > svg {
+  inset-inline-end: 8px;
+}
+
+.tsm-arrow > svg {
+  stroke-width: 1.6;
+}
+
+.cmp-chip[aria-expanded="true"] > svg,
+.cmp-chip-main[aria-expanded="true"] > svg {
+  transform: translateY(-50%) rotate(180deg);
+  color: var(--pick-accent);
+}
+
+/* 选项多于 10 个时才出现 */
+.tsm-filter-wrap {
+  flex: none;
+  padding: 2px 2px 4px;
+}
+
+.tsm-filter-wrap[hidden] {
+  display: none;
+}
+
+.tsm-filter {
+  width: 100%;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--pick-border);
+  border-radius: 6px;
+  background-color: var(--ctl-bg);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  outline: none;
+}
+
+.tsm-filter::placeholder {
+  color: var(--c-text-4);
+}
+
+.tsm-filter:focus,
+.tsm-filter:focus-visible {
+  border-color: var(--pick-accent);
+  box-shadow: var(--pick-ring);
+  outline: none;
+}
+
+.tsm-list {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tsm-item,
+.cmp-pop-item,
+.cmp-fc-item {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  min-width: 0;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--pick-ink);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tsm-item,
+.cmp-pop-item {
+  position: relative;
+  padding-inline: 28px;
+  text-align: center;
+}
+
+.tsm-item:not(.is-disabled):hover,
+.tsm-item.is-active,
+.cmp-pop-item:hover,
+.cmp-fc-item:hover,
+.cmp-fc-item.is-active {
+  background-color: var(--pick-hover);
+}
+
+.tsm-item.is-selected,
+.cmp-pop-item[aria-selected="true"] {
+  background-color: var(--pick-soft);
+  color: var(--pick-accent);
+  font-weight: 500;
+}
+
+.tsm-item.is-active,
+.cmp-pop-item:focus-visible,
+.cmp-fc-item.is-active {
+  outline: 1px solid var(--pick-accent);
+  outline-offset: -1px;
+}
+
+.tsm-item.is-disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.tsm-check,
+.cmp-pop-item > svg {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  width: 14px;
+  color: var(--pick-accent);
+}
+
+.tsm-label,
+.cmp-pop-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.tsm-hint {
+  flex: 0 1 auto;
+  max-width: 38%;
+  overflow-wrap: anywhere;
+  color: var(--c-text-4);
+  font-size: var(--fs-meta);
+}
+
+.tsm-empty,
+.cmp-pop-empty {
+  padding: 5px 8px;
+  color: var(--c-text-4);
+  font-size: var(--fs-meta);
+}

@@ -1,0 +1,38 @@
+﻿FUNCTION "FC_OutputMap" : Void
+TITLE = 输出映射
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	REGION 数字量输出
+	    "DO_Pmp1_Start" := "DB_IoImage".DO_Pmp1_Start;   // 1#泵启动
+	    "DO_Pmp1_Stop" := "DB_IoImage".DO_Pmp1_Stop;   // 1#泵停止
+	    "DO_Pmp2_Start" := "DB_IoImage".DO_Pmp2_Start;   // 2#泵启动
+	    "DO_Pmp2_Stop" := "DB_IoImage".DO_Pmp2_Stop;   // 2#泵停止
+	    "DO_Circ3_Pmp_Start" := "DB_IoImage".DO_Circ3_Pmp_Start;   // 3#循环泵启动
+	    "DO_Circ3_Pmp_Stop" := "DB_IoImage".DO_Circ3_Pmp_Stop;   // 3#循环泵停止
+	    "DO_Mix1_Mtr_Start" := "DB_IoImage".DO_Mix1_Mtr_Start;   // 1#搅拌电机启动
+	    "DO_Mix1_Mtr_Stop" := "DB_IoImage".DO_Mix1_Mtr_Stop;   // 1#搅拌电机停止
+	    "DO_Mix2_Mtr_Start" := "DB_IoImage".DO_Mix2_Mtr_Start;   // 2#搅拌电机启动
+	    "DO_Mix2_Mtr_Stop" := "DB_IoImage".DO_Mix2_Mtr_Stop;   // 2#搅拌电机停止
+	    "DO_Feed_Vlv_Open" := "DB_IoImage".DO_Feed_Vlv_Open;   // 进料阀打开
+	    "DO_Feed_Vlv_Close" := "DB_IoImage".DO_Feed_Vlv_Close;   // 进料阀关闭
+	    "DO_Dsch_Vlv_Open" := "DB_IoImage".DO_Dsch_Vlv_Open;   // 出料阀打开
+	    "DO_Dsch_Vlv_Close" := "DB_IoImage".DO_Dsch_Vlv_Close;   // 出料阀关闭
+	    "DO_Fan1_Start" := "DB_IoImage".DO_Fan1_Start;   // 1#风机启动
+	    "DO_Fan1_Stop" := "DB_IoImage".DO_Fan1_Stop;   // 1#风机停止
+	    "DO_CoolT_Fan_Start" := "DB_IoImage".DO_CoolT_Fan_Start;   // 冷却塔风机启动
+	    "DO_CoolT_Fan_Stop" := "DB_IoImage".DO_CoolT_Fan_Stop;   // 冷却塔风机停止
+	    "DO_Conv_Start" := "DB_IoImage".DO_Conv_Start;   // 输送机启动
+	    "DO_Conv_Stop" := "DB_IoImage".DO_Conv_Stop;   // 输送机停止
+	    "DO_Flt_Lamp" := "DB_IoImage".DO_Flt_Lamp;   // 故障指示灯
+	    "DO_Run_Lamp" := "DB_IoImage".DO_Run_Lamp;   // 运行指示灯
+	END_REGION
+
+	REGION 模拟量输出
+	    "AO_Pmp1_Freq_Sp" := REAL_TO_INT(LIMIT(MN := 0.0, IN := ("DB_IoImage".AO_Pmp1_Freq_Sp - 0.0) / (100.0 - 0.0) * 27648.0, MX := 27648.0));   // 1#泵频率给定
+	    "AO_Pmp2_Freq_Sp" := REAL_TO_INT(LIMIT(MN := 0.0, IN := ("DB_IoImage".AO_Pmp2_Freq_Sp - 0.0) / (100.0 - 0.0) * 27648.0, MX := 27648.0));   // 2#泵频率给定
+	    "AO_Fan1_Freq_Sp" := REAL_TO_INT(LIMIT(MN := 0.0, IN := ("DB_IoImage".AO_Fan1_Freq_Sp - 0.0) / (100.0 - 0.0) * 27648.0, MX := 27648.0));   // 1#风机频率给定
+	    "AO_Reg_Vlv_Opn_Sp" := REAL_TO_INT(LIMIT(MN := 0.0, IN := ("DB_IoImage".AO_Reg_Vlv_Opn_Sp - 0.0) / (100.0 - 0.0) * 27648.0, MX := 27648.0));   // 调节阀开度给定
+	END_REGION
+END_FUNCTION

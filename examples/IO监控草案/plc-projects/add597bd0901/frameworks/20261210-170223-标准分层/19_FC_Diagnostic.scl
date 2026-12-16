@@ -1,0 +1,14 @@
+﻿FUNCTION "FC_Diagnostic" : Void
+TITLE = 诊断处理
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	REGION 站故障
+	    // 在此编写
+	END_REGION
+
+	REGION 模块诊断
+	    // 在此编写
+	END_REGION
+END_FUNCTION

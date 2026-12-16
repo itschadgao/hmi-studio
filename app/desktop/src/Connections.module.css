@@ -1,0 +1,68 @@
+.center, .picker {
+  --line: var(--studio-alias-border-l2);
+  --muted: var(--studio-alias-label-secondary);
+  --accent: var(--studio-specific-hmi-accent);
+  --soft: var(--studio-specific-hmi-accent-soft);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.center { height: 100%; min-height: 360px; container-type: inline-size; }
+.center small, .picker small { display: block; color: var(--muted); font-size: var(--studio-text-footnote); }
+.search, .filters, .bar, .edge, .title { display: flex; gap: 8px; align-items: center; }
+.search, .filters, .bar { flex-wrap: wrap; }
+.search input, .search select {
+  color: inherit; font: inherit; padding: 7px 10px; min-width: 0; max-width: 100%;
+  border: 1px solid var(--line); background: var(--studio-alias-bg-layer-1); border-radius: var(--studio-radius-md);
+}
+.search input { flex: 1 1 150px; }
+.search select { flex: 0 0 112px; }
+.center button:not(:global(.desktop-button)), .options button {
+  color: var(--accent); font: inherit; padding: 5px 8px; background: transparent; text-align: left;
+  cursor: pointer; border: none; border-radius: var(--studio-radius-md);
+}
+.center button:disabled { cursor: default; opacity: .55; }
+.center button:enabled:not(:global(.desktop-button)):hover, .options label:hover { background: var(--studio-alias-interactive-bg-hover); }
+.filters { gap: 4px; }
+.filters span { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.center .filters button:not(:global(.desktop-button)), .center .list button:not(:global(.desktop-button)), .center .edge button:first-child { color: inherit; }
+.center .filters button[aria-pressed=true], .center .list button[aria-pressed=true], .options label[data-selected=true] {
+  background: var(--soft); color: var(--accent);
+}
+.filters small { margin-left: auto; }
+.panes { min-height: 0; flex: 1; display: grid; grid-template-columns: minmax(185px, 35%) minmax(0, 1fr);
+  border: 1px solid var(--line); border-radius: var(--studio-radius-lg); overflow: hidden; }
+.list, .inspector, .alerts, .options { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.list { border-right: 1px solid var(--line); padding: 6px; }
+.center .list button:not(:global(.desktop-button)) { display: grid; gap: 3px; width: 100%; padding: 10px; }
+.list button + button { margin-top: 2px; }
+.list small, .title b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.title { min-width: 0; justify-content: space-between; }
+.title em { flex: none; font: inherit; font-size: var(--studio-text-footnote); color: light-dark(#a35208, #ffc478); }
+.inspector { padding: 14px 18px; }
+.inspector section { margin-top: 14px; }
+.bar { justify-content: space-between; }
+.bar span { font-size: var(--studio-text-footnote); color: var(--muted); }
+.bar button:last-child { margin-left: auto; }
+.summary { display: grid; gap: 4px; padding: 5px 0 13px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.summary strong { font-size: var(--studio-text-title3); }
+.inspector h4 { font-size: var(--studio-text-footnote); color: var(--muted); margin: 0 0 4px; }
+.edge, .use { border-top: 1px solid var(--line); }
+.edge button:first-child { display: grid; gap: 2px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.use { padding: 7px 8px; }
+.warning { margin: 0; padding: 7px 10px; background: light-dark(#fff7e8, #3e301c); color: light-dark(#824214, #ffcd93); border-radius: 6px; }
+.warning summary { cursor: pointer; }
+.alerts { max-height: 20vh; }
+.alerts > div { margin-top: 8px; }
+.options { max-height: 42vh; }
+.options label { display: flex; gap: 8px; align-items: center; padding: 8px; cursor: pointer; border-radius: 6px; }
+.empty { margin: auto; padding: 24px; max-width: 400px; text-align: center; color: var(--muted); }
+@container (max-width: 550px) {
+  .panes { grid-template-columns: 1fr; grid-template-rows: minmax(96px, 32%) 1fr; }
+  .list { border-right: 0; border-bottom: 1px solid var(--line); }
+  .inspector { padding: 10px; }
+  .search small { display: none; }
+}

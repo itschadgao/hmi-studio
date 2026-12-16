@@ -1,0 +1,199 @@
+{
+  "name": "追剪（示例）",
+  "description": "材料线 30 m/min，按 1000 mm 定长切断。切去料头后检查 10 段成品。",
+  "sequenceId": "000000000000",
+  "scanMs": 10,
+  "seed": 1,
+  "devices": [
+    {
+      "id": "Material",
+      "name": "材料线",
+      "kind": "conveyor",
+      "run": "FeedRun",
+      "params": {
+        "speed": 500,
+        "length": 1450,
+        "partLength": 50,
+        "exit": "remove",
+        "sensors": [],
+        "spawn": {
+          "mode": "strip",
+          "outfeed": "Outfeed"
+        }
+      }
+    },
+    {
+      "id": "Carriage",
+      "name": "追剪小车",
+      "kind": "follower",
+      "engage": "Engage",
+      "inSync": "InSync",
+      "actual": "CarriagePos",
+      "params": {
+        "master": {
+          "conveyor": "Material"
+        },
+        "coupling": {
+          "mode": "cam",
+          "masterCycle": 1000,
+          "cam": {
+            "id": "example_flying_saw",
+            "name": "追剪 1000 mm（示例）",
+            "profile": {
+              "name": "追剪 1000 mm（示例）",
+              "cycle": 360,
+              "unit": "mm",
+              "rpm": 30,
+              "sampleCount": 721,
+              "vLimit": 0,
+              "aLimit": 0,
+              "mechType": "screw",
+              "screwLead": 20,
+              "loadMass": 25,
+              "description": "由追剪预置曲线换算。100° 至 220° 内从轴走长等于材料走长。",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "curve": "dwell"
+                },
+                {
+                  "x": 40,
+                  "y": 0,
+                  "curve": "quintic"
+                },
+                {
+                  "x": 100,
+                  "y": 60,
+                  "curve": "linear"
+                },
+                {
+                  "x": 220,
+                  "y": 393.3333333333333,
+                  "curve": "quintic"
+                },
+                {
+                  "x": 260,
+                  "y": 433.3333333333333,
+                  "curve": "cycloidal"
+                },
+                {
+                  "x": 340,
+                  "y": 0,
+                  "curve": "dwell"
+                },
+                {
+                  "x": 360,
+                  "y": 0,
+                  "curve": null
+                }
+              ]
+            }
+          }
+        },
+        "min": 0,
+        "max": 440,
+        "syncTol": 3,
+        "v": 600,
+        "a": 2000
+      }
+    },
+    {
+      "id": "Saw",
+      "name": "锯切气缸",
+      "kind": "cylinder",
+      "extend": "LowerSaw",
+      "extended": "BladeDown",
+      "retracted": "BladeUp",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 160,
+        "tRetract": 110,
+        "stroke": 135,
+        "sensorBand": 0,
+        "cut": {
+          "strip": "Material",
+          "carriage": "Carriage",
+          "at": 970
+        }
+      }
+    },
+    {
+      "id": "Outfeed",
+      "name": "成品输送",
+      "kind": "conveyor",
+      "run": "OutRun",
+      "params": {
+        "speed": 1800,
+        "length": 850,
+        "partLength": 80,
+        "exit": "remove",
+        "sensors": [],
+        "spawn": null
+      }
+    },
+    {
+      "id": "Encoder",
+      "name": "材料走长检测",
+      "kind": "sensor",
+      "input": "MaterialRunning",
+      "params": {
+        "expr": "Material.running"
+      }
+    }
+  ],
+  "interlocks": [],
+  "quality": [
+    {
+      "id": "cut_length",
+      "name": "切长 1000 ± 1 mm",
+      "expr": "Part.length >= 999 AND Part.length <= 1001"
+    }
+  ],
+  "faults": [
+    {
+      "id": "feed_fast",
+      "name": "线速提高 20%",
+      "kind": "slow",
+      "target": "Material",
+      "factor": 0.8333333333333334,
+      "expect": "any"
+    },
+    {
+      "id": "blade_off",
+      "name": "锯切到位开关失效",
+      "kind": "stuck_off",
+      "target": "BladeDown",
+      "expect": "alarm",
+      "alarmSteps": [
+        90
+      ]
+    },
+    {
+      "id": "sync_off",
+      "name": "同步信号常断",
+      "kind": "stuck_off",
+      "target": "InSync",
+      "expect": "alarm",
+      "alarmSteps": [
+        90
+      ]
+    }
+  ],
+  "scene": {
+    "file": null,
+    "bindings": [],
+    "camera": {
+      "position": [
+        2.95,
+        1.83,
+        3.55
+      ],
+      "target": [
+        1.32,
+        0.6,
+        0
+      ]
+    }
+  }
+}

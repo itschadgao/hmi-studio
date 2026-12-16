@@ -1,0 +1,848 @@
+{
+  "id": "0cb5a63d83c1",
+  "name": "取放工站",
+  "description": "单条进料输送带和横竖气缸带动夹爪，离线验证进料、夹紧、移载、放料和复位。",
+  "sequenceId": "67474e0cbd01",
+  "scanMs": 10,
+  "seed": 39,
+  "devices": [
+    {
+      "id": "Feed",
+      "name": "进料输送带",
+      "kind": "conveyor",
+      "run": "Y_FeedRun",
+      "params": {
+        "speed": 500.0,
+        "length": 900.0,
+        "partLength": 50.0,
+        "sensors": [
+          {
+            "id": "AtPick",
+            "at": 300.0,
+            "input": "X_FeedAtPick"
+          }
+        ],
+        "spawn": {
+          "interval": 2400.0,
+          "jitter": 120.0,
+          "maxParts": 3
+        },
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "CylX",
+      "name": "水平气缸",
+      "kind": "cylinder",
+      "extend": "Y_XExt",
+      "extended": "X_XExt",
+      "retracted": "X_XRet",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 480.0,
+        "tRetract": 470.0,
+        "stroke": 350.0,
+        "sensorBand": 0.02
+      }
+    },
+    {
+      "id": "CylZ",
+      "name": "垂直气缸",
+      "kind": "cylinder",
+      "extend": "Y_ZExt",
+      "extended": "X_ZExt",
+      "retracted": "X_ZRet",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 400.0,
+        "tRetract": 380.0,
+        "stroke": 180.0,
+        "sensorBand": 0.02
+      }
+    },
+    {
+      "id": "Grip",
+      "name": "取料夹爪",
+      "kind": "gripper",
+      "close": "Y_Grip",
+      "closed": "X_GripClosed",
+      "opened": "X_GripOpen",
+      "part": "X_Holding",
+      "params": {
+        "kind": "jaw",
+        "tClose": 220.0,
+        "tOpen": 190.0,
+        "pickFrom": {
+          "device": "Feed",
+          "at": 300.0,
+          "tolerance": 65.0
+        }
+      }
+    }
+  ],
+  "interlocks": [
+    {
+      "id": "horizontal_clearance",
+      "name": "横移时垂直缸必须抬起",
+      "never": "CylX.moving AND CylZ.pos > 0.05"
+    }
+  ],
+  "faults": [
+    {
+      "id": "clamp_switch",
+      "name": "夹紧到位开关失效",
+      "kind": "stuck_off",
+      "target": "X_GripClosed",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": []
+    },
+    {
+      "id": "slow_z",
+      "name": "垂直缸动作变慢 3 倍",
+      "kind": "slow",
+      "target": "CylZ",
+      "factor": 3.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": []
+    },
+    {
+      "id": "no_feed",
+      "name": "不来料",
+      "kind": "no_part",
+      "target": "Feed",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": [
+        900
+      ]
+    }
+  ],
+  "scene": {
+    "file": "scene.glb",
+    "bindings": [
+      {
+        "node": "CylX_Body",
+        "device": "CylX",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "CylZ_sensor_Extended",
+        "device": "CylZ",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "CylZ_sensor_Retracted",
+        "device": "CylZ",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "CylZ_Body",
+        "device": "CylZ",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "CylZ_Rod_Zone",
+        "device": "CylZ",
+        "role": "zone",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Grip_Attach",
+        "device": "Grip",
+        "role": "attach",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Grip_finger_l",
+        "device": "Grip",
+        "role": "finger_l",
+        "axis": "X",
+        "stroke": 0.023,
+        "motion": "translate"
+      },
+      {
+        "node": "Grip_finger_r",
+        "device": "Grip",
+        "role": "finger_r",
+        "axis": "-X",
+        "stroke": 0.023,
+        "motion": "translate"
+      },
+      {
+        "node": "Grip_sensor_Closed",
+        "device": "Grip",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Grip_sensor_Opened",
+        "device": "Grip",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Grip_Zone",
+        "device": "Grip",
+        "role": "zone",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Grip_Body",
+        "device": "Grip",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "CylZ_Rod",
+        "device": "CylZ",
+        "role": "rod",
+        "axis": "-Y",
+        "stroke": 0.18,
+        "motion": "translate"
+      },
+      {
+        "node": "CylX_Rod",
+        "device": "CylX",
+        "role": "rod",
+        "axis": "X",
+        "stroke": 0.35,
+        "motion": "translate"
+      },
+      {
+        "node": "CylX_sensor_Extended",
+        "device": "CylX",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "CylX_sensor_Retracted",
+        "device": "CylX",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_Rail_Zone_1",
+        "device": "Feed",
+        "role": "zone",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_Rail_Zone_-1",
+        "device": "Feed",
+        "role": "zone",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_Body",
+        "device": "Feed",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_Crossing_Zone",
+        "device": "Feed",
+        "role": "zone",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_path_000",
+        "device": "Feed",
+        "role": "path",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_path_001",
+        "device": "Feed",
+        "role": "path",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Feed_Roller_1",
+        "device": "Feed",
+        "role": "belt",
+        "axis": "-X",
+        "stroke": 2578.3100780887044,
+        "motion": "rotate"
+      },
+      {
+        "node": "Feed_Roller_-1",
+        "device": "Feed",
+        "role": "belt",
+        "axis": "-X",
+        "stroke": 2578.3100780887044,
+        "motion": "rotate"
+      },
+      {
+        "node": "Feed_sensor_AtPick",
+        "device": "Feed",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      }
+    ],
+    "zones": [
+      {
+        "node": "CylZ_Rod_Zone",
+        "device": "CylZ",
+        "min": [
+          -0.014000000432133675,
+          -0.11900000274181366,
+          -0.014000000432133675
+        ],
+        "max": [
+          0.014000000432133675,
+          0.11900000274181366,
+          0.014000000432133675
+        ],
+        "chain": [
+          {
+            "id": 51,
+            "position": [
+              -0.2199999988079071,
+              0.8109999895095825,
+              0.15000000596046448
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "CylX_Rod"
+          },
+          {
+            "id": 49,
+            "position": [
+              0.0,
+              -0.07200002670288086,
+              0.006999999284744263
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "CylZ_Rod"
+          },
+          {
+            "id": 28,
+            "position": [
+              0.0,
+              0.11900001764297485,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "CylZ_Rod_Zone"
+          }
+        ],
+        "ignore": []
+      },
+      {
+        "node": "Grip_Zone",
+        "device": "Grip",
+        "min": [
+          -0.06599999964237213,
+          -0.032999999821186066,
+          -0.03400000184774399
+        ],
+        "max": [
+          0.06599999964237213,
+          0.032999999821186066,
+          0.03400000184774399
+        ],
+        "chain": [
+          {
+            "id": 51,
+            "position": [
+              -0.2199999988079071,
+              0.8109999895095825,
+              0.15000000596046448
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "CylX_Rod"
+          },
+          {
+            "id": 49,
+            "position": [
+              0.0,
+              -0.07200002670288086,
+              0.006999999284744263
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "CylZ_Rod"
+          },
+          {
+            "id": 48,
+            "position": [
+              0.0,
+              -0.02799999713897705,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Grip_Body"
+          },
+          {
+            "id": 47,
+            "position": [
+              0.0,
+              -0.013999998569488525,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Grip_Zone"
+          }
+        ],
+        "ignore": []
+      },
+      {
+        "node": "Feed_Rail_Zone_1",
+        "device": "Feed",
+        "min": [
+          -0.014999999664723873,
+          -0.02800000086426735,
+          -0.4650000035762787
+        ],
+        "max": [
+          0.014999999664723873,
+          0.02800000086426735,
+          0.4650000035762787
+        ],
+        "chain": [
+          {
+            "id": 61,
+            "position": [
+              -0.11800000071525574,
+              0.4749999940395355,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Feed rail 1"
+          },
+          {
+            "id": 60,
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Feed_Rail_Zone_1"
+          }
+        ],
+        "ignore": []
+      },
+      {
+        "node": "Feed_Rail_Zone_-1",
+        "device": "Feed",
+        "min": [
+          -0.014999999664723873,
+          -0.02800000086426735,
+          -0.4650000035762787
+        ],
+        "max": [
+          0.014999999664723873,
+          0.02800000086426735,
+          0.4650000035762787
+        ],
+        "chain": [
+          {
+            "id": 63,
+            "position": [
+              -0.32199999690055847,
+              0.4749999940395355,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Feed rail -1"
+          },
+          {
+            "id": 62,
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Feed_Rail_Zone_-1"
+          }
+        ],
+        "ignore": []
+      },
+      {
+        "node": "Feed_Crossing_Zone",
+        "device": "Feed",
+        "min": [
+          -0.014999999664723873,
+          -0.028999999165534973,
+          -0.12600000202655792
+        ],
+        "max": [
+          0.014999999664723873,
+          0.028999999165534973,
+          0.12600000202655792
+        ],
+        "chain": [
+          {
+            "id": 72,
+            "position": [
+              -0.11800000071525574,
+              0.597000002861023,
+              0.15000000596046448
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Feed_Crossing_Guard"
+          },
+          {
+            "id": 71,
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Feed_Crossing_Zone"
+          }
+        ],
+        "ignore": []
+      },
+      {
+        "node": "Outfeed_Rim_Zone_1",
+        "device": "Outfeed",
+        "min": [
+          -0.008500000461935997,
+          -0.009999999776482582,
+          -0.1420000046491623
+        ],
+        "max": [
+          0.008500000461935997,
+          0.009999999776482582,
+          0.1420000046491623
+        ],
+        "chain": [
+          {
+            "id": 114,
+            "position": [
+              0.2540000081062317,
+              0.5090000033378601,
+              0.15000000596046448
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Tray rim 1"
+          },
+          {
+            "id": 113,
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Outfeed_Rim_Zone_1"
+          }
+        ],
+        "ignore": []
+      },
+      {
+        "node": "Outfeed_Rim_Zone_-1",
+        "device": "Outfeed",
+        "min": [
+          -0.008500000461935997,
+          -0.009999999776482582,
+          -0.1420000046491623
+        ],
+        "max": [
+          0.008500000461935997,
+          0.009999999776482582,
+          0.1420000046491623
+        ],
+        "chain": [
+          {
+            "id": 116,
+            "position": [
+              0.006000000052154064,
+              0.5090000033378601,
+              0.15000000596046448
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Tray rim -1"
+          },
+          {
+            "id": 115,
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Outfeed_Rim_Zone_-1"
+          }
+        ],
+        "ignore": []
+      },
+      {
+        "node": "Outfeed_Stop_Zone",
+        "device": "Outfeed",
+        "min": [
+          -0.11900000274181366,
+          -0.009999999776482582,
+          -0.00800000037997961
+        ],
+        "max": [
+          0.11900000274181366,
+          0.009999999776482582,
+          0.00800000037997961
+        ],
+        "chain": [
+          {
+            "id": 118,
+            "position": [
+              0.12999999523162842,
+              0.5090000033378601,
+              0.014999999664723873
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Tray stop"
+          },
+          {
+            "id": 117,
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "name": "Outfeed_Stop_Zone"
+          }
+        ],
+        "ignore": []
+      }
+    ]
+  },
+  "updatedAt": "2026-12-11T16:22:08.145162"
+}

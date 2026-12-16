@@ -1,0 +1,546 @@
+{
+  "id": "0a12e67d327c",
+  "name": "夹取落料工站",
+  "description": "",
+  "sequenceId": "c892f66a90b4",
+  "scanMs": 10,
+  "seed": 1,
+  "devices": [
+    {
+      "id": "Lift",
+      "name": "垂直模组",
+      "kind": "cylinder",
+      "extend": "Raise",
+      "extended": "Up",
+      "retracted": "Down",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 900.0,
+        "tRetract": 850.0,
+        "stroke": 200.0,
+        "sensorBand": 0.0
+      }
+    },
+    {
+      "id": "Grip",
+      "name": "取料夹爪",
+      "kind": "gripper",
+      "close": "CloseJaw",
+      "closed": "Closed",
+      "opened": "Opened",
+      "part": "HasPart",
+      "params": {
+        "kind": "jaw",
+        "tClose": 250.0,
+        "tOpen": 250.0,
+        "releaseAt": 0.3
+      }
+    }
+  ],
+  "interlocks": [],
+  "faults": [
+    {
+      "id": "miss",
+      "name": "夹爪不动作",
+      "kind": "no_move",
+      "target": "Grip",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": []
+    },
+    {
+      "id": "blind",
+      "name": "落料光电常断",
+      "kind": "stuck_off",
+      "target": "Landed",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": []
+    }
+  ],
+  "scene": {
+    "file": "scene.glb",
+    "bindings": [
+      {
+        "node": "垂直模组_lift_Joint",
+        "device": "Lift",
+        "role": "rod",
+        "axis": "X",
+        "stroke": 0.2,
+        "motion": "translate"
+      },
+      {
+        "node": "取料夹爪_jaw_Joint",
+        "device": "Grip",
+        "role": "finger_l",
+        "axis": "-X",
+        "stroke": 0.006,
+        "motion": "translate"
+      },
+      {
+        "node": "取料夹爪_jaw_Mirror",
+        "device": "Grip",
+        "role": "finger_r",
+        "axis": "-X",
+        "stroke": -0.006,
+        "motion": "translate"
+      },
+      {
+        "node": "jaw_Attach",
+        "device": "Grip",
+        "role": "attach",
+        "axis": "X",
+        "stroke": 0,
+        "motion": "translate"
+      }
+    ],
+    "spatial": {
+      "origin": "rigid-lift",
+      "links": [
+        {
+          "node": "金属工件_blank_Base",
+          "parent": "",
+          "position": [
+            -0.05,
+            0.10400000000000001,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "垂直模组_lift_Base",
+          "parent": "",
+          "position": [
+            0.105,
+            0.26,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.7071067811865475,
+            0.7071067811865476
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "垂直模组_lift_Joint",
+          "parent": "垂直模组_lift_Base",
+          "position": [
+            -0.148,
+            0.047,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "取料夹爪_jaw_Base",
+          "parent": "垂直模组_lift_Joint",
+          "position": [
+            0.0,
+            0.108,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -0.7071067811865475,
+            0.7071067811865476
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "取料夹爪_jaw_Joint",
+          "parent": "取料夹爪_jaw_Base",
+          "position": [
+            0.021,
+            0.038,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "接料承台_pad_Base",
+          "parent": "",
+          "position": [
+            -0.05,
+            0.092,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "左定位边_pee1e2ebba778_Base",
+          "parent": "",
+          "position": [
+            -0.073,
+            0.10400000000000001,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "后定位边_p550b94a8b105_Base",
+          "parent": "",
+          "position": [
+            -0.05,
+            0.10400000000000001,
+            -0.029
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "右定位边_p4187d256c185_Base",
+          "parent": "",
+          "position": [
+            -0.027,
+            0.10400000000000001,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "前定位边_p4087db3aab8b_Base",
+          "parent": "",
+          "position": [
+            -0.05,
+            0.10400000000000001,
+            0.029
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "node": "落料光电_eye_Base",
+          "parent": "",
+          "position": [
+            -0.05,
+            0.068,
+            0.116
+          ],
+          "rotation": [
+            0.0,
+            0.7071067811865475,
+            0.0,
+            0.7071067811865476
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "id": "blank",
+          "name": "金属工件",
+          "node": "金属工件_blank_Base",
+          "min": [
+            -0.01600000075995922,
+            -7.599592205531636e-10,
+            -0.02199999988079071
+          ],
+          "max": [
+            0.01600000075995922,
+            0.03200000075995922,
+            0.02199999988079071
+          ],
+          "mass": 0.35,
+          "motion": "fixed"
+        }
+      ],
+      "probes": [
+        {
+          "kind": "photo",
+          "target": "blank",
+          "items": false,
+          "axis": "X",
+          "offset": [
+            22.0,
+            52.0,
+            0.0
+          ],
+          "range": 200.0,
+          "width": 80.0,
+          "height": 80.0,
+          "delay": 80,
+          "normallyClosed": false,
+          "input": "Landed",
+          "analog": "",
+          "replace": false,
+          "count": 1000,
+          "measure": "position",
+          "id": "eye",
+          "name": "落料光电",
+          "node": "落料光电_eye_Base"
+        }
+      ],
+      "physics": {
+        "gravity": 9.81,
+        "floor": true,
+        "bodies": [
+          {
+            "shape": "box",
+            "friction": 0.5,
+            "bounce": 0.05,
+            "velocity": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mode": "dynamic",
+            "id": "blank",
+            "name": "金属工件",
+            "node": "金属工件_blank_Base",
+            "min": [
+              -0.01600000075995922,
+              -7.599592205531636e-10,
+              -0.02199999988079071
+            ],
+            "max": [
+              0.01600000075995922,
+              0.03200000075995922,
+              0.02199999988079071
+            ],
+            "mass": 0.35
+          },
+          {
+            "shape": "box",
+            "friction": 0.78,
+            "bounce": 0.025,
+            "velocity": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mode": "surface",
+            "id": "pad",
+            "name": "接料承台",
+            "node": "接料承台_pad_Base",
+            "min": [
+              -0.06300000101327896,
+              -5.2154064053566707e-11,
+              -0.05700000002980232
+            ],
+            "max": [
+              0.06300000101327896,
+              0.012000000052154064,
+              0.05700000002980232
+            ],
+            "mass": 1.0
+          },
+          {
+            "shape": "box",
+            "friction": 0.5,
+            "bounce": 0.02,
+            "velocity": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mode": "surface",
+            "id": "pee1e2ebba778",
+            "name": "左定位边",
+            "node": "左定位边_pee1e2ebba778_Base",
+            "min": [
+              -0.004999999888241291,
+              -2.6077032026783353e-11,
+              -0.024000000208616257
+            ],
+            "max": [
+              0.004999999888241291,
+              0.006000000026077032,
+              0.024000000208616257
+            ],
+            "mass": 1.0
+          },
+          {
+            "shape": "box",
+            "friction": 0.5,
+            "bounce": 0.02,
+            "velocity": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mode": "surface",
+            "id": "p550b94a8b105",
+            "name": "后定位边",
+            "node": "后定位边_p550b94a8b105_Base",
+            "min": [
+              -0.02800000086426735,
+              -2.6077032026783353e-11,
+              -0.004999999888241291
+            ],
+            "max": [
+              0.02800000086426735,
+              0.006000000026077032,
+              0.004999999888241291
+            ],
+            "mass": 1.0
+          },
+          {
+            "shape": "box",
+            "friction": 0.5,
+            "bounce": 0.02,
+            "velocity": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mode": "surface",
+            "id": "p4187d256c185",
+            "name": "右定位边",
+            "node": "右定位边_p4187d256c185_Base",
+            "min": [
+              -0.004999999888241291,
+              -2.6077032026783353e-11,
+              -0.024000000208616257
+            ],
+            "max": [
+              0.004999999888241291,
+              0.006000000026077032,
+              0.024000000208616257
+            ],
+            "mass": 1.0
+          },
+          {
+            "shape": "box",
+            "friction": 0.5,
+            "bounce": 0.02,
+            "velocity": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mode": "surface",
+            "id": "p4087db3aab8b",
+            "name": "前定位边",
+            "node": "前定位边_p4087db3aab8b_Base",
+            "min": [
+              -0.02800000086426735,
+              -2.6077032026783353e-11,
+              -0.004999999888241291
+            ],
+            "max": [
+              0.02800000086426735,
+              0.006000000026077032,
+              0.004999999888241291
+            ],
+            "mass": 1.0
+          }
+        ],
+        "grips": [
+          {
+            "id": "jaw",
+            "name": "取料夹爪",
+            "node": "取料夹爪_jaw_Base",
+            "finger": "取料夹爪_jaw_Joint",
+            "device": "Grip",
+            "offset": [
+              0.0,
+              0.01,
+              0.0
+            ],
+            "reach": [
+              0.024,
+              0.022,
+              0.036
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "updatedAt": "2026-12-14T00:45:48.095375"
+}

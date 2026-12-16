@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>LinkScope × HMI Studio · 本机联测回放</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f8;color:#132d46;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1050px;margin:30px auto;padding:0 24px}
+header,.toolbar,.readout{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header{border-bottom:1px solid #cbd6de;padding-bottom:16px}
+header strong{font-size:17px;letter-spacing:.02em}
+header span{color:#06695f;background:#dbf3ed;border-radius:5px;padding:3px 10px}
+h1{font-size:clamp(22px,4vw,32px);letter-spacing:-.03em;margin:20px 0 4px}
+p{margin:4px 0;color:#485e73}
+dl{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 0;gap:14px}
+dt{font-size:13px;color:#50657a}
+dd{margin:1px 0 0;font-size:23px;font-weight:600}
+section{background:#fff;border:1px solid #d6e1ea;border-radius:12px;padding:20px;box-shadow:0 3px 6px #183b5c06}
+button{font:inherit;font-size:14px;background:#fff;color:#175d94;border:1px solid #c3d5e3;border-radius:6px;padding:5px 12px;cursor:pointer}
+button:hover,button:focus-visible{background:#e9f4ff}
+output{font-size:16px;font-weight:600}
+svg{width:100%;display:block;overflow:visible;cursor:crosshair}
+svg text{font-size:12px;font-family:inherit;fill:#4a6276}
+input{display:block;width:100%;margin:5px 0 16px;accent-color:#1164a4;cursor:ew-resize}
+.readout{border-top:1px solid #e3eaf0;padding-top:12px}
+.readout span{min-width:120px;color:#455f75;font-size:14px}
+.readout b{display:block;font-size:18px;color:#143956}
+b[data-warn="true"]{color:#ab4b10}
+table{width:100%;text-align:right;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 4px;border-bottom:1px solid #e3eaf0}
+th:first-child,td:first-child{text-align:left}
+h2{font-size:17px;margin:0}
+section+section{margin-top:16px}
+td[data-warn=true]{color:#a04812;font-weight:600}
+footer{padding:12px 0 30px;font-size:13px}
+em{font-style:normal;color:#a04812}
+@media(max-width:720px){main{padding:0 12px;margin:10px auto}dl{grid-template-columns:1fr 1fr}section{padding:12px}.readout span{min-width:42%}svg text{font-size:15px}}
+</style>
+<main>
+<header><strong>LinkScope　×　HMI Studio</strong><span>Windows 命名管道 · 只读联测</span></header>
+<h1>同一批信号，驱动气缸回放和称重分析</h1>
+<p>两端独立进程，使用合成样本。横轴显示样本时间，与传输耗时无关。未连接 PLC 或 PLCSIM。</p>
+<dl>
+<div><dt>接收信号</dt><dd id="count"></dd></div>
+<div><dt>有效重量样本</dt><dd id="valid"></dd></div>
+<div><dt>重量峰值</dt><dd id="peak"></dd></div>
+<div><dt>两次上秤边沿间隔</dt><dd id="period"></dd></div>
+</dl>
+<section aria-label="双端信号回放">
+<div class="toolbar"><output id="time" aria-live="polite"></output>
+<div><button data-jump="1">起点</button> <button data-jump="21">21 帧 · 到位差异</button> <button data-jump="31">31 帧 · 重量无效</button> <button data-jump="32">32 帧 · 偏移过期</button></div></div>
+<svg id="plot" viewBox="0 0 960 335" role="img" aria-label="同一时间轴上的送箱指令、仿真位置、重量和视觉命中。可从下方滑块逐帧查看。"></svg>
+<input id="cursor" aria-label="选择采样帧" type="range" min="1" max="128" value="31">
+<div class="readout">
+<span>送箱指令<b id="feed"></b></span><span>仿真气缸<b id="motion"></b></span><span>称重<b id="weight"></b></span>
+<span>视觉命中<b id="seen"></b></span><span>视觉偏移<b id="offset"></b></span>
+</div>
+</section>
+<section>
+<h2>对照合成反馈与模型预测</h2>
+<p>下表跟随上面的时间游标。两列信号分别保留，差异帧数按整次回放统计。</p>
+<table><thead><tr><th>反馈</th><th>LinkScope</th><th>HMI 模型</th><th>差异帧数</th></tr></thead>
+<tbody><tr><td>原位 Home</td><td id="homeIn"></td><td id="homeOut"></td><td id="homeCount"></td></tr>
+<tr><td>到位 AtEnd</td><td id="endIn"></td><td id="endOut"></td><td id="endCount"></td></tr></tbody></table>
+<p id="delta"></p>
+</section>
+<footer>
+<p>拖动滑块或点击曲线，按左右方向键逐帧检查。橙色标记表示质量异常，曲线在无效样本处断开。</p>
+<p>蓝线由 HMI Studio 虚拟气缸内核根据上一个送箱指令计算，参数为 505 mm 行程、400 ms 伸出和 400 ms 收回。其他信号来自 LinkScope 测试服务。</p>
+<p><em>两个上秤边沿之间存在无效重量样本。</em>间隔仅用于观察，不能据此认定中途没有漏测。视觉未命中时不显示偏移量。</p>
+</footer>
+</main>
+<script>
+const {info,metrics,samples}=/*CAPTURE*/
+const byId=id=>document.getElementById(id)
+const slider=byId('cursor'), plot=byId('plot')
+const max=samples.length-1
+const set=(id,value,warn=false)=>{const el=byId(id);el.textContent=value;el.dataset.warn=String(warn)}
+set('count','6 路 / '+samples.length+' 帧')
+set('valid',metrics.validSamples+' / '+samples.length)
+set('peak',metrics.peakKg+' kg')
+set('period',metrics.periodsMs[0]+' ms')
+const x=i=>136+i*800/max
+const rows=[['feedBox','送箱指令',1,'#156e68'],['positionMm','气缸位置 · mm',505,'#1469bc'],
+  ['weightKg','重量 · kg',2.5,'#7d53b3'],['seen','视觉命中',1,'#156e68']]
+let drawing=''
+for(let i=0;i<=max;i+=20) drawing+='<path d="M'+x(i)+' 14V305" stroke="#e6edf2"/><text x="'+x(i)+'" y="325" text-anchor="middle">'+i*info.periodMs+'</text>'
+drawing+='<text x="4" y="325">时间 · ms</text>'
+rows.forEach(([key,label,scale,color],lane)=>{
+  const y=69+lane*76
+  drawing+='<text x="4" y="'+(y-18)+'">'+label+'</text><path d="M136 '+y+'H936" stroke="#cad7e1"/>'
+  let d='', continuous=false
+  samples.forEach((row,i)=>{
+    if(row[key]===null){continuous=false;return}
+    const a=x(i), b=y-Number(row[key])*42/scale
+    d+=(!continuous?'M'+a+' '+b:key==='positionMm'?' L'+a+' '+b:' H'+a+'V'+b)
+    continuous=true
+  })
+  drawing+='<path fill="none" stroke="'+color+'" stroke-linejoin="round" stroke-width="2.4" d="'+d+'"/>'
+})
+for(const gap of metrics.gaps)drawing+='<path stroke="#d48035" stroke-dasharray="4 4" d="M'+x(gap.seq-1)+' 10V306"/>'
+plot.innerHTML=drawing+'<path id="marker" stroke="#142f4a" stroke-width="1.5" d="M0 10V306"/>'
+const quality={bad:'无效',stale:'过期',missing:'缺失',invalid:'无效'}
+const diffCount=(input,model)=>samples.filter(row=>row[input]!==null&&row[model]!==null&&row[input]!==row[model]).length
+set('homeCount',diffCount('sourceHome','home'))
+set('endCount',diffCount('sourceAtEnd','atEnd'))
+const source=samples.find(row=>row.sourceAtEnd)?.relativeMs
+const predicted=samples.find(row=>row.atEnd)?.relativeMs
+if(source!=null&&predicted!=null)set('delta','首次到位时刻为合成源 '+source+' ms，气缸模型 '+predicted+' ms。相差 '+Math.abs(source-predicted)+' ms，来自两套信号时序的设定，不能用来估算管道延时。')
+const bit=v=>v===null?'—':v?'1':'0'
+function show(index){
+  index=Math.max(0,Math.min(max,index))
+  const s=samples[index]
+  slider.value=String(s.seq)
+  byId('marker').setAttribute('transform','translate('+x(index)+' 0)')
+  set('time','第 '+s.seq+' 帧　/　'+s.relativeMs+' ms')
+  set('homeIn',bit(s.sourceHome))
+  set('homeOut',bit(s.home),s.home!==s.sourceHome)
+  set('endIn',bit(s.sourceAtEnd))
+  set('endOut',bit(s.atEnd),s.atEnd!==s.sourceAtEnd)
+  set('feed',s.feedBox===null?'未知':s.feedBox?'伸出':'收回')
+  set('motion',s.positionMm===null?'暂停':+s.positionMm.toFixed(2)+' mm')
+  set('weight',s.weightKg===null?quality[s.weightQuality]:s.weightKg+' kg',s.weightKg===null)
+  set('seen',s.seen===null?'未知':s.seen?'命中':'未命中')
+  set('offset',s.offsetMm===null?quality[s.offsetQuality]:s.seen?s.offsetMm+' mm':'—',s.offsetMm===null)
+}
+slider.max=String(samples.length)
+slider.oninput=()=>show(Number(slider.value)-1)
+for(const btn of document.querySelectorAll('button[data-jump]'))btn.onclick=()=>show(Number(btn.dataset.jump)-1)
+plot.onclick=e=>{const box=plot.getBoundingClientRect();show(Math.round(((e.clientX-box.left)/box.width*960-136)*max/800))}
+show(30)
+</script></html>

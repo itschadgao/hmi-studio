@@ -1,0 +1,288 @@
+/* 客户答复草稿面板（F66，D29）。只用 tokens.css 变量，不用十六进制颜色。 */
+
+.side-reply-pane {
+  height: 100%;
+}
+
+.cr-root {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 顶部提示：黄色安全条 */
+.cr-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: var(--sp-4) var(--sp-4) 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-safety-border);
+  background: var(--c-safety-bg);
+  color: var(--c-safety-text);
+  border-radius: var(--r-md);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-xs);
+  flex-shrink: 0;
+}
+
+.cr-warn[hidden] {
+  display: none;
+}
+
+.cr-warn-icon {
+  display: inline-flex;
+  padding-top: 1px;
+  flex-shrink: 0;
+}
+
+.cr-warn-text strong {
+  font-weight: 600;
+  margin-right: 2px;
+}
+
+.cr-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-8) var(--sp-6);
+  text-align: center;
+  color: var(--c-text-4);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+.cr-empty[hidden] {
+  display: none;
+}
+
+.cr-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cr-body[hidden] {
+  display: none;
+}
+
+.cr-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* 口吻胶囊 */
+.cr-tones {
+  display: flex;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+}
+
+.cr-tone {
+  height: var(--ctl-h-sm);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--chip-radius);
+  background: var(--c-bg);
+  color: var(--c-text-2);
+  font-family: var(--font-sans);
+  font-size: var(--ctl-fs-sm);
+  font-weight: var(--ctl-fw);
+  cursor: pointer;
+}
+
+.cr-tone:hover {
+  border-color: var(--ctl-border-hover);
+  color: var(--c-text);
+}
+
+.cr-tone.is-on {
+  background: var(--c-ink);
+  border-color: var(--c-ink);
+  color: var(--c-on-accent);
+}
+
+.cr-section {
+  font-size: var(--fs-section);
+  font-weight: 600;
+  color: var(--c-text);
+  margin-top: var(--sp-1);
+}
+
+.cr-muted {
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+  line-height: var(--lh-xs);
+}
+
+.cr-muted[hidden] {
+  display: none;
+}
+
+/* 条目列表 */
+.cr-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.cr-group {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--c-text-3);
+}
+
+.cr-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--c-text);
+}
+
+.cr-item:hover {
+  background: var(--c-hover);
+}
+
+.cr-check {
+  margin: 4px 0 0;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  accent-color: var(--c-accent);
+  cursor: pointer;
+}
+
+.cr-item-text {
+  min-width: 0;
+  word-break: break-word;
+}
+
+/* 覆盖确认条（页面内） */
+.cr-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-safety-border);
+  background: var(--c-safety-bg);
+  color: var(--c-safety-text);
+  border-radius: var(--r-md);
+  font-size: var(--fs-meta);
+}
+
+.cr-confirm[hidden] {
+  display: none;
+}
+
+.cr-confirm-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.cr-confirm-btn {
+  height: 26px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-meta);
+  cursor: pointer;
+}
+
+.cr-confirm-btn.is-primary {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+/* 草稿文本框 */
+.cr-draft {
+  width: 100%;
+  min-height: 8em;
+  box-sizing: border-box;
+  padding: var(--sp-3);
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  font-size: var(--ctl-fs);
+  line-height: var(--lh-body);
+  resize: none;
+  outline: none;
+}
+
+.cr-draft:hover {
+  border-color: var(--ctl-border-hover);
+}
+
+.cr-draft:focus {
+  border-color: var(--c-accent);
+}
+
+/* 底部操作条 48px */
+.cr-foot {
+  height: 48px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4);
+  border-top: 1px solid var(--c-line-soft);
+  background: var(--c-bg);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.cr-btn {
+  height: var(--ctl-h);
+  padding: 0 14px;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  font-size: var(--ctl-fs);
+  font-weight: var(--ctl-fw);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cr-btn:hover {
+  background: var(--c-subtle);
+  border-color: var(--ctl-border-hover);
+}
+
+.cr-btn.is-primary {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.cr-btn.is-primary:hover {
+  background: var(--c-accent-hover);
+  border-color: var(--c-accent-hover);
+}

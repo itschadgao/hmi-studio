@@ -1,0 +1,188 @@
+[
+  {
+    "name": "取放工站",
+    "edits": [],
+    "issues": []
+  },
+  {
+    "name": "忽略 IO 大小写",
+    "edits": [
+      [
+        "devices.1.extend",
+        " y_xext "
+      ],
+      [
+        "interlocks.0.never",
+        "cylX.MOVING AND CYLz.POS > 0.05"
+      ]
+    ],
+    "issues": []
+  },
+  {
+    "name": "带外光电",
+    "edits": [
+      [
+        "devices.0.params.sensors.0.at",
+        901
+      ]
+    ],
+    "issues": [
+      [
+        "parameter",
+        "devices.Feed.params.sensors.0.at"
+      ]
+    ]
+  },
+  {
+    "name": "气缸时间为零",
+    "edits": [
+      [
+        "devices.2.params.tExtend",
+        0
+      ]
+    ],
+    "issues": [
+      [
+        "parameter",
+        "devices.CylZ.params.tExtend"
+      ]
+    ]
+  },
+  {
+    "name": "IO 方向错误",
+    "edits": [
+      [
+        "devices.1.extend",
+        "X_ZRet"
+      ]
+    ],
+    "issues": [
+      [
+        "reference",
+        "devices.CylX.extend"
+      ]
+    ]
+  },
+  {
+    "name": "无 IO 来源",
+    "edits": [
+      [
+        "devices.0.params.sensors",
+        []
+      ]
+    ],
+    "issues": [
+      [
+        "input_missing",
+        "variables.x_feedatpick"
+      ]
+    ]
+  },
+  {
+    "name": "重复的输入来源",
+    "edits": [
+      [
+        "devices.2.retracted",
+        "X_XRet"
+      ]
+    ],
+    "issues": [
+      [
+        "reference",
+        "devices.CylZ.retracted"
+      ],
+      [
+        "input_missing",
+        "variables.x_zret"
+      ]
+    ]
+  },
+  {
+    "name": "未知设备状态",
+    "edits": [
+      [
+        "interlocks.0.never",
+        "CylX.limit AND TRUE"
+      ]
+    ],
+    "issues": [
+      [
+        "reference",
+        "interlocks.horizontal_clearance.never"
+      ]
+    ]
+  },
+  {
+    "name": "无效运算符或括号",
+    "edits": [
+      [
+        "interlocks.0.never",
+        "Y_XExt AND )"
+      ]
+    ],
+    "issues": [
+      [
+        "expression",
+        "interlocks.horizontal_clearance.never"
+      ]
+    ]
+  },
+  {
+    "name": "时长常量与指数",
+    "edits": [
+      [
+        "interlocks.0.never",
+        "NOT (StepTime >= TIME#1S_20MS OR CylZ.pos * 1E2 < 2.5)"
+      ]
+    ],
+    "issues": []
+  },
+  {
+    "name": "故障目标和报警步引用",
+    "edits": [
+      [
+        "faults.1.target",
+        "X_ZExt"
+      ],
+      [
+        "faults.1.alarmSteps",
+        [
+          999
+        ]
+      ]
+    ],
+    "issues": [
+      [
+        "reference",
+        "faults.slow_z.target"
+      ],
+      [
+        "reference",
+        "faults.slow_z.alarmSteps"
+      ]
+    ]
+  },
+  {
+    "name": "扫描周期和种子",
+    "edits": [
+      [
+        "scanMs",
+        0
+      ],
+      [
+        "seed",
+        -1
+      ]
+    ],
+    "issues": [
+      [
+        "parameter",
+        "scanMs"
+      ],
+      [
+        "parameter",
+        "seed"
+      ]
+    ]
+  }
+]

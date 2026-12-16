@@ -1,0 +1,129 @@
+{
+  "name": "FB_Totalizer",
+  "kind": "FB",
+  "version": "1.0",
+  "platforms": {
+    "tia": {
+      "interface": [
+        {
+          "section": "Input",
+          "name": "Flow",
+          "type": "Real",
+          "default": "",
+          "comment": "瞬时流量（每小时）"
+        },
+        {
+          "section": "Input",
+          "name": "Enable",
+          "type": "Bool",
+          "default": "",
+          "comment": "允许累计"
+        },
+        {
+          "section": "Input",
+          "name": "Reset",
+          "type": "Bool",
+          "default": "",
+          "comment": "清零"
+        },
+        {
+          "section": "Input",
+          "name": "CycleTime",
+          "type": "Time",
+          "default": "T#100MS",
+          "comment": "调用周期，须与所在循环中断一致"
+        },
+        {
+          "section": "Output",
+          "name": "Total",
+          "type": "LReal",
+          "default": "",
+          "comment": "累计量"
+        },
+        {
+          "section": "Static",
+          "name": "sum",
+          "type": "LReal",
+          "default": "",
+          "comment": ""
+        }
+      ],
+      "hash": "7f43c08229849657",
+      "body_hash": "d8ef37b1e6b8dde0",
+      "declared_version": "1.0",
+      "file": "FB_Totalizer.scl",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [
+        "DINT_TO_LREAL",
+        "REAL_TO_LREAL",
+        "TIME_TO_DINT"
+      ],
+      "quoted_refs": [],
+      "warnings": []
+    },
+    "codesys": {
+      "interface": [
+        {
+          "section": "Input",
+          "name": "Flow",
+          "type": "REAL",
+          "default": "",
+          "comment": "瞬时流量（每小时）"
+        },
+        {
+          "section": "Input",
+          "name": "Enable",
+          "type": "BOOL",
+          "default": "",
+          "comment": "允许累计"
+        },
+        {
+          "section": "Input",
+          "name": "Reset",
+          "type": "BOOL",
+          "default": "",
+          "comment": "清零"
+        },
+        {
+          "section": "Input",
+          "name": "CycleTime",
+          "type": "TIME",
+          "default": "T#100MS",
+          "comment": "调用周期，须与所在任务周期一致"
+        },
+        {
+          "section": "Output",
+          "name": "Total",
+          "type": "LREAL",
+          "default": "",
+          "comment": "累计量"
+        },
+        {
+          "section": "Static",
+          "name": "sum",
+          "type": "LREAL",
+          "default": "",
+          "comment": ""
+        }
+      ],
+      "hash": "ddf8dd390e073f2f",
+      "body_hash": "057cbda36064ee46",
+      "declared_version": "",
+      "file": "FB_Totalizer.st",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [
+        "REAL_TO_LREAL",
+        "TIME_TO_UDINT",
+        "UDINT_TO_LREAL"
+      ],
+      "quoted_refs": [],
+      "warnings": []
+    }
+  },
+  "created_at": "2026-12-10T00:13:11+08:00",
+  "return_type": "",
+  "instance_of": "",
+  "title": "流量累计",
+  "dependencies": [],
+  "missing": []
+}

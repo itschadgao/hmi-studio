@@ -1,0 +1,31 @@
+.page,.right,.left,.target,.reference,.blank {
+  display:flex;flex-direction:column;gap:10px;min-width:0;line-height:1.5;
+}
+.page,.blank {
+  container-type:inline-size; color:var(--studio-alias-label-primary);
+  --line:var(--studio-alias-border-l2);--muted:var(--studio-alias-label-secondary);
+  --accent:var(--studio-specific-hmi-accent);--surface:var(--studio-alias-bg-layer-1);
+}
+.blank { padding: 42px 16px; align-items:center;text-align:center; }
+.blank p { max-width: 38em; margin: 0; color:var(--muted); }
+.workbench {display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:12px;align-items:start;}
+.top,.actions,.device,.result,.identity {display:flex;align-items:center;gap:5px 10px;justify-content:space-between;flex-wrap:wrap;}
+.identity {min-width:0;overflow-wrap:anywhere;justify-content:flex-start;flex:1 1 225px;}
+.identity [data-live=true], .device:hover strong {color:var(--accent)}
+.page small,.time,.identity span,.result {color:var(--muted);font-size:var(--studio-text-footnote);overflow-wrap:anywhere;}
+.time,.result {font-variant-numeric:tabular-nums;}
+.page .caution,.result [data-warn=true] {color:var(--studio-alias-label-primary);font-weight:600;background:color-mix(in srgb,#e19b21 18%,transparent);padding:2px 5px;border-radius:4px;}
+.alert {margin:0;background:var(--studio-alias-interactive-bg-hover);padding:7px 12px;border-radius:8px;overflow-wrap:anywhere;}
+.right {border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);overflow-y:auto;max-height:max(325px,63vh);gap:8px;}
+.right > * {flex-shrink:0;}
+.target,.reference {border-top:1px solid var(--line);gap:6px;padding:7px 0 3px;}
+.target[data-selected=true] {border-top-color:var(--accent);}
+.reference label {display:flex;flex-direction:column;gap:5px;font-size:var(--studio-text-footnote);overflow-wrap:anywhere;}
+.page select {width:100%;min-width:0;background:var(--surface);color:inherit;font:inherit;border:1px solid var(--line);border-radius:6px;min-height:29px;text-overflow:ellipsis;padding-inline:5px;}
+.device {font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;text-align:left;padding:0;overflow-wrap:anywhere;}
+.result {gap:4px;}.result strong,.result b {color:var(--studio-alias-label-primary);}
+.result strong {font-size:var(--studio-text-title3);}
+@container (max-width:760px) {
+  .workbench {grid-template-columns:minmax(0,1fr);}
+  .right {max-height:none;overflow:visible;}
+}

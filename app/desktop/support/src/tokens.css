@@ -1,0 +1,198 @@
+/* V4 桌面设计变量：冷灰外框、悬浮白画布与统一主色。 */
+
+:root {
+  font-variant-numeric: tabular-nums;
+  /* 外框与面板 */
+  --c-frame: #F3F4F6;
+  --c-panel: #FFFFFF;
+  --c-panel-border: #E4E7EC;
+  --c-line-soft: rgba(15, 23, 42, 0.06);
+  /* 颜色（--c-bg 供卡片/输入框等白底；列表栏、正文背景用 --c-canvas） */
+  --c-bg: #FFFFFF;
+  --c-nav: var(--c-frame);
+  --c-subtle: #F5F6F8;
+  --c-hover: rgba(15, 23, 42, 0.05);
+  --c-border: #E4E7EC;
+  --c-line: #EDF0F3;
+  --c-divider: var(--c-line);
+  --c-text: #1F2937;
+  --c-text-2: #4B5563;
+  --c-text-3: #626C7C;
+  --c-text-4: #6B7280;
+  --c-accent: #165DFF;
+  --c-accent-hover: #0E4BE0;
+  --c-accent-soft: #EEF4FF;
+  --c-accent-border: #B8CEFF;
+  --c-accent-text: var(--c-accent);
+  --c-table-head: #FAFAFB;
+  --c-error-soft: #FFF2F0;
+  --c-surface-hover: var(--c-hover);
+  --c-ink: #111827;
+  /* 主按钮文字、浮层遮罩、信息色（出处角标、跳转原文） */
+  --c-on-accent: #FFFFFF;
+  --c-overlay: rgba(15, 23, 42, 0.28);
+  --c-info: var(--c-accent);
+  --c-info-soft: var(--c-accent-soft);
+  /* 业务类型图标沿用主色，状态色用于提示和统计。 */
+  --c-cat-1-bg: var(--c-accent-soft);
+  --c-cat-1: var(--c-accent);
+  --c-cat-2-bg: var(--c-accent-soft);
+  --c-cat-2: var(--c-accent);
+  --c-cat-3-bg: var(--c-accent-soft);
+  --c-cat-3: var(--c-accent);
+  --c-cat-4-bg: var(--c-accent-soft);
+  --c-cat-4: var(--c-accent);
+  /* 安全提示：黄色系，一眼可辨（与评价色区分） */
+  --c-safety-bg: #FFFBE6;
+  --c-safety-border: #FFE58F;
+  --c-safety-text: #613400;
+  /* 演示横幅（与安全提示同色系） */
+  --c-demo-bg: #FFFBE6;
+  --c-demo-border: #FFE58F;
+  --c-demo-text: #613400;
+  --c-success: #237804;
+  --c-success-soft: #F6FFED;
+  --c-warning: #874D00;
+  --c-danger: #A8071A;
+  --c-highlight: #FFFBE6;
+  --c-titlebar-close: #C42B1C;
+
+  /* 选中态（导航 / 列表 / 胶囊） */
+  --c-shell-hover: rgba(255, 255, 255, 0.65);
+  --c-nav-selected: var(--c-panel);
+  --c-list-selected: var(--c-accent-soft);
+  --c-pill-bg: rgba(0, 0, 0, 0.06);
+
+  /* 评价三色：有用 / 没用 / 待反馈 */
+  --c-rating-up: #2F7D33;
+  --c-rating-down: #C0262C;
+  --c-rating-pending: #836700;
+  --c-rating-pending-chart: #EEC448;
+
+  /* 产品系列色（按系列顺序循环取用） */
+  --c-series-1: #0074E2;
+  --c-series-2: #2F7D33;
+  --c-series-3: #B45C00;
+
+  /* 字体（系统字体，不引用网络字体，见 D6） */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+
+  /* 字号与行高 */
+  --fs-xs: 12px;
+  --lh-xs: 20px;
+  --fs-sm: 12px;
+  --lh-sm: 20px;
+  --fs-base: 14px;
+  --lh-base: 20px;
+  --fs-md: 14px;
+  --lh-md: 20px;
+  --fs-lg: 17px;
+  --lh-lg: 24px;
+  --fs-xl: 20px;
+  --lh-xl: 28px;
+  --fs-2xl: 24px;
+  --lh-2xl: 32px;
+  --fs-3xl: 29px;
+  --lh-3xl: 36px;
+  --fs-4xl: 29px;
+  --lh-4xl: 36px;
+
+  /* 字号阶梯（全局统一引用） */
+  --fs-display: 24px;  /* 页面大标题 */
+  --lh-display: 32px;
+  --fs-title: 20px;    /* 列表栏标题 */
+  --lh-title: 28px;
+  --fs-metric: 24px;   /* 指标大数字 */
+  --lh-metric: 32px;
+  --fs-brand: 14px;    /* 导航产品名 */
+  --lh-brand: 20px;
+  --fs-section: 15px;  /* 区块小标题 */
+  --lh-section: 24px;
+  --fs-body: 14px;     /* 正文 */
+  --lh-body: 22px;
+  --fs-item: 14px;     /* 列表标题行、导航项 */
+  --fs-summary: 12px;  /* 列表摘要 */
+  --fs-meta: 12px;     /* 次要文字、标签、时间、出处 */
+  --fs-tiny: 11px;     /* 胶囊、数字角标专用（中文太小不易读，保持 11） */
+
+  /* 表单控件规格（全应用通用） */
+  --ctl-h: 32px;              /* 按钮、输入框、下拉 */
+  --ctl-h-sm: 28px;           /* 胶囊、输入框里的小控件、图标按钮 */
+  --ctl-radius: 6px;          /* 按钮、输入框、下拉、图标按钮 */
+  --ctl-fs: 14px;
+  --ctl-fs-sm: 12px;
+  --ctl-fw: 500;
+  --ctl-border: #DCE1E8;
+  --ctl-border-hover: #8793A5;
+  --ctl-bg: #FFFFFF;
+  --ctl-bg-disabled: var(--c-frame);
+  --ctl-pad-x: 12px;
+  --chip-radius: 6px;
+  --badge-h: 20px;            /* 数字、状态徽标 */
+  --tab-h: 36px;
+  --row-h: 56px;              /* 两行列表行 */
+  --row-h-sm: 40px;           /* 单行列表行 */
+  --page-pad-y: 24px;
+  --page-pad-x: 24px;
+  --page-max: 1520px;
+
+  /* 间距（8px 网格，含 4px 半格） */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 28px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-14: 56px;
+
+  /* 圆角 */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-card: 8px;
+  --r-xl: 12px;
+
+  /* 框架画布、选中导航和浮层阴影 */
+  --shadow-canvas: 0 1px 2px rgba(15, 23, 42, 0.03), 0 12px 32px -16px rgba(15, 23, 42, 0.12);
+  --shadow-nav: 0 1px 2px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 1px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 2px 2px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.1);
+  --shadow-card: none;
+  --shadow-composer: none;
+
+  /* 动效时长 */
+  --dur-fast: 125ms;
+  --dur-medium: 300ms;
+
+  /* 画布底色（列表栏、正文背景） */
+  --c-canvas: #FAFAFB;
+
+  /* 框架尺寸 */
+  --w-nav: 208px;
+  --h-topbar: 42px;
+  --h-statusbar: 36px;
+
+  /* 状态胶囊 */
+  --c-pill-pending-bg: #FFFBE6;
+  --c-pill-pending-text: #874D00;
+  --c-pill-up-bg: #F6FFED;
+  --c-pill-up-text: #237804;
+  --c-pill-down-bg: #FFF2F0;
+  --c-pill-down-text: #A8071A;
+
+  /* 图表（有用=绿，没用=红，待反馈=黄） */
+  --c-chart-up: #52C41A;
+  --c-chart-down: #FF4D4F;
+  --c-chart-pending: #FAAD14;
+
+  /* 负载类型分布五色 */
+  --c-load-1: #0074E2;
+  --c-load-2: #2F7D33;
+  --c-load-3: #B45C00;
+  --c-load-4: #0C7365;
+  --c-load-5: #919191;
+}

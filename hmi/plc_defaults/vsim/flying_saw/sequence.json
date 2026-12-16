@@ -1,0 +1,384 @@
+{
+  "name": "追剪（示例步序）",
+  "description": "等待追剪小车同步，落锯、停留并抬锯。切掉料头后开始成品循环。",
+  "blockName": "FB_FlyingSaw",
+  "initial": "s10",
+  "variables": [
+    {
+      "name": "MaterialRunning",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "材料线运行确认",
+      "address": ""
+    },
+    {
+      "name": "InSync",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "小车与材料同步",
+      "address": ""
+    },
+    {
+      "name": "BladeDown",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "锯切下限",
+      "address": ""
+    },
+    {
+      "name": "BladeUp",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "锯切上限",
+      "address": ""
+    },
+    {
+      "name": "CarriagePos",
+      "type": "Real",
+      "dir": "input",
+      "comment": "小车位置",
+      "address": ""
+    },
+    {
+      "name": "FeedRun",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "送料运行",
+      "address": ""
+    },
+    {
+      "name": "OutRun",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "成品输送运行",
+      "address": ""
+    },
+    {
+      "name": "Engage",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "小车耦合",
+      "address": ""
+    },
+    {
+      "name": "LowerSaw",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "落锯",
+      "address": ""
+    },
+    {
+      "name": "Alarm",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "追剪报警",
+      "address": ""
+    },
+    {
+      "name": "Primed",
+      "type": "Bool",
+      "dir": "static",
+      "comment": "已切除料头",
+      "address": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "s10",
+      "no": 10,
+      "name": "送料",
+      "comment": "",
+      "timeout": 0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "OutRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Engage",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s20",
+      "no": 20,
+      "name": "等待同步",
+      "comment": "",
+      "timeout": 0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "OutRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Engage",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s30",
+      "no": 30,
+      "name": "落锯",
+      "comment": "",
+      "timeout": 0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "OutRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Engage",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "LowerSaw",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s40",
+      "no": 40,
+      "name": "锯切停留",
+      "comment": "",
+      "timeout": 0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "OutRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Engage",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "LowerSaw",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s50",
+      "no": 50,
+      "name": "抬锯",
+      "comment": "",
+      "timeout": 0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "OutRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Engage",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s60",
+      "no": 60,
+      "name": "等待输送",
+      "comment": "",
+      "timeout": 0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "OutRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Engage",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s70",
+      "no": 70,
+      "name": "料头完成",
+      "comment": "",
+      "timeout": 0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "OutRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Engage",
+          "value": ""
+        },
+        {
+          "qualifier": "S",
+          "target": "Primed",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s90",
+      "no": 90,
+      "name": "追剪报警",
+      "comment": "",
+      "timeout": 0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Alarm",
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t10",
+      "from": "s10",
+      "to": "s20",
+      "condition": "MaterialRunning",
+      "comment": ""
+    },
+    {
+      "id": "t11",
+      "from": "s10",
+      "to": "s90",
+      "condition": "StepTime >= T#100MS",
+      "comment": ""
+    },
+    {
+      "id": "t21",
+      "from": "s20",
+      "to": "s90",
+      "condition": "NOT MaterialRunning OR StepTime >= T#2800MS",
+      "comment": ""
+    },
+    {
+      "id": "t20",
+      "from": "s20",
+      "to": "s30",
+      "condition": "MaterialRunning AND InSync",
+      "comment": ""
+    },
+    {
+      "id": "t31",
+      "from": "s30",
+      "to": "s90",
+      "condition": "NOT MaterialRunning OR StepTime >= T#300MS",
+      "comment": ""
+    },
+    {
+      "id": "t30",
+      "from": "s30",
+      "to": "s40",
+      "condition": "BladeDown",
+      "comment": ""
+    },
+    {
+      "id": "t41",
+      "from": "s40",
+      "to": "s90",
+      "condition": "NOT MaterialRunning",
+      "comment": ""
+    },
+    {
+      "id": "t40",
+      "from": "s40",
+      "to": "s50",
+      "condition": "StepTime >= T#370MS",
+      "comment": ""
+    },
+    {
+      "id": "t51",
+      "from": "s50",
+      "to": "s90",
+      "condition": "NOT MaterialRunning OR StepTime >= T#260MS",
+      "comment": ""
+    },
+    {
+      "id": "t50",
+      "from": "s50",
+      "to": "s60",
+      "condition": "BladeUp",
+      "comment": ""
+    },
+    {
+      "id": "t63",
+      "from": "s60",
+      "to": "s90",
+      "condition": "NOT MaterialRunning",
+      "comment": ""
+    },
+    {
+      "id": "t60",
+      "from": "s60",
+      "to": "s10",
+      "condition": "StepTime >= T#730MS AND NOT InSync AND Primed",
+      "comment": ""
+    },
+    {
+      "id": "t61",
+      "from": "s60",
+      "to": "s70",
+      "condition": "StepTime >= T#730MS AND NOT InSync AND NOT Primed",
+      "comment": ""
+    },
+    {
+      "id": "t70",
+      "from": "s70",
+      "to": "s20",
+      "condition": "TRUE",
+      "comment": ""
+    }
+  ]
+}

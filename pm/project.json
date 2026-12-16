@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "name": "HMI Studio",
+  "goal": "提供独立 Windows HMI 工作台，支持画面编辑、模拟、导出与平台同步，并通过 MCP 接入外部 Agent。",
+  "created": "待确认",
+  "preset": "",
+  "components": [
+    "desktop_app",
+    "script",
+    "hmi"
+  ],
+  "desktop_app": {
+    "stack": "Tauri 2 / Rust / WebView2 / TypeScript / React",
+    "os": "Windows",
+    "ui_language": "中文"
+  },
+  "script": {
+    "stack": "PowerShell / CMD / Node.js / Python"
+  },
+  "hmi": {
+    "stack": "Python / FastAPI / Pydantic / MCP stdio，集成 MCGS Pro、EasyBuilder Pro、WinCC Unified 与繁易 FStudio 工程适配"
+  },
+  "agents": {
+    "planner": "Codex、Claude",
+    "executors": [],
+    "reviewer": "planner"
+  },
+  "rules": {
+    "use_git": false,
+    "handoff_required": true,
+    "tester": "user",
+    "reply_language": "中文",
+    "comment_language": "英文"
+  },
+  "workflow": {
+    "level": "standard"
+  },
+  "status": {
+    "phase": "开发"
+  },
+  "generator": {
+    "generated_hash": "",
+    "fragments": []
+  }
+}

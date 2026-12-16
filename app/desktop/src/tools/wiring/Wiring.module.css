@@ -1,0 +1,76 @@
+/* Wiring guide: topic list | drawing, connection table and advice. */
+.guide { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 12px 18px; box-shadow: inset 0 -.5px 0 var(--studio-alias-border-l2); }
+.head h2 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; }
+.safety { margin-left: auto; color: var(--studio-specific-hmi-warn, #b26a00); font-size: var(--studio-text-footnote); }
+.models { display: block; flex: 1 1 auto; width: 100%; min-height: 480px; border: 0; }
+
+.body { display: grid; flex: 1; grid-template-columns: 168px minmax(0, 1fr); min-height: 0; }
+.list { min-height: 0; overflow: auto; padding: 6px 8px 14px; box-shadow: inset -.5px 0 0 var(--studio-alias-border-l2); }
+.list h3 { margin: 0; padding: 10px 8px 4px; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); font-weight: 600; }
+.list button {
+  display: grid; width: 100%; padding: 5px 8px; border: 0; border-radius: var(--studio-radius-sm);
+  background: none; color: var(--studio-alias-label-primary); font: inherit; text-align: left; cursor: pointer;
+}
+.list button:hover { background: var(--studio-alias-interactive-bg-hover); }
+.list button[aria-current] { background: var(--studio-specific-hmi-accent-soft); color: var(--studio-specific-hmi-accent); font-weight: 500; }
+.list small { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); font-weight: 400; }
+.list button[aria-current] small { color: inherit; }
+
+.detail { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow: auto; padding: 14px 18px 20px; }
+.detail > * { flex: none; }
+.detail h3, .detail h4, .detail p { margin: 0; }
+.detail h3 { font-size: 16px; font-weight: 600; }
+.detail h4 { margin-bottom: 6px; font-size: var(--studio-text-body); font-weight: 600; }
+.detail h4 small { margin-left: 6px; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); font-weight: 400; }
+/* Beats the zero margin above. */
+.detail header p { margin-top: 3px; color: var(--studio-alias-label-secondary); }
+.variants { align-self: flex-start; flex-wrap: wrap; height: auto; max-width: 100%; }
+
+.figure { max-width: 860px; overflow-x: auto; margin: 0; padding: 10px 12px; border-radius: var(--studio-radius-md); background: var(--studio-alias-bg-layer-2); box-shadow: inset 0 0 0 .5px var(--studio-alias-border-l2); }
+.figure svg { display: block; width: 100%; min-width: 600px; height: auto; }
+.figure figcaption { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 8px; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); }
+.figure figcaption span[data-net]::before { content: ''; display: inline-block; width: 16px; margin-right: 6px; border-top: 3px solid var(--net); vertical-align: middle; }
+.figure figcaption span[data-net=pe]::before { border-top-style: dashed; }
+
+[data-net=p24] { --net: #d9480f; }
+[data-net=n0] { --net: #2f7de1; }
+[data-net=sig] { --net: #1f8a4c; }
+[data-net=pe] { --net: #8a7a00; }
+
+.wire { cursor: pointer; }
+.wire polyline { fill: none; stroke-linejoin: round; }
+/* The halo breaks the lower wire where two cross. */
+.halo { stroke: var(--studio-alias-bg-layer-2); stroke-width: 9; }
+.line { stroke: var(--net); stroke-width: 2; }
+.wire[data-net=pe] .line { stroke-dasharray: 6 4; }
+.wire[data-active] .line { stroke-width: 4; }
+.wire[data-dim] .line, .wire[data-dim] .arrow { opacity: .28; }
+.arrow, .dot { fill: var(--net); }
+.shield rect { fill: none; stroke: var(--studio-alias-label-secondary); stroke-dasharray: 4 3; }
+.shield text { fill: var(--studio-alias-label-secondary); font-size: 11px; }
+.part line, .part polyline { fill: none; stroke: var(--studio-alias-label-primary); stroke-width: 1.5; }
+.part rect { fill: var(--studio-alias-bg-layer-1); stroke: var(--studio-alias-label-primary); stroke-width: 1.5; }
+.part polygon, .part circle { fill: var(--studio-alias-label-primary); }
+.part text { fill: var(--studio-alias-label-primary); font-size: 11px; }
+.block > rect { fill: var(--studio-alias-bg-layer-1); stroke: var(--studio-alias-border-l3, var(--studio-alias-border-l2)); }
+.block text { fill: var(--studio-alias-label-primary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.block > g > circle:first-child:not(.part circle) { fill: var(--studio-alias-bg-layer-1); stroke: var(--studio-alias-label-primary); stroke-width: 1.5; }
+.block .title { font-size: 13px; font-weight: 600; }
+.block .sub { fill: var(--studio-alias-label-secondary); font-size: 11px; }
+
+.net { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; background: var(--net); color: #fff; font-size: var(--studio-text-caption); }
+.net[data-net=p24], .net[data-net=n0] { filter: brightness(.88); }
+.detail table td { height: 34px; padding-block: 3px; white-space: normal; }
+.detail tr[aria-selected=true] { background: var(--studio-specific-hmi-accent-soft); }
+.note { color: var(--studio-alias-label-secondary); }
+.advice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.advice ul { display: grid; gap: 6px; margin: 0; padding-left: 18px; line-height: 1.55; }
+.detail footer { display: grid; gap: 10px; }
+.detail footer p { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); line-height: 1.6; }
+
+@container (max-width: 900px) {
+  .body { grid-template-columns: 140px minmax(0, 1fr); }
+  .advice { grid-template-columns: minmax(0, 1fr); }
+  .safety { margin-left: 0; }
+}

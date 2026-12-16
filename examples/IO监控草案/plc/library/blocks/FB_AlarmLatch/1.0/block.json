@@ -1,0 +1,163 @@
+{
+  "name": "FB_AlarmLatch",
+  "kind": "FB",
+  "version": "1.0",
+  "platforms": {
+    "tia": {
+      "interface": [
+        {
+          "section": "Input",
+          "name": "Cond",
+          "type": "Bool",
+          "default": "",
+          "comment": "报警条件"
+        },
+        {
+          "section": "Input",
+          "name": "Delay",
+          "type": "Time",
+          "default": "T#0S",
+          "comment": "条件持续多久才报警"
+        },
+        {
+          "section": "Input",
+          "name": "Ack",
+          "type": "Bool",
+          "default": "",
+          "comment": "确认"
+        },
+        {
+          "section": "Input",
+          "name": "Reset",
+          "type": "Bool",
+          "default": "",
+          "comment": "复位（条件消失且已确认后清除报警）"
+        },
+        {
+          "section": "Output",
+          "name": "Present",
+          "type": "Bool",
+          "default": "",
+          "comment": "条件当前存在（已延时）"
+        },
+        {
+          "section": "Output",
+          "name": "Active",
+          "type": "Bool",
+          "default": "",
+          "comment": "报警（锁存）"
+        },
+        {
+          "section": "Output",
+          "name": "Unacked",
+          "type": "Bool",
+          "default": "",
+          "comment": "未确认"
+        },
+        {
+          "section": "Static",
+          "name": "delayTimer",
+          "type": "TON_TIME",
+          "default": "",
+          "comment": ""
+        },
+        {
+          "section": "Static",
+          "name": "presentEdge",
+          "type": "R_TRIG",
+          "default": "",
+          "comment": ""
+        }
+      ],
+      "hash": "51a53762d4f0085f",
+      "body_hash": "034871302929724c",
+      "declared_version": "1.0",
+      "file": "FB_AlarmLatch.scl",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [],
+      "quoted_refs": [],
+      "warnings": []
+    },
+    "codesys": {
+      "interface": [
+        {
+          "section": "Input",
+          "name": "Cond",
+          "type": "BOOL",
+          "default": "",
+          "comment": "报警条件"
+        },
+        {
+          "section": "Input",
+          "name": "Delay",
+          "type": "TIME",
+          "default": "T#0S",
+          "comment": "条件持续多久才报警"
+        },
+        {
+          "section": "Input",
+          "name": "Ack",
+          "type": "BOOL",
+          "default": "",
+          "comment": "确认"
+        },
+        {
+          "section": "Input",
+          "name": "Reset",
+          "type": "BOOL",
+          "default": "",
+          "comment": "复位（条件消失且已确认后清除报警）"
+        },
+        {
+          "section": "Output",
+          "name": "Present",
+          "type": "BOOL",
+          "default": "",
+          "comment": "条件当前存在（已延时）"
+        },
+        {
+          "section": "Output",
+          "name": "Active",
+          "type": "BOOL",
+          "default": "",
+          "comment": "报警（锁存）"
+        },
+        {
+          "section": "Output",
+          "name": "Unacked",
+          "type": "BOOL",
+          "default": "",
+          "comment": "未确认"
+        },
+        {
+          "section": "Static",
+          "name": "delayTimer",
+          "type": "TON",
+          "default": "",
+          "comment": ""
+        },
+        {
+          "section": "Static",
+          "name": "presentEdge",
+          "type": "R_TRIG",
+          "default": "",
+          "comment": ""
+        }
+      ],
+      "hash": "461d3cc16ddc3167",
+      "body_hash": "faee768296fe08ee",
+      "declared_version": "",
+      "file": "FB_AlarmLatch.st",
+      "imported_at": "2026-12-10T00:13:11+08:00",
+      "refs": [],
+      "quoted_refs": [],
+      "warnings": []
+    }
+  },
+  "created_at": "2026-12-10T00:13:11+08:00",
+  "return_type": "",
+  "instance_of": "",
+  "title": "报警锁存与确认",
+  "dependencies": [],
+  "missing": []
+}

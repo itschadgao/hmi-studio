@@ -1,0 +1,24 @@
+{
+  "id": "583f972bb6ab",
+  "name": "分度转盘定时",
+  "description": "转盘每次分度 90°，节拍要求 0.4 s 内完成，速度按时间放慢。",
+  "mode": "independent",
+  "timeMode": "fixed",
+  "duration": 0.4,
+  "cycle": 2.0,
+  "axes": [
+    {
+      "id": "a1",
+      "name": "转盘",
+      "unit": "°",
+      "start": 0.0,
+      "end": 90.0,
+      "vmax": 720.0,
+      "amax": 7200.0,
+      "dmax": 7200.0,
+      "jerk": 150000.0
+    }
+  ],
+  "created_at": "2026-12-11T02:25:26+08:00",
+  "updated_at": "2026-12-11T02:25:26+08:00"
+}

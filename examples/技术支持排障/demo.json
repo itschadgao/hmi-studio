@@ -1,0 +1,171 @@
+{
+  "workspace": {
+    "version": 1,
+    "id": "10800000000000000000000000000001",
+    "name": "包装线 A"
+  },
+  "support": {
+    "id": "10800000000000000000000000000002",
+    "name": "华东售后"
+  },
+  "registry": {
+    "version": 1,
+    "devices": [
+      {
+        "id": "108000000001",
+        "code": "VFD-01",
+        "name": "进料输送",
+        "category": "变频器",
+        "brand": "英威腾",
+        "model": "GD350",
+        "updatedAt": "2026-12-15 10:00:00"
+      },
+      {
+        "id": "108000000002",
+        "code": "VFD-02",
+        "name": "出料输送",
+        "category": "变频器",
+        "brand": "英威腾",
+        "model": "GD350A-S",
+        "updatedAt": "2026-12-15 10:00:00"
+      }
+    ]
+  },
+  "definitions": {
+    "version": 1,
+    "nonce": "108000000000000000000001",
+    "publishers": {},
+    "variables": [
+      {
+        "id": "108000000011",
+        "name": "进料运行请求",
+        "type": "bool",
+        "unit": "",
+        "source": "simulation",
+        "manual": false,
+        "min": 0,
+        "max": 1,
+        "periodMs": 2000,
+        "signal": null,
+        "targets": []
+      },
+      {
+        "id": "108000000012",
+        "name": "进料频率反馈",
+        "type": "real",
+        "unit": "Hz",
+        "source": "simulation",
+        "manual": 0,
+        "min": 0,
+        "max": 0,
+        "periodMs": 2000,
+        "signal": null,
+        "targets": []
+      }
+    ],
+    "routes": {
+      "scope:a": "108000000011",
+      "scope:b": "108000000012"
+    }
+  },
+  "recording": {
+    "version": 1,
+    "summary": {
+      "id": "108000000021",
+      "name": "演示 · 进料输送运行请求与频率反馈",
+      "count": 11,
+      "startMs": 1797300000000,
+      "endMs": 1797300001000
+    },
+    "frames": [
+      {
+        "seq": 1,
+        "timeMs": 1797300000000,
+        "values": {
+          "108000000011": { "timeMs": 1797300000000, "q": "good", "value": false },
+          "108000000012": { "timeMs": 1797300000000, "q": "good", "value": 0 }
+        }
+      },
+      {
+        "seq": 2,
+        "timeMs": 1797300000100,
+        "values": {
+          "108000000011": { "timeMs": 1797300000100, "q": "good", "value": false },
+          "108000000012": { "timeMs": 1797300000100, "q": "good", "value": 0 }
+        }
+      },
+      {
+        "seq": 3,
+        "timeMs": 1797300000200,
+        "values": {
+          "108000000011": { "timeMs": 1797300000200, "q": "good", "value": true },
+          "108000000012": { "timeMs": 1797300000200, "q": "good", "value": 0 }
+        }
+      },
+      {
+        "seq": 4,
+        "timeMs": 1797300000300,
+        "values": {
+          "108000000011": { "timeMs": 1797300000300, "q": "good", "value": true },
+          "108000000012": { "timeMs": 1797300000300, "q": "good", "value": 0 }
+        }
+      },
+      {
+        "seq": 5,
+        "timeMs": 1797300000400,
+        "values": {
+          "108000000011": { "timeMs": 1797300000400, "q": "good", "value": true },
+          "108000000012": { "timeMs": 1797300000400, "q": "good", "value": 0 }
+        }
+      },
+      {
+        "seq": 6,
+        "timeMs": 1797300000500,
+        "values": {
+          "108000000011": { "timeMs": 1797300000500, "q": "good", "value": true },
+          "108000000012": { "timeMs": 1797300000500, "q": "good", "value": 0 }
+        }
+      },
+      {
+        "seq": 7,
+        "timeMs": 1797300000600,
+        "values": {
+          "108000000011": { "timeMs": 1797300000600, "q": "good", "value": true },
+          "108000000012": { "timeMs": 1797300000600, "q": "good", "value": 0 }
+        }
+      },
+      {
+        "seq": 8,
+        "timeMs": 1797300000700,
+        "values": {
+          "108000000011": { "timeMs": 1797300000700, "q": "good", "value": true },
+          "108000000012": { "timeMs": 1797300000700, "q": "good", "value": 0 }
+        }
+      },
+      {
+        "seq": 9,
+        "timeMs": 1797300000800,
+        "values": {
+          "108000000011": { "timeMs": 1797300000800, "q": "good", "value": true },
+          "108000000012": { "timeMs": 1797300000800, "q": "good", "value": 0 }
+        }
+      },
+      {
+        "seq": 10,
+        "timeMs": 1797300000900,
+        "values": {
+          "108000000011": { "timeMs": 1797300000900, "q": "good", "value": true },
+          "108000000012": { "timeMs": 1797300000900, "q": "good", "value": 0 }
+        }
+      },
+      {
+        "seq": 11,
+        "timeMs": 1797300001000,
+        "values": {
+          "108000000011": { "timeMs": 1797300001000, "q": "good", "value": true },
+          "108000000012": { "timeMs": 1797300001000, "q": "good", "value": 0 }
+        }
+      }
+    ]
+  }
+}

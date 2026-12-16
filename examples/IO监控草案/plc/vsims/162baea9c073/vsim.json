@@ -1,0 +1,359 @@
+{
+  "id": "162baea9c073",
+  "name": "追剪（示例）",
+  "description": "材料线 30 m/min，按 1000 mm 定长切断。切去料头后检查 10 段成品。",
+  "sequenceId": "e8050882ece9",
+  "scanMs": 10,
+  "seed": 1,
+  "devices": [
+    {
+      "id": "Material",
+      "name": "材料线",
+      "kind": "conveyor",
+      "run": "FeedRun",
+      "params": {
+        "speed": 500.0,
+        "length": 1450.0,
+        "partLength": 50.0,
+        "sensors": [],
+        "spawn": {
+          "mode": "strip",
+          "outfeed": "Outfeed"
+        },
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "Carriage",
+      "name": "追剪小车",
+      "kind": "follower",
+      "engage": "Engage",
+      "inSync": "InSync",
+      "actual": "CarriagePos",
+      "params": {
+        "master": {
+          "conveyor": "Material"
+        },
+        "coupling": {
+          "mode": "cam",
+          "masterCycle": 1000.0,
+          "cam": {
+            "id": "example_flying_saw",
+            "name": "追剪 1000 mm（示例）",
+            "profile": {
+              "name": "追剪 1000 mm（示例）",
+              "cycle": 360.0,
+              "unit": "mm",
+              "rpm": 30.0,
+              "sampleCount": 721,
+              "vLimit": 0.0,
+              "aLimit": 0.0,
+              "mechType": "screw",
+              "screwLead": 20.0,
+              "loadMass": 25.0,
+              "description": "由追剪预置曲线换算。100° 至 220° 内从轴走长等于材料走长。",
+              "points": [
+                {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "curve": "dwell"
+                },
+                {
+                  "x": 40.0,
+                  "y": 0.0,
+                  "curve": "quintic"
+                },
+                {
+                  "x": 100.0,
+                  "y": 60.0,
+                  "curve": "linear"
+                },
+                {
+                  "x": 220.0,
+                  "y": 393.3333333333333,
+                  "curve": "quintic"
+                },
+                {
+                  "x": 260.0,
+                  "y": 433.3333333333333,
+                  "curve": "cycloidal"
+                },
+                {
+                  "x": 340.0,
+                  "y": 0.0,
+                  "curve": "dwell"
+                },
+                {
+                  "x": 360.0,
+                  "y": 0.0
+                }
+              ]
+            }
+          }
+        },
+        "min": 0.0,
+        "max": 440.0,
+        "syncTol": 3.0,
+        "v": 600.0,
+        "a": 2000.0
+      }
+    },
+    {
+      "id": "Saw",
+      "name": "锯切气缸",
+      "kind": "cylinder",
+      "extend": "LowerSaw",
+      "extended": "BladeDown",
+      "retracted": "BladeUp",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 160.0,
+        "tRetract": 110.0,
+        "stroke": 135.0,
+        "sensorBand": 0.0,
+        "cut": {
+          "strip": "Material",
+          "carriage": "Carriage",
+          "at": 970.0
+        }
+      }
+    },
+    {
+      "id": "Outfeed",
+      "name": "成品输送",
+      "kind": "conveyor",
+      "run": "OutRun",
+      "params": {
+        "speed": 1800.0,
+        "length": 850.0,
+        "partLength": 80.0,
+        "sensors": [],
+        "exit": "remove",
+        "spawn": null
+      }
+    },
+    {
+      "id": "Encoder",
+      "name": "材料走长检测",
+      "kind": "sensor",
+      "input": "MaterialRunning",
+      "params": {
+        "expr": "Material.running"
+      }
+    }
+  ],
+  "interlocks": [],
+  "faults": [
+    {
+      "id": "feed_fast",
+      "name": "线速提高 20%",
+      "kind": "slow",
+      "target": "Material",
+      "factor": 0.8333333333333334,
+      "from": 0.0,
+      "expect": "any",
+      "alarmSteps": []
+    },
+    {
+      "id": "blade_off",
+      "name": "锯切到位开关失效",
+      "kind": "stuck_off",
+      "target": "BladeDown",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": [
+        90
+      ]
+    },
+    {
+      "id": "sync_off",
+      "name": "同步信号常断",
+      "kind": "stuck_off",
+      "target": "InSync",
+      "factor": 2.0,
+      "from": 0.0,
+      "expect": "alarm",
+      "alarmSteps": [
+        90
+      ]
+    }
+  ],
+  "quality": [
+    {
+      "id": "cut_length",
+      "name": "切长 1000 ± 1 mm",
+      "expr": "Part.length >= 999 AND Part.length <= 1001"
+    }
+  ],
+  "scene": {
+    "file": "scene.glb",
+    "bindings": [
+      {
+        "node": "Carriage_sensor_InSync",
+        "device": "Carriage",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Saw_sensor_BladeDown",
+        "device": "Saw",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Saw_sensor_BladeUp",
+        "device": "Saw",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Saw_Cylinder",
+        "device": "Saw",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Saw_Blade",
+        "device": "Saw",
+        "role": "spin",
+        "axis": "X",
+        "stroke": 360.0,
+        "motion": "rotate"
+      },
+      {
+        "node": "Saw_Rod",
+        "device": "Saw",
+        "role": "rod",
+        "axis": "-Y",
+        "stroke": 0.135,
+        "motion": "translate"
+      },
+      {
+        "node": "Carriage_Saddle",
+        "device": "Carriage",
+        "role": "carriage",
+        "axis": "X",
+        "stroke": 0.44,
+        "motion": "translate"
+      },
+      {
+        "node": "Encoder_sensor_MaterialRunning",
+        "device": "Encoder",
+        "role": "sensor",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Material_path_000",
+        "device": "Material",
+        "role": "path",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Material_path_001",
+        "device": "Material",
+        "role": "path",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Material_Roller_0",
+        "device": "Material",
+        "role": "belt",
+        "axis": "-Z",
+        "stroke": 3195.341549768053,
+        "motion": "rotate"
+      },
+      {
+        "node": "Material_Roller_10",
+        "device": "Material",
+        "role": "belt",
+        "axis": "-Z",
+        "stroke": 3195.341549768053,
+        "motion": "rotate"
+      },
+      {
+        "node": "Material_Frame",
+        "device": "Material",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Material_Stock",
+        "device": "Material",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Outfeed_path_000",
+        "device": "Outfeed",
+        "role": "path",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Outfeed_path_001",
+        "device": "Outfeed",
+        "role": "path",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      },
+      {
+        "node": "Outfeed_Roller_0",
+        "device": "Outfeed",
+        "role": "belt",
+        "axis": "-Z",
+        "stroke": 1873.1312533123069,
+        "motion": "rotate"
+      },
+      {
+        "node": "Outfeed_Roller_6",
+        "device": "Outfeed",
+        "role": "belt",
+        "axis": "-Z",
+        "stroke": 1873.1312533123069,
+        "motion": "rotate"
+      },
+      {
+        "node": "Outfeed_Frame",
+        "device": "Outfeed",
+        "role": "body",
+        "axis": "X",
+        "stroke": 0.0,
+        "motion": "translate"
+      }
+    ],
+    "camera": {
+      "position": [
+        2.95,
+        1.83,
+        3.55
+      ],
+      "target": [
+        1.32,
+        0.6,
+        0.0
+      ]
+    }
+  },
+  "updatedAt": "2026-12-11T20:30:12.193132"
+}

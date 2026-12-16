@@ -1,0 +1,17 @@
+﻿FUNCTION "FC_DeviceControl" : Void
+TITLE = 设备控制
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	REGION 联锁条件
+	    // 在此编写
+	END_REGION
+
+	REGION 设备
+	    "IDB_Motor1"(Data := "DB_DeviceData".Motor1_Data);   // 电机
+	    "IDB_Motor2"(Data := "DB_DeviceData".Motor2_Data);   // 电机
+	    "IDB_Valve1"();   // 开关阀
+	    "IDB_Valve2"();   // 开关阀
+	END_REGION
+END_FUNCTION

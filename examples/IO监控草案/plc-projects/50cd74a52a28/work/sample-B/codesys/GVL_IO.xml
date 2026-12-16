@@ -1,0 +1,547 @@
+<?xml version='1.0' encoding='utf-8'?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="" productName="PLC Studio" productVersion="1.0" creationDateTime="2026-12-09T15:33:35Z" />
+  <contentHeader name="GVL_IO" modificationDateTime="2026-12-09T15:33:35Z">
+    <coordinateInfo>
+      <fbd>
+        <scaling x="1" y="1" />
+      </fbd>
+      <ld>
+        <scaling x="1" y="1" />
+      </ld>
+      <sfc>
+        <scaling x="1" y="1" />
+      </sfc>
+    </coordinateInfo>
+  </contentHeader>
+  <types>
+    <dataTypes />
+    <pous />
+  </types>
+  <instances>
+    <configurations />
+  </instances>
+  <addData>
+    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
+      <globalVars name="GVL_IO">
+        <variable name="DI_Pmp1_Man" address="%IX0.0">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#泵手动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Pmp1_Run_Fb" address="%IX0.1">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#泵运行反馈</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Pmp1_Rdy" address="%IX0.2">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#泵就绪</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Pmp2_Man" address="%IX0.3">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#泵手动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Pmp2_Rem" address="%IX0.4">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#泵远程</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Pmp2_Run_Fb" address="%IX0.5">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#泵运行反馈</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Circ3_Pmp_Flt" address="%IX0.6">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">3#循环泵故障</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Circ3_Pmp_Run_Fb" address="%IX0.7">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">3#循环泵运行反馈</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Circ3_Pmp_Rdy" address="%IX1.0">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">3#循环泵就绪</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Mix1_Mtr_Flt" address="%IX1.1">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#搅拌电机故障</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Mix1_Mtr_Rdy" address="%IX1.2">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#搅拌电机就绪</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Mix1_Mtr_Man" address="%IX1.3">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#搅拌电机手动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Mix2_Mtr_Flt" address="%IX1.4">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#搅拌电机故障</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Mix2_Mtr_Run_Fb" address="%IX1.5">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#搅拌电机运行反馈</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Mix2_Mtr_Rdy" address="%IX1.6">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#搅拌电机就绪</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Feed_Vlv_OpnLs" address="%IX1.7">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">进料阀开到位</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Feed_Vlv_ClsLs" address="%IX2.0">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">进料阀关到位</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Dsch_Vlv_OpnLs" address="%IX2.1">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">出料阀开到位</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Dsch_Vlv_ClsLs" address="%IX2.2">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">出料阀关到位</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Fan1_Rdy" address="%IX2.3">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#风机就绪</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Fan1_Flt" address="%IX2.4">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#风机故障</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Fan1_Run_Fb" address="%IX2.5">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#风机运行反馈</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_CoolT_Fan_Man" address="%IX2.6">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">冷却塔风机手动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_CoolT_Fan_Flt" address="%IX2.7">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">冷却塔风机故障</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_CoolT_Fan_Rem" address="%IX3.0">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">冷却塔风机远程</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Conv_Run_Fb" address="%IX3.1">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">输送机运行反馈</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Conv_Man" address="%IX3.2">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">输送机手动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Conv_Rdy" address="%IX3.3">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">输送机就绪</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_EStop_Pb" address="%IX3.4">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">急停按钮</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DI_Rst_Pb" address="%IX3.5">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">复位按钮</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Pmp1_Start" address="%QX0.0">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#泵启动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Pmp1_Stop" address="%QX0.1">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#泵停止</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Pmp2_Start" address="%QX0.2">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#泵启动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Pmp2_Stop" address="%QX0.3">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#泵停止</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Circ3_Pmp_Start" address="%QX0.4">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">3#循环泵启动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Circ3_Pmp_Stop" address="%QX0.5">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">3#循环泵停止</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Mix1_Mtr_Start" address="%QX0.6">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#搅拌电机启动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Mix1_Mtr_Stop" address="%QX0.7">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#搅拌电机停止</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Mix2_Mtr_Start" address="%QX1.0">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#搅拌电机启动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Mix2_Mtr_Stop" address="%QX1.1">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#搅拌电机停止</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Feed_Vlv_Open" address="%QX1.2">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">进料阀打开</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Feed_Vlv_Close" address="%QX1.3">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">进料阀关闭</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Dsch_Vlv_Open" address="%QX1.4">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">出料阀打开</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Dsch_Vlv_Close" address="%QX1.5">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">出料阀关闭</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Fan1_Start" address="%QX1.6">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#风机启动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Fan1_Stop" address="%QX1.7">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#风机停止</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_CoolT_Fan_Start" address="%QX2.0">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">冷却塔风机启动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_CoolT_Fan_Stop" address="%QX2.1">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">冷却塔风机停止</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Conv_Start" address="%QX2.2">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">输送机启动</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Conv_Stop" address="%QX2.3">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">输送机停止</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Flt_Lamp" address="%QX2.4">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">故障指示灯</xhtml>
+          </documentation>
+        </variable>
+        <variable name="DO_Run_Lamp" address="%QX2.5">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">运行指示灯</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AI_Tk1_Lvl" address="%IW32">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#罐液位</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AI_Tk1_Temp" address="%IW33">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#罐温度</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AI_Tk2_Lvl" address="%IW34">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#罐液位</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AI_Tk2_Temp" address="%IW35">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#罐温度</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AI_Pmp1_Freq_Fb" address="%IW36">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#泵频率反馈</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AI_Pmp2_Freq_Fb" address="%IW37">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#泵频率反馈</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AI_Fan1_Freq_Fb" address="%IW38">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#风机频率反馈</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AI_Hdr_Press" address="%IW39">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">总管压力</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AO_Pmp1_Freq_Sp" address="%QW32">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#泵频率给定</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AO_Pmp2_Freq_Sp" address="%QW33">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">2#泵频率给定</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AO_Fan1_Freq_Sp" address="%QW34">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">1#风机频率给定</xhtml>
+          </documentation>
+        </variable>
+        <variable name="AO_Reg_Vlv_Opn_Sp" address="%QW35">
+          <type>
+            <INT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">调节阀开度给定</xhtml>
+          </documentation>
+        </variable>
+      </globalVars>
+    </data>
+    <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
+      <ProjectStructure>
+        <Object Name="GVL_IO" ObjectId="d55e0228-9d88-4324-a84e-0c83f13f36dc" />
+      </ProjectStructure>
+    </data>
+  </addData>
+</project>

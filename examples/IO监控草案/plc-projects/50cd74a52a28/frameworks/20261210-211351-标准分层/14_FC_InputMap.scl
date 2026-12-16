@@ -1,0 +1,54 @@
+﻿FUNCTION "FC_InputMap" : Void
+TITLE = 输入映射
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	REGION 数字量输入
+	    "DB_IoImage".DI_Pmp1_Rdy := "DI_Pmp1_Rdy";   // 1#泵就绪
+	    "DB_IoImage".DI_Pmp1_Flt_2 := "DI_Pmp1_Flt_2";   // 1#泵故障
+	    "DB_IoImage".DI_Pmp2_Run_Fb := "DI_Pmp2_Run_Fb";   // 2#泵运行反馈
+	    "DB_IoImage".DI_Pmp1_Rem := "DI_Pmp1_Rem";   // 1#泵远程
+	    "DB_IoImage".DI_Pmp2_Man := "DI_Pmp2_Man";   // 2#泵手动
+	    "DB_IoImage".DI_Pmp2_Rdy := "DI_Pmp2_Rdy";   // 2#泵就绪
+	    "DB_IoImage".DI_Circ3_Pmp_Run_Fb := "DI_Circ3_Pmp_Run_Fb";   // 3#循环泵运行反馈
+	    "DB_IoImage".DI_Circ3_Pmp_Rdy := "DI_Circ3_Pmp_Rdy";   // 3#循环泵就绪
+	    "DB_IoImage".DI_Circ3_Pmp_Rem := "DI_Circ3_Pmp_Rem";   // 3#循环泵远程
+	    "DB_IoImage".DI_Mix1_Mtr_Run_Fb := "DI_Mix1_Mtr_Run_Fb";   // 1#搅拌电机运行反馈
+	    "DB_IoImage".DI_Mix1_Mtr_Flt := "DI_Mix1_Mtr_Flt";   // 1#搅拌电机故障
+	    "DB_IoImage".DI_Mix1_Mtr_Man := "DI_Mix1_Mtr_Man";   // 1#搅拌电机手动
+	    "DB_IoImage".DI_Mix2_Mtr_Run_Fb := "DI_Mix2_Mtr_Run_Fb";   // 2#搅拌电机运行反馈
+	    "DB_IoImage".DI_Mix2_Mtr_Rem := "DI_Mix2_Mtr_Rem";   // 2#搅拌电机远程
+	    "DB_IoImage".DI_Mix2_Mtr_Flt := "DI_Mix2_Mtr_Flt";   // 2#搅拌电机故障
+	    "DB_IoImage".DI_Feed_Vlv_OpnLs := "DI_Feed_Vlv_OpnLs";   // 进料阀开到位
+	    "DB_IoImage".DI_Feed_Vlv_ClsLs := "DI_Feed_Vlv_ClsLs";   // 进料阀关到位
+	    "DB_IoImage".DI_Dsch_Vlv_OpnLs := "DI_Dsch_Vlv_OpnLs";   // 出料阀开到位
+	    "DB_IoImage".DI_Dsch_Vlv_ClsLs := "DI_Dsch_Vlv_ClsLs";   // 出料阀关到位
+	    "DB_IoImage".DI_Fan1_Run_Fb := "DI_Fan1_Run_Fb";   // 1#风机运行反馈
+	    "DB_IoImage".DI_Fan1_Flt := "DI_Fan1_Flt";   // 1#风机故障
+	    "DB_IoImage".DI_Fan1_Man := "DI_Fan1_Man";   // 1#风机手动
+	    "DB_IoImage".DI_CoolT_Fan_Man := "DI_CoolT_Fan_Man";   // 冷却塔风机手动
+	    "DB_IoImage".DI_CoolT_Fan_Rem := "DI_CoolT_Fan_Rem";   // 冷却塔风机远程
+	    "DB_IoImage".DI_CoolT_Fan_Run_Fb := "DI_CoolT_Fan_Run_Fb";   // 冷却塔风机运行反馈
+	    "DB_IoImage".DI_Conv_Man := "DI_Conv_Man";   // 输送机手动
+	    "DB_IoImage".DI_Conv_Run_Fb := "DI_Conv_Run_Fb";   // 输送机运行反馈
+	    "DB_IoImage".DI_Conv_Rem := "DI_Conv_Rem";   // 输送机远程
+	    "DB_IoImage".DI_EStop_Pb := "DI_EStop_Pb";   // 急停按钮
+	    "DB_IoImage".DI_Rst_Pb := "DI_Rst_Pb";   // 复位按钮
+	END_REGION
+
+	REGION 模拟量输入
+	    "DB_IoImage".AI_Tk1_Lvl := "AI_Tk1_Lvl";   // 1#罐液位
+	    "DB_IoImage".AI_Tk1_Temp := "AI_Tk1_Temp";   // 1#罐温度
+	    "DB_IoImage".AI_Tk2_Lvl := "AI_Tk2_Lvl";   // 2#罐液位
+	    "DB_IoImage".AI_Tk2_Temp := "AI_Tk2_Temp";   // 2#罐温度
+	    "DB_IoImage".AI_Pmp1_Freq_Fb := "AI_Pmp1_Freq_Fb";   // 1#泵频率反馈
+	    "DB_IoImage".AI_Pmp2_Freq_Fb := "AI_Pmp2_Freq_Fb";   // 2#泵频率反馈
+	    "DB_IoImage".AI_Fan1_Freq_Fb := "AI_Fan1_Freq_Fb";   // 1#风机频率反馈
+	    "DB_IoImage".AI_Hdr_Press := "AI_Hdr_Press";   // 总管压力
+	END_REGION
+
+	REGION 通讯数据
+	    // 在此编写
+	END_REGION
+END_FUNCTION

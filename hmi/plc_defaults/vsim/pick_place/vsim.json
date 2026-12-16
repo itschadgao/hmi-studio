@@ -1,0 +1,120 @@
+{
+  "name": "取放工站",
+  "description": "单条进料输送带和横竖气缸带动夹爪，离线验证进料、夹紧、移载、放料和复位。",
+  "sequenceId": "000000000000",
+  "scanMs": 10,
+  "seed": 39,
+  "devices": [
+    {
+      "id": "Feed",
+      "name": "进料输送带",
+      "kind": "conveyor",
+      "run": "Y_FeedRun",
+      "params": {
+        "speed": 500,
+        "length": 900,
+        "partLength": 50,
+        "exit": "remove",
+        "sensors": [
+          {
+            "id": "AtPick",
+            "at": 300,
+            "input": "X_FeedAtPick"
+          }
+        ],
+        "spawn": {
+          "interval": 2400,
+          "jitter": 120,
+          "maxParts": 3
+        }
+      }
+    },
+    {
+      "id": "CylX",
+      "name": "水平气缸",
+      "kind": "cylinder",
+      "extend": "Y_XExt",
+      "extended": "X_XExt",
+      "retracted": "X_XRet",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 480,
+        "tRetract": 470,
+        "stroke": 350,
+        "sensorBand": 0.02
+      }
+    },
+    {
+      "id": "CylZ",
+      "name": "垂直气缸",
+      "kind": "cylinder",
+      "extend": "Y_ZExt",
+      "extended": "X_ZExt",
+      "retracted": "X_ZRet",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 400,
+        "tRetract": 380,
+        "stroke": 180,
+        "sensorBand": 0.02
+      }
+    },
+    {
+      "id": "Grip",
+      "name": "取料夹爪",
+      "kind": "gripper",
+      "close": "Y_Grip",
+      "closed": "X_GripClosed",
+      "opened": "X_GripOpen",
+      "part": "X_Holding",
+      "params": {
+        "kind": "jaw",
+        "tClose": 220,
+        "tOpen": 190,
+        "pickFrom": {
+          "device": "Feed",
+          "at": 300,
+          "tolerance": 65
+        }
+      }
+    }
+  ],
+  "interlocks": [
+    {
+      "id": "horizontal_clearance",
+      "name": "横移时垂直缸必须抬起",
+      "never": "CylX.moving AND CylZ.pos > 0.05"
+    }
+  ],
+  "faults": [
+    {
+      "id": "clamp_switch",
+      "name": "夹紧到位开关失效",
+      "kind": "stuck_off",
+      "target": "X_GripClosed",
+      "expect": "alarm"
+    },
+    {
+      "id": "slow_z",
+      "name": "垂直缸动作变慢 3 倍",
+      "kind": "slow",
+      "target": "CylZ",
+      "factor": 3,
+      "expect": "alarm"
+    },
+    {
+      "id": "no_feed",
+      "name": "不来料",
+      "kind": "no_part",
+      "target": "Feed",
+      "expect": "alarm",
+      "alarmSteps": [
+        900
+      ]
+    }
+  ],
+  "scene": {
+    "file": null,
+    "bindings": []
+  }
+}

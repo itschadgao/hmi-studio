@@ -1,0 +1,40 @@
+{
+  "id": "3c12c1b8ce48",
+  "name": "水箱液位",
+  "description": "进水阀控制液位，出水量平衡在进水阀 50% 开度；200 s 时出水增加，相当于 −10% 进水。",
+  "unit": "%",
+  "pvSpan": 100.0,
+  "blockName": "FB_PID_Level",
+  "process": {
+    "kind": "integrating",
+    "gain": 0.02,
+    "t1": 4.0,
+    "t2": 0.0,
+    "deadTime": 3.0
+  },
+  "controller": {
+    "kp": 9.722,
+    "ti": 28.0,
+    "td": 3.429,
+    "n": 10.0,
+    "b": 1.0,
+    "dOnPv": true,
+    "ts": 0.5,
+    "outMin": 0.0,
+    "outMax": 100.0
+  },
+  "scenario": {
+    "pv0": 40.0,
+    "u0": 50.0,
+    "setpoint": 60.0,
+    "stepAt": 5.0,
+    "disturbance": -10.0,
+    "disturbanceAt": 300.0,
+    "noise": 0.05,
+    "duration": 600.0
+  },
+  "lambda": 0.0,
+  "reference": null,
+  "created_at": "2026-12-11T02:03:43+08:00",
+  "updated_at": "2026-12-11T02:03:43+08:00"
+}

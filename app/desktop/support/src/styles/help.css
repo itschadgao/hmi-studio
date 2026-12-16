@@ -1,0 +1,521 @@
+/* 使用指南页、键盘快捷键弹窗、许可证弹窗的样式（F42，D19）
+ * 尺寸按 D16 排版规范：页面头部 52px（左右 24px、底部 1px 细线）、目录 200px、
+ * 正文最大宽 760px、行高 1.85；间距只用 4/8/12/16/24/32/48/56，圆角 8/12。
+ * 颜色只用 tokens.css 里已有的变量（暖色笔记风 D12）；类名统一 help- 前缀，
+ * 不覆盖 styles.css 与其他页面的既有选择器；不引用网络资源。
+ */
+
+/* ==========================================================================
+   一、页面骨架
+   ========================================================================== */
+
+.help-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--c-canvas);
+  color: var(--c-text);
+}
+
+/* 页面头部：52px，衬线标题 + 右侧灰字提示，底部一条细线 */
+.help-head {
+  flex: none;
+  min-height: var(--h-topbar);
+  padding: 0 var(--sp-6);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  border-bottom: 1px solid var(--c-line);
+}
+
+.help-title {
+  margin: 0;
+  font: 600 28px/32px var(--font-sans);
+  color: var(--c-text);
+  /* 头部文字属于界面框架，按 D19 不可拖选 */
+  user-select: none;
+}
+
+.help-head-hint {
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+  user-select: none;
+}
+
+/* 主体：左侧目录 200px + 右侧正文（中间不加线，只有背景区分） */
+.help-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+/* ==========================================================================
+   二、左侧目录
+   ========================================================================== */
+
+.help-toc {
+  flex: none;
+  width: 200px;
+  padding: var(--sp-4) var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  user-select: none;
+}
+
+.help-toc-item {
+  display: block;
+  width: 100%;
+  padding: 7px var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--c-text-2);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.help-toc-item:hover {
+  background-color: var(--c-hover);
+  color: var(--c-text);
+}
+
+.help-toc-item.is-active {
+  background-color: var(--c-nav-selected);
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   三、右侧正文
+   ========================================================================== */
+
+/* 正文单独滚动，不带动左侧目录 */
+.help-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--sp-6) var(--sp-6) var(--sp-14);
+}
+
+.help-article {
+  max-width: 760px;
+}
+
+.help-section[hidden] {
+  display: none;
+}
+
+.help-section-title {
+  margin: 0 0 var(--sp-4);
+  font: 600 20px/28px var(--font-sans);
+  color: var(--c-text);
+}
+
+.help-p {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-body);
+  line-height: 1.85;
+  color: var(--c-text-2);
+}
+
+/* 编号步骤：圆形序号 + 说明 */
+.help-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.help-step-num {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background-color: var(--c-accent-soft);
+  color: var(--c-accent-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-tiny);
+  font-weight: 600;
+  line-height: 22px;
+  user-select: none;
+}
+
+.help-step-text {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.85;
+  color: var(--c-text-2);
+}
+
+/* 提示框（安全提示、注意事项）：琥珀色，与正文区分 */
+.help-note {
+  margin: var(--sp-4) 0;
+  padding: 10px var(--sp-4);
+  border: 1px solid var(--c-safety-border);
+  border-radius: var(--r-md);
+  background-color: var(--c-safety-bg);
+  color: var(--c-safety-text);
+  font-size: var(--fs-meta);
+  line-height: 1.75;
+}
+
+.help-subhead {
+  margin: var(--sp-5) 0 var(--sp-2);
+  font-size: var(--fs-section);
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+/* 条目：小标题 + 说明（四种会话、常见问题） */
+.help-item {
+  margin-bottom: var(--sp-4);
+}
+
+.help-item-title {
+  margin-bottom: 2px;
+  font-size: var(--fs-body);
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.help-item-desc {
+  font-size: var(--fs-body);
+  line-height: 1.85;
+  color: var(--c-text-2);
+}
+
+.help-ul {
+  margin: 0 0 var(--sp-3);
+  padding-left: 20px;
+}
+
+.help-ul > li {
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-body);
+  line-height: 1.85;
+  color: var(--c-text-2);
+}
+
+/* ==========================================================================
+   四、快捷键表（使用指南第 7 节）
+   ========================================================================== */
+
+.help-keytable {
+  width: 100%;
+  margin: var(--sp-2) 0 var(--sp-4);
+  border-collapse: collapse;
+  font-size: var(--fs-body);
+}
+
+.help-keytable thead th {
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--c-line);
+  color: var(--c-text-4);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  text-align: left;
+}
+
+.help-keytable tbody td {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--c-line-soft);
+  color: var(--c-text-2);
+  vertical-align: middle;
+}
+
+.help-keytable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.help-keytable-groupcell {
+  width: 72px;
+  padding: 7px var(--sp-3) 7px 0;
+  border-bottom: 1px solid var(--c-line-soft);
+  color: var(--c-text-3);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  text-align: left;
+  vertical-align: top;
+}
+
+.help-keytable-keys {
+  width: 150px;
+  white-space: nowrap;
+}
+
+.help-keytable tbody .help-keytable-action {
+  padding-left: var(--sp-2);
+}
+
+/* 键帽：小控件 8px 圆角、下边框加厚一点表示按下的立体感 */
+.help-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--ctl-border);
+  border-bottom-width: 2px;
+  border-radius: var(--r-sm);
+  background-color: var(--c-bg);
+  color: var(--c-text-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-tiny);
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* ==========================================================================
+   五、弹窗（快捷键 / 许可证共用）
+   ========================================================================== */
+
+.help-dlg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  padding: var(--sp-6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--c-overlay);
+  backdrop-filter: blur(2px);
+}
+
+.help-dlg {
+  display: flex;
+  flex-direction: column;
+  width: 560px;
+  max-width: 100%;
+  max-height: 85vh;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-xl);
+  background-color: var(--c-panel);
+  box-shadow: var(--shadow-md);
+  color: var(--c-text);
+}
+
+/* 快捷键弹窗约 480 宽；许可证弹窗宽一些，留给许可证全文 */
+.help-dlg-narrow {
+  width: 480px;
+}
+
+.help-dlg-wide {
+  width: 720px;
+}
+
+.help-dlg-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 14px var(--sp-5);
+  border-bottom: 1px solid var(--c-line-soft);
+  user-select: none;
+}
+
+.help-dlg-title {
+  margin: 0;
+  font: 600 18px/24px var(--font-sans);
+  color: var(--c-text);
+}
+
+.help-dlg-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-text-3);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.help-dlg-close:hover {
+  background-color: var(--c-hover);
+  color: var(--c-text);
+}
+
+.help-dlg-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.help-dlg-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 9px var(--sp-5);
+  border-top: 1px solid var(--c-line-soft);
+  user-select: none;
+}
+
+.help-dlg-hint {
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+}
+
+/* ==========================================================================
+   六、快捷键弹窗内容
+   ========================================================================== */
+
+.help-shortcut-group {
+  margin-bottom: var(--sp-4);
+}
+
+.help-shortcut-group:last-child {
+  margin-bottom: 0;
+}
+
+.help-shortcut-group-label {
+  margin-bottom: var(--sp-2);
+  color: var(--c-text-4);
+  font-size: var(--fs-meta);
+  line-height: 16px;
+  user-select: none;
+}
+
+.help-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--c-line-soft);
+}
+
+.help-shortcut-row:last-child {
+  border-bottom: 0;
+}
+
+.help-shortcut-action {
+  font-size: var(--fs-body);
+  line-height: 22px;
+  color: var(--c-text-2);
+}
+
+.help-keys {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ==========================================================================
+   七、许可证弹窗内容
+   ========================================================================== */
+
+.help-license-body {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+  min-height: 360px;
+}
+
+.help-license-list {
+  flex: none;
+  width: 200px;
+  padding: var(--sp-3) var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  border-right: 1px solid var(--c-line-soft);
+  user-select: none;
+}
+
+.help-license-item {
+  display: block;
+  width: 100%;
+  padding: 7px var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--c-text-2);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.help-license-item:hover {
+  background-color: var(--c-hover);
+  color: var(--c-text);
+}
+
+.help-license-item.is-active {
+  background-color: var(--c-nav-selected);
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.help-license-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.help-license-pane-head {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding: 12px var(--sp-5) var(--sp-2);
+  border-bottom: 1px solid var(--c-line-soft);
+}
+
+.help-license-name {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.help-license-tag {
+  font-size: var(--fs-meta);
+  color: var(--c-text-4);
+}
+
+/* 许可证全文：等宽字体，保留原文换行，只在这里允许选中复制 */
+.help-license-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: var(--sp-3) var(--sp-5) var(--sp-5);
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  line-height: 1.6;
+  color: var(--c-text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}

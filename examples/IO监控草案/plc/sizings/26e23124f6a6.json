@@ -1,0 +1,81 @@
+{
+  "id": "26e23124f6a6",
+  "name": "分度转盘",
+  "description": "转盘 Φ400 mm、10 kg 加夹具，每次 90°，减速比 10。",
+  "mechanism": {
+    "kind": "rotary",
+    "mass": 10.0,
+    "angle": 0.0,
+    "friction": 0.05,
+    "efficiency": 0.9,
+    "force": 0.0,
+    "lead": 10.0,
+    "screwDiameter": 16.0,
+    "screwLength": 500.0,
+    "pulleyDiameter": 40.0,
+    "pulleyInertia": 1.0,
+    "beltMass": 0.3,
+    "loadInertia": 2400.0,
+    "frictionTorque": 1.0
+  },
+  "drive": {
+    "ratio": 10.0,
+    "gearEfficiency": 0.9,
+    "gearInertia": 0.2,
+    "couplingInertia": 0.0
+  },
+  "moves": [
+    {
+      "id": "v1",
+      "kind": "move",
+      "distance": 90.0,
+      "time": 500.0,
+      "accel": 150.0
+    },
+    {
+      "id": "v2",
+      "kind": "dwell",
+      "distance": 0.0,
+      "time": 500.0,
+      "accel": 0.0
+    }
+  ],
+  "motors": [
+    {
+      "id": "m1",
+      "name": "示例 200 W",
+      "ratedPower": 200.0,
+      "ratedTorque": 0.64,
+      "peakTorque": 1.91,
+      "ratedSpeed": 3000.0,
+      "maxSpeed": 6000.0,
+      "inertia": 0.14
+    },
+    {
+      "id": "m2",
+      "name": "示例 400 W",
+      "ratedPower": 400.0,
+      "ratedTorque": 1.27,
+      "peakTorque": 3.82,
+      "ratedSpeed": 3000.0,
+      "maxSpeed": 6000.0,
+      "inertia": 0.26
+    },
+    {
+      "id": "m3",
+      "name": "示例 750 W",
+      "ratedPower": 750.0,
+      "ratedTorque": 2.39,
+      "peakTorque": 7.16,
+      "ratedSpeed": 3000.0,
+      "maxSpeed": 6000.0,
+      "inertia": 0.87
+    }
+  ],
+  "selected": "m3",
+  "safety": 1.5,
+  "inertiaLimit": 10.0,
+  "brake": false,
+  "created_at": "2026-12-11T01:40:14+08:00",
+  "updated_at": "2026-12-11T01:40:14+08:00"
+}

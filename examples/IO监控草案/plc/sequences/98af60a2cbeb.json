@@ -1,0 +1,517 @@
+{
+  "id": "98af60a2cbeb",
+  "name": "灌装线（关阀延迟步序）",
+  "description": "灌装工位模板加入输送、两段计量、余量等待和剔除回程。",
+  "blockName": "FB_FillingDelay",
+  "initial": "s10",
+  "variables": [
+    {
+      "name": "BottleIn",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "瓶到位",
+      "address": ""
+    },
+    {
+      "name": "BottleOK",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "瓶检合格",
+      "address": ""
+    },
+    {
+      "name": "GateBack",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "挡瓶缸缩回",
+      "address": ""
+    },
+    {
+      "name": "ClampClosed",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "夹紧到位",
+      "address": ""
+    },
+    {
+      "name": "ClampOpened",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "夹具张开",
+      "address": ""
+    },
+    {
+      "name": "HeadDown",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "灌装头下限",
+      "address": ""
+    },
+    {
+      "name": "HeadUp",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "灌装头上限",
+      "address": ""
+    },
+    {
+      "name": "LevelOK",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "计量到量",
+      "address": ""
+    },
+    {
+      "name": "BottleOut",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "出口光电",
+      "address": ""
+    },
+    {
+      "name": "RejectOut",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "剔除缸伸出",
+      "address": ""
+    },
+    {
+      "name": "RejectBack",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "剔除缸缩回",
+      "address": ""
+    },
+    {
+      "name": "Amount",
+      "type": "Real",
+      "dir": "input",
+      "comment": "当前灌装量",
+      "address": ""
+    },
+    {
+      "name": "FeedRun",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "输送带运行",
+      "address": ""
+    },
+    {
+      "name": "Gate",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "挡瓶缸伸出",
+      "address": ""
+    },
+    {
+      "name": "Clamp",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "夹紧阀",
+      "address": ""
+    },
+    {
+      "name": "HeadLower",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "灌装头下降",
+      "address": ""
+    },
+    {
+      "name": "FillValve",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "主阀",
+      "address": ""
+    },
+    {
+      "name": "FineValve",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "慢加阀",
+      "address": ""
+    },
+    {
+      "name": "RejectPush",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "剔除缸伸出",
+      "address": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "s10",
+      "no": 10,
+      "name": "输送进瓶",
+      "comment": "",
+      "timeout": 2500.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Gate",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s20",
+      "no": 20,
+      "name": "瓶检",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Gate",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s30",
+      "no": 30,
+      "name": "夹紧",
+      "comment": "",
+      "timeout": 900.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Gate",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Clamp",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s40",
+      "no": 40,
+      "name": "下降灌装头",
+      "comment": "",
+      "timeout": 900.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Gate",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Clamp",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "HeadLower",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s50",
+      "no": 50,
+      "name": "粗灌至 90%",
+      "comment": "",
+      "timeout": 3800.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Gate",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Clamp",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "HeadLower",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "FillValve",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s60",
+      "no": 60,
+      "name": "精灌至到量",
+      "comment": "",
+      "timeout": 3500.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Gate",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Clamp",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "HeadLower",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "FineValve",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s70",
+      "no": 70,
+      "name": "关阀等待余量",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Gate",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Clamp",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "HeadLower",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s75",
+      "no": 75,
+      "name": "抬升灌装头",
+      "comment": "",
+      "timeout": 900.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Gate",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Clamp",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s80",
+      "no": 80,
+      "name": "松夹并打开挡瓶缸",
+      "comment": "",
+      "timeout": 1000.0,
+      "actions": []
+    },
+    {
+      "id": "s85",
+      "no": 85,
+      "name": "输送出瓶",
+      "comment": "",
+      "timeout": 2000.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s86",
+      "no": 86,
+      "name": "瓶子离开出口",
+      "comment": "",
+      "timeout": 900.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedRun",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s90",
+      "no": 90,
+      "name": "剔除不良瓶",
+      "comment": "",
+      "timeout": 1000.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "RejectPush",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "s95",
+      "no": 95,
+      "name": "剔除缸复位",
+      "comment": "",
+      "timeout": 1000.0,
+      "actions": []
+    },
+    {
+      "id": "s65",
+      "no": 65,
+      "name": "到量后延迟关阀",
+      "comment": "",
+      "timeout": 0.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Gate",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Clamp",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "HeadLower",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "FineValve",
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t10",
+      "from": "s10",
+      "to": "s20",
+      "condition": "BottleIn",
+      "comment": ""
+    },
+    {
+      "id": "t20",
+      "from": "s20",
+      "to": "s30",
+      "condition": "BottleOK",
+      "comment": ""
+    },
+    {
+      "id": "t21",
+      "from": "s20",
+      "to": "s90",
+      "condition": "NOT BottleOK",
+      "comment": ""
+    },
+    {
+      "id": "t30",
+      "from": "s30",
+      "to": "s40",
+      "condition": "ClampClosed",
+      "comment": ""
+    },
+    {
+      "id": "t40",
+      "from": "s40",
+      "to": "s50",
+      "condition": "HeadDown",
+      "comment": ""
+    },
+    {
+      "id": "t50",
+      "from": "s50",
+      "to": "s60",
+      "condition": "Amount >= 450",
+      "comment": ""
+    },
+    {
+      "id": "t60",
+      "from": "s60",
+      "to": "s65",
+      "condition": "LevelOK",
+      "comment": ""
+    },
+    {
+      "id": "t70",
+      "from": "s70",
+      "to": "s75",
+      "condition": "StepTime >= T#30MS",
+      "comment": ""
+    },
+    {
+      "id": "t75",
+      "from": "s75",
+      "to": "s80",
+      "condition": "HeadUp",
+      "comment": ""
+    },
+    {
+      "id": "t80",
+      "from": "s80",
+      "to": "s85",
+      "condition": "ClampOpened AND GateBack",
+      "comment": ""
+    },
+    {
+      "id": "t85",
+      "from": "s85",
+      "to": "s86",
+      "condition": "BottleOut",
+      "comment": ""
+    },
+    {
+      "id": "t86",
+      "from": "s86",
+      "to": "s10",
+      "condition": "NOT BottleOut",
+      "comment": ""
+    },
+    {
+      "id": "t90",
+      "from": "s90",
+      "to": "s95",
+      "condition": "RejectOut",
+      "comment": ""
+    },
+    {
+      "id": "t95",
+      "from": "s95",
+      "to": "s10",
+      "condition": "RejectBack",
+      "comment": ""
+    },
+    {
+      "id": "t65",
+      "from": "s65",
+      "to": "s70",
+      "condition": "StepTime >= T#200MS",
+      "comment": ""
+    }
+  ],
+  "created_at": "2026-12-11T18:26:19+08:00",
+  "updated_at": "2026-12-11T18:26:19+08:00"
+}

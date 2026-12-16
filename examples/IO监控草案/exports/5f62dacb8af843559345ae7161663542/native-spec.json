@@ -1,0 +1,495 @@
+{
+  "variables": [
+    {
+      "name": "管网压力",
+      "type": "number",
+      "initial": "0.35",
+      "note": "管网压力 MPa"
+    },
+    {
+      "name": "运行频率",
+      "type": "number",
+      "initial": "38.5",
+      "note": "变频器运行频率 Hz"
+    },
+    {
+      "name": "水泵运行",
+      "type": "boolean",
+      "initial": "0.0",
+      "note": "0停止 / 1运行"
+    },
+    {
+      "name": "压力设定",
+      "type": "number",
+      "initial": "0.4",
+      "note": "目标压力 MPa"
+    }
+  ],
+  "pages": [
+    {
+      "name": "监控页",
+      "controls": [
+        {
+          "type": "rectangle",
+          "name": "页面底色",
+          "bounds": [
+            0,
+            0,
+            800,
+            480
+          ],
+          "fill": 16249581,
+          "border": 16249581
+        },
+        {
+          "type": "rectangle",
+          "name": "元件000",
+          "bounds": [
+            0,
+            0,
+            800,
+            74
+          ],
+          "fill": 3882775,
+          "border": 3882775
+        },
+        {
+          "type": "label",
+          "name": "元件001",
+          "bounds": [
+            28,
+            16,
+            628,
+            60
+          ],
+          "text_color": 16777215,
+          "font": {
+            "family": "宋体",
+            "height": 30
+          },
+          "text": "恒压供水监控",
+          "alignment": "left"
+        },
+        {
+          "type": "rectangle",
+          "name": "元件002",
+          "bounds": [
+            28,
+            100,
+            384,
+            260
+          ],
+          "fill": 16777215,
+          "border": 15392469
+        },
+        {
+          "type": "rectangle",
+          "name": "元件003",
+          "bounds": [
+            416,
+            100,
+            772,
+            260
+          ],
+          "fill": 16777215,
+          "border": 15392469
+        },
+        {
+          "type": "label",
+          "name": "元件004",
+          "bounds": [
+            48,
+            116,
+            348,
+            152
+          ],
+          "text_color": 5057303,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "text": "管网压力",
+          "alignment": "left"
+        },
+        {
+          "type": "label",
+          "name": "元件005",
+          "bounds": [
+            436,
+            116,
+            736,
+            152
+          ],
+          "text_color": 5057303,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "text": "运行频率",
+          "alignment": "left"
+        },
+        {
+          "type": "numeric-display",
+          "name": "元件006",
+          "bounds": [
+            48,
+            168,
+            358,
+            234
+          ],
+          "text_color": 8424214,
+          "font": {
+            "family": "宋体",
+            "height": 42
+          },
+          "binding": "管网压力",
+          "unit": "MPa",
+          "decimals": 2,
+          "alignment": "left",
+          "fill": 16777215,
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        {
+          "type": "numeric-display",
+          "name": "元件007",
+          "bounds": [
+            436,
+            168,
+            746,
+            234
+          ],
+          "text_color": 8424214,
+          "font": {
+            "family": "宋体",
+            "height": 42
+          },
+          "binding": "运行频率",
+          "unit": "Hz",
+          "decimals": 1,
+          "alignment": "left",
+          "fill": 16777215,
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        {
+          "type": "label",
+          "name": "元件008",
+          "bounds": [
+            30,
+            285,
+            180,
+            325
+          ],
+          "text_color": 5057303,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "text": "1# 水泵",
+          "alignment": "left"
+        },
+        {
+          "type": "label",
+          "name": "元件0090",
+          "bounds": [
+            190,
+            285,
+            390,
+            325
+          ],
+          "text_color": 10126197,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "text": "● 已停止",
+          "alignment": "left",
+          "visible_when": "水泵运行=0"
+        },
+        {
+          "type": "label",
+          "name": "元件0091",
+          "bounds": [
+            190,
+            285,
+            390,
+            325
+          ],
+          "text_color": 5997846,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "text": "● 运行中",
+          "alignment": "left",
+          "visible_when": "水泵运行=1"
+        },
+        {
+          "type": "button",
+          "name": "元件010",
+          "bounds": [
+            30,
+            350,
+            250,
+            412
+          ],
+          "text_color": 16777215,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "caption": "启动",
+          "fill": 5997846,
+          "border": 5997846,
+          "press_source": "",
+          "release_source": "水泵运行=1"
+        },
+        {
+          "type": "button",
+          "name": "元件011",
+          "bounds": [
+            290,
+            350,
+            510,
+            412
+          ],
+          "text_color": 16777215,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "caption": "停止",
+          "fill": 4868804,
+          "border": 4868804,
+          "press_source": "",
+          "release_source": "水泵运行=0"
+        },
+        {
+          "type": "button",
+          "name": "元件012",
+          "bounds": [
+            550,
+            350,
+            770,
+            412
+          ],
+          "text_color": 5057303,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "caption": "参数设置",
+          "fill": 15264988,
+          "border": 12700331,
+          "press_source": "",
+          "release_source": "!SetWindow(参数页,1)\r\n!SetWindow(监控页,3)"
+        },
+        {
+          "type": "label",
+          "name": "元件013",
+          "bounds": [
+            30,
+            440,
+            770,
+            464
+          ],
+          "text_color": 7896416,
+          "font": {
+            "family": "宋体",
+            "height": 16
+          },
+          "text": "供水系统  /  内部变量演示",
+          "alignment": "left"
+        }
+      ]
+    },
+    {
+      "name": "参数页",
+      "controls": [
+        {
+          "type": "rectangle",
+          "name": "页面底色",
+          "bounds": [
+            0,
+            0,
+            800,
+            480
+          ],
+          "fill": 16249581,
+          "border": 16249581
+        },
+        {
+          "type": "rectangle",
+          "name": "元件000",
+          "bounds": [
+            0,
+            0,
+            800,
+            74
+          ],
+          "fill": 3882775,
+          "border": 3882775
+        },
+        {
+          "type": "label",
+          "name": "元件001",
+          "bounds": [
+            28,
+            16,
+            628,
+            60
+          ],
+          "text_color": 16777215,
+          "font": {
+            "family": "宋体",
+            "height": 30
+          },
+          "text": "供水参数设置",
+          "alignment": "left"
+        },
+        {
+          "type": "label",
+          "name": "元件002",
+          "bounds": [
+            40,
+            116,
+            250,
+            174
+          ],
+          "text_color": 5057303,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "text": "目标压力",
+          "alignment": "left"
+        },
+        {
+          "type": "numeric-input",
+          "name": "元件003",
+          "bounds": [
+            280,
+            116,
+            520,
+            174
+          ],
+          "text_color": 5057303,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "binding": "压力设定",
+          "unit": "MPa",
+          "decimals": 2,
+          "alignment": "center",
+          "fill": 16777215,
+          "minimum": 0.0,
+          "maximum": 2.0
+        },
+        {
+          "type": "label",
+          "name": "元件004",
+          "bounds": [
+            40,
+            212,
+            250,
+            270
+          ],
+          "text_color": 5057303,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "text": "模拟压力",
+          "alignment": "left"
+        },
+        {
+          "type": "numeric-input",
+          "name": "元件005",
+          "bounds": [
+            280,
+            212,
+            520,
+            270
+          ],
+          "text_color": 5057303,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "binding": "管网压力",
+          "unit": "MPa",
+          "decimals": 2,
+          "alignment": "center",
+          "fill": 16777215,
+          "minimum": 0.0,
+          "maximum": 2.0
+        },
+        {
+          "type": "label",
+          "name": "元件006",
+          "bounds": [
+            40,
+            308,
+            250,
+            366
+          ],
+          "text_color": 5057303,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "text": "模拟频率",
+          "alignment": "left"
+        },
+        {
+          "type": "numeric-input",
+          "name": "元件007",
+          "bounds": [
+            280,
+            308,
+            520,
+            366
+          ],
+          "text_color": 5057303,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "binding": "运行频率",
+          "unit": "Hz",
+          "decimals": 1,
+          "alignment": "center",
+          "fill": 16777215,
+          "minimum": 0.0,
+          "maximum": 60.0
+        },
+        {
+          "type": "button",
+          "name": "元件008",
+          "bounds": [
+            568,
+            308,
+            768,
+            366
+          ],
+          "text_color": 5057303,
+          "font": {
+            "family": "宋体",
+            "height": 22
+          },
+          "caption": "返回监控",
+          "fill": 16777215,
+          "border": 15392469,
+          "press_source": "",
+          "release_source": "!SetWindow(监控页,1)\r\n!SetWindow(参数页,3)"
+        }
+      ]
+    }
+  ],
+  "screen": {
+    "width": 800,
+    "height": 480
+  }
+}

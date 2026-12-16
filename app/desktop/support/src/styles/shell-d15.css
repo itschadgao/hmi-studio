@@ -1,0 +1,23 @@
+.shell-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: var(--sp-5);
+  overflow: auto;
+  border: 1px solid var(--c-line-soft);
+  border-radius: var(--r-xl);
+  background: var(--c-panel);
+  box-shadow: var(--shadow-md);
+  color: var(--c-text);
+}
+.shell-dialog::backdrop { background: var(--c-overlay); }
+.shell-dialog h2 { margin: 0; font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: 600; }
+.shell-dialog p, .shell-dialog ul { margin: var(--sp-3) 0; color: var(--c-text-2); }
+.shell-dialog ul { padding-inline-start: var(--sp-5); }
+.shell-dialog-actions { display: flex; justify-content: flex-end; padding-top: var(--sp-3); }
+.ticket-dialog { width: min(650px, calc(100% - 32px)); }
+.shell-dialog .ticket-error { color: var(--c-danger); }
+
+.d15-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--c-overlay); }
+.d15-modal-card { width: min(420px, calc(100vw - 32px)); padding: var(--sp-6); border-radius: var(--r-xl); background: var(--c-bg); box-shadow: var(--shadow-md); }
+.d15-modal-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+.d15-modal-actions :last-child { color: var(--c-on-accent); background: var(--c-accent); border-color: var(--c-accent); }

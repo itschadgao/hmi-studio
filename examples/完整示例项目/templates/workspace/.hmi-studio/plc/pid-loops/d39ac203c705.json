@@ -1,0 +1,44 @@
+{
+  "id": "d39ac203c705",
+  "name": "热熔胶温度",
+  "description": "加热功率控制胶温。对象参数为示例值，60 s 给定从 150 °C 升到 160 °C，900 s 加入相当于 5% 功率的散热扰动。",
+  "unit": "°C",
+  "pvSpan": 200.0,
+  "blockName": "FB_PID_Glue",
+  "process": {
+    "kind": "fopdt",
+    "gain": 1.8,
+    "t1": 120.0,
+    "t2": 0.0,
+    "deadTime": 15.0
+  },
+  "controller": {
+    "kp": 1.11,
+    "ti": 120.0,
+    "td": 0.0,
+    "n": 10.0,
+    "b": 1.0,
+    "dOnPv": true,
+    "ts": 1.0,
+    "outMin": 0.0,
+    "outMax": 100.0
+  },
+  "scenario": {
+    "pv0": 150.0,
+    "u0": 69.44,
+    "setpoint": 160.0,
+    "stepAt": 60.0,
+    "disturbance": -5.0,
+    "disturbanceAt": 900.0,
+    "noise": 0.1,
+    "duration": 1500.0
+  },
+  "lambda": 45.0,
+  "reference": {
+    "kp": 0.6,
+    "ti": 180.0,
+    "td": 0.0
+  },
+  "created_at": "2026-12-16T16:39:56+08:00",
+  "updated_at": "2026-12-16T16:39:56+08:00"
+}

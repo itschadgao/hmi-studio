@@ -1,0 +1,58 @@
+{
+  "name": "标准分层",
+  "description": "输入映射 → 模式管理 → 设备控制 → 报警汇总 → 输出映射，加定时调节回路、启动初始化和诊断入口，以及 HMI 接口、工艺参数和设备数据三个数据块。电机和开关阀从功能块库建实例。",
+  "parameters": [
+    { "key": "prefix", "label": "块名前缀", "kind": "text", "default": "", "help": "加在每个块名前，例如 L1_；留空则不加" },
+    { "key": "motors", "label": "电机数量", "kind": "int", "default": 2, "min": 0, "max": 64, "help": "功能块库 FB_MotorDol 的实例数" },
+    { "key": "valves", "label": "开关阀数量", "kind": "int", "default": 2, "min": 0, "max": 64, "help": "功能块库 FB_Valve2Pos 的实例数" },
+    { "key": "cycle_ms", "label": "调节周期 ms", "kind": "int", "default": 100, "min": 1, "max": 60000, "help": "循环中断（OB30 / 循环任务）的周期" }
+  ],
+  "blocks": [
+    { "id": "inputs", "kind": "FC", "name": "${prefix}InputMap", "title": "输入映射", "folder": "01_输入映射",
+      "regions": ["数字量输入", "模拟量输入", "通讯数据"] },
+    { "id": "mode", "kind": "FC", "name": "${prefix}ModeManager", "title": "模式管理", "folder": "02_模式管理",
+      "regions": ["模式切换（手动 / 自动 / 维护）", "急停与安全回路", "故障复位"] },
+    { "id": "devices", "kind": "FC", "name": "${prefix}DeviceControl", "title": "设备控制", "folder": "03_设备控制",
+      "regions": ["联锁条件"] },
+    { "id": "regulation", "kind": "FC", "name": "${prefix}Regulation", "title": "调节回路（定时）", "folder": "03_设备控制",
+      "regions": ["PID 调节", "斜坡与限幅"] },
+    { "id": "alarms", "kind": "FC", "name": "${prefix}AlarmSummary", "title": "报警汇总", "folder": "04_报警",
+      "regions": ["报警采集", "报警汇总与复位"] },
+    { "id": "outputs", "kind": "FC", "name": "${prefix}OutputMap", "title": "输出映射", "folder": "05_输出映射",
+      "regions": ["数字量输出", "模拟量输出"] },
+    { "id": "init", "kind": "FC", "name": "${prefix}Init", "title": "启动初始化", "folder": "06_启动与诊断",
+      "regions": ["参数初始化", "输出复位"] },
+    { "id": "diag", "kind": "FC", "name": "${prefix}Diagnostic", "title": "诊断处理", "folder": "06_启动与诊断",
+      "regions": ["站故障", "模块诊断"] },
+    { "id": "mode_type", "kind": "UDT", "name": "${prefix}Mode", "title": "运行模式", "folder": "07_数据",
+      "members": [
+        { "name": "Manual", "type": "Bool", "comment": "手动" },
+        { "name": "Auto", "type": "Bool", "comment": "自动" },
+        { "name": "Maintenance", "type": "Bool", "comment": "维护" }
+      ] },
+    { "id": "hmi", "kind": "DB", "name": "${prefix}Hmi", "title": "HMI 接口", "folder": "07_数据",
+      "members": [
+        { "name": "ModeRequest", "type": "Int", "comment": "HMI 模式请求：1=手动 2=自动 3=维护" },
+        { "name": "Mode", "type": "@mode_type", "comment": "当前模式" },
+        { "name": "ResetCmd", "type": "Bool", "comment": "HMI 复位命令" },
+        { "name": "AlarmActive", "type": "Bool", "comment": "有报警" },
+        { "name": "AlarmCount", "type": "Int", "comment": "报警数量" }
+      ] },
+    { "id": "params", "kind": "DB", "name": "${prefix}Param", "title": "工艺参数", "folder": "07_数据", "retain": true,
+      "members": [
+        { "name": "Setpoint", "type": "Array[1..10] of Real", "comment": "工艺设定值" },
+        { "name": "Timer", "type": "Array[1..10] of Time", "comment": "工艺时间" }
+      ] },
+    { "id": "device_data", "kind": "DB", "name": "${prefix}DeviceData", "title": "设备数据", "folder": "07_数据" }
+  ],
+  "instances": [
+    { "id": "motors", "block": "FB_MotorDol", "name": "${prefix}Motor${n}", "count": "${motors}", "caller": "devices", "db": "device_data", "comment": "电机" },
+    { "id": "valves", "block": "FB_Valve2Pos", "name": "${prefix}Valve${n}", "count": "${valves}", "caller": "devices", "db": "device_data", "comment": "开关阀" }
+  ],
+  "entries": [
+    { "id": "main", "kind": "main", "name": "${prefix}Main", "title": "主循环", "calls": ["inputs", "mode", "devices", "alarms", "outputs"] },
+    { "id": "cyclic", "kind": "cyclic", "name": "${prefix}Cyclic", "title": "定时调节", "interval": "${cycle_ms}", "calls": ["regulation"] },
+    { "id": "startup", "kind": "startup", "name": "${prefix}Startup", "title": "启动", "calls": ["init"] },
+    { "id": "diagnostic", "kind": "diagnostic", "name": "${prefix}Diag", "title": "诊断", "calls": ["diag"] }
+  ]
+}

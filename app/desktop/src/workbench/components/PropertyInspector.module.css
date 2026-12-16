@@ -1,0 +1,17 @@
+.geometry { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 6px; align-items: center; }
+.geometry > :first-child { grid-column: 1; }
+.geometry > :nth-child(2) { grid-column: 3; }
+.width { grid-row: 2; grid-column: 1; min-width: 0; }
+.height { grid-row: 2; grid-column: 3; min-width: 0; }
+.ratio {
+  display: grid; place-items: center; grid-row: 2; grid-column: 2; height: 24px; width: 24px; padding: 0;
+  border: 0; border-radius: 4px; background: transparent; color: var(--studio-alias-label-secondary);
+}
+.ratio:hover { background: var(--studio-alias-interactive-bg-hover); }
+.ratio[aria-pressed=true] { color: var(--studio-specific-hmi-accent); background: var(--studio-specific-hmi-accent-soft); }
+.textField { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.textField > span { color: var(--studio-alias-label-secondary); }
+.identity { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 10px; color: var(--studio-alias-label-secondary); }
+.identity code { overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+.identity button { opacity: 0; }
+.identity:hover button, .identity:focus-within button { opacity: 1; }

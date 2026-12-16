@@ -1,0 +1,601 @@
+/* Figma font-weight 510 (an SF Pro variable-font weight) always renders as
+   font-weight: 500 in this UI — non-variable webfonts snap intermediate
+   weights unpredictably across platforms. */
+body {
+  --studio-static-amber-100: rgb(254, 245, 231);
+  --studio-static-amber-400: rgb(247, 173, 49);
+  --studio-static-amber-500: rgb(245, 158, 11);
+  --studio-static-amber-600: rgb(221, 134, 41);
+  --studio-static-amber-900: rgb(39, 36, 31);
+  --studio-static-blue-100: rgb(219, 234, 254);
+  --studio-static-blue-300: rgb(147, 197, 253);
+  --studio-static-blue-400: rgb(96, 165, 250);
+  --studio-static-blue-450: rgb(77, 147, 248);
+  --studio-static-blue-500: rgb(59, 130, 246);
+  --studio-static-blue-50: rgb(239, 246, 255);
+  --studio-static-blue-50p: rgb(234, 243, 255);
+  --studio-static-blue-600: rgb(37, 99, 235);
+  --studio-static-blue-75: rgb(229, 240, 255);
+  --studio-static-blue-800: rgb(30, 64, 175);
+  --studio-static-blue-900: rgb(14, 48, 116);
+  --studio-static-blue-950: rgb(23, 37, 84);
+  --studio-static-deepseek-100: rgb(228, 237, 253);
+  --studio-static-deepseek-200: rgb(211, 226, 255);
+  --studio-static-deepseek-300: rgb(183, 200, 254);
+  /* Brightened from the platform rgb(103, 158, 254) at the designer's request: legibility on the dark toast surface. */
+  --studio-static-deepseek-400: rgb(122, 170, 255);
+  --studio-static-deepseek-450: rgb(86, 134, 254);
+  --studio-static-deepseek-500: rgb(65, 118, 230);
+  --studio-static-deepseek-50: rgb(237, 243, 254);
+  --studio-static-deepseek-600: rgb(72, 104, 178);
+  --studio-static-deepseek-700-delete: rgb(47, 76, 143);
+  --studio-static-deepseek-800: rgb(52, 65, 91);
+  --studio-static-deepseek-900: rgb(40, 49, 66);
+  --studio-static-green-100: rgb(230, 250, 237);
+  --studio-static-green-400: rgb(78, 209, 126);
+  --studio-static-green-500: rgb(34, 197, 94);
+  --studio-static-green-500-a08: rgb(34 197 94 / 8%);
+  --studio-static-green-500-a12: rgb(34 197 94 / 12%);
+  --studio-static-green-900: rgb(35, 60, 44);
+  --studio-static-neutral-00: rgb(255, 255, 255);
+  --studio-static-neutral-1000: rgb(0, 0, 0);
+  --studio-static-neutral-100: rgb(245, 245, 245);
+  --studio-static-neutral-150: rgb(237, 237, 237);
+  --studio-static-neutral-200: rgb(229, 229, 229);
+  --studio-static-neutral-250: rgb(220, 220, 220);
+  --studio-static-neutral-300: rgb(212, 212, 212);
+  --studio-static-neutral-400: rgb(162, 164, 166);
+  --studio-static-neutral-500: rgb(127, 130, 135);
+  --studio-static-neutral-50: rgb(250, 250, 250);
+  --studio-static-neutral-550: rgb(101, 103, 107);
+  --studio-static-neutral-600: rgb(84, 85, 87);
+  --studio-static-neutral-700: rgb(60, 60, 61);
+  --studio-static-neutral-800: rgb(41, 41, 41);
+  --studio-static-neutral-850: rgb(33, 33, 35);
+  --studio-static-neutral-900: rgb(15, 15, 15);
+  --studio-static-neutral-bluish-00: rgb(255, 255, 255);
+  --studio-static-neutral-bluish-1000: rgb(15, 17, 21);
+  --studio-static-neutral-bluish-100: rgb(235, 238, 242);
+  --studio-static-neutral-bluish-150: rgb(233, 236, 242);
+  --studio-static-neutral-bluish-200: rgb(225, 229, 238);
+  --studio-static-neutral-bluish-300: rgb(207, 211, 214);
+  --studio-static-neutral-bluish-310: rgb(202, 210, 219);
+  --studio-static-neutral-bluish-400: rgb(173, 178, 184);
+  --studio-static-neutral-bluish-500: rgb(151, 157, 166);
+  --studio-static-neutral-bluish-50: rgb(249, 250, 251);
+  --studio-static-neutral-bluish-55: rgb(245, 247, 250);
+  --studio-static-neutral-bluish-600: rgb(129, 133, 140);
+  --studio-static-neutral-bluish-60: rgb(245, 246, 247);
+  --studio-static-neutral-bluish-700: rgb(97, 102, 107);
+  --studio-static-neutral-bluish-750: rgb(67, 69, 74);
+  --studio-static-neutral-bluish-75: rgb(241, 243, 245);
+  --studio-static-neutral-bluish-800: rgb(53, 54, 56);
+  --studio-static-neutral-bluish-850: rgb(44, 44, 46);
+  --studio-static-neutral-bluish-875: rgb(35, 35, 36);
+  --studio-static-neutral-bluish-900: rgb(27, 27, 28);
+  --studio-static-neutral-bluish-90: rgb(237, 240, 244);
+  --studio-static-neutral-bluish-950: rgb(21, 21, 23);
+  --studio-static-red-100: rgb(254, 226, 226);
+  --studio-static-red-400: rgb(242, 90, 90);
+  --studio-static-red-400-a12: rgb(242 90 90 / 12%);
+  --studio-static-red-500: rgb(239, 68, 68);
+  --studio-static-red-50: rgb(254, 242, 242);
+  --studio-static-red-600: rgb(236, 19, 19);
+  --studio-static-red-600-a08: rgb(236 19 19 / 8%);
+  --studio-static-red-900: rgb(87, 12, 12);
+  --studio-static-violet-400: rgb(167, 139, 250);
+  --studio-static-violet-600: rgb(124, 58, 237);
+}
+
+body[data-studio-dark-theme] {
+  --studio-static-amber-100: rgb(254, 245, 231);
+  --studio-static-amber-400: rgb(247, 173, 49);
+  --studio-static-amber-500: rgb(245, 158, 11);
+  --studio-static-amber-600: rgb(221, 134, 41);
+  --studio-static-amber-900: rgb(39, 36, 31);
+  --studio-static-blue-100: rgb(219, 234, 254);
+  --studio-static-blue-300: rgb(147, 197, 253);
+  --studio-static-blue-400: rgb(96, 165, 250);
+  --studio-static-blue-450: rgb(77, 147, 248);
+  --studio-static-blue-500: rgb(59, 130, 246);
+  --studio-static-blue-50: rgb(239, 246, 255);
+  --studio-static-blue-50p: rgb(234, 243, 255);
+  --studio-static-blue-600: rgb(37, 99, 235);
+  --studio-static-blue-75: rgb(229, 240, 255);
+  --studio-static-blue-800: rgb(30, 64, 175);
+  --studio-static-blue-900: rgb(14, 48, 116);
+  --studio-static-blue-950: rgb(23, 37, 84);
+  --studio-static-deepseek-100: rgb(228, 237, 253);
+  --studio-static-deepseek-200: rgb(211, 226, 255);
+  --studio-static-deepseek-300: rgb(183, 200, 254);
+  /* Brightened from the platform rgb(103, 158, 254) at the designer's request: legibility on the dark toast surface. */
+  --studio-static-deepseek-400: rgb(122, 170, 255);
+  --studio-static-deepseek-450: rgb(86, 134, 254);
+  --studio-static-deepseek-500: rgb(65, 118, 230);
+  --studio-static-deepseek-50: rgb(237, 243, 254);
+  --studio-static-deepseek-600: rgb(72, 104, 178);
+  --studio-static-deepseek-700-delete: rgb(47, 76, 143);
+  --studio-static-deepseek-800: rgb(52, 65, 91);
+  --studio-static-deepseek-900: rgb(40, 49, 66);
+  --studio-static-green-100: rgb(230, 250, 237);
+  --studio-static-green-400: rgb(78, 209, 126);
+  --studio-static-green-500: rgb(34, 197, 94);
+  --studio-static-green-500-a08: rgb(34 197 94 / 8%);
+  --studio-static-green-500-a12: rgb(34 197 94 / 12%);
+  --studio-static-green-900: rgb(35, 60, 44);
+  --studio-static-neutral-00: rgb(255, 255, 255);
+  --studio-static-neutral-1000: rgb(0, 0, 0);
+  --studio-static-neutral-100: rgb(245, 245, 245);
+  --studio-static-neutral-150: rgb(237, 237, 237);
+  --studio-static-neutral-200: rgb(229, 229, 229);
+  --studio-static-neutral-250: rgb(220, 220, 220);
+  --studio-static-neutral-300: rgb(212, 212, 212);
+  --studio-static-neutral-400: rgb(162, 164, 166);
+  --studio-static-neutral-500: rgb(127, 130, 135);
+  --studio-static-neutral-50: rgb(250, 250, 250);
+  --studio-static-neutral-550: rgb(101, 103, 107);
+  --studio-static-neutral-600: rgb(84, 85, 87);
+  --studio-static-neutral-700: rgb(60, 60, 61);
+  --studio-static-neutral-800: rgb(41, 41, 41);
+  --studio-static-neutral-850: rgb(33, 33, 35);
+  --studio-static-neutral-900: rgb(15, 15, 15);
+  --studio-static-neutral-bluish-00: rgb(255, 255, 255);
+  --studio-static-neutral-bluish-1000: rgb(15, 17, 21);
+  --studio-static-neutral-bluish-100: rgb(235, 238, 242);
+  --studio-static-neutral-bluish-150: rgb(233, 236, 242);
+  --studio-static-neutral-bluish-200: rgb(225, 229, 238);
+  --studio-static-neutral-bluish-300: rgb(207, 211, 214);
+  --studio-static-neutral-bluish-310: rgb(202, 210, 219);
+  --studio-static-neutral-bluish-400: rgb(173, 178, 184);
+  --studio-static-neutral-bluish-500: rgb(151, 157, 166);
+  --studio-static-neutral-bluish-50: rgb(249, 250, 251);
+  --studio-static-neutral-bluish-55: rgb(245, 247, 250);
+  --studio-static-neutral-bluish-600: rgb(129, 133, 140);
+  --studio-static-neutral-bluish-60: rgb(249, 250, 251);
+  --studio-static-neutral-bluish-700: rgb(97, 102, 107);
+  --studio-static-neutral-bluish-750: rgb(67, 69, 74);
+  --studio-static-neutral-bluish-75: rgb(241, 243, 245);
+  --studio-static-neutral-bluish-800: rgb(53, 54, 56);
+  --studio-static-neutral-bluish-850: rgb(44, 44, 46);
+  --studio-static-neutral-bluish-875: rgb(35, 35, 36);
+  --studio-static-neutral-bluish-900: rgb(27, 27, 28);
+  --studio-static-neutral-bluish-90: rgb(237, 240, 244);
+  --studio-static-neutral-bluish-950: rgb(21, 21, 23);
+  --studio-static-red-100: rgb(254, 226, 226);
+  --studio-static-red-400: rgb(242, 90, 90);
+  --studio-static-red-400-a12: rgb(242 90 90 / 12%);
+  --studio-static-red-500: rgb(239, 68, 68);
+  --studio-static-red-50: rgb(254, 242, 242);
+  --studio-static-red-600: rgb(236, 19, 19);
+  --studio-static-red-600-a08: rgb(236 19 19 / 8%);
+  --studio-static-red-900: rgb(87, 12, 12);
+  --studio-static-violet-400: rgb(167, 139, 250);
+  --studio-static-violet-600: rgb(124, 58, 237);
+}
+
+body {
+  --studio-alias-bg-base: var(--studio-static-neutral-bluish-00);
+  --studio-alias-bg-document-preview: var(--studio-static-neutral-bluish-100);
+  --studio-alias-bg-document-selection: color-mix(in srgb, var(--studio-static-blue-500) 40%, transparent);
+  --studio-alias-bg-presentation-stage: var(--studio-static-neutral-1000);
+  --studio-alias-label-document-preview: var(--studio-static-neutral-bluish-700);
+  --studio-alias-bg-layer-1: var(--studio-static-neutral-bluish-00);
+  --studio-alias-bg-layer-2: var(--studio-static-neutral-bluish-00);
+  --studio-alias-bg-layer-3: var(--studio-static-neutral-bluish-00);
+  --studio-alias-bg-mask-1: rgba(0, 0, 0, 0.24);
+  --studio-alias-bg-mask-2: rgba(0, 0, 0, 0.12);
+  --studio-alias-bg-mask-3: rgba(0, 0, 0, 0.48);
+  --studio-alias-bg-mask-photo: rgba(0, 0, 0, 0.88);
+  --studio-alias-bg-mask-drop: rgba(255, 255, 255, 0.7);
+  --studio-alias-bg-module-platform: var(--studio-static-neutral-bluish-60);
+  --studio-alias-appearance-selected-fill: var(--studio-alias-button-ghost-active-fill);
+  --studio-alias-appearance-selected-border: var(--studio-static-neutral-bluish-700);
+  --studio-alias-bg-multi-select: var(--studio-static-neutral-bluish-60);
+  --studio-alias-bg-overlay: var(--studio-static-neutral-bluish-150);
+  --studio-alias-bg-skeleton: rgba(0, 0, 0, 0.04);
+  --studio-alias-border-inverted2: rgba(0, 0, 0, 0);
+  --studio-alias-border-inverted: rgba(0, 0, 0, 0);
+  --studio-alias-border-l1: rgba(0, 0, 0, 0.04);
+  --studio-alias-border-l2-darkmode-thin: rgba(0, 0, 0, 0.1);
+  --studio-alias-border-l2: rgba(0, 0, 0, 0.1);
+  --studio-alias-border-l3: rgba(0, 0, 0, 0.12);
+  --studio-alias-border-l4: rgba(0, 0, 0, 0.16);
+  --studio-alias-border-selected: var(--studio-static-neutral-bluish-400);
+  --studio-alias-brand-primary-invert: var(--studio-static-neutral-bluish-1000);
+  --studio-alias-brand-primary-new-colorprimary-new-color: rgb(65, 118, 230);
+  --studio-alias-brand-primary: var(--studio-static-neutral-bluish-1000);
+  --studio-alias-brand-text: var(--studio-static-neutral-bluish-1000);
+  --studio-alias-button-contrast-fill: var(--studio-static-neutral-bluish-700);
+  --studio-alias-button-elevated-fill: var(--studio-static-neutral-bluish-00);
+  --studio-alias-button-floating-fill: var(--studio-static-neutral-bluish-00);
+  --studio-alias-button-floating-hover: var(--studio-static-neutral-bluish-75);
+  --studio-alias-button-ghost-active-border: var(--studio-static-neutral-bluish-500);
+  --studio-alias-button-ghost-active-fill: var(--studio-static-neutral-bluish-100);
+  --studio-alias-button-ghost-active-hover: var(--studio-static-neutral-bluish-150);
+  --studio-alias-button-info-fill: var(--studio-static-deepseek-500);
+  --studio-alias-button-info-hover: var(--studio-static-deepseek-400);
+  --studio-alias-button-primary-dimmed: var(--studio-static-neutral-bluish-100);
+  --studio-alias-button-primary-fill: var(--studio-alias-brand-primary);
+  --studio-alias-button-primary-hover: var(--studio-static-neutral-bluish-750);
+  --studio-alias-button-tool-bar-fill-invisible: rgba(31, 31, 31, 0.36);
+  --studio-alias-button-tool-bar-fill: rgba(84, 85, 87, 0.5);
+  --studio-alias-button-tool-bar-hover: rgba(84, 85, 87, 0.6);
+  --studio-alias-card-fill: var(--studio-static-neutral-50);
+  --studio-alias-card-fill-hover: var(--studio-static-neutral-100);
+  --studio-alias-card-tile-fill: color-mix(in srgb, var(--studio-static-neutral-00) 50%, transparent);
+  --studio-alias-chart-messages: var(--studio-static-blue-450);
+  --studio-alias-chart-system: var(--studio-static-neutral-bluish-400);
+  --studio-alias-chart-tools: var(--studio-static-violet-400);
+  --studio-alias-hovercard-bg: var(--studio-static-neutral-bluish-850);
+  --studio-alias-hovercard-label-primary: var(--studio-static-neutral-bluish-00);
+  --studio-alias-hovercard-label-secondary: var(--studio-static-neutral-bluish-300);
+  --studio-alias-hovercard-label-tertiary: var(--studio-static-neutral-bluish-400);
+  --studio-alias-hovercard-state-done: var(--studio-static-violet-400);
+  --studio-alias-hovercard-state-error: var(--studio-static-red-400);
+  --studio-alias-illustration-background: var(--studio-static-neutral-bluish-55);
+  --studio-alias-illustration-backing: var(--studio-static-neutral-bluish-310);
+  --studio-alias-illustration-detail: var(--studio-static-neutral-bluish-310);
+  --studio-alias-illustration-inset: var(--studio-alias-illustration-surface);
+  --studio-alias-illustration-shadow: var(--studio-alias-illustration-surface);
+  --studio-alias-illustration-surface: var(--studio-static-neutral-bluish-90);
+  --studio-alias-interactive-bg-active: rgba(38, 49, 72, 0.1);
+  --studio-alias-interactive-bg-hover-accent: rgba(38, 49, 72, 0.14);
+  --studio-alias-interactive-bg-hover-danger: rgba(236, 19, 19, 0.05);
+  --studio-alias-interactive-bg-hover-solid: var(--studio-static-neutral-bluish-75);
+  --studio-alias-interactive-bg-hover: rgba(38, 49, 72, 0.06);
+  --studio-alias-json-tree-hover: rgb(60 64 67 / 4%);
+  --studio-alias-json-tree-icon: #5f6368;
+  --studio-alias-json-tree-keyword: #1c00cf;
+  --studio-alias-json-tree-number: #1c00cf;
+  --studio-alias-json-tree-property: #881391;
+  --studio-alias-json-tree-punctuation: #202124;
+  --studio-alias-json-tree-string: #c41a16;
+  --studio-alias-label-caption: var(--studio-static-neutral-bluish-400);
+  --studio-alias-label-deep-diving: color-mix(in srgb, var(--studio-static-deepseek-500) 70%, var(--studio-static-blue-950));
+  --studio-alias-label-deep-diving-shimmer: color-mix(in srgb, var(--studio-static-deepseek-500) 30%, var(--studio-static-blue-950));
+  --studio-alias-label-dimmed: var(--studio-static-neutral-bluish-200);
+  --studio-alias-label-on-color: var(--studio-static-neutral-bluish-00);
+  --studio-alias-label-primary-bluish: var(--studio-static-blue-900);
+  --studio-alias-label-primary-dimmed: var(--studio-static-neutral-bluish-950);
+  --studio-alias-label-primary-foreground: var(--studio-static-neutral-bluish-00);
+  --studio-alias-label-primary-inverted: var(--studio-static-neutral-bluish-00);
+  --studio-alias-label-primary: var(--studio-static-neutral-bluish-1000);
+  --studio-alias-label-secondary: var(--studio-static-neutral-bluish-700);
+  --studio-alias-label-shimmer: color-mix(in srgb, var(--studio-static-neutral-1000) 30%, transparent);
+  --studio-alias-label-tertiary: var(--studio-static-neutral-bluish-600);
+  --studio-alias-menu-icon: var(--studio-static-neutral-bluish-800);
+  --studio-alias-link: var(--studio-static-deepseek-500);
+  --studio-alias-markdown-citation: var(--studio-static-neutral-bluish-100);
+  --studio-alias-markdown-code-block-banner: var(--studio-static-neutral-bluish-50);
+  --studio-alias-markdown-code-block: var(--studio-static-neutral-bluish-50);
+  --studio-alias-markdown-code-segment-selected: var(--studio-static-neutral-bluish-00);
+  --studio-alias-markdown-code-segment-unselected: var(--studio-static-neutral-bluish-75);
+  --studio-alias-markdown-inline-code: var(--studio-static-neutral-50);
+  --studio-alias-markdown-placeholder: var(--studio-static-neutral-bluish-60);
+  --studio-alias-markdown-tag: var(--studio-static-neutral-bluish-75);
+  --studio-alias-scrollbar-bg-l1: var(--studio-static-neutral-200);
+  --studio-alias-scrollbar-bg-l2: var(--studio-static-neutral-200);
+  --studio-alias-scrollbar-hover-l1: var(--studio-static-neutral-300);
+  --studio-alias-scrollbar-hover-l2: var(--studio-static-neutral-300);
+  --studio-alias-state-business-primary: var(--studio-static-deepseek-500);
+  --studio-alias-state-business-tertiary: var(--studio-static-deepseek-100);
+  --studio-alias-code-diff-added: var(--studio-static-green-500-a08);
+  --studio-alias-code-diff-deleted: var(--studio-static-red-600-a08);
+  --studio-alias-file-diff-added-bg: rgb(230, 244, 231);
+  --studio-alias-file-diff-added-gutter: rgb(237, 247, 237);
+  --studio-alias-file-diff-added-marker: rgb(1, 162, 65);
+  --studio-alias-file-diff-deleted-bg: rgb(252, 230, 226);
+  --studio-alias-file-diff-deleted-gutter: rgb(253, 236, 233);
+  --studio-alias-file-diff-deleted-marker: rgb(186, 39, 35);
+  --studio-alias-state-done-primary: var(--studio-static-violet-600);
+  --studio-alias-state-error-primary: var(--studio-static-red-600);
+  --studio-alias-state-error-secondary: var(--studio-static-red-400);
+  --studio-alias-state-idle-primary: var(--studio-static-neutral-300);
+  --studio-alias-state-success-primary: var(--studio-static-green-500);
+  --studio-alias-state-success-secondary: var(--studio-static-green-400);
+  --studio-alias-state-success-tertiary: var(--studio-static-green-100);
+  --studio-alias-state-warn-label: var(--studio-static-amber-600);
+  --studio-alias-state-warn-primary: var(--studio-static-amber-500);
+  --studio-alias-state-warn-secondary: var(--studio-static-amber-400);
+  --studio-alias-state-warn-tertiary: var(--studio-static-amber-100);
+  --studio-alias-switch-thumb: var(--studio-static-neutral-bluish-00);
+  --studio-alias-toast-action: var(--studio-static-deepseek-400);
+  --studio-alias-toast-bg: var(--studio-static-neutral-bluish-800);
+  --studio-alias-toast-label: var(--studio-static-neutral-bluish-00);
+  --studio-alias-tooltip-bg: var(--studio-static-neutral-bluish-850);
+  --studio-alias-tooltip-key-bg: color-mix(in srgb, var(--studio-alias-tooltip-bg), white 18%);
+  --studio-alias-tooltip-label: var(--studio-static-neutral-bluish-00);
+  --studio-alias-trajectory-accent: var(--studio-static-blue-500);
+  --studio-alias-turn-trigger-bg: var(--studio-alias-markdown-code-block);
+  --studio-alias-turn-trigger-bg-hover: var(--studio-alias-interactive-bg-hover);
+  --studio-specific-bubble-highlight: var(--studio-static-deepseek-200);
+  --studio-specific-bubble: var(--studio-static-deepseek-50);
+  /* Black 8% in both palettes: the upload card keeps its original track value. */
+  --studio-specific-file-upload-track: rgba(0, 0, 0, 0.08);
+  --studio-specific-guide-hero: var(--studio-static-neutral-200);
+  --studio-specific-sidebar-right-flash: var(--studio-alias-brand-primary-new-colorprimary-new-color);
+  --studio-specific-input-major: var(--studio-static-neutral-bluish-00);
+  --studio-specific-login-input: var(--studio-static-neutral-bluish-50);
+  --studio-menu-surface-fill: rgba(252, 253, 254, 0.7);
+  --studio-alias-menu-group-header-fill: rgba(248, 249, 250, 0.94);
+  --studio-specific-menu: var(--studio-menu-surface-fill);
+  --studio-specific-selector: var(--studio-static-neutral-bluish-60);
+  --studio-specific-sidebar-fill: var(--studio-static-neutral-bluish-50);
+  --studio-specific-sidebar-nav-item-active-accent: var(--studio-static-deepseek-100);
+  --studio-specific-sidebar-nav-item-active: var(--studio-static-neutral-bluish-100);
+  --studio-specific-tip: var(--studio-static-neutral-bluish-60);
+
+  background-color: var(--studio-alias-bg-base);
+}
+
+body[data-studio-dark-theme] {
+  --studio-alias-bg-base: var(--studio-static-neutral-bluish-950);
+  --studio-alias-bg-document-preview: var(--studio-static-neutral-bluish-950);
+  --studio-alias-bg-document-selection: color-mix(in srgb, var(--studio-static-blue-500) 40%, transparent);
+  --studio-alias-bg-presentation-stage: var(--studio-static-neutral-1000);
+  --studio-alias-label-document-preview: var(--studio-static-neutral-bluish-300);
+  --studio-alias-bg-layer-1: var(--studio-static-neutral-bluish-875);
+  --studio-alias-bg-layer-2: var(--studio-static-neutral-bluish-850);
+  --studio-alias-bg-layer-3: var(--studio-static-neutral-bluish-800);
+  --studio-alias-bg-mask-1: rgba(0, 0, 0, 0.5);
+  --studio-alias-bg-mask-2: rgba(0, 0, 0, 0.2);
+  --studio-alias-bg-mask-3: rgba(0, 0, 0, 0.48);
+  --studio-alias-bg-mask-photo: rgba(0, 0, 0, 0.88);
+  --studio-alias-bg-mask-drop: rgba(39, 39, 48, 0.7);
+  --studio-alias-bg-module-platform: var(--studio-static-neutral-bluish-800);
+  --studio-alias-appearance-selected-fill: var(--studio-alias-button-ghost-active-fill);
+  --studio-alias-appearance-selected-border: var(--studio-static-neutral-bluish-500);
+  --studio-alias-bg-multi-select: var(--studio-static-neutral-850);
+  --studio-alias-bg-overlay: var(--studio-static-neutral-bluish-700);
+  --studio-alias-bg-skeleton: rgba(255, 255, 255, 0.08);
+  --studio-alias-border-inverted2: rgba(255, 255, 255, 0.08);
+  --studio-alias-border-inverted: rgba(255, 255, 255, 0.06);
+  --studio-alias-border-l1: rgba(255, 255, 255, 0.06);
+  --studio-alias-border-l2-darkmode-thin: rgba(255, 255, 255, 0.06);
+  --studio-alias-border-l2: rgba(255, 255, 255, 0.12);
+  --studio-alias-border-l3: rgba(255, 255, 255, 0.16);
+  --studio-alias-border-l4: rgba(255, 255, 255, 0.2);
+  --studio-alias-border-selected: var(--studio-static-neutral-bluish-400);
+  --studio-alias-brand-primary-invert: var(--studio-static-neutral-bluish-50);
+  --studio-alias-brand-primary-new-colorprimary-new-color: var(--studio-static-deepseek-450);
+  --studio-alias-brand-primary: var(--studio-static-neutral-bluish-50);
+  --studio-alias-brand-text: var(--studio-static-neutral-bluish-50);
+  --studio-alias-button-contrast-fill: var(--studio-static-neutral-bluish-50);
+  --studio-alias-button-elevated-fill: var(--studio-static-neutral-bluish-750);
+  --studio-alias-button-floating-fill: var(--studio-static-neutral-bluish-850);
+  --studio-alias-button-floating-hover: var(--studio-static-neutral-bluish-800);
+  --studio-alias-button-ghost-active-border: var(--studio-static-neutral-bluish-600);
+  --studio-alias-button-ghost-active-fill: var(--studio-static-neutral-bluish-750);
+  --studio-alias-button-ghost-active-hover: var(--studio-static-neutral-bluish-700);
+  --studio-alias-button-info-fill: var(--studio-static-deepseek-400);
+  --studio-alias-button-info-hover: var(--studio-static-deepseek-500);
+  --studio-alias-button-primary-dimmed: var(--studio-static-neutral-bluish-750);
+  --studio-alias-button-primary-fill: var(--studio-alias-brand-primary);
+  --studio-alias-button-primary-hover: var(--studio-static-neutral-bluish-100);
+  --studio-alias-button-tool-bar-fill-invisible: rgba(31, 31, 31, 0.36);
+  --studio-alias-button-tool-bar-fill: rgba(84, 85, 87, 0.5);
+  --studio-alias-button-tool-bar-hover: rgba(84, 85, 87, 0.6);
+  --studio-alias-card-fill: var(--studio-static-neutral-850);
+  --studio-alias-card-fill-hover: var(--studio-static-neutral-800);
+  --studio-alias-card-tile-fill: color-mix(in srgb, var(--studio-static-neutral-00) 5%, transparent);
+  --studio-alias-chart-messages: var(--studio-static-blue-450);
+  --studio-alias-chart-system: var(--studio-static-neutral-bluish-400);
+  --studio-alias-chart-tools: var(--studio-static-violet-400);
+  --studio-alias-hovercard-bg: var(--studio-static-neutral-bluish-850);
+  --studio-alias-hovercard-label-primary: var(--studio-static-neutral-bluish-00);
+  --studio-alias-hovercard-label-secondary: var(--studio-static-neutral-bluish-300);
+  --studio-alias-hovercard-label-tertiary: var(--studio-static-neutral-bluish-400);
+  --studio-alias-hovercard-state-done: var(--studio-static-violet-400);
+  --studio-alias-hovercard-state-error: var(--studio-static-red-400);
+  --studio-alias-illustration-background: var(--studio-static-neutral-bluish-850);
+  --studio-alias-illustration-backing: var(--studio-static-neutral-bluish-750);
+  --studio-alias-illustration-detail: var(--studio-static-neutral-bluish-600);
+  --studio-alias-illustration-inset: var(--studio-alias-illustration-backing);
+  --studio-alias-illustration-shadow: var(--studio-alias-illustration-backing);
+  --studio-alias-illustration-surface: var(--studio-static-neutral-bluish-700);
+  --studio-alias-interactive-bg-active: rgba(255, 255, 255, 0.14);
+  --studio-alias-interactive-bg-hover-accent: rgba(255, 255, 255, 0.24);
+  --studio-alias-interactive-bg-hover-danger: rgba(242, 90, 90, 0.15);
+  --studio-alias-interactive-bg-hover-solid: var(--studio-static-neutral-bluish-800);
+  --studio-alias-interactive-bg-hover: rgba(255, 255, 255, 0.08);
+  --studio-alias-json-tree-hover: rgb(232 234 237 / 5%);
+  --studio-alias-json-tree-icon: #9aa0a6;
+  --studio-alias-json-tree-keyword: #99c8ff;
+  --studio-alias-json-tree-number: #99c8ff;
+  --studio-alias-json-tree-property: #5db0d7;
+  --studio-alias-json-tree-punctuation: #e8eaed;
+  --studio-alias-json-tree-string: #f28b82;
+  --studio-alias-label-caption: var(--studio-static-neutral-bluish-600);
+  --studio-alias-label-deep-diving: color-mix(in srgb, var(--studio-static-deepseek-450) 55%, var(--studio-static-neutral-bluish-400));
+  --studio-alias-label-deep-diving-shimmer: color-mix(in srgb, var(--studio-static-blue-300) 65%, var(--studio-static-deepseek-400));
+  --studio-alias-label-dimmed: var(--studio-static-neutral-bluish-750);
+  --studio-alias-label-on-color: var(--studio-static-neutral-bluish-00);
+  --studio-alias-label-primary-bluish: var(--studio-static-neutral-bluish-50);
+  --studio-alias-label-primary-dimmed: var(--studio-static-neutral-bluish-100);
+  --studio-alias-label-primary-foreground: var(--studio-static-neutral-bluish-1000);
+  --studio-alias-label-primary-inverted: var(--studio-static-neutral-bluish-800);
+  --studio-alias-label-primary: var(--studio-static-neutral-bluish-50);
+  --studio-alias-label-secondary: var(--studio-static-neutral-bluish-300);
+  --studio-alias-label-shimmer: color-mix(in srgb, var(--studio-static-neutral-00) 45%, transparent);
+  --studio-alias-label-tertiary: var(--studio-static-neutral-bluish-400);
+  --studio-alias-menu-icon: var(--studio-alias-label-primary-dimmed);
+  --studio-alias-link: var(--studio-static-deepseek-400);
+  --studio-alias-markdown-citation: var(--studio-static-neutral-bluish-800);
+  --studio-alias-markdown-code-block-banner: var(--studio-static-neutral-bluish-850);
+  --studio-alias-markdown-code-block: var(--studio-static-neutral-bluish-900);
+  --studio-alias-markdown-code-segment-selected: var(--studio-static-neutral-bluish-800);
+  --studio-alias-markdown-code-segment-unselected: var(--studio-static-neutral-bluish-900);
+  --studio-alias-markdown-inline-code: var(--studio-static-neutral-800);
+  --studio-alias-markdown-placeholder: var(--studio-static-neutral-bluish-850);
+  --studio-alias-markdown-tag: var(--studio-static-neutral-bluish-850);
+  --studio-alias-scrollbar-bg-l1: var(--studio-static-neutral-700);
+  --studio-alias-scrollbar-bg-l2: var(--studio-static-neutral-600);
+  --studio-alias-scrollbar-hover-l1: var(--studio-static-neutral-600);
+  --studio-alias-scrollbar-hover-l2: var(--studio-static-neutral-550);
+  --studio-alias-state-business-primary: var(--studio-static-deepseek-400);
+  --studio-alias-state-business-tertiary: var(--studio-static-deepseek-800);
+  --studio-alias-code-diff-added: var(--studio-static-green-500-a12);
+  --studio-alias-code-diff-deleted: var(--studio-static-red-400-a12);
+  --studio-alias-file-diff-added-bg: rgb(31, 49, 36);
+  --studio-alias-file-diff-added-gutter: rgb(19, 32, 22);
+  --studio-alias-file-diff-added-marker: rgb(65, 201, 119);
+  --studio-alias-file-diff-deleted-bg: rgb(60, 31, 27);
+  --studio-alias-file-diff-deleted-gutter: rgb(40, 19, 14);
+  --studio-alias-file-diff-deleted-marker: rgb(250, 66, 62);
+  --studio-alias-state-done-primary: var(--studio-static-violet-400);
+  --studio-alias-state-error-primary: var(--studio-static-red-400);
+  --studio-alias-state-error-secondary: var(--studio-static-red-400);
+  --studio-alias-state-idle-primary: var(--studio-static-neutral-600);
+  --studio-alias-state-success-primary: var(--studio-static-green-500);
+  --studio-alias-state-success-secondary: var(--studio-static-green-400);
+  --studio-alias-state-success-tertiary: var(--studio-static-green-900);
+  --studio-alias-state-warn-label: var(--studio-static-amber-600);
+  --studio-alias-state-warn-primary: var(--studio-static-amber-500);
+  --studio-alias-state-warn-secondary: var(--studio-static-amber-400);
+  --studio-alias-state-warn-tertiary: var(--studio-static-amber-900);
+  --studio-alias-switch-thumb: var(--studio-static-neutral-bluish-400);
+  --studio-alias-toast-action: var(--studio-static-deepseek-400);
+  --studio-alias-toast-bg: var(--studio-static-neutral-bluish-750);
+  --studio-alias-toast-label: var(--studio-static-neutral-bluish-00);
+  --studio-alias-turn-trigger-bg: var(--studio-alias-interactive-bg-hover);
+  --studio-alias-turn-trigger-bg-hover: var(--studio-alias-interactive-bg-active);
+  --studio-alias-tooltip-bg: var(--studio-static-neutral-bluish-750);
+  --studio-alias-tooltip-key-bg: color-mix(in srgb, var(--studio-alias-tooltip-bg), white 18%);
+  --studio-alias-tooltip-label: var(--studio-static-neutral-bluish-00);
+  --studio-alias-trajectory-accent: var(--studio-static-blue-500);
+  --studio-specific-bubble-highlight: var(--studio-static-neutral-bluish-750);
+  --studio-specific-bubble: var(--studio-static-neutral-bluish-850);
+  --studio-specific-file-upload-track: rgba(0, 0, 0, 0.08);
+  --studio-specific-guide-hero: var(--studio-static-neutral-700);
+  --studio-specific-sidebar-right-flash: var(--studio-static-neutral-00);
+  --studio-specific-input-major: var(--studio-static-neutral-bluish-850);
+  --studio-specific-login-input: var(--studio-static-neutral-bluish-900);
+  --studio-menu-surface-fill: rgba(48, 49, 54, 0.64);
+  --studio-alias-menu-group-header-fill: rgba(48, 49, 54, 0.94);
+  --studio-specific-menu: var(--studio-menu-surface-fill);
+  --studio-specific-selector: var(--studio-static-neutral-bluish-800);
+  --studio-specific-sidebar-fill: var(--studio-static-neutral-bluish-900);
+  --studio-specific-sidebar-nav-item-active-accent: var(--studio-static-neutral-bluish-800);
+  --studio-specific-sidebar-nav-item-active: var(--studio-static-neutral-bluish-750);
+  --studio-specific-tip: var(--studio-static-neutral-bluish-800);
+}
+
+/* Overlays without MenuSurface's opaque backing cannot blur page content over
+ * native vibrancy reliably, so their fill stays nearly opaque on macOS. */
+html[data-platform='darwin'] body {
+  --studio-specific-menu: rgba(248, 249, 250, 0.94);
+}
+
+html[data-platform='darwin'] body[data-studio-dark-theme] {
+  --studio-specific-menu: rgba(48, 49, 54, 0.94);
+}
+
+/* macOS vibrancy sidebar: glass control fills (the collapsed rail drops the
+ * light fill but keeps the dark one), the column's top and bottom
+ * washes with their fully transparent ends, and its translucent tint. Dark drops the tint's blue cast (it reads
+ * purple over dark fills) and thins it so more wallpaper shows. */
+html[data-platform='darwin'] body {
+  --studio-specific-sidebar-glass-collapsed-fill: transparent;
+  --studio-specific-sidebar-glass-collapsed-hover: var(--studio-alias-interactive-bg-hover);
+  --studio-specific-sidebar-glass-fill: rgb(255 255 255 / 0.55);
+  --studio-specific-sidebar-glass-hover: rgb(255 255 255 / 0.3);
+  --studio-specific-sidebar-tint: color-mix(in srgb, color-mix(in srgb, var(--studio-specific-sidebar-fill) 97%, rgb(122 155 240)) 40%, transparent);
+  --studio-specific-sidebar-wash-bottom: rgb(143 137 184 / 0.09);
+  --studio-specific-sidebar-wash-bottom-clear: rgb(143 137 184 / 0);
+  --studio-specific-sidebar-wash-top: rgb(122 155 240 / 0.1);
+  --studio-specific-sidebar-wash-top-clear: rgb(122 155 240 / 0);
+}
+
+html[data-platform='darwin'] body[data-studio-dark-theme] {
+  --studio-specific-sidebar-glass-collapsed-fill: var(--studio-specific-sidebar-glass-fill);
+  --studio-specific-sidebar-glass-collapsed-hover: var(--studio-specific-sidebar-glass-hover);
+  --studio-specific-sidebar-glass-fill: rgb(255 255 255 / 0.15);
+  --studio-specific-sidebar-glass-hover: rgb(255 255 255 / 0.2);
+  --studio-specific-sidebar-tint: color-mix(in srgb, var(--studio-specific-sidebar-fill) 50%, transparent);
+  --studio-specific-sidebar-wash-bottom: rgb(143 137 184 / 0.07);
+  --studio-specific-sidebar-wash-top: rgb(122 155 240 / 0.08);
+}
+
+/* HMI Studio chrome foundations (T010): type, radius, spacing, elevation,
+ * floating-layer material and motion. Referenced across the workbench and the
+ * shared menu/tooltip primitives. HMI screen content never reads these. */
+body {
+  --studio-font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  --studio-font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --studio-text-caption: 11px;
+  --studio-text-footnote: 12px;
+  --studio-text-body: 13px;
+  --studio-text-title3: 15px;
+  --studio-text-title2: 20px;
+  --studio-text-title1: 26px;
+  --studio-radius-sm: 4px;
+  --studio-radius-md: 6px;
+  --studio-radius-lg: 10px;
+  --studio-radius-xl: 12px;
+  /* Two control sizes. Regular (pages, dialogs, home toolbar) and small
+     (dense panels: inspector, layer list, canvas dock). Radius follows height. */
+  --studio-control-height: 30px;
+  --studio-control-radius: 8px;
+  --studio-control-height-sm: 28px;
+  --studio-control-radius-sm: 6px;
+  --studio-space-1: 4px;
+  --studio-space-2: 8px;
+  --studio-space-3: 12px;
+  --studio-space-4: 16px;
+  --studio-space-5: 20px;
+  --studio-space-6: 24px;
+  --studio-elevation-panel: 0 0 0 .5px rgb(0 0 0 / 6%), 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 8%);
+  --studio-elevation-prominent: 0 0 0 .5px rgb(0 0 0 / 12%), 0 10px 30px rgb(0 0 0 / 18%);
+  --studio-elevation-control: 0 0 0 .5px rgb(0 0 0 / 8%), 0 1px 2px rgb(0 0 0 / 10%);
+  --studio-floating-fill: rgb(250 250 252 / 80%);
+  --studio-menu-surface-fill: var(--studio-floating-fill);
+  --studio-alias-tooltip-bg: rgb(36 36 38 / 92%);
+  --studio-menu-backdrop-filter: saturate(180%) blur(20px);
+  --studio-focus-ring-color: var(--studio-specific-hmi-accent);
+  --studio-focus-ring-width: 2px;
+  --ds-ease-in-out: cubic-bezier(.4, 0, .2, 1);
+  --studio-duration-fast: 120ms;
+  --studio-duration-normal: 180ms;
+}
+
+body[data-studio-dark-theme] {
+  --studio-elevation-panel: 0 0 0 .5px rgb(255 255 255 / 8%), 0 1px 2px rgb(0 0 0 / 30%), 0 4px 12px rgb(0 0 0 / 32%);
+  --studio-elevation-prominent: 0 0 0 .5px rgb(255 255 255 / 12%), 0 12px 36px rgb(0 0 0 / 50%);
+  --studio-elevation-control: 0 0 0 .5px rgb(255 255 255 / 6%), 0 1px 2px rgb(0 0 0 / 35%);
+  --studio-floating-fill: rgb(44 44 46 / 78%);
+  --studio-menu-surface-fill: var(--studio-floating-fill);
+  --studio-alias-tooltip-bg: rgb(72 72 74 / 94%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body, body[data-studio-dark-theme] {
+    --studio-menu-backdrop-filter: none;
+    --studio-floating-fill: var(--studio-alias-bg-overlay);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    --studio-duration-fast: 0ms;
+    --studio-duration-normal: 0ms;
+  }
+}
+
+/* Increase Contrast: stronger separators and secondary ink. Inline theme
+ * tokens on <body> win over plain declarations, hence !important. */
+@media (prefers-contrast: more) {
+  body {
+    --studio-alias-border-l1: rgb(0 0 0 / 16%) !important;
+    --studio-alias-border-l2: rgb(0 0 0 / 28%) !important;
+    --studio-alias-border-l3: rgb(0 0 0 / 36%) !important;
+    --studio-alias-label-secondary: #48484d !important;
+    --studio-specific-hmi-accent: #004fa8 !important;
+  }
+  body[data-studio-dark-theme] {
+    --studio-alias-border-l1: rgb(255 255 255 / 20%) !important;
+    --studio-alias-border-l2: rgb(255 255 255 / 32%) !important;
+    --studio-alias-border-l3: rgb(255 255 255 / 40%) !important;
+    --studio-alias-label-secondary: #c7c7cc !important;
+    --studio-specific-hmi-accent: #7cbcff !important;
+  }
+}

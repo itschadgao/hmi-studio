@@ -1,0 +1,446 @@
+/* 会话输入框（F27）：新建会话、工作台、会话底部共用一个组件 */
+/* 颜色、字号、控件尺寸只用 tokens.css 里已有的变量（D12 暖色笔记风），不加载网络资源 */
+
+/* ==========================================================================
+   外壳
+   ========================================================================== */
+
+.cmp-root {
+  /* 条件浮层按它定位，不能裁切 */
+  position: relative;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  color: var(--c-text);
+}
+
+/* 输入框外观（D29 F67）：白底、1px --ctl-border、圆角 --r-card、--shadow-composer（只有输入框和浮层有阴影） */
+.cmp-box {
+  box-sizing: border-box;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2);
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--r-card);
+  background-color: var(--c-panel);
+  box-shadow: var(--shadow-composer);
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+/* 聚焦：只把边框换成稍深的中性色，不加光晕（F47） */
+.cmp-box:focus-within {
+  border-color: var(--ctl-border-hover);
+}
+
+/* compact：会话底部的输入框 */
+.cmp-root--compact .cmp-box {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-card);
+}
+
+/* ==========================================================================
+   正文
+   ========================================================================== */
+
+.cmp-textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--sp-1) 2px;
+  border: none;
+  outline: none;
+  background-color: transparent;
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  /* 高度由脚本按行数算（1–6 行） */
+  min-height: var(--lh-body);
+  resize: none;
+  overflow-y: hidden;
+}
+
+.cmp-textarea::placeholder {
+  color: var(--c-text-4);
+}
+
+.cmp-textarea:disabled {
+  color: var(--c-text-4);
+}
+
+/* ==========================================================================
+   底部：类型小标签 + 提示 + 发送
+   ========================================================================== */
+
+.cmp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+
+.cmp-kinds {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.cmp-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--ctl-h-sm);
+  padding: 0 12px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--chip-radius);
+  background-color: var(--c-bg);
+  color: var(--c-text-2);
+  font-family: inherit;
+  font-size: var(--ctl-fs-sm);
+  font-weight: var(--ctl-fw);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.cmp-kind:hover {
+  border-color: var(--ctl-border-hover);
+  color: var(--c-text);
+}
+
+.cmp-kind.is-active {
+  background-color: var(--c-ink);
+  border-color: var(--c-ink);
+  color: var(--c-on-accent);
+  font-weight: var(--ctl-fw);
+}
+
+.cmp-kind svg {
+  flex-shrink: 0;
+}
+
+.cmp-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+/* 缺什么才能发送的提示 */
+.cmp-hint {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-sm);
+  color: var(--c-text-4);
+  white-space: nowrap;
+}
+
+.cmp-hint[hidden] {
+  display: none;
+}
+
+.cmp-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--c-accent);
+  color: var(--c-on-accent);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.cmp-send:hover:not(:disabled) {
+  background-color: var(--c-accent-hover);
+}
+
+.cmp-send:disabled {
+  background-color: var(--ctl-bg-disabled);
+  color: var(--c-text-4);
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   条件小标签
+   ========================================================================== */
+
+.cmp-cond {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: 1px dashed var(--c-line);
+}
+
+.cmp-cond[hidden] {
+  display: none;
+}
+
+.cmp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: min(340px, 100%);
+  height: var(--ctl-h-sm);
+  padding: 0 4px 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--c-line);
+  border-radius: var(--chip-radius);
+  background-color: var(--c-subtle);
+  font-size: var(--ctl-fs-sm);
+  line-height: var(--lh-xs);
+  color: var(--c-text-2);
+}
+
+/* 值里带"项目默认"标记的（来自项目默认条件） */
+.cmp-chip--default {
+  border-color: var(--c-demo-border);
+  background-color: var(--c-accent-soft);
+}
+
+.cmp-chip-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--ctl-fs-sm);
+  cursor: pointer;
+}
+
+.cmp-chip-main:hover .cmp-chip-value {
+  color: var(--c-accent);
+}
+
+.cmp-chip-src {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: var(--chip-radius);
+  background-color: var(--c-bg);
+  color: var(--c-accent);
+  line-height: 14px;
+}
+
+.cmp-chip-label {
+  flex-shrink: 0;
+  color: var(--c-text-4);
+}
+
+.cmp-chip-value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--c-text-2);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmp-chip-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--c-text-4);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cmp-chip-x:hover {
+  background-color: var(--c-border);
+  color: var(--c-text);
+}
+
+/* 还没设置的条件：虚线的"+"标签 */
+.cmp-chip--add {
+  padding: 0 10px;
+  border-style: dashed;
+  border-color: var(--c-border);
+  background-color: transparent;
+  color: var(--c-text-3);
+  font-family: inherit;
+  font-size: var(--ctl-fs-sm);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.cmp-chip--add:hover {
+  border-style: solid;
+  background-color: var(--c-hover);
+  color: var(--c-text);
+}
+
+/* ==========================================================================
+   条件浮层
+   ========================================================================== */
+
+.cmp-pop-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cmp-pop-item {
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  background-color: transparent;
+  font-family: inherit;
+  text-align: left;
+}
+
+.cmp-pop-item svg {
+  flex-shrink: 0;
+  color: var(--c-accent);
+}
+
+.cmp-pop-empty {
+  line-height: var(--lh-sm);
+}
+
+/* 记录选择器：上行时间 / 型号 / 代码，下行现象 */
+.cmp-pop-record-text {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.cmp-pop-record-meta {
+  color: var(--c-text-4);
+  font-size: var(--fs-tiny);
+  line-height: var(--lh-xs);
+}
+
+.cmp-pop-record-symptom {
+  color: inherit;
+}
+
+/* 故障代码输入浮层 */
+.cmp-pop-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.cmp-pop-input {
+  width: calc(100% - var(--sp-1));
+  height: 30px;
+  margin: 2px 2px var(--sp-1);
+  padding: 0 var(--sp-2);
+  box-sizing: border-box;
+  border: 1px solid var(--ctl-border);
+  border-radius: 6px;
+  background-color: var(--ctl-bg);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  outline: none;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.cmp-pop-input:hover {
+  border-color: var(--ctl-border-hover);
+}
+
+.cmp-pop-input:focus {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 2px var(--c-accent-soft);
+}
+
+.cmp-pop-input::placeholder {
+  color: var(--c-text-4);
+}
+
+.cmp-pop-hint {
+  margin-top: var(--sp-1);
+  padding: 4px 12px 6px;
+  border-top: 1px solid var(--c-line-soft);
+  color: var(--c-text-4);
+  font-size: var(--fs-tiny);
+  line-height: var(--lh-xs);
+  user-select: none;
+}
+
+/* 故障代码条目 */
+.cmp-fc-item {
+  font-size: var(--fs-meta);
+  flex-wrap: wrap;
+}
+
+.cmp-fc-code {
+  flex-shrink: 0;
+  color: var(--c-text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+
+.cmp-fc-item.is-active .cmp-fc-code {
+  color: var(--c-accent);
+}
+
+.cmp-fc-sep {
+  flex-shrink: 0;
+  color: var(--c-text-4);
+  font-size: var(--fs-meta);
+  user-select: none;
+}
+
+.cmp-fc-name {
+  min-width: 0;
+  flex: 1 1 80px;
+  overflow-wrap: anywhere;
+  color: var(--c-text-2);
+}
+
+.cmp-fc-series {
+  overflow-wrap: anywhere;
+  color: var(--c-text-3);
+  font-size: var(--fs-tiny);
+}
+
+/* ==========================================================================
+   提交中：转圈
+   ========================================================================== */
+
+@keyframes cmp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cmp-spinning {
+  animation: cmp-spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-spinning {
+    animation: none;
+  }
+}
+
+/* 输入框本身不出描边：styles.css 的全局 textarea:focus-visible 会给 2px + 4px 陶土色描边，
+   和外框叠成两层粉色光圈（F47）。这里把 outline 和 box-shadow 一起关掉 */
+.cmp-textarea:focus,
+.cmp-textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

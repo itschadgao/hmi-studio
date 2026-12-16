@@ -1,0 +1,18 @@
+FUNCTION_BLOCK "FB_Pump"
+TITLE = 带电机的泵
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      AutoCmd : Bool;   // 自动启泵
+      LowLevel : Bool;   // 低液位保护
+   END_VAR
+   VAR_IN_OUT
+      Motor : "UDT_Motor";
+   END_VAR
+   VAR
+      drive : "FB_MotorDol";
+   END_VAR
+
+BEGIN
+	#drive(AutoMode := TRUE, AutoCmd := #AutoCmd AND NOT #LowLevel, Data := #Motor);
+END_FUNCTION_BLOCK

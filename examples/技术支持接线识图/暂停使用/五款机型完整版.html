@@ -1,0 +1,1651 @@
+<!doctype html>
+<html lang="zh-CN" data-start="servo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FacCtc5q0fihs23YCS2nGewNfQCERityPHPWMI5z490='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<title>接线识图 3D · HMI Studio</title>
+<style>
+:root{font:14px/1.55 "Microsoft YaHei UI","Segoe UI",sans-serif;color-scheme:light dark;--bg:#fff;--sub:#f6f8fb;--ink:#172940;--muted:#586d83;--border:#dfe6ef;--accent:#0865c8;--pale:#edf5ff;--stage:#f5f8fc;--dot:#d5dfeb;--warn:#885110}
+@media(prefers-color-scheme:dark){:root{--bg:#171e29;--sub:#202a39;--ink:#e0e9f6;--muted:#aebcd0;--border:#354255;--accent:#77bbff;--pale:#1a3453;--stage:#1c2533;--dot:#344355;--warn:#f4c987}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);margin:0;padding:14px 18px;display:flex;flex-direction:column;min-height:470px;height:100dvh;gap:12px}
+button{font:inherit;background:var(--bg);color:inherit;border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:color .1s,border-color .1s}
+button:hover,button:focus-visible{color:var(--accent);border-color:var(--accent)}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tab{padding:7px 16px;min-height:38px;text-align:left;display:flex;gap:9px;align-items:center}
+.tab b{font-weight:620}
+.tab span{font-size:12px;color:var(--muted)}
+button[aria-pressed=true]{background:var(--pale);color:var(--accent);border-color:var(--accent)}
+.tab[aria-pressed=true] span{color:inherit}
+.notice{margin-left:auto;font-size:12px;color:var(--warn);display:flex;gap:7px;align-items:center}
+.notice:before{content:"!";font-weight:700;border:1px solid;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:11px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,31%,382px);gap:16px}
+.stage{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border);border-radius:10px;min-width:0;background-color:var(--stage);background-image:radial-gradient(var(--dot) .9px,transparent 1.1px);background-size:19px 19px}
+.toolbar{display:flex;gap:5px;padding:12px 14px 0;flex-wrap:wrap;align-items:center}
+.toolbar button{font-size:13px;min-width:34px;height:32px;padding:0 10px}
+#zoom{font:12px "Segoe UI",sans-serif;min-width:42px;text-align:center;color:var(--muted)}
+#btnWire{margin-inline-start:auto}
+#btnOut,#btnIn{padding:0;font-size:19px}
+.viewport{min-height:0;flex:1;position:relative}
+#cv{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-2px}
+#cv:active{cursor:grabbing}
+.legend{padding:4px 16px 13px;font-size:12px;display:flex;gap:6px 15px;align-items:center;justify-content:space-between;color:var(--muted);flex-wrap:wrap}
+.legend span:first-child{display:flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:100%;display:inline-block;background:#1677dd}
+aside{overflow:auto;min-height:0;padding:2px 6px 4px 2px}
+h1,h2,p{margin:0}
+h1{font-size:20px;line-height:1.3;font-weight:650}
+h2{font-size:13px;font-weight:600}
+small{color:var(--muted);font-size:12px}
+#scopeText{font-size:12px;color:var(--muted);margin:6px 0 16px}
+#groupList{margin:9px 0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.gbtn{display:flex;align-items:center;gap:7px;justify-content:flex-start;font-size:13px;padding:7px 9px;min-height:37px;text-align:left}
+.gbtn span{font:600 11px 'Segoe UI',sans-serif;min-width:16px;opacity:.75}
+.detail{padding:13px 15px;border:1px solid var(--border);background:var(--sub);border-radius:8px;overflow-wrap:anywhere}
+#dName{font-size:16px;font-weight:650}
+#dTerms{color:var(--accent);font:600 14px/1.5 'Segoe UI','Microsoft YaHei UI',sans-serif;margin-top:5px}
+#dDesc{font-size:13px;margin:6px 0 10px}
+.source{padding-top:9px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+#dSource{margin-top:2px;color:var(--ink)}
+.footnote{font-size:12px;color:var(--muted);line-height:1.6;margin:12px 1px 0}
+@media(max-width:960px){.notice{width:100%;margin:0}.tab{padding:6px 12px}body{padding:10px 12px;gap:9px}main{gap:10px;grid-template-columns:minmax(0,1fr) 290px}}
+@media(max-width:730px){body{display:block;height:auto;padding:10px}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}.tab{display:grid;justify-content:center;text-align:center;gap:0;padding:4px}.notice{grid-column:1/-1;font-size:11px;margin-top:4px}main{display:block}.stage{height:clamp(330px,55vh,490px)}aside{margin-top:14px;padding:0;overflow:visible}.toolbar{padding:8px 8px 0;gap:3px}.toolbar button{padding:0 6px}.legend{font-size:11px;gap:2px;padding:0 8px 8px}}
+
+body:not(.da) .da-only,body.da #btnWire,body:not(.da) .ground{display:none}
+.ground{position:absolute;left:20%;right:20%;height:9%;bottom:1%;background:radial-gradient(closest-side,rgba(15,24,43,.21),transparent);pointer-events:none}
+body.da .stage{background-color:var(--stage);background-size:23px 23px;background-image:radial-gradient(var(--dot) .67px,transparent .85px)}
+.da .toolbar{gap:5px;padding:11px 12px 0}
+.da .toolbar button{padding:0 9px}
+.da #btnOut{margin-left:auto}
+.da #btnIn,.da #btnOut{padding:0 6px}
+.da .gbtn{padding:5px 8px;min-height:32px;gap:5px}
+.da #groupList{gap:5px;margin:7px 0 12px}
+.da #scopeText{margin:5px 0 11px}
+.da .detail{padding:11px 13px}
+.da .footnote{margin-top:9px}
+.da .legend{justify-content:space-between}
+.da .legend span{font-size:12px}
+.gbtn span{font-variant-numeric:tabular-nums}
+@media (min-width:731px) and (max-height:705px){
+.da #groupList{gap:4px}.da .gbtn{min-height:29px;font-size:12px;padding:4px 6px}
+.da h1{font-size:18px}.da .detail{padding:8px 11px}.da #scopeText{margin:4px 0 6px}.da #dDesc{margin:3px 0 6px}
+}
+@media(max-width:1040px){.da #btnOut{margin-left:0}.da .toolbar{gap:4px;padding:9px 9px 0}.da .toolbar button{font-size:12px;padding:0 7px}.da #btnIn,.da #btnOut{font-size:16px;min-width:27px}.tab{padding:6px 10px}.notice{font-size:11px}.da .legend{gap:3px 10px}}
+@media(max-width:730px){nav{grid-template-columns:repeat(4,1fr)}.tab{padding:3px 5px}.da .stage{height:clamp(400px,65vh,590px)}.da .legend span{font-size:11px}.da #groupList{gap:5px}.da .toolbar{justify-content:center}}
+
+@media(max-width:1060px){.notice{margin:0;width:100%}}
+@media(max-width:730px){nav{grid-template-columns:repeat(5,minmax(0,1fr))}.tab{padding:4px 1px}.tab span{font-size:11px}.tab b{font-size:12px}}
+@media(max-width:415px){.tab span{font-size:10px}.notice{font-size:10px}.da .legend{gap:2px}.da .legend span{font-size:10px}}
+</style>
+</head>
+<body>
+<nav aria-label="示例机型" id="tabs">
+  <button class="tab" data-p="plc"><b>PLC</b><span>IVC1L</span></button>
+  <button class="tab" data-p="ts635"><b>PLC</b><span>TS635</span></button>
+  <button class="tab" data-p="servo"><b>伺服</b><span>DA200A</span></button>
+  <button class="tab" data-p="da180"><b>伺服</b><span>DA180</span></button>
+  <button class="tab" data-p="vfd"><b>变频器</b><span>GD350</span></button>
+  <span class="notice">仅供识图，接线以对应型号的原厂手册为准</span>
+</nav>
+<main>
+  <section class="stage" aria-label="三维接口分组">
+    <div class="toolbar">
+      <button id="btnReset">回正</button><button id="btnFront">正视</button>
+      <button id="btnRight" class="da-only">右视</button>
+      <button id="btnLid" class="da-only" aria-pressed="false">打开翻盖</button>
+      <button id="btnLabels" class="da-only" aria-pressed="false">标注</button>
+      <button id="btnOut" aria-label="缩小">−</button><span id="zoom">100%</span><button id="btnIn" aria-label="放大">+</button>
+      <button id="btnFocus" class="da-only" aria-pressed="false">接口特写</button>
+      <button id="btnWire" aria-pressed="true">示意线</button>
+    </div>
+    <div class="viewport" id="stage"><div class="ground" aria-hidden="true"></div><canvas id="cv" tabindex="0" aria-label="可旋转模型，方向键旋转，加减键缩放，Home 复位"></canvas></div>
+    <div class="legend"><span><i class="dot"></i><span id="hint">选中接口组</span></span><span>拖动旋转 · 滚轮缩放 · 点击选组</span></div>
+  </section>
+  <aside>
+    <h1 id="pName"></h1><p id="scopeText"></p>
+    <h2>接口分组</h2>
+    <div id="groupList"></div>
+    <div class="detail" aria-live="polite">
+      <div id="dName"></div><div id="dTerms"></div><p id="dDesc"></p>
+      <div class="source"><div id="manualInfo"></div><div id="dSource"></div></div>
+    </div>
+    <p class="footnote" id="footnote">示意线用于辨认接口分组。端子数量、排列、线色和外形均已简化，不能用于施工接线。请核对铭牌、功率段和手册版本。</p>
+  </aside>
+</main>
+<noscript>请在支持 JavaScript 的本机浏览器中打开。</noscript>
+<script>
+"use strict";
+
+const DATA = {
+  plc:{name:'IVC1L-1614MAR',size:[150,90,81.2],angle:[-.33,.27],mode:['移开护盖','装回护盖'],
+    scope:'30 点主模块 · 150 × 90 × 81.2 mm。结构按外形图还原，配色为示意。',manual:'《IVC1L 系列可编程控制器用户速查手册》V1.3',
+    overview:['overview','整机外观','16 点输入 · 14 点输出','移开护盖可查看两排错列端子、模式开关和通信口。点击分组可直接定位。','PDF 第 1、2、8、9 页'],
+    groups:[
+    ['power','电源输入','上方三孔端子','左上方单独引出的电源输入座。','PDF 第 1 页 · 外形结构',24,-3,-11,3.1,true],
+    ['mode','模式开关','三档模式选择','左上检视区，位于圆形通信口左侧。','PDF 第 1、8 页 · 外形与通信口',20,12,-4,3.8,true],
+    ['port0','PORT0','Mini DIN8 · RS232','左上圆形插座。孔位按放大图作外观示意。','PDF 第 1、8 页 · 局部放大图',33,11,-4,4.1,true],
+    ['port12','PORT1 / 2','PORT1 · PORT2 · RS485','左下通信端子区，与上方 PORT0 分开。','PDF 第 1、8 页 · 通信口',17,79,-4,3.2,true],
+    ['in_term','输入端子','X 组 · 上方错列端子','30 点主模块的上端子区。图中包含公共位等，端子总数与输入点数不同。','PDF 第 1–2 页 · 30 点主模块',94,10,-5,1.56,true],
+    ['out_term','输出端子','Y 组 · 下方错列端子','输出位与公共端分组见 30 点机型对应图。','PDF 第 1–2 页 · 30 点主模块',94,80,-5,1.56,true],
+    ['led_in','输入指示','输入状态灯带','中央面板上排 16 个指示位置。示意图不显示设备实时状态。','PDF 第 1 页 · 外形结构',96,30,0,1.86],
+    ['led_sys','系统状态','三颗系统指示灯','位于两排信号状态灯之间。','PDF 第 1 页 · 外形结构',80,38,0,3.15],
+    ['led_out','输出指示','输出状态灯带','中央面板下排 14 个指示位置。','PDF 第 1 页 · 外形结构',93,46,0,1.86],
+    ['bus','扩展接口','右侧母线插座区','右边缘的扩展接口区域。外形图未详示内部结构。','PDF 第 1 页 · 外形结构',144,45,0,2.4],
+    ['din','导轨卡扣','底部卡扣','机身下沿的卡扣，导轨结构见安装图。','PDF 第 9 页 · 安装方法',71,92,-56,2.8,null,'bottom'],
+    ['vent','散热栅','机壳侧面','按安装图的侧壁栅格近似表现，栅条数量为示意。','PDF 第 9 页 · 安装图',150,45,-42,1.9,null,'right']
+  ]},
+  ts635:{name:'TS635 智能型 PLC',size:[69.5,109.5,114.3],angle:[-.49,.235],mode:['查看选配卡','恢复标准外观'],
+    scope:'TS600 系列 · 69.5 × 109.5 × 114.3 mm。仅示主机，左侧可切换选配卡。',manual:'《TS600 系列智能型 PLC》V1.4',
+    overview:['overview','标准主机','TS635 · 双以太网与 EtherCAT','对照产品手册查看主机上的三层接口和两组 I/O。可切换 TS-CAN-232 选配卡示意。','PDF 第 1、8、14–16、18 页'],
+    groups:[
+    ['status','状态与模式','PWR · RUN · ERR','前面板上部的状态灯与模式选择区。','PDF 第 1、8、14 页',25,10,-16,3.2],
+    ['usb','调试接口','USB Type-C','模式开关下方的竖向小插座。','PDF 第 8、18 页',27,21,-16,4.2],
+    ['eth','以太网','EtherNET1 · EtherNET2','通信区上方两个网络接口。下方独立的 EtherCAT 口另列。','PDF 第 8、18 页',35,47,-16,2.25],
+    ['ethercat','EtherCAT','EtherCAT 主站接口','三层网络插座的下方一层。按外壳标识识别。','PDF 第 8、18 页',35,73,-16,3.3],
+    ['power','下方端子座','电源与 RS485 区','带橙色压扣的前凸端子座。图中仅供识别外观及区域。','PDF 第 8、14、18 页',32,93,-1,2.9],
+    ['leds','I/O 指示','输入与输出状态','两组端子正上方，各有一块状态指示区。','PDF 第 1、8、15 页',56,16,-15,2.4],
+    ['termin','输入端子','1600D · A / B','左组浅色端子。对应 16 点输入，按 TS635 所在的分图核对。','PDF 第 15 页 · 上方分图',49,67,-15,1.32],
+    ['termout','输出端子','0016DN · A / B','右组浅色端子。对应 16 点晶体管输出。','PDF 第 15、18 页',62,67,-15,1.32],
+    ['expand','扩展位','标准盖板','左侧纵向插槽。点“查看选配卡”切换到手册所示的 TS-CAN-232。','PDF 第 1、14、16 页',11,63,-16,1.38,false],
+    ['card','选配卡','TS-CAN-232 · 选配','示意卡带有 Micro SD 卡位、RS232 和 CANopen 接口。须另核对装机配置。','PDF 第 8、10、16、18 页',11,64,-16,1.37,true],
+    ['vent','顶部卡扣','机顶散热孔与卡扣','机顶成排长孔和后缘蓝色卡扣。','PDF 第 1、8 页',34,1,-66,1.54,null,'top'],
+    ['side','侧面盖板','机身侧壁','对面板和上部通风口的相对位置作示意。未显示侧面内部件。','PDF 第 14 页 · 尺寸图',.2,62,-63,1.53,null,'left']
+  ]},
+  servo:{name:'DA200A 伺服驱动器',scope:'窄机身示例 · 参照 A 箱体外观与手册端子分布图。具体接口随规格和选配变化。',manual:'《DA200A 系列交流伺服系统》V2.1',groups:[
+    ['panel','显示与按键','LED 显示 · 四键面板','打开上盖可见显示窗和下方四个操作键。黑色窗口按未通电状态表现。','PDF 第 31 页 · 印刷第 32 页'],
+    ['cn4','CN4 调试口','USB Type-C','翻盖内显示窗的右上方为上位机接口。','PDF 第 31–32 页 · 印刷第 32–33 页'],
+    ['cn5','CN5 第二编码器','机顶接口 · 选配','位于机顶前侧。手册配置表列出支持第二编码器的版本。','PDF 第 13、31–32 页 · 配置与用户接口'],
+    ['cn3','CN3 通信','IN / OUT · 双层通信口','两个插座上下排列。外观相近的机型可能使用不同的通信协议，请核对型号。','PDF 第 31–32 页 · 印刷第 32–33 页'],
+    ['cn1','CN1 控制','I/O · 多芯插座','位于通信接口下方，两端有固定螺柱。控制端子定义按具体配置查阅。','PDF 第 31–32 页 · 印刷第 32–33 页'],
+    ['cn7','CN7 安全输入','STO · 选配','长插座下方的黑色接口。示例仅定位外观，不展示安全回路。','PDF 第 13、31–32 页 · 配置与用户接口'],
+    ['cn2','CN2 编码器','编码器接口','右列下部的横向金属插座，夹在两个黑色插口之间。','PDF 第 31–32 页 · 印刷第 32–33 页'],
+    ['cn8','CN8 抱闸','电机抱闸接口 · 选配','靠近底边的黑色小插座。是否具备该接口请核对配置表。','PDF 第 13、31–32 页 · 配置与用户接口'],
+    ['charge','充电指示','CHARGE','蓝色饰条下方，位于竖排端子上方。指示灯仅作外观示意。','PDF 第 31 页 · 印刷第 32 页'],
+    ['mains','主回路电源','L1 · L2 · L3','左列长插座上段。此处按分布图标识，其他规格的标识可能不同。','PDF 第 31 页 · 印刷第 32 页'],
+    ['control','控制电源','L1C · L2C','主回路电源分组下方的两个位置。','PDF 第 31 页 · 印刷第 32 页'],
+    ['regen','再生电阻区','母线与再生端子','长插座下段按手册标识分区。未表现短接件、外接器件或接线关系。','PDF 第 31 页 · 印刷第 32 页'],
+    ['motor','电机输出','U · V · W','左下方独立的三位插座，位于接地螺钉上方。','PDF 第 31 页 · 印刷第 32 页'],
+    ['earth','接地位置','双螺钉接地座','正面左下的两颗金属螺钉。选配件手册还提供了另一角度的整机示意。','PDF 第 31 页 · 选配件手册 V1.1 PDF 第 5 页']
+  ]},
+  da180:{name:'DA180 伺服驱动器',scope:'参照小功率段用户接口图。示例突出接口功能，外壳及部件位置已经简化。',manual:'《DA180 系列基础型交流伺服系统手册》V2.4',groups:[
+    ['cn1','控制接口','CN1','控制信号接口。插头方向与信号代码须核对原图。','PDF 第 25 页 · 印刷第 24 页'],
+    ['cn2','编码器','CN2','串行编码器接口，图示为 D 形插座。','PDF 第 25 页 · 印刷第 24 页'],
+    ['cn3','通信接口','CN3 · RS485 / CAN','手册注明同型接口有两个。此处只标识接口组。','PDF 第 25 页 · 印刷第 24 页'],
+    ['power','电源输入','L1 · L2','对应小功率段主回路用户接口图。','PDF 第 24 页 · 印刷第 23 页'],
+    ['motor','电机输出','U · V · W','电机动力输出端子组。机座不同，电缆接口定义可能不同。','PDF 第 19、24 页 · 用户接口'],
+    ['brake','制动相关','B2 · B3','图中旁注限定 750 W 及以上。这里仅标识分组，省略连接关系。','PDF 第 24 页 · 印刷第 23 页']
+  ]},
+  vfd:{name:'GD350 变频器',size:[126,186,185],angle:[-.36,.19],mode:['移开下盖','装回下盖'],
+    scope:'标准型 · 380 V · 1.5–2.2 kW。126 × 186 × 185 mm。其他功率段需另查图纸。',manual:'《Goodrive350 系列高性能多功能变频器》V2.1',
+    overview:['overview','整机外观','GD350 · 小功率壁挂外形','移开下盖查看分组示意。键盘与端子按各自图表绘制，内部层距和支架为示意。','产品手册 V5.4 PDF 第 3、17、30–31 页 · 用户手册 PDF 第 244、246 页'],
+    groups:[
+    ['keypad','LCD 键盘','显示与按键','LCD 键盘位于正面偏右。按键和指示灯仅展示外观。','PDF 第 47、243 页 · 键盘图',74,58,0,1.46],
+    ['mains','主电源输入','R · S · T','主回路端子排中段。以 380 V、1.5–2.2 kW 分图为准。','PDF 第 37、39 页',63,160,-15,3.2,true],
+    ['motor','电机输出','U · V · W','主回路端子排右段。','PDF 第 37、39 页',93,160,-15,3.2,true],
+    ['brake','母线与制动','(+) · PB · (−)','主回路端子排左段。其他机型的分组和顺序可能不同。','PDF 第 37、39 页',33,160,-15,3.2,true],
+    ['relay','继电器输出','RO1 · RO2','控制端子左侧分组，按图 4-7 的两列三排表示。','PDF 第 42 页 · 图 4-7',23,135,-15,3.4,true],
+    ['input','数字输入','S1–S4 · HDIA · HDIB','控制区上排的数字量和高速脉冲输入位置。','PDF 第 42–43 页',65,125,-15,2.68,true],
+    ['analog','模拟量','AI1 · AI2 · AO1 · +10V · GND','控制端子图右上区域。','PDF 第 42 页 · 图 4-7',101,130,-15,3.4,true],
+    ['sigout','信号输出','HDO · Y1','控制区中排的信号输出分组。','PDF 第 42 页 · 图 4-7',92,135,-15,4,true],
+    ['common','辅助与公共','+24V · PW · COM · CME','按位置显示辅助电源和公共端。各标识含义请分别核对手册。','PDF 第 42–43 页',70,141,-15,2.78,true],
+    ['sto','安全输入','H1 · H2','独立标识手册中的安全输入。未绘制任何回路和接法。','PDF 第 42–43 页',48,140,-15,4,true],
+    ['earth','接地标识','PE · 控制端子图','仅定位图 4-7 中的 PE 字样，主回路接地位置另查对应机型原图。','PDF 第 39、42–43 页',44,146,-15,4.15,true],
+    ['comm','通信接口','485+ · 485−','控制端子下排的 RS485 分组。','PDF 第 42–43 页',101,146,-15,4,true],
+    ['select','选择开关','SW2 · SW3','按控制端子图标出两处开关，图示不表达设定状态。','PDF 第 42 页 · 图 4-7',106,114,-15,3.8,true],
+    ['cool','散热结构','侧面进出风区','按小机型图中的长栅格与后部散热结构还原，内部结构简化。','PDF 第 244 页 · 图 C-2',125,90,-71,1.27,null,'right']
+  ]}
+};
+function $(id) { return document.getElementById(id); }
+function C(hex) {
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+}
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function addv(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function scalev(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+function cross(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+function normv(a) {
+  var l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+  return l < 1e-9 ? [0, 0, 1] : [a[0] / l, a[1] / l, a[2] / l];
+}
+function shadeCol(c, f) {
+  return [clamp(c[0] * f, 0, 255), clamp(c[1] * f, 0, 255), clamp(c[2] * f, 0, 255)];
+}
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/* ============ 三维模型构建器（真实 XYZ 顶点） ============ */
+function Builder() { this.v = []; this.f = [];  }
+Builder.prototype.V = function (x, y, z) { this.v.push([x, y, z]); return this.v.length - 1; };
+Builder.prototype.face = function (idx, col, group) {
+  this.f.push({ i: idx.slice(), c: col, g: group || null });
+};
+Builder.prototype.box = function (cx, cy, cz, sx, sy, sz, col, group) {
+  var x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z0 = cz - sz / 2, z1 = cz + sz / 2;
+  var a = this.V(x0, y0, z0), b = this.V(x1, y0, z0), c = this.V(x1, y1, z0), d = this.V(x0, y1, z0);
+  var e = this.V(x0, y0, z1), f = this.V(x1, y0, z1), g = this.V(x1, y1, z1), h = this.V(x0, y1, z1);
+  this.face([e, f, g, h], col, group);
+  this.face([b, a, d, c], col, group);
+  this.face([f, b, c, g], col, group);
+  this.face([a, e, h, d], col, group);
+  this.face([h, g, c, d], col, group);
+  this.face([e, a, b, f], col, group);
+};
+Builder.prototype.cylZ = function (cx, cy, z0, z1, r, col, group, n) {
+  n = n || 14;
+  var front = [], back = [], k, ang;
+  for (k = 0; k < n; k++) {
+    ang = k / n * Math.PI * 2;
+    back.push(this.V(cx + r * Math.cos(ang), cy + r * Math.sin(ang), z0));
+    front.push(this.V(cx + r * Math.cos(ang), cy + r * Math.sin(ang), z1));
+  }
+  this.face(front, col, group);
+  this.face(back.slice().reverse(), col, group);
+  for (k = 0; k < n; k++) {
+    var k2 = (k + 1) % n;
+    this.face([back[k], back[k2], front[k2], front[k]], col, group);
+  }
+};
+Builder.prototype.cylX = function (x0, x1, cy, cz, r, col, group, n) {
+  n = n || 18;
+  var front = [], back = [], k, ang;
+  for (k = 0; k < n; k++) {
+    ang = k / n * Math.PI * 2;
+    back.push(this.V(x0, cy + r * Math.cos(ang), cz + r * Math.sin(ang)));
+    front.push(this.V(x1, cy + r * Math.cos(ang), cz + r * Math.sin(ang)));
+  }
+  this.face(front, col, group);
+  this.face(back.slice().reverse(), col, group);
+  for (k = 0; k < n; k++) {
+    var k2 = (k + 1) % n;
+    this.face([back[k], back[k2], front[k2], front[k]], col, group);
+  }
+};
+Builder.prototype.screw = function (cx, cy, z, r, group) {
+  this.cylZ(cx, cy, z, z + 0.07, r, C("#c3ccd4"), group, 14);
+  this.cylZ(cx, cy, z + 0.07, z + 0.095, r * 0.42, C("#46525e"), group, 10);
+};
+Builder.prototype.plug = function (cx, cy, cz, sx, sy, sz, group, col) {
+  this.box(cx, cy, cz, sx, sy, sz, col || C("#333f49"), group);
+};
+/* 沿三维样条路径生成八边形截面管（示意走线） */
+Builder.prototype.tube = function (pts, r, col, group) {
+  var P = [pts[0]].concat(pts);
+  P.push(pts[pts.length - 1]);
+  var samples = [], i, s;
+  for (i = 1; i < P.length - 2; i++) {
+    var p0 = P[i - 1], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2];
+    var seg = 7;
+    for (s = 0; s < seg; s++) {
+      var t = s / seg, t2 = t * t, t3 = t2 * t, pt = [0, 0, 0], k;
+      for (k = 0; k < 3; k++) {
+        pt[k] = 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t +
+          (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 +
+          (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3);
+      }
+      samples.push(pt);
+    }
+  }
+  samples.push(pts[pts.length - 1].slice());
+  var sides = 10, rings = [], j, k2, normal;
+  for (j = 0; j < samples.length; j++) {
+    var prev = samples[Math.max(0, j - 1)], next = samples[Math.min(samples.length - 1, j + 1)];
+    var tan = normv(sub(next, prev));
+    var ref = Math.abs(tan[1]) < 0.85 ? [0, 1, 0] : [1, 0, 0];
+    // Carry the cross section along the curve without a sudden twist.
+    var n1 = normal ? normv(cross(cross(tan,normal),tan)) : normv(cross(ref,tan));
+    var n2 = cross(tan,n1);
+    normal = n1;
+    var ring = [];
+    for (k2 = 0; k2 < sides; k2++) {
+      var ang = k2 / sides * Math.PI * 2;
+      var off = addv(scalev(n1, Math.cos(ang) * r), scalev(n2, Math.sin(ang) * r));
+      var pp = addv(samples[j], off);
+      ring.push(this.V(pp[0], pp[1], pp[2]));
+    }
+    rings.push(ring);
+  }
+  for (j = 0; j < rings.length - 1; j++) {
+    for (k2 = 0; k2 < sides; k2++) {
+      var k3 = (k2 + 1) % sides;
+      this.face([rings[j][k2], rings[j][k3], rings[j + 1][k3], rings[j + 1][k2]], col, group);
+    }
+  }
+  this.face(rings[rings.length - 1].slice(), col, group);
+  this.face(rings[0].slice().reverse(), col, group);
+};
+
+for (const method of ['plug','tube']) {
+  const build = Builder.prototype[method];
+  Builder.prototype[method] = function(...args) {
+    const start = this.f.length;
+    build.apply(this, args);
+    for(let i=start;i<this.f.length;i++) this.f[i].wire = true;
+  };
+}
+function buildServo() {
+  var B = new Builder();
+  var body = C("#b7c1ca"), panel = C("#e6ebef"), dark = C("#39434d"), plate = C("#2f3b45");
+  var i, z, x;
+  B.box(0, 0, 0, 3.2, 4.9, 2.0, body, null);
+  for (i = 0; i < 6; i++) {
+    z = -0.78 + i * 0.31;
+    B.box(1.69, -0.2, z, 0.18, 3.8, 0.14, C("#86939f"), null);
+  }
+  B.box(0, 2.58, 0, 2.2, 0.18, 1.4, dark, null);
+  B.box(-1.35, -2.58, 0.3, 0.5, 0.24, 0.7, dark, null);
+  B.box(1.35, -2.58, 0.3, 0.5, 0.24, 0.7, dark, null);
+  B.box(0, 0.15, 1.01, 2.9, 4.6, 0.06, panel, null);
+  /* 显示窗（亮段仅为装饰占位） */
+  B.box(-0.55, 1.78, 1.08, 1.5, 0.85, 0.1, C("#26313b"), null);
+  B.box(-0.55, 1.8, 1.14, 1.25, 0.55, 0.04, C("#14313d"), null);
+  for (i = 0; i < 3; i++) { B.box(-1.0 + i * 0.42, 1.86, 1.17, 0.26, 0.09, 0.02, C("#7fd4c1"), null); }
+  B.box(-0.55, 1.62, 1.17, 0.7, 0.07, 0.02, C("#3f7d8c"), null);
+  for (i = 0; i < 4; i++) { B.box(0.72, 2.05 - i * 0.22, 1.08, 0.3, 0.12, 0.08, C("#7d8a96"), null); }
+  /* CN1 / CN2 / CN3 接口 */
+  B.box(-0.75, 0.55, 1.07, 1.35, 0.95, 0.12, dark, "cn1");
+  B.box(-0.75, 0.55, 1.14, 1.1, 0.7, 0.05, C("#141c22"), "cn1");
+  B.cylZ(-1.28, 0.88, 1.13, 1.2, 0.045, C("#c3ccd4"), "cn1", 10);
+  B.cylZ(-0.22, 0.88, 1.13, 1.2, 0.045, C("#c3ccd4"), "cn1", 10);
+  B.cylZ(-1.28, 0.22, 1.13, 1.2, 0.045, C("#c3ccd4"), "cn1", 10);
+  B.cylZ(-0.22, 0.22, 1.13, 1.2, 0.045, C("#c3ccd4"), "cn1", 10);
+  B.box(0.85, 0.82, 1.07, 0.95, 0.55, 0.12, dark, "cn2");
+  B.box(0.85, 0.82, 1.14, 0.72, 0.34, 0.05, C("#141c22"), "cn2");
+
+  for(const center of [0.55,1.16]){
+    B.box(center,0.10,1.07,0.55,0.53,0.12,dark,"cn3");
+    B.box(center,0.10,1.14,0.41,0.37,0.05,C("#141c22"),"cn3");
+  }
+  /* 主回路端子区 */
+  B.box(0, -1.55, 1.03, 2.9, 1.4, 0.1, C("#39434d"), null);
+  B.box(-1.02, -1.18, 1.11, 1.25, 0.62, 0.1, plate, "power");
+  B.screw(-1.32, -1.18, 1.16, 0.105, "power");
+  B.screw(-0.95, -1.18, 1.16, 0.105, "power");
+  B.box(-1.02, -1.98, 1.11, 1.25, 0.62, 0.1, plate, "brake");
+  B.screw(-1.28, -1.98, 1.16, 0.105, "brake");
+  B.screw(-0.76, -1.98, 1.16, 0.105, "brake");
+  B.box(0.85, -1.58, 1.11, 1.45, 1.15, 0.1, plate, "motor");
+  B.screw(0.45, -1.58, 1.16, 0.12, "motor");
+  B.screw(0.85, -1.58, 1.16, 0.12, "motor");
+  B.screw(1.25, -1.58, 1.16, 0.12, "motor");
+  /* 示意走线 */
+  var cPwr = C("#8a5a1d"), cMot = C("#b3540a");
+  var cCn1 = C("#2563eb"), cCn2 = C("#0b7d5c"), cCn3 = C("#0e7490");
+  B.plug(-1.32, -1.18, 1.3, 0.2, 0.2, 0.28, "power");
+  B.plug(-0.95, -1.18, 1.3, 0.2, 0.2, 0.28, "power");
+  B.tube([[-1.32, -1.3, 1.4], [-1.45, -2.2, 1.95], [-1.65, -3.0, 2.4], [-1.8, -3.4, 2.6]], 0.075, cPwr, "power");
+  B.tube([[-0.95, -1.3, 1.4], [-1.0, -2.25, 2.0], [-1.15, -3.05, 2.45], [-1.25, -3.45, 2.65]], 0.075, cPwr, "power");
+  var motXs = [0.45, 0.85, 1.25];
+  for (i = 0; i < 3; i++) {
+    x = motXs[i];
+    B.plug(x, -1.58, 1.32, 0.22, 0.22, 0.3, "motor");
+    B.tube([[x, -1.72, 1.44], [x + 0.3, -2.5, 2.05], [x + 0.65, -3.15, 2.5], [x + 0.9, -3.5, 2.75]], 0.085, cMot, "motor");
+  }
+  B.plug(-0.94, 0.55, 1.34, 0.35, 0.55, 0.42, "cn1");
+  B.tube([[-1.05, 0.5, 1.5], [-2.05, 0.25, 2.1], [-2.5, -0.55, 2.65], [-2.7, -1.45, 2.95]], 0.1, cCn1, "cn1");
+  B.plug(0.85, 0.83, 1.3, 0.5, 0.3, 0.36, "cn2");
+  B.tube([[0.85, 0.92, 1.44], [1.15, 1.95, 2.05], [1.55, 2.5, 2.7], [1.95, 2.7, 3.2]], 0.08, cCn2, "cn2");
+  B.plug(1.17, 0.12, 1.28, 0.3, 0.4, 0.34, "cn3");
+  B.tube([[1.27, 0.12, 1.4], [2.25, 0.0, 2.05], [2.8, -0.4, 2.7], [3.1, -0.9, 3.05]], 0.075, cCn3, "cn3");
+  return { b: B };
+}
+
+// All reviewed machines use the same coordinate system as the source drawings.
+// Positive X is right, Y is down and depth extends away from the front (negative Z).
+function buildMachine(kind,open=false) {
+  const [W,H,D]=DATA[kind].size || [40,150,144];
+  const b=new Builder();
+  const point=(x,y,z)=>[x-W/2,H/2-y,z+D/2];
+  const vertex=(x,y,z)=>b.V(...point(x,y,z));
+  const tint=(hex,f)=>shadeCol(C(hex),f);
+  const poly=(pts,color,g)=>b.face(pts.map(p=>vertex(...p)),C(color),g);
+  const box=(x,y,z,w,h,t,color,g)=>b.box(x+w/2-W/2,H/2-y-h/2,D/2+z-t/2,w,h,t,C(color),g);
+  function contour(x,y,w,h,r,n=4) {
+    r=Math.min(r,w/2,h/2);
+    const path=[];
+    for(const [cx,cy,angle] of [[x+w-r,y+r,-90],[x+w-r,y+h-r,0],[x+r,y+h-r,90],[x+r,y+r,180]]){
+      for(let i=0;i<=n;i++){
+        const a=(angle+90*i/n)*Math.PI/180;
+        path.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);
+      }
+    }
+    return path;
+  }
+  function join(a,d,c,g) {
+    for(let i=0,j=a.length-1;i<a.length;j=i++) b.face([a[j],a[i],d[i],d[j]],c,g);
+  }
+  function relief(x,y,z,w,h,t,r,color,g,edge=.12,slant=0) {
+    edge=Math.min(edge,t*.8,r*.9,w*.18,h*.18);
+    const layer=(v,d)=>contour(x+v,y+v,w-2*v,h-2*v,r-v).map(([px,py])=>
+      vertex(px,py+slant*(px-x)/w*(1-2*(py-y)/h),d));
+    const rear=layer(0,z-t),body=layer(0,z-edge),face=layer(edge,z);
+    join(rear,body,C(color),g);
+    join(body,face,tint(color,1.16),g);
+    b.face(face.reverse(),C(color),g);
+    b.face(rear,C(color),g);
+  }
+  function disk(x,y,z,r,t,color,g,n=28,angle=0) {
+    b.cylZ(x-W/2,H/2-y,D/2+z-t,D/2+z,r,C(color),g,n);
+    if (angle) {
+      const co=Math.cos(angle),si=Math.sin(angle);
+      for(let i=b.v.length-2*n;i<b.v.length;i++){
+        const v=b.v[i],a=v[0]-(x-W/2),d=v[1]-(H/2-y);
+        v[0]=x-W/2+a*co-d*si;v[1]=H/2-y+a*si+d*co;
+      }
+    }
+  }
+  function surface(corners,w,h,draw,g,scale=15) {
+    const sheet=document.createElement('canvas');
+    sheet.width=Math.ceil(w*scale);sheet.height=Math.ceil(h*scale);
+    const pen=sheet.getContext('2d',{willReadFrequently:true});
+    pen.scale(sheet.width/w,sheet.height/h);
+    const rect=(x,y,W,H,c)=>{pen.fillStyle=c;pen.fillRect(x,y,W,H)};
+    function type(txt,x,y,size,color='#ecf0f6',weight=500,align='center') {
+      pen.textAlign=align;pen.textBaseline='middle';pen.fillStyle=color;
+      pen.font=weight+' '+size+'px Arial,sans-serif';pen.fillText(txt,x,y);
+    }
+    function line(path,width,color) {
+      pen.beginPath();path.forEach(([x,y],i)=>i?pen.lineTo(x,y):pen.moveTo(x,y));
+      pen.lineWidth=width;pen.strokeStyle=color;pen.stroke();
+    }
+    function fill(path,color) {
+      pen.beginPath();path.forEach(([x,y],i)=>i?pen.lineTo(x,y):pen.moveTo(x,y));
+      pen.closePath();pen.fillStyle=color;pen.fill();
+    }
+    function gradient(x,y,x2,y2,...colors){
+      const ramp=pen.createLinearGradient(x,y,x2,y2);
+      colors.forEach((c,i)=>ramp.addColorStop(i/(colors.length-1),c));return ramp;
+    }
+    draw({pen,type,line,rect,fill,gradient});
+    const pixels=pen.getImageData(0,0,sheet.width,sheet.height);
+    const ids=corners.map(p=>vertex(...p));
+    b.face(ids,[255,255,255],g);
+    b.f.at(-1).map={w:sheet.width,h:sheet.height,data:new Uint32Array(pixels.data.buffer)};
+  }
+
+  const face=(x,y,z,w,h,draw,g,scale=9)=>surface([[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],w,h,draw,g,scale);
+  const badge=(x,y,z,w,h,bg,txt,size,g,fg='#f2f5f8',weight=650)=>face(x,y,z,w,h,({rect,type})=>{
+    rect(0,0,w,h,bg);type(txt,w/2,h/2,size,fg,weight);
+  },g,12);
+  const screw=(x,y,z,r,g)=>{
+    for(const [s,d,c] of [[1.13,-.46,'#111518'],[1,-.22,'#999fa4'],[.9,0,'#d5d6d2'],[.76,.1,'#babec1']])
+      disk(x,y,z+d,r*s,.48,c,g,16);
+    box(x-.71*r,y-.117*r,z+.15,1.42*r,r*.234,.12,'#31343b',g);
+    box(x-.117*r,y-.71*r,z+.15,.234*r,r*1.42,.12,'#33353a',g);
+  };
+  function slits(x,y,z,w,count,dy,h,g){
+    for(let j=0;j<count;j++){
+      box(x,y+j*dy,z,w,h,.36,'#111418',g);
+      box(x,y+j*dy+h-.28,z+.1,w,.28,.27,'#74777a',g);
+    }
+  }
+  const hole=(x,y,z,r,g)=>{
+    disk(x,y,z-.34,r+.5,.48,'#3f434a',g,24);
+    disk(x,y,z-.18,r,.33,'#777d84',g,24);
+    disk(x,y,z,r-.42,.23,'#15191d',g,24);
+  };
+
+  if(kind==='plc'){
+    // IVC1L. The housing reference is the 30-point drawing, not the 40-point family.
+    const oval=(cx,cy,rx,ry,z,col,g)=>{const p=[];for(let i=0;i<28;i++){const a=-6.2831853*i/28;p.push([cx+rx*Math.cos(a),cy+ry*Math.sin(a),z]);}poly(p,col,g);};
+    const pale='#c6ccd2',dark='#31383f';
+    relief(.2,.1,-3.4,149.6,89.8,65.3,3.1,'#565e66',null,1.15);
+    relief(.7,.6,-67.8,148.6,88.8,10.8,2.6,'#333b43',null,1);
+    for(const y of [3,63])box(4,y,-78.15,142,24,3.05,'#33383c');
+    box(3,26,-78.1,144,2.2,3,'#272e34');
+    box(4,62,-78.1,142,1.2,2.9,'#252831');
+    // Ribs along the side walls and top and bottom slots.
+    for(let j=0;j<17;j++){
+      const py=8+j*4.37;
+      for(const x of [0,149.62]){
+        for(let k=0;k<3;k++)box(x,py,-15.6-k*16,.38,2.45,14.25,'#1d2229','vent');
+      }
+    }
+    for(let i=0;i<24;i++){
+      const x=7.7+i*5.65;
+      for(const y of [0,89.84])for(let k=0;k<3;k++)box(x,y,-19-k*16,3.51,.19,13.8,'#1b2026',null);
+    }
+    box(64.8,87,-56,15,7.65,15,'#4c555f','din');
+    box(65.1,92.3,-54.8,14.5,2.2,12.5,'#757f8b','din');
+    box(68,92.6,-54.45,8.5,1.34,2.1,'#242a32','din');
+    // Recessed terminal bays, surrounded by a four-piece cover.
+    relief(.2,.2,-2.38,149.6,89.6,3.3,2.85,'#aeb6bc');
+    relief(.55,24.9,-.46,41.2,40.1,2.12,.95,pale);
+    relief(42,24.9,-.45,95.15,40.1,2.22,.86,pale);
+    relief(137.34,24.84,-.34,12,40.22,2.4,.91,'#8b939c','bus');
+    badge(140,40,-.27,7.1,8,'#8b939c','EXT',2.55,'bus','#35434e');
+    box(148.3,32,-.18,.64,25,.32,'#47505b','bus');
+    box(41.35,0,-1.37,.72,90,1.4,'#5c646e');
+    for(const [x,y] of [[5.36,5.06],[144.61,84.76]]){
+      relief(x-4.45,y-4.48,-1.41,9.06,9.09,1.33,2.9,'#c7ced3');
+      hole(x,y,-.99,2.76);
+    }
+    // Upper and lower banks share the same half-pitch stagger as the drawing.
+    const upper=['COM','S/S','X0','X2','X4','X6','X10','X12','X14','X16','+24','','X1','X3','X5','X7','X11','X13','X15','X17'];
+    const lower=['Y0','Y1','Y2','Y3','Y4','Y6','','Y10','Y12','Y14','COM0','','COM1','COM2','Y5','Y7','COM3','Y11','Y13','Y15'];
+    for(const [y0,g,codes] of [[.4,'in_term',upper],[69.05,'out_term',lower]]){
+      box(49.9,y0,-1.99,88,20.3,2.32,'#2d363d',g);
+      for(let r=0;r<2;r++)for(let i=0;i<10;i++){
+        const x=57.91+i*7.66+r*3.83,y=y0+r*10.12;
+        box(x-3.62,y,-1.43,7.29,10.01,.91,'#656d73',g);
+        box(x-3.18,y+.26,-1.28,6.35,6.12,.45,'#333c45',g);
+        screw(x,y+3.45,-.54,2.56,g);
+        badge(x-3.53,y+6.58,-1.21,7.06,3.32,'#e1e4e4',codes[i+r*10]||'•',1.97,g,'#202730');
+      }
+      box(48.1,y0,-1.06,2.9,20.16,1.5,'#939ba3');
+      box(137.86,y0,-1.06,2.38,20.16,1.55,'#939ba3');
+    }
+    // Three-hole socket projects above the body in the front view.
+    box(14.08,-9.6,-11.5,21.55,13.1,13,'#495155','power');
+    for(let i=0;i<3;i++){
+      const x=17.84+7.15*i;
+      box(x-3.46,-9.14,-10.96,6.93,8.81,.81,'#767e83','power');
+      hole(x,-4.43,-10.42,2.35,'power');
+    }
+    relief(10.7,1.1,-1.72,29.22,21.72,1.36,1.5,'#6b7278');
+    relief(16.98,6.39,-1.07,5.44,10.31,1.62,2.28,'#262b30','mode');
+    box(17.8,9,-.36,3.8,4.52,1.36,'#464c52','mode');
+    box(17.9,10.1,-.18,3.6,.67,.84,'#bec4c6','mode');
+    disk(32.68,11.3,-.86,7.52,1.6,'#24282e','port0',28);
+    disk(32.68,11.3,-.47,6.55,.72,'#c1c3c1','port0',28);
+    disk(32.68,11.3,-.28,5.83,.51,'#272a30','port0',28);
+    for(const [dx,dy] of [[-1,-3],[2.1,-2.78],[-3.37,-1],[0,0],[3.19,0],[-3.15,1.93],[-.94,3.01],[1.93,2.93]])
+      disk(32.68+dx,11.3+dy,-.13,.79,.27,'#08090b','port0',12);
+    box(37.07,10,-.08,1.8,2.55,.31,'#12151b','port0');
+    badge(13.6,17.44,-1.36,12.4,4,'#636b72','MODE',2.1,'mode');
+    badge(26.8,19.11,-1.39,11.8,3.17,'#636b72','PORT0',2.1,'port0');
+    box(4.1,66.1,-1.69,29.49,21.4,.92,'#686f74','port12');
+    hole(8.11,72,-1.13,2.55,'port12');
+    for(const x of [18.4,26.9])screw(x,72,-.6,2.8,'port12');
+    box(5.14,78.5,-1.13,25.61,8.5,.9,dark,'port12');
+    for(let k=0;k<5;k++)hole(7.93+5.05*k,82.61,-.57,2.15,'port12');
+    // The indicator positions are nominal; the lenses show no simulated machine state.
+    face(43,25.33,-.31,93.6,39.11,({rect,gradient,type,line})=>{
+      rect(0,0,94,40,gradient(0,0,8,36,'#d7dbdf','#c1c8ce'));
+      type('IN',7.4,4.86,2.56,'#34424f',700);
+      type('OUT',7.4,20.1,2.56,'#34424f',700);
+      for(const [len,py] of [[16,8.51],[14,23.67]]) for(let i=0;i<len;i++)
+        type(i.toString(8),25.32+i*4.05,py,2.03,'#34424f');
+      for(const [i,t] of ['PWR','RUN','ERR'].entries())type(t,24.9+i*12.2,15.97,2.18,'#303a44');
+      line([[4,29.25],[89.7,29.25]],.23,'#929ca3');
+      type('IVC1L-1614MAR',89,34.55,4.05,'#3a4954',700,'right');
+    },null,10);
+    for(const [g,count,y,col] of [['led_in',16,30.24,'#547665'],['led_out',14,45.51,'#99754e']]){
+      relief(62.74,y-1.67,-.05,count*4.05+5.8,3.34,.45,1.64,'#4c535a',g);
+      for(let i=0;i<count;i++){
+        disk(68.29+i*4.05,y,.09,1.11,.27,'#171c20',g,14);
+        disk(68.29+i*4.05,y,.20,.8,.21,col,g,12);
+      }
+    }
+    for(let i=0;i<3;i++){
+      const x=67.91+i*12.18;
+      oval(x,37.55,3.55,1.72,-.13,'#323d45','led_sys');
+      oval(x,37.55,2.68,1.10,.02,i===2?'#8d5142':'#416a58','led_sys');
+    }
+    oval(21.21,44.98,12.45,6.37,-.29,'#818d97');
+    oval(21.21,44.98,12.04,5.93,-.17,'#bac3ca');
+    badge(12.87,41.78,-.05,16.57,6.29,'#bac3ca','invt',5.72,null,'#2b485e',900);
+    if(!open){
+      for(const [y,g] of [[.4,'in_term'],[65.4,'out_term']]){
+        relief(41.97,y,.61,107.76,24.31,2,1.21,'#4d5963',g,.51);
+        box(44,y+.65,.73,101.4,.42,.22,'#75808a',g);
+        box(44,y+22.82,.77,101.4,.64,.21,'#303b42',g);
+        for(let j=0;j<3;j++)box(91.25,y+18+j,.73,9.3,.34,.24,'#868f98',g);
+      }
+      for(const [y,g] of [[.4,'port0'],[65.4,'port12']]){
+        relief(.39,y,.52,40.89,24.23,1.95,1.5,'#62707a',g,.52);
+        poly([[18.6,y+4.5,.61],[23,y+4.5,.61],[20.8,y+2.45,.61]],'#adb3bb',g);
+      }
+    }
+    return {b};
+  }
+  if(kind==='ts635'){
+    // TS635: keep the body flush behind the projecting lower socket.
+    const ink='#131519',graphite='#292b30',blue='#19a9df',silver='#bec5ca';
+    relief(.35,2,-18.1,68.53,105.16,94.3,1.18,graphite,null,.58);
+    box(.59,2.24,-111.95,67.86,33.8,2.35,'#222329');
+    box(.59,72,-111.95,67.86,34.83,2.35,'#222329');
+    box(.36,35,-107.3,68.46,35.5,5.2,'#181a1e');
+    relief(41.75,1.28,-16.18,26.91,106.4,95.52,.88,'#25272b',null,.54);
+    // Printed status strip, vertical USB and recessed selector.
+    face(.9,2.58,-17.97,40.4,103.58,({rect,type,gradient,line,pen,fill})=>{
+      rect(0,0,40.4,103.58,gradient(0,0,40,87,'#34363b','#24262a','#202227'));
+      type('TS635',1.22,5.13,3.17,'#dbdce1',700,'left');
+      for(const [j,t] of ['PWR','RUN','ERR'].entries())type(t,20.24,4.6+j*2.57,1.36,'#d7d8da',500,'right');
+      type('RUN',27.2,2.2,1.21);type('STOP',27.15,12.72,1.21);
+      type('USB',22.44,17.85,1.43);
+      type('EtherCAT',7.31,22.76,2.17,'#e9e9ec',650);
+      line([[1.26,20.99],[13.55,20.99]],.37,'#ae5549');
+      type('invt',4.95,15.98,3.56,'#b4b6bc',800);
+      for(let j=0;j<3;j++){
+        pen.save();pen.translate(24.31,36.7+j*16.54);pen.rotate(-Math.PI/2);
+        type(['EtherNET1','EtherNET2','EtherCAT'][j],0,0,1.73,'#c9cacf');pen.restore();
+      }
+      for(let j=0;j<3;j++)line([[22.3,44.8+j*16.5],[26.2,44.8+j*16.5]],.18,'#a2a6ab');
+      fill([[34.42,0],[40.3,0],[40.3,103.58],[39.25,103.58],[39.25,24.76],[34.42,17.47]],blue);
+      pen.save();pen.translate(37.41,9.32);pen.rotate(-Math.PI/2);type('invt',0,0,5.58,'#fff',900);pen.restore();
+    },null,12);
+    for(let j=0;j<3;j++){
+      box(21.98,6.12+j*2.57,-17.41,1.5,1.49,.58,'#b8c6ca','status');
+      box(22.22,6.26+j*2.57,-17.3,1.02,1.09,.24,'#d9e0dd','status');
+    }
+    relief(25.36,5.8,-17.42,5.45,8.75,1.04,.67,'#535359','status');
+    box(25.95,6.64,-17.34,4.05,7.22,.85,ink,'status');
+    box(26.28,8.11,-16.09,3.45,2.35,1.9,'#474950','status');
+    relief(26.32,16.67,-17.54,3.42,8.2,.78,1.64,'#141519','usb');
+    relief(26.82,17.1,-17.24,2.4,7.34,.37,1.05,'#08090c','usb');
+    box(27.76,18.18,-17.14,.54,4.97,.29,'#66696c','usb');
+    const port=(x,y,z,g)=>{
+      relief(x,y,z,10.77,13.02,1.7,.42,silver,g);
+      box(x+1.06,y+.86,z+.16,8.34,11.2,.4,'#090b0e',g);
+      box(x+9,y+3.68,z+.21,1.41,5.6,.29,'#181b21',g);
+      for(let i=0;i<8;i++)box(x+1.23,y+2.55+i*1.07,z+.31,2.06,.37,.28,'#cec49f',g);
+      for(const [i,col] of [[.43,'#4ca066'],[10.29,'#b5bd83']])box(x+8.94,y+i,z+.32,1.37,2.33,.33,col,g);
+    };
+    [32.7,49.23,65.76].forEach((y,j)=>port(29.18,y,-17.51,j===2?'ethercat':'eth'));
+    // The four-row connector is forward of the case and both I/O terminals.
+    relief(24.25,82.7,-.57,15.42,23.29,18.1,.66,'#17191d','power');
+    for(let r=0;r<4;r++){
+      const cy=85.82+r*5.66;
+      for(const x of [29.47,34.45]){
+        disk(x,cy,-.44,2.36,.38,'#343638','power',20);
+        disk(x,cy,-.25,2.03,.28,'#08090b','power',20);
+      }
+      for(const x of [24.64,36.87]){
+        box(x,cy-2.26,-.11,2.25,4.39,.68,'#e37c31','power');
+        disk(x+1.13,cy,0,.54,.22,'#864019','power',12);
+      }
+    }
+    relief(1.12,28.91,-17.37,19.67,73.3,1.5,1.08,'#16181b',open?null:'expand');
+    if(!open){
+      relief(1.49,29.33,-17.23,18.84,72.37,.98,1.1,'#292b30','expand');
+    }else{
+      relief(1.65,29.54,-16.95,18.66,72.04,1.61,.93,'#242629','card');
+      box(15.25,36.31,-16.82,1.07,10.64,.74,'#090b0f','card');
+      badge(4.14,37.75,-16.84,10,6,'#242629','SD',2.22,'card');
+      badge(3.05,51.02,-16.74,15.42,3.13,'#242629','RS232',1.72,'card');
+      disk(10.39,61.81,-16.45,6.16,.53,ink,'card',24);
+      disk(10.39,61.81,-16.31,5.61,.25,'#484b51','card',24);
+      for(let i=0;i<8;i++)disk(10.39+3.37*Math.cos(i*.785),61.81+3.37*Math.sin(i*.785),-16.17,.58,.21,ink,'card',10);
+      badge(3.36,73.29,-16.74,14.31,3.4,'#242629','CANopen',1.67,'card');
+      port(5.12,78.19,-16.22,'card');
+    }
+    // Each I/O slice has two columns of nine positions including the common row.
+    [42.33,55.24].forEach((gx,idx)=>{
+      const tg=idx?'termout':'termin',accent=idx?'#80c7df':blue;
+      box(gx,2,-15.54,12.55,29.27,1.21,'#14161a','leds');
+      face(gx+.27,2.68,-15.34,12.1,27.9,({rect,type,fill})=>{
+        rect(0,0,12.1,27.9,'#26282d');
+        type(idx?'0016DN':'1600D',4.6,2.2,1.73,'#e0e2e5');
+        fill([[10,.82],[12,.82],[12,27],[11.3,27],[11.3,16.6],[10,13.9]],accent);
+        for(let r=0;r<8;r++)for(let c=0;c<2;c++){
+          const y=5.96+r*2.66;
+          rect(2.73+c*2.64,y-.62,1.26,1.27,'#cbd7db');
+          type(''+c+r,c?8.46:1.29,y,1.29,'#d0d4d6');
+        }
+      },'leds',14);
+      const first=b.v.length;
+      relief(gx,29.7,-3.22,12.6,75.92,13.62,.59,'#b5b5b2',tg);
+      relief(gx+2.35,28.24,-2.84,7.2,3.06,9.45,.46,'#ededeb',tg);
+      for(let r=0;r<9;r++){
+        const y=31.3+r*7.84;
+        for(const dx of [0,6.23]){
+          const x=gx+dx;
+          relief(x,y,-2.5,6.17,7.74,1.33,.33,'#d4d0c8',tg);
+          box(x+.44,y+.21,-1.97,5.21,2.41,.82,'#a3a3a1',tg);
+          box(x+1.08,y+.78,-1.91,3.82,.77,.12,'#505158',tg);
+          disk(x+3.01,y+4.83,-2.28,2.13,.33,'#9b9794',tg,16);
+          disk(x+3.01,y+4.83,-2.14,1.71,.19,'#777674',tg,16);
+          disk(x+3.26,y+5.21,-2.06,1.37,.19,'#898886',tg,16);
+        }
+      }
+      badge(gx+.38,102.16,-2.47,11.55,3.6,'#d7d4cd','A     B',2.05,tg,'#36373b');
+      box(gx+4.12,105.64,-4.87,4.28,1.61,6.72,'#aba9a3',tg);
+      // The I/O front sits close to the case. The orange-latched socket determines overall depth.
+      for(let i=first;i<b.v.length;i++)b.v[i][2]-=12.95;
+    });
+    for(let i=0;i<13;i++){
+      const x=3.06+i*5.08;
+      for(const [z,t] of [[-23,35],[-59.46,39.35]])box(x,1.03,z,2.87,1.18,t,'#101216','vent');
+    }
+    for(const x of [9.6,32.2]){
+      box(x,1.39,-101.28,7.96,.74,10.67,'#15171a','vent');
+      box(x+1.12,0,-104.54,5.71,1.86,5.05,blue,'vent');
+      box(x+1.3,0,-105,5.27,.33,.81,'#6fcaf5','vent');
+    }
+    for(let i=0;i<3;i++)box(.04,8.24+i*4,-30,.58,2.26,66,ink,'side');
+    box(0,30,-32,.58,70,50,ink,'side');
+    box(-.06,31,-33,.14,68.28,48.33,'#2d3035','side');
+    for(const z of [-41,-72])for(const y of [31,98])box(-.17,y,z,.41,1.64,5.1,'#111216','side');
+    surface([[68.97,5,-23],[68.97,5,-101],[68.97,92,-101],[68.97,92,-23]],78,87,
+      ({rect,type,line})=>{
+        rect(0,0,78,87,'#25272a');type('invt',9,8.6,6.46,'#aaabae',900);
+        type('TS635',35,7.7,4.3,'#b8b9bd',700);type('TS600 SERIES',35,14.77,2.86,'#b1b3b6');
+        type('16 DI    16 DO',35,18.05,2.3,'#9c9ea5');
+        line([[17.5,11.2],[53,11.2]],.25,'#909399');
+        for(const x of [28,47]){
+          type(x===28?'1600D':'0016DN',x+8,23,2.65,'#9ea1a5');
+          for(let i=0;i<=9;i++)line([[x,28+4.81*i],[x+16,28+4.81*i]],.32,'#85858a');
+          for(const dx of [0,8,16])line([[x+dx,28],[x+dx,71.3]],.32,'#85858a');
+          for(let i=0;i<8;i++)for(let c=0;c<2;c++)
+            type((x===28?'X':'Y')+(8*c+i).toString(8),x+4+8*c,30.4+4.81*i,2.38,'#a4a4a6');
+        }
+      },null,5);
+    for(let i=0;i<6;i++)box(68.87,7.1+i*4.8,-99.46,.63,3.95,7.4,'#c8c4bd');
+  
+    return {b};
+  }
+  if(kind==='vfd'){
+    // Compact 380 V GD350. Front fascia, fluted sides, heat sink and mounting plate.
+    const shell='#3e4245',ink='#15171b',key='keypad';
+    relief(.45,.22,-29.1,125.1,185.45,73.3,4.2,'#373c41',null,1.5);
+    box(2.42,2.68,-101.72,121.1,180.4,7.52,'#22262a','cool');
+    for(let i=0;i<26;i++){
+      const x=3.94+4.65*i;
+      box(x,4.29,-108.19,1.52,177.49,72.94,'#43494d','cool');
+      box(x,4.14,-110.47,1.67,.63,70.63,'#596065','cool');
+    }
+    relief(.13,0,-180.32,125.74,186,4.68,4.45,'#4a4f54','cool',1.02);
+    for(const [x,y] of [[5.5,5.5],[120.5,5.5],[5.5,180.5],[120.5,180.5]]){
+      hole(x,y,-179.88,2.74);
+      disk(x,y,-184.72,2.64,.33,'#12151a',null,20);
+    }
+    for(const y of [67.21,123.59])disk(64,y,-184.31,7.14,.73,'#262a2e','cool',20);
+    for(const x of [0,122]) {
+      box(x,21.92,-45.28,4,141.16,33.74,'#131518','cool');
+      for(let i=0;i<22;i++){
+        const y=24.14+i*6.16;
+        box(x,y,-46.18,4.08,3.38,31.82,'#4c5357','cool');
+        box(x,y,-46.12,4.13,.51,31.98,'#747a7c','cool');
+      }
+      for(const y of [21.8,161.41])box(x,y,-44,4.09,2.07,36.39,'#55585c','cool');
+      for(const z of [-44,-78.73])box(x,22.53,z,4.09,139.36,1.95,shell,'cool');
+      for(const y of [102.33,164.31])box(x, y,-36,4.12,8,3.08,ink);
+    }
+    relief(2.15,.43,-9.05,121.70,98.16,22.2,3.08,shell,null,1.39);
+    for(const x of [2.25,116.95])box(x,97,-8.95,6.8,86.91,22.33,shell);
+    box(3.21,176.29,-9.68,119.48,8.67,21.6,shell);
+    // Twin grooves, recessed grip and the curved lip below the keyboard.
+    face(12.95,1.45,-8.78,96.52,96.92,({rect,gradient,line,pen})=>{
+      rect(0,0,96.52,96.92,gradient(0,0,78,50,'#4c5051','#414446','#393d40'));
+      line([[1,0],[11,96.9]],.83,'#25272b');line([[2,0],[12,96.9]],.35,'#5c6062');
+      line([[18,0],[18,96.9]],.72,'#222527');line([[19,0],[19,96.9]],.52,'#666a6c');
+      pen.fillStyle='#111316';pen.beginPath();pen.ellipse(58,61,51,13,-.27,0,Math.PI*2);pen.fill();
+    },null,6);
+    for(let i=0;i<23;i++){
+      const a=2*Math.PI*i/23,d=2*Math.PI*(i+1)/23;
+      const p=(ang,r)=>[72+Math.cos(ang)*r*52,62+Math.sin(ang)*r*12.4-Math.cos(ang)*r*14,-8.41];
+      poly([p(a,.8),p(d,.8),p(d,1),p(a,1)],'#16191c');
+    }
+    relief(34,1.23,-7.85,78.95,open?98:116.46,5.39,5.58,'#292c30',null,1.14,0);
+    // Keypad envelope follows figure C-1. The LCD is deliberately blank.
+    relief(37.89,3.22,-4.53,71.3,109.3,5.21,2.54,'#17191d',key,.89);
+    face(38.32,3.99,-4.31,70.45,107.8,({rect,type,fill,gradient,pen})=>{
+      rect(0,0,70.45,107.8,'#202326');
+      rect(0,0,70.45,62,gradient(0,0,70,30,'#33373a','#14171a','#07080a'));
+      fill([[0,0],[42,0],[23,63],[0,63]],'#303235');
+      type('RUN',13.27,3.82,2.71,'#e8eaec',750);
+      type('TRIP',55.28,3.82,2.71,'#e8eaec',750);
+      pen.beginPath();pen.roundRect(2.95,8.58,64.65,48.52,1.28);pen.strokeStyle='#96999b';pen.lineWidth=.43;pen.stroke();
+      rect(8.15,18.39,54.46,36.14,gradient(0,18,8,55,'#9b9e91','#bbbdae','#aeb19d'));
+      fill([[8.15,18.39],[35.7,18.39],[25.26,54.53],[8.15,54.53]],'#ffffff1a');
+    },key,9);
+    disk(45.44,7.79,-4.09,1.79,.49,'#63c45a',key,20);
+    disk(101.21,7.79,-4.09,1.79,.49,'#b22b3c',key,20);
+    function keyShape(x,y,w,h,angle,bg,fg,line1,line2){
+      const start=b.v.length;
+      relief(x-w/2,y-h/2,-1.51,w,h,3.5,Math.min(1.96,h/2),bg,key,.69);
+      if(!line1)box(x-w*.195,y-.52,-1.43,w*.39,1.26,.62,fg,key);
+      else face(x-w*.42,y-h*.38,-1.43,w*.84,h*.76,({type,rect})=>{
+        rect(0,0,w*.84,h*.76,bg);
+        type(line1,w*.42,h*(line2 ? .23 : .38),2.59,fg,800);
+        if(line2)type(line2,w*.42,h*.54,2.53,fg,700);
+      },key,9);
+      const co=Math.cos(angle),si=Math.sin(angle);
+      for(let i=start;i<b.v.length;i++){
+        const v=b.v[i],dx=v[0]-x+W/2,dy=v[1]+y-H/2;
+        v[0]=x-W/2+dx*co-dy*si;v[1]=H/2-y+dx*si+dy*co;
+      }
+    }
+    for(let i=0;i<3;i++)keyShape(55.53+i*18.05,i===1?67.29:69.33,12.26,5.26,(1-i)*.47,'#d2d3d6','#2389c0');
+    disk(73.52,89.71,-2.61,17.04,2.2,ink,key,44);
+    disk(73.52,89.71,-1.75,15.42,1.99,'#929498',key,44);
+    disk(73.52,89.71,-.81,14.88,1.33,'#c3c5c7',key,44);
+    disk(73.52,89.71,-.11,13.98,.79,'#d3d4d5',key,44);
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2;
+      const pt=(dx,dy)=>[73.52+Math.cos(a)*dx-Math.sin(a)*dy,89.71+Math.sin(a)*dx+Math.cos(a)*dy,0];
+      poly([pt(11.01,0),pt(7.21,-2.36),pt(8.34,0)],ink,key);
+      poly([pt(11.01,0),pt(8.34,0),pt(7.21,2.36)],ink,key);
+    }
+    keyShape(49.54,82.6,13.3,11.8,-.16,'#d3d4d7','#236994','QUICK','JOG');
+    keyShape(97.61,82.6,13.1,11.8,.16,'#d3d4d7','#236994','Enter','↵');
+    keyShape(50.21,100.17,13.07,13.37,.42,'#118047','#ffffff','RUN','◇');
+    keyShape(96.5,100.17,13.07,13.37,-.42,'#c32234','#ffffff','STOP','RST');
+    if(!open){
+      relief(2.42,98.96,-8.84,121.16,85.7,22.56,3.86,shell,null,1.35);
+      face(13,99.01,-8.68,98,84.1,({rect,gradient,line,type,fill})=>{
+        rect(0,0,98,84.1,gradient(0,31,94,60,'#464a4c','#373b3e'));
+        for(const x of [11.45,18.15]){
+          line([[x,0],[x,84]],.82,'#2a2c30');line([[x+.7,0],[x+.7,84]],.54,'#626466');
+        }
+        rect(50,25,21.2,10,'#161719');type('invt',60.65,30.1,6.93,'#f1f2f2',900);
+        for(const x of [44.3,59.1]){
+          fill([[x,40],[x-3.32,45.72],[x+3.32,45.72]],'#e4c547');type('!',x,43.8,3.95,'#151a1c',900);
+        }
+        type('i',51.6,43.21,4.8);type('5 min',71.2,43.22,3.26);
+        rect(40.21,50.72,41.37,6.86,'#141517');type('Goodrive350',61,54.21,3.6,'#ebebed');
+      },null,6);
+      disk(63,172.03,-8.19,5.21,1.05,'#1d2022',null,26);
+      screw(63,172.03,-7.88,3.25);
+    }else{
+      // Control topology from figure 4-7, not the large-frame variant.
+      const relayLabels=[['RO1A','RO2A'],['RO1B','RO2B'],['RO1C','RO2C']];
+    const ctlLabels=[['S1','S2','S3','S4','HDIA','HDIB','AI1','AI2','+10V'],['H1','+24V','+24V','PW','COM','HDO','Y1','AO1','GND'],['PE','H2','+24V','COM','COM','CME','485+','485-','']];
+  
+      const ctlGroups=[['input','input','input','input','input','input','analog','analog','analog'],
+        ['sto','common','common','common','common','sigout','sigout','analog','analog'],
+        ['earth','sto','common','common','common','common','comm','comm',null]];
+      box(10.28,99.72,-26.9,105.5,74.62,4.72,'#1c252b');
+      box(12.05,111.31,-25.5,102.03,43.92,1.96,'#305547');
+      function terminal(x,y,txt,g){
+        box(x-3.86,y-3.32,-16.91,7.72,7,8.97,'#3d645b',g);
+        box(x-3.21,y-2.99,-16.78,6.45,5.96,.82,'#29443f',g);
+        screw(x,y,-15.73,2.05,g);
+        badge(x-3.85,y+3.33,-16.84,7.7,3.06,'#dce0db',txt,2.22,g,'#172325');
+      }
+      relayLabels.forEach((row,r)=>row.forEach((label,c)=>terminal(18.25+c*9,125.67+r*10.22,label,'relay')));
+      ctlLabels.forEach((row,r)=>row.forEach((label,c)=>{
+        if(label)terminal(44+c*8.13,125.67+r*10.22,label,ctlGroups[r][c]);
+      }));
+      for(const [j,txt] of ['SW2','SW3'].entries()){
+        const x=88.5+j*12;
+        box(x,113.4,-16.87,10.41,8.22,9.1,'#1d252a','select');
+        badge(x+.2,113.7,-16.37,10,3.62,'#262a2e',txt,2.77,'select');
+        box(x+2,118,-15.44,6.6,2.16,1.6,'#c5c6c4','select');
+      }
+      const mainLabels=['(+)','PB','(-)','R','S','T','U','V','W'];
+    const mainGroups=['brake','brake','brake','mains','mains','mains','motor','motor','motor'];
+  
+      box(17.19,152.91,-23.56,91.66,22.01,7.16,'#13171b');
+      mainLabels.forEach((label,i)=>{
+        const x=23+i*10,g=mainGroups[i];
+        box(x-4.67,153.34,-15.6,9.34,14.37,8.25,'#424649',g);
+        box(x-4.13,154.42,-15.41,8.26,11.26,1,'#23272a',g);
+        screw(x,160,-14.33,3.34,g);
+        badge(x-4.47,167.66,-15.66,9.09,6.17,'#e8e9e3',label,3.72,g,'#242a2d');
+      });
+    }
+    return {b};
+  }
+  // DA200A uses relative proportions and its own articulated cover.
+  const plate='#555862',dark='#1a1c22',ink='#090b10',nickel='#d8d7ce',metal='#b1b1ae';
+  // Injection-moulded shell and stepped rear flange.
+  relief(0,0,-.01,40,150,113.6,1.15,'#535660',null,.65);
+  box(0,10,-113.4,40,139.4,27.5,'#51545d');
+  box(8.35,.1,-113.4,23.3,10.1,27.55,'#454850');
+  box(.2,10,-140.8,39.6,139.3,1.86,'#30333a');
+  box(.15,0,-142.61,39.7,149.3,1.36,'#929497');
+  for(const x of [.35,32.1]){
+    box(x,.08,-141.8,7.58,9.92,1.42,metal);
+    box(x,141.5,-140.9,7.55,8.5,2.3,metal);
+    for(const y of [4.3,145.7]){
+      disk(x+3.7,y,-140.71,2.43,1.2,'#74747a');
+      disk(x+3.7,y,-140.63,1.91,.16,'#e5e6e6');
+      disk(x+3.7,y,-143.94,1.92,.22,'#33353e');
+    }
+  }
+  // Left panel: long ribs interrupted by a recessed rectangular moulding.
+  for(let i=0;i<17;i++){
+    const z=-13.3-i*7.37;
+    const rear=i>=13,top=rear?9:0;
+    const strips=i>=3 && i<=12?[[top+3,43],[133,14]]:[[top+3,144-top]];
+    for(const [y,h] of strips){
+      box(-.055,y,z,.14,h,.96,'#30323a');
+      box(-.08,y,z+.16,.14,h,.2,'#85878e');
+      box(-.3,y,z-1.1,.40,h,5.98,'#54565f');
+    }
+  }
+  box(-.08,46,-34.6,.1,87,72.6,'#2b2d32');
+  box(-.13,46.6,-35,.1,85.8,71.6,'#52545d');
+  box(-.15,46.65,-35,.1,.16,71.5,'#898990');
+  for(const x of [-.15,39.98])for(const y of [11,131]){
+    box(x,y,-4,.18,8.6,1.22,'#25272d');
+    box(x,y,-7.3,.18,8.6,.75,'#22242a');
+    box(x,y-1.2,-4,.18,.35,4,'#787983');
+  }
+  // Right side vents, a single grille, concentric rings and radial supports.
+  const fanY=96,fanZ=-100;
+  for(let i=0;i<19;i++) {
+    const z=-12-i*6.65, d=Math.abs(z-2.2-fanZ);
+    const gap=d<28?Math.sqrt(28*28-d*d)+1.65:0;
+    const top=i>=15?12:2.6;
+    for(const [a,c] of (gap?[[top,fanY-gap],[fanY+gap,147]]:[[top,147]])) {
+      box(39.96,a,z,.12,c-a,5.44,'#34363d');
+      box(40.02,a,z-.28,.45,c-a,4.93,'#53565e');
+      box(40.44,a,z-.28,.04,c-a,.22,'#777a83');
+    }
+  }
+  const fan=(x,r,angle)=>[x,fanY+Math.cos(angle)*r,fanZ+Math.sin(angle)*r];
+  function ring(x,r0,r1,color,start=0,end=2*Math.PI,n=80) {
+    for(let i=0;i<n;i++){
+      const a=start+(end-start)*i/n,d=a+(end-start)/n;
+      poly([fan(x,r0,a),fan(x,r1,a),fan(x,r1,d),fan(x,r0,d)],color);
+    }
+  }
+  b.cylX(19.8,20.25,75-fanY,fanZ+72,27.5,C(ink),null,64);
+  for(let i=0;i<9;i++)ring(40.32,5,25,'#242630',i*.698,i*.698+.40,8);
+  for(const rad of [10.3,15.2,20.4,25.8]){
+    ring(40.5,rad,rad+1.42,'#575a63');
+    ring(40.56,rad,rad+.26,'#929399');
+  }
+  for(let i=0;i<6;i++){
+    const a=(i+.5)*Math.PI/3;
+    poly([fan(40.59,8,a-.12),fan(40.59,27,a-.05),fan(40.59,27,a+.05),fan(40.59,8,a+.12)],'#555761');
+  }
+  b.cylX(20.32,20.68,75-fanY,fanZ+72,8.8,C('#45474f'),null,42);
+  for(const z of [-22,-61])for(const y of [10,73,135]){
+    b.cylX(19.94,20.48,75-y,72+z,1.75,C('#303138'),null,16);
+    b.cylX(20.45,20.52,75-y,72+z,1.06,C('#72747b'),null,12);
+  }
+  // Top ventilation slots, spine and rear fastening ears.
+  box(15.5,-.30,-8.8,2.9,.4,132.1,'#a3a2a0');
+  for(let k=0;k<19;k++){
+    for(const [x,w] of [[2,5.4],[8.5,5.3],[21,7.5],[29.5,8]]){
+      if((k>=0 && k<3 && (x===8.5 || x===21)) || (k>14 && (x<8 || x>29)))continue;
+      const z=-9.1-k*6.8;
+      box(x,-.055,z,w,.1,3.52,'#24262b');
+      box(x,-.08,z-.06,w,.08,.24,'#95959d');
+      box(x,-.10,z-.32,w,.13,.20,'#101116');
+    }
+  }
+  for(const x of [0,32.1]){
+    box(x,9.87,-113.51,7.88,.41,27.40,'#34373e');
+    for(let j=0;j<3;j++)box(x+1.15,9.79,-117-6.75*j,5.72,.2,3.2,'#171921');
+    box(x,9.69,-138.9,7.8,.42,1.10,'#797b82');
+  }
+
+
+  // Machine-printed legends are procedural textures. Only the shell carries these markings.
+  surface([[.42,.43,.015],[39.58,.43,.015],[39.58,149.57,.015],[.42,149.57,.015]],40,150,
+  ({pen,type,line,rect,fill,gradient})=>{
+    rect(0,0,40,150,gradient(6,0,48,144,'#7e8087','#686b73','#4b4e57','#40444c'));
+    rect(0,29.95,40,1.8,gradient(0,0,40,0,'#1a5797','#0382dc'));
+    fill([[0,30.5],[40,30],[40,34.25],[24,34.25],[19,31.85],[0,31.85]],gradient(4,30,40,33,'#0d5eac','#0c7dde','#0475dc'));
+    line([[0,32],[19,32],[24,34.45],[40,34.45]],.13,'#232e43');
+    type('DA200A',31.8,32.29,2.12,'#fff',800);
+    type('CHARGE',7.35,33.03,.99);
+    function flash(x,y){
+      fill([[x,y-1.45],[x-1.7,y+1.39],[x+1.7,y+1.39]],'#f5dc3d');
+      fill([[x+.42,y-.74],[x-.48,y+.17],[x-.04,y+.17],[x-.33,y+.98],[x+.53,y-.06],[x+.04,y-.06]],'#3a3630');
+    }
+    flash(12.35,35.15);flash(7.1,136.82);
+    const light='#e3e4e6';
+    const brace=(x,y0,y1,dx)=>{
+      line([[x+dx,y0],[x+.25*Math.sign(dx),y0],[x,y0+.24],[x,y1-.24],[x+.25*Math.sign(dx),y1],[x+dx,y1]],.18,light);
+    };
+    for(const [sy,ey,terms] of [[38.15,99.1,['L1','L2','L3','L1C','L2C','⊕','B2','B3','⊖']],[105.66,125.7,['U','V','W']]]){
+      brace(1.9,sy,ey,4.1);
+      const dy=(ey-sy)/terms.length;
+      terms.forEach((term,i)=>{
+        type(term,4.45,sy+(i+.56)*dy,term.length>2?1.70:2.27,'#f7f8fa');
+        if(i)line([[2.5,sy+dy*i],[5.63,sy+dy*i]],.14,light);
+      });
+    }
+    for(const [label,sy,ey] of [['CN3',35.75,64.07],['CN1',65.4,111],['CN7',114.1,125.45],['CN2',127.1,136.25],['CN8',137.4,146.3]]) {
+      const my=(sy+ey)*.5;
+      line([[35.1,sy],[38.1,sy],[38.35,sy+.3],[38.35,my-3.2]],.2,light);
+      line([[38.35,my+3.25],[38.35,ey-.3],[38.1,ey],[35.1,ey]],.2,light);
+      for(let n=0;n<3;n++)type(label[n],38.28,my+(n-1)*1.99,1.69);
+    }
+    for(const [t,y] of [['IN',42.7],['OUT',56.78]]){
+      pen.save();pen.translate(35.7,y);pen.rotate(Math.PI/2);type(t,0,0,1.62);pen.restore();
+    }
+    type('⏚',16,136.74,2.8);
+    line([[10,135.6],[11.3,136],[12.7,135.6],[12.7,137.7],[11.3,138],[10,137.7],[10,135.6]],.16,light);
+    type('i',11.5,136.86,1.7);
+    for(const [x,y,w,h] of [[7.5,38,9.6,60.8],[7.35,105.5,10,20],[20.8,35.3,12.8,28.6],[22.6,69.8,9,37.6],[22.6,114.1,10.1,10.9],[18.6,127.65,17,8.2],[22.6,137.25,10.1,8.1],[4,139,17,9.6]]) {
+      pen.shadowColor='rgba(8,12,19,.87)';pen.shadowBlur=16;pen.shadowOffsetY=9;
+      rect(x,y,w,h,'#31343a');pen.shadowBlur=0;pen.shadowOffsetY=0;
+    }
+  });
+  disk(7.85,35.12,.29,1.56,.37,'#343640','charge');
+  disk(7.85,35.12,.37,1.21,.17,'#121418','charge');
+  disk(7.73,35.02,.45,.81,.17,'#5f6856','charge');
+  disk(7.56,34.83,.48,.28,.11,'#a6b19a','charge',12);
+  // Keyed vertical terminal strip and a separate three-position motor socket.
+  for(const [y0,len,dy] of [[38.35,9,6.61],[105.58,3,6.48]]) {
+    for(let i=0;i<len;i++) {
+      const g=len===3?'motor':i<3?'mains':i<5?'control':'regen', y=y0+i*dy;
+      const extended=(len===3&&i===1)||(len===9&&i>=3&&i<6);
+      const l=extended?7.35:8.52;
+      box(l-.55,y,.15,16.92-l,dy,.3,'#15151a',g);
+      box(l,y,.37,16.06-l,dy,.27,'#303139',g);
+      box(l+.39,y+.37,.55,15.45-l,dy-.5,.22,ink,g);
+      box(l,y,1.33,.49,dy,1.05,'#33343a',g);
+      box(15.77,y,1.34,.52,dy,1.06,'#3e4048',g);
+      box(l,y,1.35,16.3-l,.40,1.05,'#56575d',g);
+      if(i===len-1)box(l,y+dy-.37,1.34,16.3-l,.41,1.08,'#33353d',g);
+      if(i===1||i===len-2) {
+        box(16.19,y+.9,1.18,1.16,2.75,1.2,'#101116',g);
+        box(16.28,y+1.38,1.22,.72,1.95,.8,'#363942',g);
+      }
+      const pin=len===3?1.05:.46;
+      box(12.19-pin/2,y+dy*.52,1.49,pin,.93,.98,'#947043',g);
+      box(12.19-pin/2,y+dy*.52,1.58,pin,.4,.15,'#fce8ba',g);
+      for(let k=0;k<3;k++)box(l+.41,y+1.17+k*1.55,1.05,.37,.63,.62,'#35373b',g);
+    }
+  }
+  // Nested metallic surrounds and gold contact edges on the stacked CN3 ports.
+  relief(20.44,35.32,1.05,13.38,29.04,1.22,.3,ink,'cn3');
+  relief(20.91,35.72,1.47,12.46,28.2,1.1,.24,nickel,'cn3');
+  for(const y of [37,50.29]){
+    box(22.07,y,1.57,9.95,12.07,.3,'#24252b','cn3');
+    box(22.61,y+.48,1.61,8.88,11.14,.17,'#06080b','cn3');
+    box(31.03,y+3.65,1.63,1.64,4.8,.3,ink,'cn3');
+    for(let i=0;i<8;i++){
+      box(22.51,y+2.25+i*.98,1.94,1.90,.38,.36,'#ba7c20','cn3');
+      box(22.56,y+2.25+i*.98,2.0,.85,.21,.1,'#f7c961','cn3');
+    }
+    for(const [y0,c] of [[y-.41,'#eed64b'],[y+9.77,'#39c490']]){
+      box(31.21,y0,1.97,1.34,2.73,.6,'#28282d','cn3');
+      box(31.34,y0+.13,2.04,1.08,2.48,.45,c,'cn3');
+    }
+  }
+  // Tall, tapered I/O connector. Two hexagonal jackscrews are separate geometry.
+  for(const y of [67.86,109.79]){
+    disk(27.03,y,1.25,2.77,1.3,'#37373a','cn1',20);
+    disk(27.03,y,3.11,2.55,2.44,nickel,'cn1',6,Math.PI/6);
+    disk(27.03,y,3.21,1.52,.18,'#898784','cn1');
+    disk(27.03,y,3.24,1.1,.09,'#373431','cn1');
+  }
+  relief(22.73,69.9,1.4,8.56,37.67,1.6,.35,'#a9aaa8','cn1');
+  relief(23.03,70.17,3.21,8.06,37.15,2,1.50,'#ebebe5','cn1',.32,1.3);
+  relief(23.57,70.73,3.26,7,36.04,.18,1.22,'#343338','cn1',.10,1.22);
+  for(let col=0;col<3;col++) {
+    const count=col===2?14:15;
+    for(let n=0;n<count;n++){
+      const x=25.16+col*1.89,y=88.73+(n-(count-1)/2)*2.26+(col===1?.52:0);
+      disk(x,y,3.32,.54,.11,'#111115','cn1',10);
+      disk(x,y+.05,3.34,.37,.08,'#050508','cn1',9);
+    }
+  }
+  for(const [g,y,h,rows] of [['cn7',114.37,10.55,3],['cn8',137.96,7.13,2]]){
+    relief(22.73,y,.68,9.99,h,.85,.32,ink,g);
+    for(let i=0;i<rows;i++) {
+      const py=y+.48+i*3.27;
+      relief(23.25,py,1.47,8.98,3.15,1.25,.31,'#24262b',g);
+      for(let k=0;k<2;k++){
+        box(23.56+k*4.4,py+.28,1.50,3.91,2.66,.28,'#090b0e',g);
+        box(25.11+k*4.4,py+1.36,1.86,.58,.50,.4,'#c0ae84',g);
+      }
+    }
+  }
+  box(18.37,127.61,.39,17.86,8.52,.49,'#111216','cn2');
+  relief(21.55,128.40,1.68,11.43,6.82,1.62,1.04,nickel,'cn2',.29);
+  relief(22.17,129.09,1.76,10.14,5.34,.35,.49,'#4c4b49','cn2');
+  box(23.86,130.55,2.22,6.7,1.67,.52,'#e7e6dc','cn2');
+  for(let i=0;i<3;i++) box(24.38+i*2.2,130.53,2.32,.47,.85,.31,'#a89c84','cn2');
+  for(const x of [21.07,32.72]) box(x,130.32,1.7,.66,3.01,1.25,metal,'cn2');
+  // Lower grounding plate and two captive cross-head screws.
+  relief(4.14,139.36,.71,17.03,9.28,.92,.3,'#deded7','earth');
+  for(const x of [8.31,17.05]){
+    for(const [r,z,c] of [[3.50,1.02,'#939398'],[3.24,1.32,'#e2e3dd'],[2.86,1.82,'#a3a4a4'],[2.62,2.05,'#d3d2cf'],[2.35,2.24,'#e9e8e2']])
+      disk(x,144.03,z,r,.71,c,'earth',32);
+    box(x-.35,142.33,2.27,.70,3.4,.2,'#55565b','earth');
+    box(x-1.7,143.69,2.27,3.4,.70,.2,'#515257','earth');
+  }
+
+
+  // Under the cover: dark display, four push-buttons and an oval Type-C socket.
+  relief(.13,.29,.58,39.72,29.55,.7,.71,'#686a71','panel',.30);
+  surface([[.38,1,.64],[39.59,1,.64],[39.59,29.7,.64],[.38,29.7,.64]],40,29,
+    ({rect,gradient,line,type})=>{
+      rect(0,0,40,29,gradient(0,0,5,29,'#353840','#65676f','#686a72'));
+      rect(3,3.2,19.75,4.4,'#4a4b50');
+      rect(3.14,3.38,19.45,4.1,'#62646b');
+      for(const [i,txt] of ['MODE','△','▽','SET / ◁'].entries())type(txt,9+i*7.33,20.66,1.22,'#dadce3');
+      type('CN4',36.9,6.17,1.13);
+      line([[0,28.6],[40,28.6]],.16,'#37393c');
+    },'panel');
+  relief(5.9,10.13,1.09,28.3,8.97,.53,.36,dark,'panel');
+  surface([[6.76,10.85,1.12],[33.47,10.85,1.12],[33.47,18.42,1.12],[6.76,18.42,1.12]],27,8,
+    ({rect,fill,gradient})=>{
+      rect(0,0,27,8,'#07090c');
+      fill([[0,0],[13,0],[10,8],[0,8]],gradient(0,0,12,0,'#0b1017','#292b32'));
+      rect(0,7.7,27,.25,'#35363d');
+    },'panel');
+  for(let i=0;i<4;i++){
+    const x=9.1+i*7.27;
+    disk(x,25.55,1.13,2.50,.55,'#242528','panel');
+    disk(x,25.55,2.23,2.12,1.35,'#111319','panel');
+    disk(x,25.55,2.41,1.80,.32,'#323339','panel');
+  }
+  relief(24.94,4.16,1.12,9.39,4.08,.72,1.65,ink,'cn4');
+  relief(25.35,4.52,1.57,8.56,3.49,.57,1.54,nickel,'cn4');
+  relief(25.66,4.91,1.61,7.94,2.68,.17,1.20,'#15161a','cn4');
+  box(26.93,6.16,1.74,5.48,.52,.18,'#bbb9b0','cn4');
+  // A recessed top connector accessed from above, separate from CN4.
+  box(6.02,-.24,-12.11,27.90,.43,9.45,'#1f2024','cn5');
+  box(7.06,-.58,-12.72,25.88,.52,8.13,'#b7b8b3','cn5');
+  box(11.98,-.75,-13.01,16.03,.51,7.42,'#4c4e56','cn5');
+  const frame=[[-.1,0],[16.3,0],[15.27,7.1],[1.14,7.1]];
+  for(const [d,c,z] of [[0,'#11151f',-.83],[.24,'#a8a8a6',-.9],[.49,'#d8d7d2',-.98]]){
+    poly(frame.map(([x,p])=>[12+x+(x<8?d:-d),z,-13.20-p+(p<2?-d:d)]),c,'cn5');
+  }
+  for(const x of [8.81,31.17]){
+    box(x-1.18,-1.12,-15.58,2.36,.8,2.47,'#e0dfda','cn5');
+    box(x-.56,-1.19,-16.22,1.12,.4,1.22,'#363738','cn5');
+  }
+  for(let i=0;i<5;i++)for(let j=0;j<3;j++){
+    const dx=14.75+i*2.51+(j===1?.86:0);
+    poly(Array.from({length:10},(_,k)=>[dx+.49*Math.cos(k*.628),-1.03,-14.97-j*1.68+.49*Math.sin(k*.628)]),'#151822','cn5');
+  }
+  b.cylX(-19.42,19.42,74.02,73.47,1.09,C('#292a2e'),'panel',28);
+  const hingeStart=b.v.length;
+  relief(.09,.18,3.55,39.82,29.72,1.16,.82,'#18191d','panel',.48);
+  box(.85,.92,2.45,38.3,28.01,.37,'#303136','panel');
+  for(const x of [.52,38.43])box(x,.65,2.83,.97,28.31,.80,'#1f2024','panel');
+  surface([[.63,.73,3.58],[39.34,.73,3.58],[39.34,29.38,3.58],[.63,29.38,3.58]],40,30,
+    ({pen,rect,type,fill,line,gradient})=>{
+      rect(0,0,40,30,gradient(0,0,40,0,'#17181c','#323336','#323338','#202126'));
+      fill([[.3,0],[21,0],[8.22,30],[.3,30]],gradient(0,0,20,30,'#414145','#303034'));
+      type('invt',5.83,4.38,4.67,'#fff',900);
+      type('AC 220V',34.12,4.18,1.36,'#eeece7',600);
+      line([[21.2,5.82],[37.23,5.82]],.15,'#bfc0be');
+      const shade=pen.createRadialGradient(21,30,1,20,30,6);
+      shade.addColorStop(0,'#37383d');shade.addColorStop(.91,'#111217');shade.addColorStop(1,'#494b50');
+      pen.beginPath();pen.arc(20,30,5.77,Math.PI,2*Math.PI);pen.fillStyle=shade;pen.fill();
+    },'panel',23);
+  // Keep the main shell stationary as the lid pivots on its top edge.
+  return {b,hingeStart};
+}
+
+const models = Object.create(null);
+
+
+const canvas = $('cv'), ctx = canvas.getContext('2d');
+let cur, chosen, yaw, pitch, zoom, showWires=true, pending=false;
+let width=0, height=0, ratio, frame, depth, hits, pixels;
+
+let moving=false, settleTimer;
+function duringMotion(){
+  if(!detailed())return;
+  moving=true;
+  clearTimeout(settleTimer);
+  settleTimer=setTimeout(()=>{moving=false;render()},115);
+}
+let lidAngle=0, lidOpen=false, lidFrame=0, focusMode=false, annotations=false, offsetX=0, offsetY=0;
+const detailed=()=>cur!=='da180';
+const oldNote=$('footnote').textContent;
+const servoOverview=['overview','整机外观','DA200A · 窄机身','点击接口查看名称和出处。可打开翻盖、切换右视，或用“接口特写”逐组放大核对。','PDF 第 4、17、31–32 页 · 选配件手册 V1.1 PDF 第 5 页'];
+function overviewFor(id) {
+  if(id==='ts635' && lidOpen)return ['overview','选配状态','TS635 · TS-CAN-232','左侧卡槽显示 RS232 与 CANopen 扩展卡，主机自带接口保持不变。','PDF 第 8、16、18 页'];
+  if(id==='vfd' && lidOpen)return ['overview','端子分组','GD350 · 接口位置示意','控制区和主回路区分别按图 4-7 及小功率分图核对。内部间距、支架与色彩为示意。','PDF 第 37、42–43 页'];
+  return DATA[id].overview||servoOverview;
+}
+function pivot(group){
+  return cur==='servo'?pivots[group[0]]:group.slice(5,9);
+}
+function lidPosition([x,y,z]){
+  const dy=y-74.02,dz=z-73.47,c=Math.cos(lidAngle),s=Math.sin(lidAngle);
+  return [x,74.02+dy*c+dz*s,73.47-dy*s+dz*c];
+}
+function setLid(open,animate=true){
+  lidOpen=open;
+  $('btnLid').setAttribute('aria-pressed',String(open));
+  $('btnLid').textContent=open?'合上翻盖':'打开翻盖';
+  cancelAnimationFrame(lidFrame);
+  if(cur!=='servo'){
+    lidAngle=0;
+    if(DATA[cur].mode)$('btnLid').textContent=DATA[cur].mode[Number(open)];
+    render();
+    return;
+  }
+  const start=performance.now(),from=lidAngle,to=open?1.995:0;
+  if(!animate || from===to || matchMedia('(prefers-reduced-motion: reduce)').matches){
+    lidAngle=to;render();return;
+  }
+  function step(t){
+    const u=clamp((t-start)/320,0,1);
+    lidAngle=from+(to-from)*u*u*(3-2*u);duringMotion();render();
+    if(u<1)lidFrame=requestAnimationFrame(step);
+  }
+  lidFrame=requestAnimationFrame(step);
+}
+// Stable inspection pivots keep a selected connector centred during detail rotation.
+const pivots={
+  panel:[20,15,0,2.8],cn4:[29,6,1,4.6],cn5:[20,0,-17,3.3],cn3:[27,50,1,3.35],
+  cn1:[27,88,2,2.4],cn7:[27,119,1,4.5],cn2:[27,132,1,4.6],cn8:[27,141,1,4.6],
+  charge:[8,35,1,4.5],mains:[11,48,1,3.6],control:[11,65,1,4.15],regen:[11,85,1,3.35],
+  motor:[11,115,1,3.75],earth:[12,144,1,3.9]
+};
+const uv=[[0,0],[1,0],[1,1],[0,1]];
+function surfaceColor(map,s,t,k,light){
+  const u=s*uv[k][0]+t*uv[k+1][0],v=s*uv[k][1]+t*uv[k+1][1];
+  const raw=map.data[clamp((v*map.h)|0,0,map.h-1)*map.w+clamp((u*map.w)|0,0,map.w-1)];
+  return 0xff000000|(((raw&255)*light)|0)|((((raw>>8)&255)*light)<<8)|((((raw>>16)&255)*light)<<16);
+}
+function meshColor(face,n,p) {
+  const side=n[2]<0?-1:1;
+  const x=n[0]*side,y=n[1]*side,z=n[2]*side;
+  const key=Math.max(0,-.45*x+.73*y+.60*z);
+  const soft=Math.max(0,.71*x+.36*y+.33*z);
+  const light=.52+key*.65+soft*.27;
+  const spec=Math.pow(Math.max(0,-.23*x+.41*y+.88*z),18);
+  const shine=face.c[0]>144?78:face.c[0]>54?23:9;
+  const shade=light*(.93+.10*clamp((p[1]+75)/150,0,1));
+  return face.c.map(v=>clamp(v*shade+spec*shine,0,255));
+}
+
+function rotatePoint(p) {
+  var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  var x1 = p[0] * cy + p[2] * sy;
+  var z1 = -p[0] * sy + p[2] * cy;
+  var y2 = p[1] * cp - z1 * sp;
+  var z2 = p[1] * sp + z1 * cp;
+  return [x1, y2, z2];
+}
+function curModel() {
+  const key=cur+(DATA[cur].mode&&lidOpen?'-open':'');
+  return models[key]??=(cur==='da180'?buildServo():buildMachine(cur,lidOpen));
+}
+
+// Rasterize in depth order per pixel. The picking buffer follows the same visibility rules.
+function triangle(a,b,c,color,tag,map,k,light) {
+  const ux=b[0]-a[0], uy=b[1]-a[1], vx=c[0]-a[0], vy=c[1]-a[1], det=ux*vy-uy*vx;
+  if (Math.abs(det)<1e-5) return;
+  const x0=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0]))), x1=Math.min(width-1,Math.floor(Math.max(a[0],b[0],c[0])));
+  const y0=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1]))), y1=Math.min(height-1,Math.floor(Math.max(a[1],b[1],c[1])));
+  const ds=vy/det, dt=-uy/det, dz1=b[2]-a[2], dz2=c[2]-a[2];
+  for (let y=y0;y<=y1;y++) {
+    let s=((x0-a[0])*vy-(y-a[1])*vx)/det;
+    let t=((y-a[1])*ux-(x0-a[0])*uy)/det;
+    for (let x=x0,off=y*width+x0;x<=x1;x++,off++,s+=ds,t+=dt) {
+      if (s < -1e-6 || t < -1e-6 || s+t>1.000001) continue;
+      const z=a[2]+s*dz1+t*dz2;
+      if (z>=depth[off]) {
+        depth[off]=z;
+        pixels[off]=map?surfaceColor(map,s,t,k,light):color;
+        hits[off]=tag;
+      }
+    }
+  }
+}
+function drawLabel(group) {
+  const index=DATA[cur].groups.indexOf(group)+1;
+  let sx=0,sy=0,count=0;
+  for(let i=0;i<hits.length;i+=3) {
+    if(hits[i]===index){sx+=i%width;sy+=Math.floor(i/width);count++}
+  }
+  if(!count) return;
+  const x=sx/count/ratio,y=sy/count/ratio,w=width/ratio,h=height/ratio;
+  ctx.save();
+  ctx.scale(ratio,ratio);
+  ctx.font='600 13px "Microsoft YaHei UI",sans-serif';
+  const title=group[1], tw=ctx.measureText(title).width+28;
+  const left=x<w/2, tx=left?12:w-tw-12, ty=clamp(y+(y<h/2?-60:60),22,h-22);
+  ctx.lineWidth=1.5;ctx.strokeStyle='#116ace';ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(left?tx+tw+10:tx-10,ty);ctx.lineTo(left?tx+tw:tx,ty);ctx.stroke();
+  ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fill();ctx.stroke();
+  rr(ctx,tx,ty-15,tw,30,6);ctx.fill();ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#0959b3';
+  ctx.fillText(title,tx+tw/2,ty);ctx.restore();
+}
+
+function markPorts(){
+  const groups=DATA[cur].groups, selected=groups.indexOf(chosen)+1;
+  if(!annotations && !selected)return;
+  const loc=groups.map(()=>({x:0,y:0,n:0}));
+  // Derive callouts from visible surfaces only.
+  for(let i=0;i<hits.length;i+=2){
+    const v=hits[i];if(v<=0)continue;
+    const c=loc[v-1];c.x+=i%width;c.y+=Math.floor(i/width);c.n++;
+  }
+  const w=width/ratio,h=height/ratio;
+  const named=loc.map((p,n)=>({g:groups[n],num:n+1,x:p.x/p.n/ratio,y:p.y/p.n/ratio,n:p.n}))
+    .filter(p=>p.n>=3&&(selected===p.num||annotations&&!focusMode));
+  // Aim for a visible fragment when the average lies between two separated terminals.
+  for(const a of named){
+    const ax=Math.round(a.x*ratio),ay=Math.round(a.y*ratio);
+    if(hits[ay*width+ax]!==a.num){
+      let best=Infinity;
+      const limit=Math.ceil(58*ratio);
+      for(let dy=-limit;dy<=limit;dy+=2)for(let dx=-limit;dx<=limit;dx+=2){
+        if(ax+dx<0||ax+dx>=width||ay+dy<0||ay+dy>=height)continue;
+        const d2=dx*dx+dy*dy;
+        if(d2<best&&hits[(ay+dy)*width+ax+dx]===a.num){
+          best=d2;a.x=(ax+dx)/ratio;a.y=(ay+dy)/ratio;
+        }
+      }
+    }
+    const leftSet={
+      servo:['charge','mains','control','regen','motor','earth','panel'],
+      plc:['power','mode','port0','port12','din'],
+      ts635:['expand','card','status','usb','eth','ethercat','power','side'],
+      vfd:['keypad','relay','sto','brake','earth','input','mains']
+    }[cur];
+    a.left=leftSet.includes(a.g[0]);
+    if(focusMode || named.length===1)a.left=a.x<w/2;
+  }
+  ctx.save();ctx.scale(ratio,ratio);
+  const fontSize=w<490?11:12.5;
+  ctx.font='600 '+fontSize+'px "Microsoft YaHei UI",sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const left of [true,false]){
+    const pts=named.filter(p=>p.left===left).sort((a,b)=>a.y-b.y);
+    const gap=Math.min(34,(h-36)/Math.max(1,pts.length-1));
+    let last=-100;
+    for(const a of pts){a.target=Math.max(last+gap,clamp(a.y,17,h-17));last=a.target}
+    last=h-17+gap;
+    for(const a of pts.slice().reverse()){a.target=Math.min(last-gap,a.target);last=a.target}
+    for(const a of pts){
+      const hi=selected===a.num;
+      const label=w<400&&named.length>1?String(a.num).padStart(2,'0'):a.g[1];
+      const tw=ctx.measureText(label).width+(w<460?12:20),tx=left?9:w-9-tw;
+      const end=left?tx+tw:tx, ty=a.target;
+      ctx.strokeStyle=hi?'#0576d7':'#6992bc';ctx.lineWidth=hi?1.7:1;
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(end+(left?12:-12),ty);ctx.lineTo(end,ty);ctx.stroke();
+      ctx.beginPath();ctx.arc(a.x,a.y,hi?4.2:2.65,0,2*Math.PI);
+      ctx.fillStyle=hi?'#04a3ff':'#a8d7f3';ctx.fill();ctx.strokeStyle='#fff';ctx.stroke();
+      ctx.fillStyle=hi?'#066acc':'#ffffffed';ctx.strokeStyle=hi?'#0868c9':'#bdcde1';
+      rr(ctx,tx,ty-12,tw,24,5);ctx.fill();ctx.stroke();
+      ctx.fillStyle=hi?'#fff':'#254361';ctx.fillText(label,tx+tw/2,ty);
+      labelHits.push([tx,ty-12,tw,24,a.g[0]]);
+    }
+  }
+  ctx.restore();
+}
+let labelHits=[];
+// Local occlusion under raised lips and screw heads, computed only for settled views.
+function softenContacts(scale,selected){
+  const stride=Math.max(2,Math.round(scale*.6)),max=width*height;
+  for(let p=0;p<max;p++) {
+    const c=pixels[p];if(!c)continue;
+    const d=depth[p],y=(p/width|0)/height,x=(p%width)/width;
+    const diff=(depth[p-stride*width-stride]-d);
+    const far=depth[p-2*stride*width]-d;
+    // Broad studio falloff and fine cast texture. The labels retain their contrast.
+    let f=1.10-.12*y-.08*x+.052*Math.cos(4*x+1.15*y);
+    if(diff>1.05 && diff<10)f-=.22;
+    if(far>1.45 && far<12)f-=.13;
+    if(selected && hits[p]===selected)f+=.08;
+    const grain=((Math.imul(p^(p>>>9),0x93779b97)>>>27)-16)*.21;
+    const r=clamp((c&255)*f+grain,0,255),g=clamp(((c>>8)&255)*f+grain,0,255),b=clamp(((c>>16)&255)*f+grain,0,255);
+    pixels[p]=0xff000000|(r|0)|(g<<8)|(b<<16);
+  }
+}
+function paint() {
+  pending=false;
+  const size=canvas.getBoundingClientRect();
+  if(!size.width || !size.height) return;
+  const drive=detailed();
+  ratio=Math.min(2.3,Math.max(drive?2.1:1.35,window.devicePixelRatio),Math.sqrt(2600000/(size.width*size.height)));
+  if(moving && drive)ratio=Math.min(1.06,Math.sqrt(620000/(size.width*size.height)));
+  const W=Math.round(size.width*ratio), H=Math.round(size.height*ratio);
+  if(!W||!H)return;
+  if(W!==width || H!==height) {
+    canvas.width=width=W;canvas.height=height=H;
+    frame=ctx.createImageData(W,H);pixels=new Uint32Array(frame.data.buffer);
+    depth=new Float32Array(W*H);hits=new Int8Array(W*H);
+  }
+  depth.fill(-Infinity);hits.fill(0);pixels.fill(0);
+  const model=curModel(),builder=model.b;
+  const points=builder.v.map((v,i)=>rotatePoint(cur==='servo' && i>=model.hingeStart?lidPosition(v):v));
+  let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+  for(const [x,y] of points) {
+    left=Math.min(left,x);right=Math.max(right,x);bottom=Math.min(bottom,y);top=Math.max(top,y);
+  }
+  const fitWidth=annotations&&!focusMode&&DATA[cur].mode?Math.max(.53,Math.min(.78,1-202/size.width)):.80;
+  const scale=zoom*Math.min(W*(drive?fitWidth:.79)/(right-left),H*(drive ? .90 : .86)/(top-bottom));
+  const target=drive&&focusMode?pivot(chosen):null;
+  const [w,h,d]=DATA[cur].size||[40,150,144];
+  const [mx,my]=target?rotatePoint([target[0]-w/2,h/2-target[1],target[2]+d/2]):[(right+left)/2,(top+bottom)/2];
+  const projected=points.map(([x,y,z])=>[W/2+(x-mx)*scale+offsetX*ratio,H/2-(y-my)*scale+offsetY*ratio,z]);
+  const tags=Object.fromEntries(DATA[cur].groups.map(([key],n)=>[key,n+1]));
+  const selected=tags[chosen[0]];
+  for(const face of builder.f) {
+    if(face.wire && !showWires) continue;
+    const [a,b,c]=face.i;
+    const normal=normv(cross(sub(points[b],points[a]),sub(points[c],points[a])));
+    const diffuse=Math.max(0,-normal[0]*0.32+normal[1]*0.65+normal[2]*0.63);
+    const base=face.g===chosen[0] ? [13,114,228].map((value,k)=>value*0.81+face.c[k]*0.32) : face.c;
+    const col=drive?meshColor(face,normal,points[a]):shadeCol(base,0.55+0.53*diffuse);
+    const color=0xff000000|(col[2]<<16)|(col[1]<<8)|(col[0]|0);
+    const tag=(tags[face.g]||0)*(face.wire?-1:1);
+    const luminance=.75+.25*Math.abs(normal[2]);
+    for(let k=1;k+1<face.i.length;k++)
+      triangle(projected[a],projected[face.i[k]],projected[face.i[k+1]],color,tag,face.map,k,luminance);
+  }
+  // A fine edge highlight preserves the actual shape and material inside the socket.
+  if(drive && !moving)softenContacts(scale,selected);
+  if(drive && selected){
+    const step=Math.ceil(1.25*ratio);
+    for(let i=step*W;i<hits.length-step*W;i++){
+      if(hits[i]===selected && (hits[i-step]!==selected||hits[i+step]!==selected||hits[i-step*W]!==selected||hits[i+step*W]!==selected))
+        pixels[i]=0xffffa709;
+    }
+  }
+  ctx.putImageData(frame,0,0);
+  labelHits=[];
+  if(drive){
+    const ground=document.querySelector('.ground');
+    ground.hidden=focusMode||zoom>1.1||Math.abs(pitch)>.71;
+    ground.style.bottom=(H/2-(top-bottom)*scale/2-offsetY*ratio)/ratio-size.height*.048+'px';
+    markPorts();
+  }else drawLabel(chosen);
+}
+function render() {
+  $('zoom').textContent=Math.round(zoom*100)+'%';
+  if(!pending){pending=true;requestAnimationFrame(paint)}
+}
+function hitTest(cx,cy) {
+  const rect=canvas.getBoundingClientRect(), x=Math.floor((cx-rect.left)*ratio), y=Math.floor((cy-rect.top)*ratio);
+  for(const [l,t,w,h,g] of labelHits) if(x/ratio>=l && x/ratio<=l+w && y/ratio>=t && y/ratio<=t+h) return g;
+  if(!hits || x<0 || x>=width || y<0 || y>=height) return;
+  return DATA[cur].groups[Math.abs(hits[y*width+x])-1]?.[0];
+}
+
+function focusView(){
+  $('btnFocus').setAttribute('aria-pressed',String(focusMode));
+  $('btnFocus').textContent=focusMode?'查看整机':'接口特写';
+  document.querySelector('.ground').hidden=focusMode || zoom>1.1;
+}
+function reset(front=false) {
+  const view=DATA[cur].angle || (detailed()?[.42,.193]:[-.43,.24]);
+  yaw=front?0:view[0]; pitch=front?0:view[1]; zoom=1;
+  focusMode=false;offsetX=offsetY=0;focusView();
+  render();
+}
+function selectGroup(id,focus=false) {
+  chosen=id==='overview'?overviewFor(cur):DATA[cur].groups.find(row=>row[0]===id);
+  for(const btn of $('groupList').children) btn.setAttribute('aria-pressed',String(btn.dataset.g===id));
+  $('dName').textContent=chosen[1];
+  $('dTerms').textContent=chosen[2];
+  $('dDesc').textContent=chosen[3];
+  $('dSource').textContent=chosen[4];
+  if(detailed()){
+    if(focus){
+      offsetX=offsetY=0;
+      const view={left:[1.18,.11],right:[-1.18,.11],bottom:[-.18,-1.10],top:[-.18,1.05]}[chosen[10]];
+      if(view)[yaw,pitch]=view;
+      else if(cur==='vfd'&&chosen[9]===true){yaw=-.07;pitch=.05}
+      else if(id==='cn5'){yaw=.16;pitch=1.06}
+      else if(focusMode || Math.cos(yaw)<.69 || Math.abs(pitch)>.62){yaw=cur==='servo' ? .095 : -.08;pitch=.045}
+      if(['cn4','panel'].includes(id))setLid(true);
+      if(typeof chosen[9]==='boolean')setLid(chosen[9]);
+      if(focusMode)zoom=pivot(chosen)[3];else zoom=1;
+    }
+    $('hint').textContent=focusMode?'右键拖动可平移':annotations?'点标注查看接口':'点击右侧分组定位';
+    focusView();
+  }else if(focus && (id==='bus' || Math.cos(yaw)<0.35 || zoom>1.6)) {
+    reset();
+    if(id==='bus')yaw=-1.04;
+  }
+  render();
+}
+function toggleLabels(on){
+  annotations=on;
+  $('btnLabels').setAttribute('aria-pressed',String(annotations));
+  if(detailed())selectGroup(chosen[0]);
+}
+$('btnFocus').onclick=()=>{
+  if(focusMode){reset();selectGroup('overview');return}
+  focusMode=true;
+  const first={servo:'cn3',plc:'in_term',ts635:'termin',vfd:lidOpen?'mains':'keypad'};
+  selectGroup(chosen[0]==='overview'?first[cur]:chosen[0],true);
+};
+$('btnLid').onclick=()=>{
+  if(focusMode||Math.cos(yaw)<.65||Math.abs(pitch)>.6)reset();
+  setLid(!lidOpen);
+  selectGroup('overview');
+};
+$('btnLabels').onclick=()=>{
+  if(focusMode||Math.cos(yaw)<.75||Math.abs(pitch)>.6)reset(true);
+  selectGroup('overview');
+  if(!annotations && cur!=='ts635'){
+    setLid(true);
+    if(cur==='vfd')pitch=Math.min(.08,pitch);
+  }
+  toggleLabels(!annotations);
+};
+$('btnRight').onclick=()=>{
+  reset();yaw=-.64;pitch=.165;selectGroup('overview');toggleLabels(false);
+};
+function selectProduct(id) {
+  cur=id;
+  document.body.classList.toggle('da',detailed());
+  setLid(false,false);
+  const product=DATA[cur];
+  $('hint').textContent=detailed()?'点击右侧分组定位':'选中接口组';
+  $('footnote').textContent=product.mode?'尺寸取自手册。内部间距、材质和外壳细节为示意，请按完整型号核对原图，勿据此施工。':detailed()?'外观比例按手册插图估算。请按具体机型核对原图，勿据此施工。':oldNote;
+  for(const btn of document.querySelectorAll('.tab')) btn.setAttribute('aria-pressed',String(btn.dataset.p===id));
+  $('pName').textContent=product.name;
+  $('scopeText').textContent=product.scope;
+  $('manualInfo').textContent=product.manual;
+  $('groupList').replaceChildren(...product.groups.map(([key,title],n)=>{
+    const btn=document.createElement('button');
+    btn.className='gbtn';btn.dataset.g=key;
+    const num=document.createElement('span');
+    num.textContent=String(n+1).padStart(2,'0');
+    btn.append(num,title);
+    btn.onclick=()=>selectGroup(key,true);
+    return btn;
+  }));
+  document.querySelector('aside').scrollTop=0;
+  reset();
+  selectGroup(detailed()?'overview':product.groups[0][0]);
+  toggleLabels(false);
+}
+for(const btn of document.querySelectorAll('.tab')) btn.onclick=()=>selectProduct(btn.dataset.p);
+$('btnReset').onclick=()=>{
+  reset();
+  if(detailed()){setLid(false);selectGroup('overview');toggleLabels(false)}
+};
+$('btnFront').onclick=()=>{reset(true);if(detailed())selectGroup('overview')};
+$('btnIn').onclick=()=>{zoom=Math.min(detailed()?5.5:2.6,zoom*1.2);render()};
+$('btnOut').onclick=()=>{zoom=Math.max(0.45,zoom/1.2);render()};
+$('btnWire').onclick=()=>{
+  showWires=!showWires;
+  $('btnWire').setAttribute('aria-pressed',String(showWires));
+  render();
+};
+canvas.addEventListener('keydown',e=>{
+  switch(e.key){
+    case 'Home': $('btnReset').click();break;
+    case 'ArrowLeft': yaw-=0.15;break;
+    case 'ArrowRight': yaw+=0.15;break;
+    case 'ArrowUp': pitch=Math.max(-1.25,pitch-0.15);break;
+    case 'ArrowDown': pitch=Math.min(1.25,pitch+0.15);break;
+    case '+': case '=': $('btnIn').click();break;
+    case '-': $('btnOut').click();break;
+    default:return;
+  }
+  e.preventDefault();
+  render();
+});
+/* 指针交互：拖动旋转、滚轮缩放、双指缩放、点击选中 */
+var pointers = new Map();
+var lastX = 0, lastY = 0, downX = 0, downY = 0, dragged = false, pinchLast = 0;
+canvas.addEventListener("pointerdown", function (e) {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  lastX = downX = e.clientX; lastY = downY = e.clientY;
+  dragged = false; pinchLast = 0;
+});
+canvas.addEventListener("pointermove", function (e) {
+  if (!pointers.has(e.pointerId)) { return; }
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    var arr = Array.from(pointers.values());
+    var d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+    if (pinchLast > 0 && d > 0) { zoom = clamp(zoom * d / pinchLast, 0.45, detailed()?5.5:2.6); }
+    pinchLast = d; dragged = true; duringMotion();render(); return;
+  }
+  if (pointers.size !== 1) { return; }
+  var dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 6) { dragged = true; }
+  if (!dragged) { return; }
+  duringMotion();
+  if(detailed() && ((e.buttons & 2) || e.shiftKey)){
+    offsetX+=dx;offsetY+=dy;render();return;
+  }
+  yaw += dx * 0.01;
+  pitch = clamp(pitch + dy * 0.01, -1.25, 1.25);
+  render();
+});
+function endPointer(e) {
+  var wasDown = pointers.has(e.pointerId);
+  pointers.delete(e.pointerId);
+  if (pointers.size===1) {
+    const point=pointers.values().next().value;
+    lastX=point.x;lastY=point.y;pinchLast=0;
+  }
+  if (e.type==="pointerup" && wasDown && pointers.size === 0 && !dragged) {
+    var g = hitTest(e.clientX, e.clientY);
+    if (g && e.button===0) {
+      if(detailed() && g==='panel' && !lidOpen) setLid(true);
+      selectGroup(g,detailed() && (focusMode||!!DATA[cur].mode&&['in_term','out_term','port0','port12'].includes(g)));
+    } else if(detailed() && !focusMode)selectGroup('overview');
+  }
+  if (pointers.size === 0) { dragged = false; pinchLast = 0; }
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("wheel", function (e) {
+  e.preventDefault();
+  duringMotion();
+  const prior=zoom;
+  zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0012), 0.45, detailed()?5.5:2.6);
+  if(detailed()){
+    const r=canvas.getBoundingClientRect(), f=zoom/prior;
+    offsetX=offsetX*f+(e.clientX-r.left-r.width/2)*(1-f);
+    offsetY=offsetY*f+(e.clientY-r.top-r.height/2)*(1-f);
+    focusView();
+  }
+  render();
+}, { passive: false });
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+
+function openInitialProduct(){
+  const link=location.protocol==='file:'?location.hash.slice(1):'';
+  selectProduct(Object.hasOwn(DATA,link)?link:document.documentElement.dataset.start);
+}
+openInitialProduct();
+window.addEventListener('hashchange',openInitialProduct);
+new ResizeObserver(render).observe($('stage'));
+</script>
+</body>
+</html>

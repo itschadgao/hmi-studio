@@ -1,0 +1,25 @@
+{
+  "sizing-009": {
+    "inputValid": true,
+    "exception": "OverflowError",
+    "message": "cannot convert float infinity to integer"
+  },
+  "pid-010": {
+    "inputValid": true,
+    "exception": "OverflowError",
+    "message": "cannot fit 'int' into an index-sized integer"
+  },
+  "sequence-009": {
+    "inputValid": true,
+    "check": {
+      "issues": [],
+      "errors": 0,
+      "warnings": 0,
+      "reachable": [
+        "x1",
+        "x2",
+        "x3"
+      ]
+    }
+  }
+}

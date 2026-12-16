@@ -1,0 +1,38 @@
+﻿程序框架：标准分层（HMI Studio 生成，2026-12-10 21:13）
+平台：CODESYS 3.5 SP18 及以上
+参数：块名前缀 = （空），电机数量 = 2，开关阀数量 = 2，调节周期 ms = 100
+
+一、导入
+在 CODESYS 中选中“应用程序”（Application），菜单 工程 › 导入 PLCopenXML，选择 标准分层.xml，全部导入。
+文件夹结构写在 XML 中；如果导入后没有出现文件夹，可按第三部分手动整理。
+
+二、任务配置（XML 中不含任务，导入后在“任务配置”中设置）
+  PRG_Main：加到 MainTask，或在 PLC_PRG 中调用
+  PRG_Cyclic：新建循环任务，周期 100 ms，把本程序加入该任务
+  PRG_Startup：由主循环程序在第一个周期调用一次
+
+三、文件夹
+  00_入口：PRG_Main、PRG_Cyclic、PRG_Startup
+  00_功能块库：UDT_Motor、FB_MotorDol、FB_Valve2Pos
+  01_输入映射：PRG_InputMap
+  02_模式管理：PRG_ModeManager
+  03_设备控制：PRG_DeviceControl、PRG_Regulation
+  04_报警：PRG_AlarmSummary
+  05_输出映射：PRG_OutputMap
+  06_启动与诊断：PRG_Init、PRG_Diagnostic
+  07_数据：UDT_Mode、GVL_Hmi、GVL_Param、GVL_DeviceData、GVL_IoImage、GVL_Alarm
+
+附、IO 映射与报警（按点表生成）
+  点表：sample-C-CODESYS地址旧变量名.points.json
+  输入 38 点、输出 26 点在映射块中与 IO 映像数据块对应，变量来自点表导出的 GVL_IO，请先导入。
+  模拟量：0 点按原表量程换算为工程量（满量程 27648），12 点没有量程，按原始值复制。
+  报警：5 条，写入报警字的各个位；HMI 中按“报警清单.csv”建离散量报警，触发变量为报警字、位号见清单。
+  报警按高电平触发；常闭触点的故障信号请在报警采集中取反。
+
+四、说明
+  生成的块只有结构、区域注释和调用，区域里的控制逻辑需要自己编写。
+  生成结果尚未在博途和 CODESYS 实机上编译验证，导入后请先编译一次，有问题请反馈。
+
+五、生成时的提示
+  入口“诊断”：CODESYS 没有诊断中断 OB，未生成入口；它调用的块已生成，可在异常处理中调用
+  5 条报警按高电平触发生成；常闭触点的故障信号请在报警采集中取反

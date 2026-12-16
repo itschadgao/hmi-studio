@@ -1,0 +1,86 @@
+{
+  "id": "d1f76bdfd791",
+  "name": "光电定位步序",
+  "description": "",
+  "blockName": "FB_PhotoStop",
+  "initial": "advance",
+  "variables": [
+    {
+      "name": "Push",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "Home",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "AtMark",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "GapMM",
+      "type": "Real",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "TravelMM",
+      "type": "Real",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "advance",
+      "no": 10,
+      "name": "前进找标",
+      "comment": "",
+      "timeout": 1600.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Push",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "no": 20,
+      "name": "滑台返回",
+      "comment": "",
+      "timeout": 1600.0,
+      "actions": []
+    }
+  ],
+  "transitions": [
+    {
+      "id": "mark",
+      "from": "advance",
+      "to": "back",
+      "condition": "AtMark",
+      "comment": ""
+    },
+    {
+      "id": "home",
+      "from": "back",
+      "to": "advance",
+      "condition": "Home",
+      "comment": ""
+    }
+  ],
+  "created_at": "2026-12-14T00:14:01+08:00",
+  "updated_at": "2026-12-14T00:14:01.881994+08:00"
+}

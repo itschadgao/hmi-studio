@@ -1,0 +1,66 @@
+﻿程序框架：标准分层（HMI Studio 生成，2026-12-10 21:13）
+平台：博途 V20 及以上（S7-1500 / S7-1200）
+参数：块名前缀 = （空），电机数量 = 2，开关阀数量 = 2，调节周期 ms = 100
+
+一、导入源文件
+在项目树 PLC › 外部源文件 中“添加新的外部文件”，选中下列全部文件，再全选这些外部源文件，右键“从源生成块”。
+文件已按依赖排好编号：数据类型、功能块库、数据块、实例数据块、FC、入口 FC。
+
+  01_UDT_Motor.udt
+  02_FB_MotorDol.scl
+  03_FB_Valve2Pos.scl
+  04_UDT_Mode.udt
+  05_DB_Hmi.db
+  06_DB_Param.db
+  07_DB_DeviceData.db
+  08_DB_IoImage.db
+  09_DB_Alarm.db
+  10_IDB_Motor1.db
+  11_IDB_Motor2.db
+  12_IDB_Valve1.db
+  13_IDB_Valve2.db
+  14_FC_InputMap.scl
+  15_FC_ModeManager.scl
+  16_FC_DeviceControl.scl
+  17_FC_Regulation.scl
+  18_FC_AlarmSummary.scl
+  19_FC_OutputMap.scl
+  20_FC_Init.scl
+  21_FC_Diagnostic.scl
+  22_FC_Main.scl
+  23_FC_Cyclic.scl
+  24_FC_Startup.scl
+  25_FC_Diag.scl
+  报警清单.csv
+
+二、新建 OB 并调用入口
+  FC_Main：在程序循环 OB1（Main）中调用本 FC，写一行  "FC_Main"();
+  FC_Cyclic：在循环中断 OB30 中调用本 FC，周期 100 ms，写一行  "FC_Cyclic"();
+  FC_Startup：在启动 OB100（Startup）中调用本 FC，写一行  "FC_Startup"();
+  FC_Diag：在诊断中断 OB82、机架或站故障 OB86、编程错误 OB121 中按需调用本 FC，写一行  "FC_Diag"();
+
+三、建议的程序块文件夹（从源生成的块在“程序块”根目录，可按此拖入文件夹）
+  00_入口：FC_Main、FC_Cyclic、FC_Startup、FC_Diag
+  00_功能块库：UDT_Motor、FB_MotorDol、FB_Valve2Pos
+  01_输入映射：FC_InputMap
+  02_模式管理：FC_ModeManager
+  03_设备控制：IDB_Motor1、IDB_Motor2、IDB_Valve1、IDB_Valve2、FC_DeviceControl、FC_Regulation
+  04_报警：FC_AlarmSummary
+  05_输出映射：FC_OutputMap
+  06_启动与诊断：FC_Init、FC_Diagnostic
+  07_数据：UDT_Mode、DB_Hmi、DB_Param、DB_DeviceData、DB_IoImage、DB_Alarm
+
+附、IO 映射与报警（按点表生成）
+  点表：sample-B-2.points.json
+  输入 38 点、输出 26 点在映射块中与 IO 映像数据块对应，变量来自PLC 变量表（点表导出的博途变量表），请先导入。
+  模拟量：12 点按原表量程换算为工程量（满量程 27648），0 点没有量程，按原始值复制。
+  报警：6 条，写入报警字的各个位；HMI 中按“报警清单.csv”建离散量报警，触发变量为报警字、位号见清单。
+  报警按高电平触发；常闭触点的故障信号请在报警采集中取反。
+
+四、说明
+  生成的块只有结构、区域注释和调用，区域里的控制逻辑需要自己编写。
+  生成结果尚未在博途和 CODESYS 实机上编译验证，导入后请先编译一次，有问题请反馈。
+
+五、生成时的提示
+  12 个模拟量按原表量程换算，满量程按 27648（西门子模块常用值）；其他模块请改满量程参数
+  6 条报警按高电平触发生成；常闭触点的故障信号请在报警采集中取反

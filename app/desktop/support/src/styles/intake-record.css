@@ -1,0 +1,36 @@
+/* Both intake routes use the same controls. Size them against the form, not the window. */
+.ticket-intake-form:has(.intake-record) { gap: clamp(14px, 1.6cqw, 20px); }
+.intake-sheet:has(.intake-record) { padding-top: clamp(20px, 3cqw, 40px); padding-bottom: 22px; }
+.ticket-intake-form .ticket-fields { row-gap: 14px; }
+.intake-record { container: record / inline-size; min-width: 0; color: var(--c-text); }
+.record-head, .record-fields, .record-readings, .record-more { display: grid; align-items: start; gap: 12px; }
+.record-head { grid-template-columns: 1fr auto; align-items: center; padding-top: 15px; border-top: 1px solid var(--c-line); margin-bottom: 13px; }
+.record-head h2 { margin: 0; font-size: 15px; line-height: 1.55; font-weight: 630; }
+.record-hint, .record-count, .record-extra > summary span { font-size: 12px; font-weight: 400; color: var(--c-text-3); }
+.record-fields { grid-template-columns: 1.2fr 1fr 1fr; }
+.record-readings { grid-template-columns: minmax(0,1.6fr) repeat(2,minmax(0,1fr)) minmax(0,.8fr); }
+.record-field { display: grid; min-width: 0; gap: 6px; position: relative; }
+.record-field > span:first-child { font-weight: 550; font-size: 13px; }
+.record-field :is(input,select,textarea) { width: 100%; min-width: 0; font-size: 13px; padding-inline: 10px; }
+.record-field :is(input,select) { height: 36px; }
+.record-detail { margin-top: 13px; }
+.intake-record .record-detail .textarea { min-height: 76px; max-height: 300px; resize: vertical; line-height: 1.6; padding: 9px 11px; }
+.record-count { position: absolute; right: 0; top: 0; font-variant-numeric: tabular-nums; }
+.record-count.is-error { color: var(--c-danger); }
+.record-bottom { margin-top: 10px; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: start; }
+.record-bottom summary { padding: 4px 0; cursor: pointer; color: var(--c-accent); font-size: 13px; font-weight: 500; width: fit-content; }
+.record-extra > summary span { margin-left: 9px; }
+.record-more { padding: 10px 0 6px; }
+.record-bottom details[open] { grid-column: 1 / -1; }
+.record-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; padding: 12px 14px; line-height: 1.65; font: inherit; font-size: 13px; border-left: 3px solid var(--c-accent); background: var(--c-accent-soft); max-height: 215px; overflow: auto; }
+@container record (max-width: 500px) {
+  .record-head { grid-template-columns: 1fr; gap: 3px; }
+  .record-fields, .record-readings { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .record-topic { grid-column: 1 / -1; }
+  .record-field :is(input,select) { height: 33px; }
+  .record-bottom { gap: 3px 8px; }
+  .record-extra > summary span { display: none; }
+}
+@container record (max-width: 258px) {
+  .record-readings, .record-fields, .record-bottom { grid-template-columns: minmax(0,1fr); }
+}

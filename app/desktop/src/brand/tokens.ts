@@ -1,0 +1,67 @@
+// "画面工坊": a screen being composed from panels. Same geometry as assets/hmi-studio.ico
+// (rendered by tmp/T012/icon.py), so window, taskbar and in-app marks match.
+const brandArtwork = [
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">',
+  '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b8eff"/><stop offset="1" stop-color="#0059c9"/></linearGradient></defs>',
+  '<rect x="1" y="1" width="30" height="30" rx="7.5" fill="url(#g)"/>',
+  '<rect x="6.5" y="8" width="19" height="13.5" rx="2.5" fill="#fff"/>',
+  '<rect x="8.5" y="10" width="7.5" height="9.5" rx="1.2" fill="#0b6bdc"/>',
+  '<rect x="17.5" y="10" width="6" height="4" rx="1.2" fill="#7fb6ff"/>',
+  '<rect x="17.5" y="15.5" width="6" height="4" rx="1.2" fill="#7fb6ff"/>',
+  '<rect x="12" y="23.5" width="8" height="1.9" rx=".95" fill="#fff" fill-opacity=".92"/>',
+  '</svg>',
+].join('')
+const brandMark = 'url("data:image/svg+xml,' + encodeURIComponent(brandArtwork) + '")'
+
+export const HMI_THEME_TOKENS = {
+  '--studio-specific-hmi-brand-mark': { light: brandMark, dark: brandMark },
+  '--studio-specific-hmi-workbench-header': { light: '#edeef1', dark: '#18181a' },
+  '--studio-specific-hmi-workbench-panel': { light: '#ffffff', dark: '#242426' },
+  '--studio-specific-hmi-workbench-tools': { light: '#ffffff', dark: '#2c2c2e' },
+  // Window ground: title bar, gutters, canvas mat and status bar share it; panels float on it as cards.
+  '--studio-specific-hmi-window': { light: '#edeef1', dark: '#18181a' },
+  // Home sidebar: one step deeper than the window ground, so content reads as the front layer.
+  '--studio-specific-hmi-sidebar-ground': { light: '#e4e5e9', dark: '#121214' },
+  '--studio-specific-hmi-workbench-stage': { light: '#edeef1', dark: '#18181a' },
+  '--studio-alias-bg-base': { light: '#ffffff', dark: '#1e1e1e' },
+  '--studio-alias-bg-layer-1': { light: '#ffffff', dark: '#2a2a2c' },
+  '--studio-alias-bg-layer-2': { light: '#ffffff', dark: '#323234' },
+  '--studio-alias-bg-layer-3': { light: '#ffffff', dark: '#3a3a3c' },
+  '--studio-alias-bg-overlay': { light: '#f2f2f4', dark: '#2c2c2e' },
+  '--studio-specific-sidebar-fill': { light: '#ffffff', dark: '#242426' },
+  '--studio-alias-label-primary': { light: '#1d1d1f', dark: '#f5f5f7' },
+  '--studio-alias-label-secondary': { light: '#636368', dark: '#a1a1a6' },
+  '--studio-alias-label-tertiary': { light: '#86868b', dark: '#8e8e93' },
+  '--studio-alias-border-l1': { light: 'rgba(0, 0, 0, 0.04)', dark: 'rgb(255 255 255 / 8%)' },
+  '--studio-alias-border-l2': { light: 'rgba(0, 0, 0, 0.1)', dark: 'rgb(255 255 255 / 12%)' },
+  '--studio-alias-border-l3': { light: 'rgba(0, 0, 0, 0.12)', dark: 'rgb(255 255 255 / 18%)' },
+  '--studio-alias-border-l4': { light: 'rgba(0, 0, 0, 0.16)', dark: 'rgb(255 255 255 / 18%)' },
+  '--studio-alias-interactive-bg-hover': { light: 'rgb(0 0 0 / 5%)', dark: 'rgb(255 255 255 / 7%)' },
+  '--studio-alias-interactive-bg-active': { light: 'rgb(0 0 0 / 9%)', dark: 'rgb(255 255 255 / 12%)' },
+  '--studio-alias-interactive-bg-hover-accent': { light: 'rgb(0 0 0 / 7%)', dark: 'rgb(255 255 255 / 10%)' },
+  '--studio-alias-interactive-bg-hover-solid': { light: '#ececf0', dark: '#323234' },
+  '--studio-alias-appearance-selected-fill': { light: 'var(--studio-specific-hmi-accent-soft)', dark: 'var(--studio-specific-hmi-accent-soft)' },
+  '--studio-alias-appearance-selected-border': { light: 'var(--studio-specific-hmi-accent)', dark: 'var(--studio-specific-hmi-accent)' },
+  // Accent follows the macOS system blue family; filled seats stay deep enough for white ink (>= 5:1 both themes).
+  '--studio-alias-button-info-fill': { light: '#0064d2', dark: '#0b6bdc' },
+  '--studio-alias-button-info-hover': { light: '#0058ba', dark: '#1a78e8' },
+  '--studio-alias-state-business-primary': { light: '#0064d2', dark: '#4da3ff' },
+  '--studio-specific-hmi-accent': { light: '#0064d2', dark: '#4da3ff' },
+  '--studio-specific-hmi-accent-hover': { light: '#0058ba', dark: '#6cb4ff' },
+  '--studio-specific-hmi-accent-fill': { light: '#0064d2', dark: '#0b6bdc' },
+  '--studio-specific-hmi-accent-fill-hover': { light: '#0058ba', dark: '#1a78e8' },
+  '--studio-specific-hmi-accent-soft': { light: 'rgb(0 100 210 / 12%)', dark: 'rgb(77 163 255 / 18%)' },
+  '--studio-specific-hmi-on-accent': { light: '#ffffff', dark: '#ffffff' },
+  '--studio-specific-hmi-warn': { light: '#b7791f', dark: '#e0a43a' },
+  '--studio-specific-hmi-danger': { light: '#c4483a', dark: '#e5604f' },
+  '--studio-specific-hmi-success': { light: '#1f8a5b', dark: '#3fb57a' },
+  '--studio-specific-hmi-canvas-mat': { light: '#edeef1', dark: '#18181a' },
+  '--studio-specific-hmi-canvas-dot': { light: 'rgb(0 0 0 / 9%)', dark: 'rgb(255 255 255 / 7%)' },
+  // Drawn over the HMI page itself, whose background is project content (light or dark) rather than shell chrome.
+  '--studio-specific-hmi-screen-grid': { light: 'rgb(128 128 128 / 14%)', dark: 'rgb(128 128 128 / 14%)' },
+  '--studio-specific-hmi-platform-mcgs': { light: '#285ea6', dark: '#80aef2' },
+  '--studio-specific-hmi-platform-weintek': { light: '#117182', dark: '#76c8db' },
+  '--studio-specific-hmi-platform-flexem': { light: '#925221', dark: '#ecab70' },
+  '--studio-specific-hmi-platform-siemens': { light: '#216f61', dark: '#77c7af' },
+  '--studio-specific-hmi-platform-kinco': { light: '#5e666d', dark: '#9aa5ac' },
+} satisfies Record<string, { light: string; dark: string }>

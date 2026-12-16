@@ -1,0 +1,114 @@
+{
+  "name": "贴标机（示例）",
+  "description": "125 mm/s 连续送瓶，剥标板前按配方速度定时。贴标位置为距工件前沿 10 ± 1 mm。",
+  "sequenceId": "000000000000",
+  "scanMs": 1,
+  "seed": 1,
+  "devices": [
+    {
+      "id": "Feed",
+      "name": "进瓶输送带",
+      "kind": "conveyor",
+      "run": "FeedRun",
+      "params": {
+        "speed": 125,
+        "length": 265,
+        "partLength": 90,
+        "exit": "remove",
+        "sensors": [
+          {
+            "id": "ProductDetected",
+            "at": 105,
+            "input": "ProductDetected"
+          },
+          {
+            "id": "LabelDetected",
+            "at": 265,
+            "input": "LabelDetected",
+            "when": "Part.labeled"
+          }
+        ],
+        "spawn": {
+          "interval": 1950,
+          "jitter": 0,
+          "maxParts": 3
+        }
+      }
+    },
+    {
+      "id": "Head",
+      "name": "贴标头",
+      "kind": "labeler",
+      "dispense": "Dispense",
+      "gap": "LabelGap",
+      "low": "LabelLow",
+      "ready": "LabelReady",
+      "params": {
+        "conveyor": "Feed",
+        "at": 165,
+        "labelLength": 54,
+        "speed": {
+          "follow": 1
+        },
+        "a": 8000,
+        "stock": 40,
+        "lowAt": 5,
+        "speedTol": 3
+      }
+    }
+  ],
+  "interlocks": [],
+  "quality": [
+    {
+      "id": "label_position",
+      "name": "贴标位置 10 ± 1 mm",
+      "expr": "Part.labelOffset >= 9 AND Part.labelOffset <= 11"
+    }
+  ],
+  "faults": [
+    {
+      "id": "stock_empty",
+      "name": "标签用完",
+      "kind": "no_label",
+      "target": "Head",
+      "expect": "alarm",
+      "alarmSteps": [
+        90
+      ]
+    },
+    {
+      "id": "slow_label",
+      "name": "出标速度变慢",
+      "kind": "slow",
+      "target": "Head",
+      "factor": 1.25,
+      "expect": "any"
+    },
+    {
+      "id": "product_off",
+      "name": "产品检测常断",
+      "kind": "stuck_off",
+      "target": "ProductDetected",
+      "expect": "alarm",
+      "alarmSteps": [
+        91
+      ]
+    }
+  ],
+  "scene": {
+    "file": null,
+    "bindings": [],
+    "camera": {
+      "position": [
+        0.88,
+        0.89,
+        1.05
+      ],
+      "target": [
+        0.14,
+        0.3,
+        0
+      ]
+    }
+  }
+}

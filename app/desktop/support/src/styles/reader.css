@@ -1,0 +1,528 @@
+/* 原文排版组件样式（F21 建立，F49 按 D24 重做）。
+ * 类名统一 mt- 前缀；颜色只用 tokens.css 里已有的变量。
+ * 结构见 textFormat.ts：
+ *   段落 mt-p、标题 mt-h/mt-h-num/mt-h-text、列表 mt-list/mt-li/mt-num、
+ *   选项 mt-options/mt-opt-num、提示框 mt-callout、标签 mt-tag、数值 mt-val、
+ *   强调 mt-em、表格 mt-table、参数表 mt-params、图占位 mt-figure、高亮 mt-mark。
+ */
+
+.mt-root {
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: 1.75;
+  color: var(--c-text);
+  max-width: 46em;
+  overflow-wrap: break-word;
+}
+
+.mt-root .mt-p {
+  margin: 0 0 0.85em;
+}
+
+/* ---- 标题：章节号等宽强调色 + 标题加粗 + 下方浅分隔线 ---- */
+.mt-root .mt-h {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55em;
+  margin: 1.6em 0 0.7em;
+  padding-bottom: 0.45em;
+  border-bottom: 1px solid var(--c-line-soft);
+  font-weight: 700;
+  color: var(--c-ink);
+  line-height: 1.45;
+}
+
+.mt-root .mt-h-num {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--c-accent);
+}
+
+.mt-root .mt-h-text {
+  min-width: 0;
+}
+
+.mt-root .mt-h1 {
+  font-size: 16px;
+}
+
+.mt-root .mt-h2 {
+  font-size: 15px;
+}
+
+.mt-root .mt-h3 {
+  font-size: 14px;
+}
+
+.mt-root > .mt-h:first-child {
+  margin-top: 0;
+}
+
+/* ---- 列表：圆点用 CSS 装饰（不进 textContent），编号 / 选项保留原文字 ---- */
+.mt-root .mt-list,
+.mt-root .mt-options {
+  list-style: none;
+  margin: 0 0 0.85em;
+  padding: 0;
+}
+
+.mt-root .mt-li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55em;
+  margin: 0 0 0.3em;
+}
+
+.mt-root .mt-li:last-child {
+  margin-bottom: 0;
+}
+
+.mt-root .mt-li::before {
+  content: "•";
+  flex: none;
+  width: 0.75em;
+  font-size: 1.05em;
+  line-height: 1;
+  color: var(--c-accent);
+}
+
+.mt-root .mt-li-num::before,
+.mt-root .mt-li-opt::before {
+  content: none;
+}
+
+.mt-root .mt-li-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.mt-root .mt-num {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+/* 选项行：数字等宽加粗，冒号照原文保留 */
+.mt-root .mt-options {
+  margin-left: 0.1em;
+}
+
+.mt-root .mt-li-opt {
+  gap: 0;
+}
+
+.mt-root .mt-opt-num {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+/* ---- 提示框：注意 / 注 / 提示（琥珀）、警告（橙）、危险与严禁（红） ---- */
+.mt-root .mt-callout {
+  margin: 0.9em 0;
+  padding: 12px 14px;
+  border: 1px solid var(--c-safety-border);
+  border-radius: var(--r-md);
+  background: var(--c-safety-bg);
+}
+
+.mt-root .mt-callout-title {
+  margin-bottom: 6px;
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  line-height: 18px;
+  color: var(--c-safety-text);
+}
+
+.mt-root .mt-callout-title::before {
+  content: "⚠";
+  margin-right: 5px;
+}
+
+.mt-root .mt-callout-body > :last-child {
+  margin-bottom: 0;
+}
+
+.mt-root .mt-callout .mt-p {
+  margin-bottom: 0.4em;
+}
+
+.mt-root .mt-callout .mt-list,
+.mt-root .mt-callout .mt-options {
+  margin-bottom: 0;
+}
+
+.mt-root .mt-callout.is-warn {
+  border-color: var(--c-warning);
+}
+
+.mt-root .mt-callout.is-warn .mt-callout-title {
+  color: var(--c-warning);
+}
+
+.mt-root .mt-callout.is-danger {
+  border-color: color-mix(in srgb, var(--c-danger) 45%, var(--c-panel));
+  background: color-mix(in srgb, var(--c-danger) 6%, var(--c-panel));
+}
+
+.mt-root .mt-callout.is-danger .mt-callout-title {
+  color: var(--c-danger);
+}
+
+/* ---- 行内：标签、数值、强调、高亮 ---- */
+.mt-root .mt-tag {
+  display: inline;
+  margin: 0 1px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: var(--c-accent-soft);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  font-weight: 600;
+  line-height: inherit;
+  color: var(--c-accent-hover);
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+button.mt-tag {
+  cursor: pointer;
+  appearance: none;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+button.mt-tag:hover {
+  background: color-mix(in srgb, var(--c-accent) 28%, var(--c-panel));
+  color: var(--c-accent-hover);
+}
+
+button.mt-tag:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+
+.mt-root .mt-tag.is-unknown,
+.mt-root button.mt-tag:disabled {
+  background: var(--c-subtle);
+  color: var(--c-text-4);
+  cursor: default;
+}
+
+.mt-root .mt-val {
+  font-family: var(--font-mono);
+  font-size: 0.94em;
+  font-weight: 600;
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.mt-root .mt-em {
+  font-weight: 700;
+  color: var(--c-danger);
+}
+
+.mt-root .mt-mark {
+  background: var(--c-highlight);
+  color: inherit;
+  border-radius: var(--r-sm);
+  padding: 0 1px;
+}
+
+/* ---- 普通表格（v3 table）：表名 + 表头 + 细线，宽表横向滚动 ---- */
+.mt-table {
+  margin: 0.9em 0;
+}
+
+.mt-table-name {
+  margin-bottom: 6px;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+
+.mt-table-scroll {
+  overflow-x: auto;
+  border-radius: var(--r-sm);
+}
+
+.mt-table-grid {
+  width: 100%;
+  min-width: 32em;
+  border-collapse: collapse;
+  font-size: var(--fs-base);
+  line-height: 1.6;
+}
+
+.mt-table-grid th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-subtle);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--c-text-2);
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* 功能参数表：字号小一档；读者页固定列宽，名称不再被挤成竖排 */
+.mt-table-grid.is-codes {
+  font-size: 13px;
+}
+
+.mt-table:not(.mt-compact) .mt-table-grid.is-codes {
+  table-layout: fixed;
+  min-width: 40em;
+}
+
+/* 侧栏（compact）：不固定宽度，缺省值 / 设定范围不拆行，说明列自己换行 */
+.mt-table.mt-compact .mt-table-grid.is-codes {
+  table-layout: auto;
+  min-width: 0;
+}
+
+.mt-table.mt-compact .mt-table-grid.is-codes.is-5col td:nth-child(3),
+.mt-table.mt-compact .mt-table-grid.is-codes.is-5col td:nth-child(4) {
+  white-space: nowrap;
+}
+
+.mt-table-grid.is-codes th,
+.mt-table-grid.is-codes td {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.mt-table-grid td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--c-line-soft);
+  color: var(--c-text);
+  vertical-align: top;
+}
+
+.mt-table-grid tr:last-child td {
+  border-bottom: none;
+}
+
+/* ---- 参数表（v3 param）：功能码 / 名称 / 缺省值 / 更改，说明在下一行 ---- */
+.mt-params {
+  margin: 0.9em 0;
+}
+
+.mt-param-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--fs-base);
+  line-height: 1.6;
+}
+
+.mt-param-table col.c-code {
+  width: 21%;
+}
+
+.mt-param-table col.c-name {
+  width: 33%;
+}
+
+.mt-param-table col.c-def {
+  width: 24%;
+}
+
+.mt-param-table col.c-change {
+  width: 12%;
+}
+
+.mt-param-table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-subtle);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--c-text-2);
+  text-align: left;
+}
+
+.mt-param-main td {
+  padding: 10px 10px 4px;
+  color: var(--c-text);
+  vertical-align: top;
+}
+
+.mt-param-code {
+  white-space: nowrap;
+}
+
+.mt-param-name {
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.mt-param-change {
+  font-family: var(--font-mono);
+  color: var(--c-text-2);
+  text-align: center;
+}
+
+.mt-param-desc > td {
+  padding: 2px 10px 12px;
+  border-bottom: 1px solid var(--c-line-soft);
+  color: var(--c-text-2);
+  vertical-align: top;
+}
+
+.mt-param-table tr:last-child > td {
+  border-bottom: none;
+}
+
+.mt-param-desc .mt-p {
+  margin-bottom: 0.45em;
+}
+
+.mt-param-desc .mt-list,
+.mt-param-desc .mt-options {
+  margin-bottom: 0.45em;
+}
+
+.mt-param-range {
+  margin-top: 4px;
+  font-size: var(--fs-meta);
+  line-height: 1.6;
+  color: var(--c-text-4);
+}
+
+/* ---- 图占位块：虚线框 + 图名 + 页码 + 可折叠的图中文字 ---- */
+.mt-figure {
+  margin: 0.9em 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-canvas);
+}
+
+.mt-figure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.mt-figure-head::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 10px;
+  margin-top: 3px;
+  border: 1px solid var(--c-text-4);
+  border-radius: var(--r-sm);
+  background:
+    linear-gradient(135deg, transparent 46%, var(--c-text-4) 46%, var(--c-text-4) 54%, transparent 54%);
+  opacity: 0.7;
+  align-self: center;
+}
+
+.mt-figure-name {
+  flex: 1 1 18em;
+  min-width: 0;
+  font-size: var(--fs-meta);
+  line-height: 1.6;
+  color: var(--c-text-3);
+}
+
+.mt-figure-page {
+  flex: none;
+  font-size: var(--fs-tiny);
+  color: var(--c-text-4);
+  white-space: nowrap;
+}
+
+.mt-figure-more {
+  margin-top: 8px;
+}
+
+.mt-figure-more > summary {
+  cursor: pointer;
+  font-size: var(--fs-tiny);
+  color: var(--c-text-4);
+  list-style: none;
+}
+
+.mt-figure-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mt-figure-more > summary::before {
+  content: "▸";
+  margin-right: 4px;
+}
+
+.mt-figure-more[open] > summary::before {
+  content: "▾";
+}
+
+.mt-figure-body {
+  margin-top: 6px;
+  padding-left: 12px;
+  border-left: 2px solid var(--c-line-soft);
+  font-size: var(--fs-meta);
+  line-height: 1.7;
+  color: var(--c-text-3);
+}
+
+/* 区块收尾：最后一个块不留段距 */
+.mt-root > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---- 侧栏紧凑模式 ---- */
+.mt-root.mt-compact,
+.mt-params.mt-compact,
+.mt-table.mt-compact,
+.mt-figure.mt-compact {
+  font-size: var(--fs-sm);
+}
+
+.mt-root.mt-compact .mt-p {
+  margin-bottom: 0.6em;
+}
+
+.mt-root.mt-compact .mt-h {
+  margin: 1.1em 0 0.5em;
+}
+
+.mt-root.mt-compact .mt-list,
+.mt-root.mt-compact .mt-options {
+  margin-bottom: 0.6em;
+}
+
+.mt-root.mt-compact .mt-callout {
+  padding: 9px 11px;
+}
+
+.mt-params.mt-compact .mt-param-table,
+.mt-table.mt-compact .mt-table-grid {
+  font-size: var(--fs-sm);
+}
+
+.mt-params.mt-compact th,
+.mt-params.mt-compact .mt-param-main td,
+.mt-params.mt-compact .mt-param-desc > td {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.mt-table.mt-compact th,
+.mt-table.mt-compact td {
+  padding: 6px 8px;
+}
+
+.mt-table.mt-compact .mt-table-grid {
+  min-width: 26em;
+}
+

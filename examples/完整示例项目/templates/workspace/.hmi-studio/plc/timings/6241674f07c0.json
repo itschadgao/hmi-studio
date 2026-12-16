@@ -1,0 +1,218 @@
+{
+  "id": "6241674f07c0",
+  "name": "单箱节拍",
+  "description": "一个箱子从检重到装箱的动作先后。目标 9 s。贴标与取放可以和下一箱的检重重叠。",
+  "targetCycle": 9000.0,
+  "blockName": "FB_CycleTiming",
+  "mechanisms": [
+    {
+      "id": "m1",
+      "name": "检重滑台",
+      "kind": "cylinder"
+    },
+    {
+      "id": "m2",
+      "name": "检重与视觉",
+      "kind": "signal"
+    },
+    {
+      "id": "m3",
+      "name": "送料滑台",
+      "kind": "cylinder"
+    },
+    {
+      "id": "m4",
+      "name": "贴标头",
+      "kind": "axis"
+    },
+    {
+      "id": "m5",
+      "name": "取放机构",
+      "kind": "axis"
+    },
+    {
+      "id": "m6",
+      "name": "夹爪",
+      "kind": "gripper"
+    }
+  ],
+  "actions": [
+    {
+      "id": "a1",
+      "mechanism": "m1",
+      "label": "送箱",
+      "duration": 2500.0,
+      "delay": 0.0,
+      "deps": [],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a2",
+      "mechanism": "m2",
+      "label": "称重与拍照",
+      "duration": 400.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a1",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a3",
+      "mechanism": "m1",
+      "label": "退回",
+      "duration": 2500.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a2",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a4",
+      "mechanism": "m3",
+      "label": "推到定位",
+      "duration": 1000.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a2",
+          "edge": "end"
+        }
+      ],
+      "zone": "定位区",
+      "code": ""
+    },
+    {
+      "id": "a5",
+      "mechanism": "m3",
+      "label": "退回",
+      "duration": 1000.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a4",
+          "edge": "end"
+        }
+      ],
+      "zone": "定位区",
+      "code": ""
+    },
+    {
+      "id": "a6",
+      "mechanism": "m4",
+      "label": "出标贴合",
+      "duration": 450.0,
+      "delay": 200.0,
+      "deps": [
+        {
+          "action": "a4",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a7",
+      "mechanism": "m5",
+      "label": "下降",
+      "duration": 400.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a5",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a8",
+      "mechanism": "m6",
+      "label": "夹紧",
+      "duration": 220.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a7",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a9",
+      "mechanism": "m5",
+      "label": "抬升横移",
+      "duration": 860.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a8",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a10",
+      "mechanism": "m5",
+      "label": "放料下降",
+      "duration": 400.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a9",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a11",
+      "mechanism": "m6",
+      "label": "张开",
+      "duration": 190.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a10",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a12",
+      "mechanism": "m5",
+      "label": "抬升复位",
+      "duration": 850.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a11",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    }
+  ],
+  "created_at": "2026-12-16T16:39:56+08:00",
+  "updated_at": "2026-12-16T16:39:56+08:00"
+}

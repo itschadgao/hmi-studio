@@ -1,0 +1,154 @@
+{
+  "id": "c892f66a90b4",
+  "name": "夹取落料步序",
+  "description": "",
+  "blockName": "FB_RigidLift",
+  "initial": "pick",
+  "variables": [
+    {
+      "name": "CloseJaw",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "Raise",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "HasPart",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "Closed",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "Opened",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "Up",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "Down",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "Landed",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "pick",
+      "no": 10,
+      "name": "合爪拾料",
+      "comment": "",
+      "timeout": 1200.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "CloseJaw",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "lift",
+      "no": 20,
+      "name": "夹持提升",
+      "comment": "",
+      "timeout": 1800.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "CloseJaw",
+          "value": ""
+        },
+        {
+          "qualifier": "N",
+          "target": "Raise",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "no": 30,
+      "name": "松爪等落料",
+      "comment": "",
+      "timeout": 1800.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "Raise",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "lower",
+      "no": 40,
+      "name": "下降复位",
+      "comment": "",
+      "timeout": 1800.0,
+      "actions": []
+    }
+  ],
+  "transitions": [
+    {
+      "id": "taken",
+      "from": "pick",
+      "to": "lift",
+      "condition": "Closed AND HasPart",
+      "comment": ""
+    },
+    {
+      "id": "top",
+      "from": "lift",
+      "to": "release",
+      "condition": "Up AND NOT Landed",
+      "comment": ""
+    },
+    {
+      "id": "arrived",
+      "from": "release",
+      "to": "lower",
+      "condition": "Opened AND Landed",
+      "comment": ""
+    },
+    {
+      "id": "bottom",
+      "from": "lower",
+      "to": "pick",
+      "condition": "Down",
+      "comment": ""
+    }
+  ],
+  "created_at": "2026-12-14T00:45:48+08:00",
+  "updated_at": "2026-12-14T00:45:48.066367+08:00"
+}

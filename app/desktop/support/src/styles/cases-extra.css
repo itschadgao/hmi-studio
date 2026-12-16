@@ -1,0 +1,228 @@
+/* 案例沉淀页补充样式（F16）：草稿列表的筛选标签、搜索框、已导出提示
+   只使用 tokens.css 里已有的变量；不覆盖 styles.css 里的任何既有选择器。 */
+
+/* ---- 筛选条：标签 + 搜索框 ---- */
+.cases-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  min-width: 0;
+}
+
+.cases-filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cases-filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-card);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  color: var(--c-text-3);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.cases-filter-tab:hover {
+  background: var(--c-hover);
+}
+
+.cases-filter-tab[aria-selected="true"] {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-hover);
+  font-weight: 600;
+}
+
+.cases-filter-tab:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.cases-filter-count {
+  font-size: var(--fs-tiny);
+  font-weight: 400;
+  color: inherit;
+  opacity: 0.8;
+}
+
+.cases-filter-search {
+  flex: 1 1 180px;
+  min-width: 140px;
+  max-width: 260px;
+  margin-left: auto;
+}
+
+/* ---- 导出位置提示（有已导出草稿时显示一次） ---- */
+.cases-export-hint {
+  margin-top: -10px;
+  font-size: var(--fs-tiny);
+  line-height: 16px;
+  color: var(--c-text-4);
+}
+
+/* ---- 已导出草稿行：导出时间 ---- */
+.case-draft-row-exported-at {
+  font-size: var(--fs-tiny);
+  line-height: 16px;
+  color: var(--c-text-4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===== F29：案例草稿编辑器组件（案例页编辑态 + 会话右侧面板"案例"共用） ===== */
+
+.case-draft-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* 标题行：大标题 + "草稿已保存"状态（原来在案例页顶部条，随组件一起走） */
+.case-draft-editor-head-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.case-draft-editor-head-row .page-title {
+  min-width: 0;
+}
+
+/* 空状态：还没有指定排查记录时 */
+.case-draft-editor-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.case-draft-editor-empty-title {
+  font-family: var(--font-sans); font-weight: 600;
+  font-size: var(--fs-xl);
+  line-height: var(--lh-xl);
+  color: var(--c-text);
+}
+
+.case-draft-editor-empty-desc {
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: 20px;
+  color: var(--c-text-4);
+}
+
+/* 侧栏模式（compact）：单列、字号小一档；
+   右侧三块（来源记录 / 经验闭环 / 导出位置）只在案例页显示，"返回列表"由调用方页面负责 */
+.case-draft-editor--compact {
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) var(--sp-6);
+  box-sizing: border-box;
+}
+
+.case-draft-editor--compact .case-draft-editor-head {
+  gap: 4px;
+}
+
+.case-draft-editor--compact .case-draft-editor-head-row .page-title {
+  font-size: var(--fs-xl);
+  line-height: var(--lh-xl);
+}
+
+.case-draft-editor--compact .cases-edit-subtitle {
+  font-size: var(--fs-tiny);
+  line-height: 16px;
+}
+
+.case-draft-editor--compact .case-draft-editor-empty-title {
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+}
+
+.case-draft-editor--compact .case-draft-editor-empty-desc {
+  font-size: var(--fs-tiny);
+  line-height: 18px;
+}
+
+.case-draft-editor--compact .case-page-workspace {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.case-draft-editor--compact .case-right-column {
+  display: none;
+}
+
+.case-draft-editor--compact .case-form-group-section {
+  gap: var(--sp-3);
+}
+
+.case-draft-editor--compact .case-group-header-label {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.case-draft-editor--compact .case-section-divider {
+  margin: var(--sp-4) 0;
+}
+
+.case-draft-editor--compact .case-form-group-section .form-group {
+  margin-bottom: 0;
+}
+
+.case-draft-editor--compact .case-meta-3grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.case-draft-editor--compact .case-input,
+.case-draft-editor--compact .case-select,
+.case-draft-editor--compact .case-textarea {
+  font-size: var(--fs-summary);
+}
+
+.case-draft-editor--compact .case-textarea {
+  height: 64px;
+  min-height: 64px;
+}
+
+.case-draft-editor--compact .checkbox-text {
+  font-size: var(--fs-meta);
+}
+
+.case-draft-editor--compact .case-review-notice {
+  margin-left: 0;
+  font-size: var(--fs-tiny);
+  line-height: 16px;
+}
+
+.case-draft-editor--compact .case-safety-alert {
+  padding: 8px 10px;
+  font-size: var(--fs-tiny);
+  line-height: 18px;
+}
+
+.case-draft-editor--compact .case-form-actions-row {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  gap: var(--sp-2);
+}
+
+.case-draft-editor--compact .case-export-success-box {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-tiny);
+  line-height: 18px;
+}

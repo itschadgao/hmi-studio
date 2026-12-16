@@ -1,0 +1,172 @@
+.hmi-field {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--studio-control-height-sm);
+  min-width: 0;
+  padding-inline: 8px;
+  border: .5px solid var(--studio-alias-border-l3);
+  border-radius: var(--studio-control-radius-sm);
+  background: var(--studio-alias-bg-layer-1);
+  color: var(--studio-alias-label-primary);
+  font: inherit;
+  font-size: var(--studio-text-body);
+  transition: border-color var(--studio-duration-fast) var(--ds-ease-in-out), box-shadow var(--studio-duration-fast) var(--ds-ease-in-out);
+}
+.hmi-field:focus-visible { border-color: var(--studio-specific-hmi-accent); box-shadow: 0 0 0 3px var(--studio-specific-hmi-accent-soft); outline: none !important; }
+textarea.hmi-field { height: auto; padding-block: 6px; }
+button.hmi-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: start;
+  cursor: pointer;
+}
+.hmi-field:focus-visible, .hmi-kit-button:focus-visible, .hmi-tabs [role=tab]:focus-visible {
+  outline: 2px solid var(--studio-specific-hmi-accent);
+  outline-offset: 2px;
+}
+.hmi-kit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--studio-control-height-sm);
+  gap: 4px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--studio-control-radius-sm);
+  background: var(--studio-alias-bg-layer-1);
+  box-shadow: var(--studio-elevation-control);
+  color: var(--studio-alias-label-primary);
+  font: inherit;
+  font-size: var(--studio-text-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+.hmi-kit-button[data-disabled], .hmi-field:disabled { opacity: .52; cursor: default; }
+.hmi-kit-button[aria-pressed=true] { color: var(--studio-specific-hmi-accent); background: var(--studio-specific-hmi-accent-soft); }
+.hmi-number, .hmi-color, .hmi-property {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+}
+.hmi-number > :last-child { color: var(--studio-alias-label-secondary); }
+.hmi-number .hmi-field { flex: 1; width: 0; padding-inline: 5px; }
+.hmi-number > .hmi-field:last-child { color: var(--studio-alias-label-primary); }
+.hmi-drag { cursor: ew-resize; color: var(--studio-alias-label-secondary); font: 11px/1.4 ui-monospace, monospace; }
+.hmi-color { width: 100%; }
+.hmi-color > div { min-width: 0; }
+.hmi-color > :last-child { flex: 1; min-width: 0; }
+.hmi-color-swatch { display: block; width: 16px; height: 16px; flex-shrink: 0; border: 1px solid var(--studio-alias-border-l3); }
+.hmi-color [data-color] { display: block; min-width: 13px; height: 13px; border: .5px solid var(--studio-alias-border-l3); border-radius: 3px; }
+.hmi-color button, .hmi-popover button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 5px;
+  min-height: 24px;
+  color: inherit;
+  background: var(--studio-alias-bg-layer-1);
+  border: .5px solid var(--studio-alias-border-l2);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.hmi-color > .hmi-color-trigger { flex: 0 0 28px; width: 28px; height: 28px; padding: 0; border-radius: var(--studio-control-radius-sm); }
+.hmi-popover, .hmi-dialog {
+  background: var(--studio-alias-bg-layer-1);
+  color: var(--studio-alias-label-primary);
+  box-shadow: var(--studio-elevation-prominent);
+  border: 0;
+  border-radius: var(--studio-radius-xl);
+  font-size: var(--studio-text-body);
+}
+.hmi-popover {
+  border-radius: var(--studio-radius-lg);
+  background: var(--studio-floating-fill);
+  backdrop-filter: var(--studio-menu-backdrop-filter);
+}
+.hmi-dialog { padding: 20px; }
+.hmi-dialog [slot=title], .hmi-dialog h2 { margin: 0 0 12px; font-size: var(--studio-text-title3); font-weight: 600; }
+.hmi-popover {
+  z-index: 1500;
+  outline: none;
+  padding: 4px;
+  max-height: min(320px, var(--available-height, 320px));
+  overflow: auto;
+}
+.hmi-modal { position: fixed; inset: 0; display: grid; place-items: center; z-index: 1450; }
+.hmi-dialog { min-width: min(340px, 92vw); max-width: min(660px, 92vw); max-height: 88vh; overflow: auto; outline: none; }
+.hmi-dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.hmi-tabs [role=tablist] { display: inline-flex; gap: 2px; margin-bottom: 10px; padding: 2px; border-radius: var(--studio-control-radius); background: var(--studio-alias-interactive-bg-hover); }
+.hmi-tabs [role=tab] {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--studio-control-height) - 4px);
+  padding: 0 10px;
+  border-radius: calc(var(--studio-control-radius) - 2px);
+  color: var(--studio-alias-label-secondary);
+  font: inherit;
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+}
+.hmi-tabs [role=tab][aria-selected=true] { color: var(--studio-alias-label-primary); background: var(--studio-alias-bg-layer-1); box-shadow: var(--studio-elevation-control); font-weight: 500; }
+.hmi-disclosure { margin-block: 4px 9px; }
+.hmi-disclosure [role=heading] { margin: 0; }
+.hmi-disclosure-trigger[aria-expanded] {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 26px; padding-inline: 0;
+  color: var(--studio-alias-label-primary); background: transparent; border: 0; font: inherit; text-align: start; cursor: pointer;
+  font-size: var(--studio-text-footnote); font-weight: 600;
+}
+.hmi-disclosure + .hmi-disclosure { padding-top: 6px; border-top: .5px solid var(--studio-alias-border-l2); }
+.hmi-disclosure-trigger[aria-expanded]::before { content: '›'; color: var(--studio-alias-label-secondary); font-size: 14px; transition: transform var(--studio-duration-fast) var(--ds-ease-in-out); }
+.hmi-disclosure-trigger[aria-expanded=true]::before { transform: rotate(90deg); }
+.hmi-disclosure-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.hmi-tree [role=treeitem] { outline: none; border-radius: 6px; }
+.hmi-tree [role=treeitem][data-focused] { outline: 1px solid var(--studio-specific-hmi-accent); outline-offset: -1px; }
+.hmi-tree button[slot=drag] { border: 0; background: transparent; color: var(--studio-alias-label-secondary); font: inherit; cursor: grab; }
+.hmi-data-table { width: 100%; border-collapse: collapse; }
+.hmi-column-label { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+.hmi-sort { display: inline-flex; color: var(--studio-alias-label-tertiary); opacity: 0; transition: opacity 120ms var(--ds-ease-in-out); }
+.hmi-data-table th:hover .hmi-sort, .hmi-data-table th[data-focus-visible] .hmi-sort { opacity: 1; }
+.hmi-sort:not([data-direction=none]) { opacity: 1; color: var(--studio-alias-label-secondary); }
+.hmi-color-area { width: 176px; height: 104px; border-radius: 6px; }
+.hmi-color-track { height: 14px; margin-block: 8px; border-radius: 6px; }
+.hmi-color-thumb { width: 14px; height: 14px; border: 2px solid var(--studio-alias-label-primary); border-radius: 50%; }
+.hmi-color-palette { display: grid; gap: 4px; margin-top: 8px; }
+.hmi-color-palette > div { display: flex; flex-wrap: wrap; gap: 4px; }
+@media (hover: hover) {
+  .hmi-kit-button:not([data-disabled]):hover, .hmi-popover button:hover,
+  .hmi-tabs [role=tab]:hover { background: var(--studio-alias-interactive-bg-hover); }
+}
+
+.hmi-dialog footer { margin-top: 20px; }
+/* Dialogs use the regular control size for both fields and buttons. */
+.hmi-dialog .hmi-field:not(textarea) { height: var(--studio-control-height); padding-inline: 10px; border-radius: var(--studio-control-radius); }
+.hmi-dialog footer button {
+  height: var(--studio-control-height); min-width: 72px; padding: 0 14px; border: 0; border-radius: var(--studio-control-radius);
+  color: var(--studio-alias-label-primary); background: var(--studio-alias-bg-layer-1);
+  box-shadow: var(--studio-elevation-control); font: inherit; font-weight: 500; cursor: pointer;
+}
+.hmi-dialog footer button:hover { background: var(--studio-alias-interactive-bg-hover-solid); }
+.hmi-dialog footer button:last-child:not(:first-child),
+.hmi-dialog footer button:last-child:not(:first-child):hover {
+  color: var(--studio-specific-hmi-on-accent); background: var(--studio-specific-hmi-accent-fill); box-shadow: none; font-weight: 500;
+}
+.hmi-dialog footer button[data-focus-visible] { outline: var(--studio-focus-ring-width) solid var(--studio-focus-ring-color); outline-offset: 1px; }
+
+/* File field: visually hidden native input, regular push button, file name. */
+.hmi-file-field { position: relative; display: inline-flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+.hmi-file-field input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.hmi-file-button {
+  display: inline-flex; align-items: center; flex: none; height: var(--studio-control-height); padding: 0 14px;
+  border-radius: var(--studio-control-radius); color: var(--studio-alias-label-primary); background: var(--studio-alias-bg-layer-1);
+  box-shadow: var(--studio-elevation-control); font-weight: 500; white-space: nowrap;
+}
+.hmi-file-field:hover .hmi-file-button { background: var(--studio-alias-interactive-bg-hover-solid); }
+.hmi-file-field input:focus-visible + .hmi-file-button { outline: var(--studio-focus-ring-width) solid var(--studio-focus-ring-color); outline-offset: 1px; }
+.hmi-file-name { min-width: 0; overflow: hidden; color: var(--studio-alias-label-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.hmi-file-field[data-disabled] { opacity: .5; cursor: default; }

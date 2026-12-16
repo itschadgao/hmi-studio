@@ -1,0 +1,80 @@
+{
+  "note": "Shared by app/desktop/tests/sequenceEngine.spec.ts and hmi/tests/test_plc_sequence.py: structural check kinds in order.",
+  "cases": [
+    {
+      "name": "clean-loop",
+      "sequence": {
+        "name": "q", "description": "", "blockName": "FB_Q", "initial": "s1",
+        "variables": [
+          {"name": "Start", "type": "Bool", "dir": "input", "comment": "启动", "address": "%I0.0"},
+          {"name": "Done", "type": "Bool", "dir": "input", "comment": "", "address": ""},
+          {"name": "Motor", "type": "Bool", "dir": "output", "comment": "电机", "address": "%Q0.0"}
+        ],
+        "steps": [
+          {"id": "s1", "no": 10, "name": "等待", "comment": "", "timeout": 0, "actions": []},
+          {"id": "s2", "no": 20, "name": "运行", "comment": "", "timeout": 5000, "actions": [{"qualifier": "N", "target": "Motor", "value": ""}]}
+        ],
+        "transitions": [
+          {"id": "t1", "from": "s1", "to": "s2", "condition": "Start", "comment": ""},
+          {"id": "t2", "from": "s2", "to": "s1", "condition": "Done OR StepTime >= T#4S", "comment": ""}
+        ]
+      },
+      "kinds": []
+    },
+    {
+      "name": "structure",
+      "sequence": {
+        "name": "bad", "description": "", "blockName": "FB_Bad", "initial": "s1",
+        "variables": [
+          {"name": "Start", "type": "Bool", "dir": "input", "comment": "", "address": ""},
+          {"name": "Motor", "type": "Bool", "dir": "output", "comment": "", "address": ""},
+          {"name": "Speed", "type": "Int", "dir": "output", "comment": "", "address": ""},
+          {"name": "start", "type": "Bool", "dir": "static", "comment": "", "address": ""}
+        ],
+        "steps": [
+          {"id": "s1", "no": 10, "name": "一", "comment": "", "timeout": 0, "actions": [{"qualifier": "N", "target": "Motor", "value": ""}, {"qualifier": "S", "target": "Start", "value": ""}]},
+          {"id": "s2", "no": 20, "name": "二", "comment": "", "timeout": 0, "actions": [{"qualifier": "P", "target": "Speed", "value": "Speed + Foo"}]},
+          {"id": "s3", "no": 20, "name": "三", "comment": "", "timeout": 0, "actions": []},
+          {"id": "s4", "no": 40, "name": "四", "comment": "", "timeout": 0, "actions": []}
+        ],
+        "transitions": [
+          {"id": "t1", "from": "s1", "to": "s2", "condition": "Start AND Ghost", "comment": ""},
+          {"id": "t2", "from": "s1", "to": "s9", "condition": "TRUE", "comment": ""},
+          {"id": "t3", "from": "s2", "to": "s1", "condition": "", "comment": ""},
+          {"id": "t4", "from": "s2", "to": "s3", "condition": "Start", "comment": ""}
+        ]
+      },
+      "kinds": ["duplicate", "duplicate", "unknown", "missing", "empty", "target", "unknown", "shadowed", "deadend", "unreachable", "deadend"]
+    },
+    {
+      "name": "typed-expressions-and-latches",
+      "sequence": {
+        "name": "typed", "description": "", "blockName": "FB_Typed", "initial": "s1",
+        "variables": [
+          {"name": "Amount", "type": "DInt", "dir": "input", "comment": "", "address": ""},
+          {"name": "Motor", "type": "Bool", "dir": "output", "comment": "", "address": ""},
+          {"name": "Lamp", "type": "Bool", "dir": "output", "comment": "", "address": ""},
+          {"name": "Speed", "type": "Int", "dir": "output", "comment": "", "address": ""}
+        ],
+        "steps": [
+          {"id": "s1", "no": 10, "name": "一", "comment": "", "timeout": 0, "actions": [
+            {"qualifier": "N", "target": "motor", "value": ""},
+            {"qualifier": "P", "target": "Lamp", "value": "Amount + 1"},
+            {"qualifier": "P", "target": "Speed", "value": "Amount >= 450"}
+          ]},
+          {"id": "s2", "no": 20, "name": "二", "comment": "", "timeout": 0, "actions": [
+            {"qualifier": "S", "target": "Motor", "value": ""},
+            {"qualifier": "S", "target": "Lamp", "value": ""}
+          ]}
+        ],
+        "transitions": [
+          {"id": "t1", "from": "s1", "to": "s2", "condition": "Amount", "comment": ""},
+          {"id": "t2", "from": "s1", "to": "s2", "condition": "StepTime > T#3Q", "comment": ""},
+          {"id": "t3", "from": "s1", "to": "s2", "condition": "Amount >= 450", "comment": ""},
+          {"id": "t4", "from": "s2", "to": "s1", "condition": "(TRUE)", "comment": ""}
+        ]
+      },
+      "kinds": ["type", "syntax", "type", "type", "conflict", "latched", "latched"]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+/* Command palette: a centered floating sheet; clicking anywhere outside dismisses it. */
+.backdrop { position: fixed; inset: 0; z-index: 999; }
+.surface {
+  position: fixed; top: 72px; left: 50%; z-index: 1000; transform: translateX(-50%);
+  display: flex; flex-direction: column; box-sizing: border-box;
+  width: min(600px, calc(100vw - 32px)); max-height: min(480px, calc(100vh - 120px)); padding: 0; overflow: hidden;
+  border: 0; border-radius: var(--studio-radius-xl); box-shadow: var(--studio-elevation-prominent);
+}
+.search {
+  display: flex; flex: none; align-items: center; gap: 10px; height: 48px; padding: 0 14px;
+  border-bottom: .5px solid var(--studio-alias-border-l2);
+}
+.search > svg { width: 16px; height: 16px; flex: none; color: var(--studio-alias-label-secondary); }
+.search > :global(.react-aria-TextField) { flex: 1; min-width: 0; }
+.search :global(.hmi-field) {
+  box-sizing: border-box; width: 100%; height: 32px; padding: 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; color: var(--studio-alias-label-primary);
+  font: inherit; font-size: 15px; outline: none;
+}
+.search :global(.hmi-field):focus, .search :global(.hmi-field)[data-focused] { box-shadow: none; outline: none; }
+.escape {
+  flex: none; padding: 1px 6px; border-radius: 4px; color: var(--studio-alias-label-tertiary);
+  background: var(--studio-alias-interactive-bg-hover); font: 500 11px/1.6 var(--studio-font-family);
+}
+.list { flex: 1; min-height: 0; overflow: auto; padding: 6px; }
+.groupTitle { padding: 8px 10px 4px; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); font-weight: 600; }
+.row {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 10px;
+  border: 0; border-radius: var(--studio-radius-md); background: transparent; color: var(--studio-alias-label-primary);
+  font: inherit; font-size: var(--studio-text-body); text-align: left; cursor: pointer;
+}
+.row svg { width: 16px; height: 16px; flex: none; color: var(--studio-alias-label-secondary); }
+.row[aria-selected="true"] { background: var(--studio-specific-hmi-accent-fill); color: var(--studio-specific-hmi-on-accent); }
+.row[aria-selected="true"] svg, .row[aria-selected="true"] kbd { color: inherit; }
+.shortcut { display: flex; gap: 3px; margin-left: auto; }
+.shortcut kbd {
+  min-width: 18px; padding: 1px 5px; border-radius: 4px; text-align: center;
+  color: var(--studio-alias-label-secondary); background: var(--studio-alias-interactive-bg-hover); font: 500 11px/1.5 var(--studio-font-family);
+}
+.row[aria-selected="true"] .shortcut kbd { background: rgb(255 255 255 / 18%); }
+.empty { padding: 24px 12px; color: var(--studio-alias-label-secondary); text-align: center; }

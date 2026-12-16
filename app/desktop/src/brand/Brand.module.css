@@ -1,0 +1,22 @@
+.mark {
+  display: inline-block;
+  flex: none;
+  background: var(--studio-specific-hmi-brand-mark) center / contain no-repeat;
+}
+
+.brandName {
+  display: grid;
+  gap: 1px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+
+.brandTag {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: .04em;
+  color: var(--studio-alias-label-secondary);
+}
+

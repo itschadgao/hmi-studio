@@ -1,0 +1,34 @@
+{
+  "name": "hmi-studio-desktop",
+  "version": "0.4.11",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit && tsc --noEmit -p support",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.12.0",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "clsx": "2.1.1",
+    "fuzzysort": "4.0.2",
+    "react": "19.3.1",
+    "react-aria-components": "1.22.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.4.1",
+    "@types/react": "19.3.2",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "fast-check": "4.9.0",
+    "jsdom": "29.1.1",
+    "playwright": "1.61.1",
+    "typescript": "6.0.3",
+    "vite": "6.4.3",
+    "vitest": "4.1.11"
+  }
+}

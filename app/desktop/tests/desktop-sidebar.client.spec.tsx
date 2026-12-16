@@ -1,0 +1,164 @@
+// @vitest-environment jsdom
+import './ariaEnvironment.client.ts'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { DesktopSidebar, useDesktopSidebar } from '../src/DesktopSidebar.tsx'
+import { ProjectContext, type Management } from '../src/ProjectManagement.tsx'
+import type { ProjectPage } from '../src/projectCatalog.ts'
+import type { Item } from '../src/projectTree.ts'
+import { localWorkspace } from '../src/workbench/api/hmiApi.ts'
+
+const second = { id: 'site', name: '灌装工位', path: 'D:/site', available: true }
+const preferenceKey = 'hmi-studio:desktop-sidebar-collapsed'
+const button = (name: string) => screen.getByRole('button', { name, exact: true })
+const narrow = () => screen.getByRole('complementary', { name: '导航' }).hasAttribute('data-collapsed')
+const resize = (width: number) => {
+  vi.stubGlobal('innerWidth', width)
+  act(() => window.dispatchEvent(new Event('resize')))
+}
+
+beforeEach(() => {
+  const values = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value) })
+})
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+function fixture(workspaces = [localWorkspace, second], current = localWorkspace) {
+  const workspaceAction = vi.fn(), projectPage = vi.fn()
+  const selectModule = vi.fn(), goHome = vi.fn(), addWorkspace = vi.fn(), selectWorkspace = vi.fn()
+  function Sidebar({ editing = false, activePage }: { editing?: boolean; activePage?: ProjectPage }) {
+    return <DesktopSidebar sidebar={useDesktopSidebar()} view={editing ? 'projects' : 'tools'} editing={editing}
+      workspaces={workspaces} current={current} activePage={activePage} busy={false} dragWindow={vi.fn()}
+      goHome={goHome} selectModule={selectModule} settings={vi.fn()} selectWorkspace={selectWorkspace}
+      addWorkspace={addWorkspace} workspaceAction={workspaceAction} projectPage={projectPage} />
+  }
+  return { Sidebar, goHome, selectModule, addWorkspace, selectWorkspace, workspaceAction, projectPage }
+}
+
+it('keeps the workspace, project, and first engineering item selectable with long names', () => {
+  resize(1440)
+  const row = { ...second, name: 'PackagingLineAutomation20261214'.repeat(4) }
+  const group = { id: 'plant', name: '灌装与分拣生产工作区'.repeat(6), path: 'D:/plant', projects: [row] }
+  const child: Item = { kind: 'hmi', id: 'screen', name: 'Screen0482PanelControl'.repeat(5), detail: '触摸屏', location: '项目目录' }
+  const onItem = vi.fn()
+  const hub = { tree: { groups: [group], selected: group }, inventory: { items: [child] }, activeItem: child, onItem } as unknown as Management
+  const groupView = { ...hub, tree: { ...hub.tree, browsing: true } }
+  const { Sidebar, selectWorkspace } = fixture([row], row)
+  const view = render(<ProjectContext.Provider value={groupView}><Sidebar editing activePage="group" /></ProjectContext.Provider>)
+  const groupButton = screen.getByRole('button', { name: new RegExp('^' + group.name + '\\s*1$') })
+  const project = button(row.name)
+  expect(groupButton.getAttribute('aria-current')).toBe('page')
+  expect(project.closest('ul')).toBe(groupButton.parentElement?.nextElementSibling)
+  expect(button(group.name + ' 工作区操作')).toBeTruthy()
+  expect(button(row.name + ' 更多操作')).toBeTruthy()
+  fireEvent.click(project)
+  expect(selectWorkspace).toHaveBeenCalledWith(row)
+  view.rerender(<ProjectContext.Provider value={hub}><Sidebar editing activePage="overview" /></ProjectContext.Provider>)
+  const childList = screen.getByRole('list', { name: row.name + ' 的工程' })
+  const childButton = within(childList).getByRole('button', { name: child.name })
+  expect(project.parentElement?.nextElementSibling).toBe(childList)
+  expect(childButton.getAttribute('aria-current')).toBe('page')
+  fireEvent.click(childButton)
+  expect(onItem).toHaveBeenCalledWith(child)
+  fireEvent.click(button('收起工程 ' + row.name))
+  expect(screen.queryByRole('button', { name: child.name })).toBeNull()
+  expect(button(row.name + ' 更多操作')).toBeTruthy()
+})
+
+it('persists a manual fold and keeps the active module named in the icon rail', () => {
+  resize(1440)
+  const { Sidebar } = fixture()
+  const first = render(<Sidebar />)
+  expect(narrow()).toBe(false)
+  fireEvent.click(button('收起侧栏'))
+  expect(narrow()).toBe(true)
+  expect(screen.queryByRole('button', { name: /步序|时序图|运动规划|PID 调参|凸轮曲线/ })).toBeNull()
+  expect(button('常用工具').getAttribute('aria-current')).toBe('page')
+  expect(localStorage.getItem(preferenceKey)).toBe('true')
+  first.unmount()
+  render(<Sidebar />)
+  expect(narrow()).toBe(true)
+  fireEvent.click(button('展开侧栏'))
+  expect(narrow()).toBe(false)
+  expect(localStorage.getItem(preferenceKey)).toBe('false')
+})
+
+it('automatically folds at 1099 pixels and restores either saved preference when widened', () => {
+  resize(1100)
+  const { Sidebar } = fixture()
+  render(<Sidebar />)
+  expect(narrow()).toBe(false)
+  resize(1099)
+  expect(narrow()).toBe(true)
+  expect(localStorage.getItem(preferenceKey)).toBeNull()
+  resize(1100)
+  expect(narrow()).toBe(false)
+  fireEvent.click(button('收起侧栏'))
+  resize(900)
+  resize(1440)
+  expect(narrow()).toBe(true)
+  expect(localStorage.getItem(preferenceKey)).toBe('true')
+})
+
+it('preserves the project tree and manual folding across editor navigation', async () => {
+  resize(1440)
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  const { Sidebar, goHome, selectModule, addWorkspace, selectWorkspace } = fixture()
+  const rendered = render(<Sidebar />)
+  rendered.rerender(<Sidebar editing />)
+  expect(narrow()).toBe(false)
+  expect(button('灌装工位')).toBeTruthy()
+  resize(1099)
+  expect(narrow()).toBe(true)
+  resize(1100)
+  expect(narrow()).toBe(false)
+  fireEvent.click(button('收起侧栏'))
+  expect(narrow()).toBe(true)
+  fireEvent.click(button('画面工坊 · 工程主页'))
+  expect(goHome).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('button', { name: '虚拟调试' })).toBeNull()
+  fireEvent.click(button('常用工具'))
+  expect(selectModule).toHaveBeenCalledWith('tools')
+  fireEvent.click(button('工作区列表'))
+  let menu = await screen.findByRole('menu')
+  fireEvent.click(within(menu).getByRole('menuitem', { name: '灌装工位' }))
+  expect(selectWorkspace).toHaveBeenCalledWith(second)
+  fireEvent.click(button('添加工作区'))
+  menu = await screen.findByRole('menu')
+  fireEvent.click(within(menu).getByRole('menuitem', { name: '新建工作区…' }))
+  expect(addWorkspace).toHaveBeenCalledWith('new')
+  rendered.rerender(<Sidebar />)
+  expect(narrow()).toBe(true)
+  rendered.rerender(<Sidebar editing />)
+  expect(narrow()).toBe(true)
+  fireEvent.click(button('展开侧栏'))
+  rendered.rerender(<Sidebar />)
+  expect(narrow()).toBe(false)
+  expect(localStorage.getItem(preferenceKey)).toBe('false')
+  expect(within(screen.getByRole('navigation', { name: '功能' })).queryByRole('button', { name: '虚拟调试' })).toBeNull()
+})
+
+it('finds a workspace by path and sends the selected row to file analysis or Git', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  resize(1440)
+  const { Sidebar, workspaceAction, projectPage } = fixture()
+  render(<Sidebar />)
+  const search = screen.getByRole('searchbox', { name: '搜索工作区' })
+  fireEvent.change(search, { target: { value: 'SITE' } })
+  expect(button('灌装工位')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '本机工作区' })).toBeNull()
+  fireEvent.keyDown(search, { key: 'Escape' })
+  expect(button('本机工作区')).toBeTruthy()
+  for (const [name, id] of [['文件分析', 'analysis'], ['Git 版本管理','git'], ['提示词管理','prompts']]) {
+    fireEvent.click(button('灌装工位 更多操作'))
+    fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name }))
+    expect(workspaceAction).toHaveBeenLastCalledWith(id, second)
+  }
+  resize(940)
+  fireEvent.click(button('工作区列表'))
+  expect(within(await screen.findByRole('menu')).queryByRole('menuitem', { name: /软件模板|新建项目/ })).toBeNull()
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+  fireEvent.click(button('添加工作区'))
+  fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '新建项目…' }))
+  expect(projectPage).toHaveBeenCalledWith('templates')
+})

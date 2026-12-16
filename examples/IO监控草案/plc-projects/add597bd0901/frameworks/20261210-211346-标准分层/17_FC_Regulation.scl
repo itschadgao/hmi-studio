@@ -1,0 +1,14 @@
+﻿FUNCTION "FC_Regulation" : Void
+TITLE = 调节回路（定时）
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	REGION PID 调节
+	    // 在此编写
+	END_REGION
+
+	REGION 斜坡与限幅
+	    // 在此编写
+	END_REGION
+END_FUNCTION

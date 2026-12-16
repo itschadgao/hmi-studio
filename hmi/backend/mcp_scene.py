@@ -1,0 +1,386 @@
+"""Project-scoped Agent authoring for saved assembly and commissioning copies."""
+from __future__ import annotations
+
+import os
+import re
+import secrets
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Annotated, Any, Literal
+from unicodedata import normalize
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError
+
+from . import assemblies, plc, vsim_scene, vsim_validation as validation, vsims
+from .assembly_placement import Placement, local_anchors, resolve
+from .pm_link import _plain
+from .spatial import PhysicsOptions
+
+BASE = "/api/plc/agent-scene"
+router = APIRouter(prefix=BASE)
+_WORKSPACE = r"^(?:local|[0-9a-f]{32})$"
+WorkspaceId = Annotated[str, Query(pattern=_WORKSPACE)]
+SceneId = Annotated[str, Field(pattern=r"^[0-9a-f]{12}$")]
+Name = Annotated[str, Field(min_length=1, max_length=64)]
+Revision = Annotated[str, Field(min_length=1, max_length=64)]
+ModelQuery = Annotated[str, Field(max_length=120)]
+ModelCategory = Annotated[str, Field(max_length=40)]
+_PRIMITIVES = {"box": "长方体", "round": "圆柱体", "profile": "铝型材"}
+_MODELS = assemblies.CATALOG["models"]
+_CATEGORIES = assemblies.CATALOG["categories"]
+_CATALOG_GUIDE = (
+    "搭建前按所需设备逐项调用 plc_list_assembly_models。优先在 plc_create_assembly.parts 中使用匹配模型的 partTemplate，"
+    "部件 id 要唯一。Y 向上，mm，欧拉角 XYZ 度。sizeMm 仅为参考，优先用 anchorsMm 和 placements 配对锚点，"
+    "不要把原点当几何中心。安装到 parent 会跟随父件关节，纯传动只设 source。先预检并核对 placementReport 再保存。"
+    "基本形体适合机架、支架等简单结构，未匹配或明确要求自制的设备可使用同项目的 GLB。"
+)
+_CONFIG_FIELDS = set(validation.VSim.model_fields) - {"name", "scene"}
+_INSTANCE_NUMBER = re.compile(r"(?: +|(?<=[\u3400-\u9fff]))[0-9]+$")
+_SUBPART = re.compile(
+    r"(?: ?(?:外壳|壳体|缸体|活塞杆|本体|机架|底座|固定件|运动件|安装板)|"
+    r" (?:housing|frame|base|body|mount|bracket|rod|platform))$"
+)
+
+
+class AssemblyCopy(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name
+    parts: list[assemblies.Component] | None = Field(default=None, max_length=128)
+    placements: list[Placement] | None = Field(default=None, max_length=128)
+    physics: PhysicsOptions | None = None
+    sourceId: SceneId | None = None
+    sourceRevision: Revision | None = None
+    dry_run: StrictBool = True
+
+
+class VSimCopy(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name
+    sourceId: SceneId
+    sourceUpdatedAt: Revision | None = None
+    sourceSceneRevision: Revision | None = None
+    config: dict[str, Any] = Field(default_factory=dict)
+    bindings: list[validation.Binding] | None = None
+    camera: validation.CameraPose | None = None
+    dry_run: StrictBool = True
+
+
+def _search_text(text: str) -> str:
+    return re.sub(r"[\W_]+", " ", normalize("NFKC", text).casefold()).strip()
+
+
+def _part_template(kind: str) -> dict:
+    model = _MODELS[kind]
+    part = dict(assemblies.CATALOG["partDefaults"], id=kind, name=model["title"], kind=kind, size=model["size"])
+    part.update({key: model[key] for key in ("axis", "joint", "pivot", "stroke", "color") if key in model})
+    if part["joint"] != "fixed":
+        part["moving"] = "Drive"
+    if detection := model.get("detection"):
+        part["probe"] = {**assemblies.CATALOG["probeDefaults"],
+                         **assemblies.CATALOG["probeOverrides"].get(detection, {}), "kind": detection}
+    return part
+
+
+_MODEL_NAMES = {
+    kind: tuple(map(_search_text, (kind, row["title"], row["englishName"], *row["aliases"])))
+    for kind, row in _MODELS.items()
+}
+
+
+def _search_matches(query: str, fields: tuple[str, ...]) -> bool:
+    return all(any(term in field for field in fields) for term in query.split())
+
+
+@router.get("/models")
+def list_models(workspaceId: WorkspaceId, query: ModelQuery = "", category: ModelCategory = ""):
+    search = _search_text(query)
+    selected = _search_text(category)
+    matches = []
+    for kind, model in _MODELS.items():
+        group = model["category"]
+        category_name = _CATEGORIES[group]
+        if selected and selected not in (group, _search_text(category_name)):
+            continue
+        names = _MODEL_NAMES[kind]
+        fields = (*names, _search_text(model["use"]), group, _search_text(category_name))
+        if not _search_matches(search, fields):
+            continue
+        row = {"kind": kind, "source": "builtin", "model": kind + ".glb", "name": model["title"],
+               "englishName": model["englishName"], "category": group, "categoryName": category_name,
+               "aliases": model["aliases"], "use": model["use"], "sizeMm": model["size"],
+               "boundsMm": model["boundsMm"], "partTemplate": _part_template(kind)}
+        row["anchorsMm"] = local_anchors(assemblies.Component.model_validate(row["partTemplate"]))
+        if "movingBoundsMm" in model:
+            row["movingBoundsMm"] = model["movingBoundsMm"]
+        if detection := model.get("detection"):
+            row["probeKind"] = detection
+        rank = 0 if search in names[:3] else 1 if search in names else 2
+        matches.append((rank, row))
+    models = [row for _, row in sorted(matches, key=lambda entry: entry[0])]
+    if not selected:
+        fallback = [{"kind": kind, "source": "primitive", "name": name} for kind, name in _PRIMITIVES.items()]
+        fallback.append({"kind": "custom", "source": "workspace", "name": "项目已导入的自定义模型", "assetRequired": True})
+        models.extend(row for row in fallback if _search_matches(search, (row["kind"], _search_text(row["name"]))))
+    return {"workspaceId": workspaceId, "models": models, "builtinCount": len(matches),
+            "categories": [{"id": key, "name": title} for key, title in _CATEGORIES.items()], "guidance": _CATALOG_GUIDE}
+
+
+def _named_model(name: str, *, allow_subpart: bool = False) -> str | None:
+    label = _INSTANCE_NUMBER.sub("", _search_text(name))
+    matches = [kind for kind, names in _MODEL_NAMES.items() if label in names]
+    if not matches and allow_subpart:
+        shorter = _SUBPART.sub("", label)
+        if shorter != label:
+            matches = [kind for kind, names in _MODEL_NAMES.items() if shorter in names]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _model_suggestions(document: assemblies.Assembly) -> list[dict]:
+    primitives = [part for part in document.parts if part.kind in _PRIMITIVES]
+    recognized = {}
+    for part in primitives:
+        if kind := _named_model(part.name, allow_subpart=True):
+            recognized.setdefault(kind, []).append(part.id)
+    # A named one-device assembly can use generic frame and shaft labels.
+    if len(primitives) >= 2 and len(primitives) == len(document.parts) and not recognized:
+        if kind := _named_model(document.name):
+            recognized[kind] = [part.id for part in primitives]
+    return [
+        {"kind": kind, "name": _MODELS[kind]["title"], "partIds": ids, "partTemplate": _part_template(kind),
+         "message": "设备库已有对应模型。可将 partTemplate 用于 plc_create_assembly.parts，按实际核对位置、父件和运动参数后重新预检。"}
+        for kind, ids in recognized.items()
+    ]
+
+
+@router.get("/schema")
+def get_schema(workspaceId: WorkspaceId, kind: Literal["assembly", "vsim"] = "assembly"):
+    if kind == "assembly":
+        return {
+            "workspaceId": workspaceId,
+            "kind": kind,
+            "schema": AssemblyCopy.model_json_schema(),
+            "units": {"position": "mm", "rotation": "deg", "stroke": "mm 或 deg", "duration": "s", "delay": "s"},
+            "guidance": _CATALOG_GUIDE,
+            "coordinates": [
+                "零位时 position 是相对于父件关节的坐标。父件固定时参考其原点。根部件用世界坐标。",
+                "anchorsMm 是未缩放模型的局部点。top/bottom 等是外形面的中心，随安装角度旋转。",
+                "placements 将 partId.anchor 对准 targetId.targetAnchor。省略 targetId 时对准世界原点。",
+                "offsetMm 沿参考件安装后的局部轴，单位 mm，不随模型比例放大。定位只求 position，不改安装角、parent、source。",
+                "直线模组用 movingTop 承载随动件，输送机用 surface。伺服和丝杠可用 shaftEnd 对轴，先设相对朝向。",
+                "先 dry_run=true，检查 placementReport 的零位世界位置、重叠和入地提示。修正后再提交同样参数并回读。"
+            ],
+            "example": {"name": "直线定位工位", "parts": [_part_template("slide")]},
+            "placementExample": {
+                "name": "伺服与直线模组对轴",
+                "parts": [{**_part_template("slide"), "source": "servo", "ratio": 20},
+                          {**_part_template("servo"), "rotation": [0, 180, 0]}],
+                "placements": [{"partId": "slide", "anchor": "origin", "offsetMm": [0, 100, 0]},
+                               {"partId": "servo", "anchor": "shaftEnd", "targetId": "slide",
+                                "targetAnchor": "shaftEnd", "offsetMm": [20, 0, 0]}],
+                "dry_run": True,
+            },
+        }
+    return {
+        "workspaceId": workspaceId, "kind": kind, "schema": VSimCopy.model_json_schema(),
+        "configSchema": validation.VSim.model_json_schema(), "editableConfigFields": sorted(_CONFIG_FIELDS),
+        "units": {"camera": "m", "bindings.stroke": "m 或 deg"},
+    }
+
+
+def _assembly_source(ident: str) -> assemblies.Assembly:
+    _plain(plc.automation_path("assemblies", ident + ".json"))
+    return assemblies.read(ident)
+
+
+@router.get("/assemblies/{ident}")
+def read_assembly(workspaceId: WorkspaceId, ident: SceneId):
+    with plc.lock:
+        document = _assembly_source(ident)
+    _, report = resolve(document)
+    return {"workspaceId": workspaceId, "assembly": document.model_dump(mode="json", exclude_none=True),
+            "placementReport": report}
+
+
+@router.post("/assemblies")
+def create_assembly(workspaceId: WorkspaceId, body: AssemblyCopy):
+    with plc.lock:
+        _plain(assemblies.root())
+        source = _assembly_source(body.sourceId) if body.sourceId else None
+        if body.sourceRevision is not None and (source is None or source.revision != body.sourceRevision):
+            raise HTTPException(409, "源装配版本已变化，请重新读取。")
+        parts = body.parts if body.parts is not None else (source.parts if source else [])
+        physics = body.physics if "physics" in body.model_fields_set else (source.physics if source else None)
+        try:
+            document = assemblies.Assembly(name=body.name, parts=parts, physics=physics)
+            document, report = resolve(document, body.placements)
+        except ValidationError as exc:
+            raise HTTPException(422, exc.errors(include_context=False, include_input=False, include_url=False)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        for digest in {part.asset for part in document.parts if part.asset}:
+            _plain(assemblies.asset_file(digest))
+        suggestions = _model_suggestions(document) if body.parts is not None else []
+        record = assemblies.save_document(document, dry_run=body.dry_run)
+    return {"workspaceId": workspaceId, "dry_run": body.dry_run, "assembly": record,
+            "modelSuggestions": suggestions, "placementReport": report,
+            "source": {"id": source.id, "revision": source.revision} if source else None}
+
+
+def _scene_info(path: Path) -> dict:
+    try:
+        return vsim_scene.inspect_scene(path)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "源仿真没有已保存的 3D 场景。") from exc
+    except (OSError, ValueError, KeyError, IndexError, TypeError, OverflowError, RecursionError) as exc:
+        raise HTTPException(422, "源仿真的 3D 场景无法读取，请在窗口重新核对。") from exc
+
+
+def _check_scene_references(record: dict, info: dict) -> None:
+    nodes = {row["name"]: row.get("role") for row in info["nodes"]}
+    devices = {row["id"].strip().lower() for row in record["devices"]}
+    for row in record["scene"]["bindings"]:
+        node = row["node"]
+        if node not in nodes:
+            raise HTTPException(422, f"场景中找不到绑定节点 {node}")
+        if nodes[node] in {"part_template", "label", "fill_level"}:
+            raise HTTPException(422, f"场景节点 {node} 由工件或工艺驱动，不能添加设备绑定。")
+        if row["device"].strip().lower() not in devices:
+            raise HTTPException(422, f"节点 {node} 所绑定的设备不存在。")
+
+
+def _publish_vsim(root: Path, record: dict, source: Path, scene_revision: str) -> tuple[str, dict]:
+    root.mkdir(parents=True, exist_ok=True)
+    ident = secrets.token_hex(6)
+    while os.path.lexists(root / ident):
+        ident = secrets.token_hex(6)
+    with TemporaryDirectory(prefix=".agent-", dir=root) as temporary:
+        staged = Path(temporary) / ident
+        staged.mkdir()
+        target = staged / vsim_scene.FILE_NAME
+        shutil.copyfile(source, target)
+        info = _scene_info(target)
+        if str(source.stat().st_mtime_ns) != scene_revision:
+            raise HTTPException(409, "源场景在复制期间发生变化，请重新核对。")
+        vsims._write(staged / "vsim.json", {**record, "id": ident})
+        staged.rename(root / ident)
+    return ident, info
+
+
+@router.post("/vsims")
+def create_vsim(workspaceId: WorkspaceId, body: VSimCopy):
+    if body.config.keys() - _CONFIG_FIELDS:
+        raise HTTPException(422, "仿真配置含只读或未知字段，请使用 schema 中列出的 editableConfigFields。")
+    with plc.lock:
+        root = _plain(vsims.vsims_dir())
+        stored_path = _plain(root / body.sourceId / "vsim.json")
+        source = _plain(stored_path.with_name(vsim_scene.FILE_NAME))
+        try:
+            stored = vsims._read(stored_path)
+        except FileNotFoundError as exc:
+            raise HTTPException(404, "找不到本项目中的源仿真。") from exc
+        except (OSError, ValueError, RecursionError) as exc:
+            raise HTTPException(422, "源仿真配置无法读取。") from exc
+        if not isinstance(stored, dict) or not isinstance(stored.get("scene"), dict):
+            raise HTTPException(422, "源仿真配置无效。")
+        saved_scene = stored["scene"]
+        if saved_scene.get("file") != vsim_scene.FILE_NAME:
+            raise HTTPException(404, "源仿真没有已保存的 3D 场景。")
+        info = _scene_info(source)
+        updated_at = stored.get("updatedAt", "")
+        if ((body.sourceUpdatedAt is not None and body.sourceUpdatedAt != updated_at)
+                or (body.sourceSceneRevision is not None and body.sourceSceneRevision != info["revision"])):
+            raise HTTPException(409, "源仿真配置或场景版本已变化，请重新读取。")
+        source_info = {"id": body.sourceId, "updatedAt": updated_at, "sceneRevision": info["revision"]}
+        scene = {"file": vsim_scene.FILE_NAME, "bindings": saved_scene.get("bindings", []), "camera": saved_scene.get("camera")}
+        scene.update(body.model_dump(mode="json", include={"bindings", "camera"}, exclude_unset=True, exclude_none=True))
+        if "camera" in body.model_fields_set and body.camera is None:
+            scene.pop("camera", None)
+        for key in ("zones", "spatial"):
+            if info.get(key):
+                scene[key] = info[key]
+        candidate = {**stored, **body.config, "name": body.name, "scene": scene}
+        sequence_id = candidate.get("sequenceId")
+        if isinstance(sequence_id, str) and validation.ID.fullmatch(sequence_id):
+            _plain(plc.automation_path("sequences", sequence_id + ".json"))
+        record = vsims._record("", candidate)
+        _check_scene_references(record, info)
+        _, check = vsims._checked(record)
+        summary = {"name": record["name"], "sequenceId": record["sequenceId"], "hasScene": True,
+                   "bindings": len(record["scene"]["bindings"])}
+        if not body.dry_run:
+            try:
+                ident, info = _publish_vsim(root, record, source, info["revision"])
+            except OSError as exc:
+                raise HTTPException(422, "无法保存仿真副本，请检查项目数据目录。") from exc
+            summary.update(id=ident, updatedAt=record["updatedAt"])
+    scene_summary = {key: info[key] for key in ("revision", "triangles", "size", "warnings", "assemblyId") if key in info}
+    return {"workspaceId": workspaceId, "dry_run": body.dry_run, "source": source_info,
+            "vsim": summary, "scene": {**scene_summary, "nodeCount": len(info["nodes"])}, "check": check}
+
+
+def register(tool, client):
+    def request(workspace_id, path, method="GET", body=None, **query):
+        if not re.fullmatch(_WORKSPACE, workspace_id):
+            raise ValueError("workspace_id 须为 local 或已登记的 32 位项目标识")
+        return client.request("/plc/agent-scene" + path + "?" + urlencode({"workspaceId": workspace_id, **query}), method, body)
+
+    @tool()
+    def plc_list_assembly_models(workspace_id: str, query: ModelQuery = "", category: ModelCategory = "") -> dict[str, Any]:
+        """搭建 3D 装配前先按设备名称、中英文别名或用途搜索内置设备库。可按分类名或编号再筛选。
+
+        复用 partTemplate。boundsMm 和 anchorsMm 是相对模型原点的未缩放零位包围盒和局部锚点。
+        按 plc_get_scene_schema 的 placementExample 对齐，不要用 sizeMm 猜模型中心。
+        留空列出全部 36 款内置设备、基本形体和同项目自定义 GLB 的引用方式。"""
+        filters = {key: value for key, value in (("query", query), ("category", category)) if value}
+        return request(workspace_id, "/models", **filters)
+
+    @tool()
+    def plc_get_scene_schema(workspace_id: str, kind: Literal["assembly", "vsim"] = "assembly") -> dict[str, Any]:
+        """读取 3D 装配或仿真副本的字段、单位和内置设备示例。搭建先用 plc_list_assembly_models 搜索设备。"""
+        return request(workspace_id, "/schema", kind=kind)
+
+    @tool()
+    def plc_read_assembly(workspace_id: str, assembly: SceneId) -> dict[str, Any]:
+        """读取指定项目中已保存的完整装配和 revision，可作为新装配的编辑底稿。"""
+        if not validation.ID.fullmatch(assembly):
+            raise ValueError("assembly 须为 plc_list_assemblies 返回的装配 ID")
+        return request(workspace_id, "/assemblies/" + assembly)
+
+    @tool(read_only=False)
+    def plc_create_assembly(workspace_id: str, name: Name, parts: list[dict[str, Any]] | None = None,
+                            physics: dict[str, Any] | None = None, source_id: SceneId | None = None,
+                            source_revision: Revision | None = None, dry_run: StrictBool = True,
+                            placements: list[Placement] | None = None) -> dict[str, Any]:
+        """预检或新建装配。先用 plc_list_assembly_models 查库，优先复用命中项的 partTemplate。
+
+        为每个部件指定唯一 id 和安装角。用 placements 使 partId.anchor 对准 targetId.targetAnchor，
+        offsetMm 沿参考件的局部轴偏移。省略 targetId 时以世界原点为基准。只定位零位，不自动建立随动关系。
+        滑台面用 movingTop，输送面用 surface，轴端用 shaftEnd。随动设置 parent，纯传动只设置 source。
+        检查 placementReport 的世界坐标、入地和可能重叠。按需调整再预检。基本形体用于支架等简单结构。
+        预检若返回 modelSuggestions，核对对应库件后再决定是否改稿。dry_run=false 创建新记录。
+        用 source_id 另存已有装配，省略 parts、physics 时沿用原配置。可传 plc_read_assembly 的 revision 核对源版本。"""
+        values = {"parts": parts, "physics": physics, "sourceId": source_id, "sourceRevision": source_revision,
+                  "placements": [rule.model_dump(mode="json") for rule in placements] if placements else None}
+        return request(workspace_id, "/assemblies", "POST", {
+            "name": name, "dry_run": dry_run, **{key: value for key, value in values.items() if value is not None},
+        })
+
+    @tool(read_only=False)
+    def plc_create_vsim_with_scene(workspace_id: str, source_id: SceneId, name: Name,
+                                   config: dict[str, Any] | None = None, bindings: list[dict[str, Any]] | None = None,
+                                   camera: dict[str, Any] | None = None, source_updated_at: Revision | None = None,
+                                   source_scene_revision: Revision | None = None, dry_run: StrictBool = True) -> dict[str, Any]:
+        """用当前项目中已保存的仿真场景校验或另存新方案。省略离线配置、绑定和视角时沿用源方案。
+
+        可从 plc_get_vsim 读取 updatedAt 和 sceneInfo.revision，写入前核对源版本。dry_run=false 创建新记录。"""
+        values = {"config": config, "bindings": bindings, "camera": camera, "sourceUpdatedAt": source_updated_at,
+                  "sourceSceneRevision": source_scene_revision}
+        return request(workspace_id, "/vsims", "POST", {
+            "sourceId": source_id, "name": name, "dry_run": dry_run,
+            **{key: value for key, value in values.items() if value is not None},
+        })

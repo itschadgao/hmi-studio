@@ -1,0 +1,196 @@
+.sv-root { position:relative; display:flex; flex:1 1 auto; width:100%; min-width:0; min-height:0; height:100%; background:var(--c-canvas); color:var(--c-text); overflow:hidden }
+.sv-center { display:flex; flex:1; flex-direction:column; min-width:0; min-height:0; height:100%; overflow:hidden; background:var(--c-canvas) }
+/* 页面头部由统一组件 pageHeader.ts 提供（F45，52px、衬线 20px 标题、底部细线），
+   这里只留会话页自己的小标签和 ⋯ 菜单；标题输入框的只读 / 编辑样式在 page-header.css。 */
+/* 页头：和对话列同宽（760px）居中，底部细线跟着列宽走（F56） */
+/* D29：头部吸顶，半透明页面底色 + 下边细线；内容和对话列同宽 760px 居中 */
+.sv-head { flex-shrink:0; width:100%; padding:0 40px; box-sizing:border-box; background:color-mix(in srgb, var(--c-frame) 92%, transparent); border-bottom:1px solid var(--c-border) }
+.sv-head > * { max-width:760px; margin:0 auto }
+.sv-kind,.sv-project,.sv-cond { flex:0 0 auto; display:flex; align-items:center; gap:var(--sp-1); color:var(--c-text-3); font-size:var(--fs-meta); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.sv-project { max-width:160px }
+.sv-cond { max-width:200px }
+.sv-cond[hidden] { display:none }
+/* 右侧面板推出但对话区太窄（<480px）时，面板盖在对话上方，不推开（F56） */
+.sv-root.is-side-overlay > .session-side-panel { position:absolute; top:0; right:0; bottom:0; z-index:20; box-shadow:var(--shadow-md) }
+.sv-menu-wrap { position:relative }
+.sv-menu-button { display:flex; align-items:center; justify-content:center; width:var(--ctl-h-sm); height:var(--ctl-h-sm); padding:0; border:0; border-radius:var(--ctl-radius); background:transparent; color:var(--c-text-3); cursor:pointer; transition:background var(--dur-fast) ease, color var(--dur-fast) ease }
+.sv-menu-button:hover { background:var(--c-hover); color:var(--c-text) }
+.sv-menu { position:absolute; right:0; top:100%; z-index:10; min-width:150px; max-height:300px; overflow:auto; padding:var(--sp-1); border:1px solid var(--c-border); border-radius:var(--r-md); background:var(--c-bg); box-shadow:var(--shadow-md) }
+.sv-menu[hidden],.sv-demo[hidden] { display:none }
+.sv-menu button { display:block; width:100%; padding:var(--sp-2); border:0; background:transparent; text-align:left; color:var(--c-text); cursor:pointer }
+.sv-menu button:hover { background:var(--c-hover) }
+.sv-menu-label { padding:var(--sp-2); color:var(--c-text-3); font-size:var(--fs-meta) }
+.sv-stream { flex:1; min-height:0; overflow-y:auto; padding:var(--sp-5) 40px; display:flex; flex-direction:column }
+.sv-turns { max-width:760px; width:100%; margin:0 auto }
+.sv-demo { max-width:760px; width:100%; margin:0 auto var(--sp-3); padding:var(--sp-2) var(--sp-3); border:1px solid var(--c-demo-border); border-radius:var(--r-sm); background:var(--c-demo-bg); color:var(--c-demo-text); font-size:var(--fs-meta); box-sizing:border-box }
+.sv-pack-prompt { display:block; max-width:760px; width:100%; margin:0 auto var(--sp-3); padding:var(--sp-2); border:1px solid var(--c-border); border-radius:var(--r-md); background:var(--c-bg); color:var(--c-text-2); cursor:pointer; box-sizing:border-box; text-align:center }
+.sv-pack-prompt[hidden] { display:none }
+/* 底部输入区吸底，上方渐隐到页面底色（D29） */
+.sv-bottom { position:relative; padding:24px 40px var(--sp-4); margin-top:-24px; flex-shrink:0; background:linear-gradient(to bottom, transparent, var(--c-frame) 24px) }
+.sv-bottom > * { max-width:760px; width:100%; margin:0 auto }
+.sv-muted { padding:var(--sp-3); color:var(--c-text-4); font-size:var(--fs-meta); text-align:center }
+/* 会话里"这一轮内容不存在"的空状态：比页面级空状态紧凑一些（F45） */
+.sv-turns .es-root { min-height:140px; padding:var(--sp-5) var(--sp-3) }
+.sv-error { color:var(--c-danger); overflow-wrap:anywhere }
+.sv-card { display:flex; flex-direction:column; gap:var(--sp-3); margin:var(--sp-3) 0; padding:var(--sp-4); border:1px solid var(--c-border); border-radius:var(--r-card); background:var(--c-bg) }
+.sv-card-title { font-weight:600 }
+.sv-card select { width:100%; min-height:var(--ctl-h); border:1px solid var(--c-border); border-radius:var(--ctl-radius); background:var(--ctl-bg); color:var(--c-text) }
+.sv-card button,.sv-modal button { align-self:flex-start; padding:var(--sp-2) var(--sp-3); border:1px solid var(--c-border); border-radius:var(--r-md); background:var(--c-bg); color:var(--c-text); cursor:pointer }
+.sv-card button:disabled { opacity:.5; cursor:default }
+.sv-card-actions,.sv-modal-actions { display:flex; gap:var(--sp-2) }
+.sv-modal { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--c-ink) 35%, transparent) }
+.sv-modal-card { width:min(440px,90vw); padding:var(--sp-6); border-radius:var(--r-card); background:var(--c-bg); box-shadow:var(--shadow-md) }
+.sv-modal-title { font-size:var(--fs-section); font-weight:600 }
+.sv-modal-text { margin:var(--sp-4) 0; line-height:var(--lh-body) }
+.sv-modal-actions { justify-content:flex-end }
+.sv-modal .sv-primary { border-color:var(--c-accent); background:var(--c-accent); color:var(--c-bg) }
+/* 会话标题按文字宽度显示，不再固定 20 个字符宽（F56 核对补） */
+.sv-head .ph-title-input { field-sizing:content; max-width:100%; min-width:4em; font-family:var(--font-sans); font-size:16px; font-weight:600 }
+/* 条件标签：白底 1px 边框的小胶囊（D29） */
+.sv-project,.sv-cond { padding:2px 8px; border:1px solid var(--c-border); border-radius:999px; background:var(--c-bg) }
+.sv-head { min-height:52px }
+
+/* F73 工单队列与诊断区共享画布，队列和 Artifact 互斥。 */
+.ticket-desk, .ticket-detail-host {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.ticket-queue {
+  display: flex;
+  flex: 0 0 280px;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--c-table-head);
+  border-inline-end: 1px solid var(--c-line-soft);
+}
+.ticket-desk [hidden] { display: none; }
+.ticket-queue-head { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--c-line-soft); }
+.ticket-queue-heading { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin-bottom: var(--sp-2); }
+.ticket-queue-heading h1 { margin: 0; font-size: var(--fs-base); font-weight: 600; }
+.ticket-queue .ticket-queue-add { width: 28px; height: 28px; padding: 0; color: var(--c-text-3); }
+.ticket-segments { display: flex; gap: 2px; padding: 2px; border-radius: var(--r-lg); background: var(--c-frame); }
+.ticket-queue .ticket-segments { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.ticket-segment {
+  min-height: 26px;
+  padding: 2px var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--c-text-3);
+  font: inherit;
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ticket-segment:hover, .ticket-segment[aria-pressed="true"] { color: var(--c-ink); }
+.ticket-segment[aria-pressed="true"] { background: var(--c-panel); box-shadow: var(--shadow-nav); font-weight: 600; }
+.ticket-queue-list { flex: 1; overflow: auto; min-height: 0; padding: var(--sp-2); }
+.ticket-row {
+  display: grid;
+  gap: var(--sp-1);
+  width: 100%;
+  min-width: 0;
+  padding: var(--sp-3);
+  margin-bottom: var(--sp-1);
+  border: 1px solid transparent;
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: var(--c-ink);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+.ticket-row:hover, .ticket-row[aria-current="true"] { background: var(--c-panel); }
+.ticket-row[aria-current="true"] { border-color: var(--c-line-soft); box-shadow: var(--shadow-nav); }
+.ticket-row-meta, .ticket-row-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); color: var(--c-text-3); font-size: var(--fs-meta); }
+.ticket-row-footer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ticket-row-footer svg, .ticket-row-meta time { flex: none; }
+.ticket-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: var(--fs-item); font-weight: 550; }
+.ticket-row-state { color: var(--c-text-3); }
+.ticket-row[aria-current="true"] .ticket-row-state { color: var(--c-accent-text); }
+.ticket-row-state.is-closing { font-weight: 600; }
+.ticket-queue-note { margin: var(--sp-3); color: var(--c-text-3); font-size: var(--fs-meta); }
+.ticket-detail-empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-5); text-align: center; color: var(--c-text-3); }
+.ticket-detail-empty h2 { margin: 0; color: var(--c-ink); font-size: var(--fs-lg); font-weight: 600; }
+.ticket-detail-empty p { margin: 0 0 var(--sp-2); }
+.ticket-empty-icon { display: grid; place-items: center; width: 40px; height: 40px; background: var(--c-accent-soft); color: var(--c-accent); border-radius: var(--r-lg); }
+.sv-ticket-toolbar { display: none; }
+.sv-root.is-ticket-session { --record-max: 660px; }
+.sv-root.is-ticket-session .sv-trail { display: none; }
+.sv-root.is-ticket-session .sv-head { padding: 0 var(--sp-4) var(--sp-2); }
+.sv-root.is-ticket-session .sv-ticket-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+  width: 100%;
+  max-width: none;
+  min-height: 48px;
+  padding-block: var(--sp-1);
+}
+.sv-root.is-ticket-session .sv-ticket-toolbar .btn { height: 28px; padding-inline: var(--sp-2); font-size: var(--fs-meta); }
+.sv-artifact-tabs { max-width: 100%; flex-wrap: wrap; }
+.sv-root.is-ticket-session .ph-title-input { font-size: var(--fs-lg); }
+.sv-root.is-ticket-session .sv-stream { flex: 1 1 auto; padding: var(--sp-4) var(--sp-4) var(--sp-2); }
+.sv-root.is-ticket-session .sv-bottom { padding: var(--sp-2) var(--sp-4) var(--sp-3); border-top: 1px solid var(--c-line-soft); }
+.sv-root.is-ticket-session > .is-ticket-artifact { max-width: 65%; background: var(--c-table-head); }
+.sv-root .is-ticket-artifact .session-side-head { min-height: 48px; height: 48px; }
+.ticket-artifact-title { color: var(--c-ink); font-size: var(--fs-item); font-weight: 600; }
+.session-tab-pane.side-report-pane > .ticket-document-links {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  height: auto;
+  padding: var(--sp-2);
+  border-top: 1px solid var(--c-line-soft);
+}
+.ticket-document-links .btn { min-height: 28px; height: auto; padding: 2px var(--sp-2); font-size: var(--fs-meta); white-space: normal; }
+
+/* AI 文档流：依据卡片、只读查阅摘要与轻量安全提示。 */
+.ai-source-strip { margin-block: var(--sp-3); min-width: 0; }
+.ai-source-title { margin: 0 0 var(--sp-2); color: var(--c-text-3); font-size: var(--fs-meta); font-weight: 600; }
+.ai-source-cards { display: flex; gap: var(--sp-2); overflow-x: auto; padding: 2px 2px var(--sp-1); }
+.ai-source-card {
+  flex: 0 0 200px;
+  display: grid;
+  align-content: start;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-panel);
+  color: var(--c-text);
+  text-align: start;
+  font: inherit;
+  font-size: var(--fs-meta);
+  cursor: pointer;
+}
+.ai-source-card:hover, .ai-source-card.is-active { border-color: var(--c-accent-border); background: var(--c-accent-soft); }
+.ai-source-meta { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; }
+.ai-source-index { color: var(--c-accent-text); font: inherit; font-weight: 600; }
+.ai-source-doc, .ai-source-section, .ai-source-page { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-source-section,.ai-source-page { color: var(--c-text-3); }
+.sv-root .ai-turn .ai-trace { border: 0; background: transparent; padding: 0; }
+.sv-root .ai-turn .ai-trace-head { min-height: 26px; width: auto; gap: var(--sp-2); padding: 0; color: var(--c-text-3); }
+.sv-root .ai-turn .ai-trace-title { font-size: var(--fs-meta); font-weight: 500; }
+.sv-root .ai-turn .ai-trace-head .ai-trace-meta { margin: 0; }
+.sv-root .ai-turn .ai-trace-list[hidden] { display: none; }
+.sv-root .ai-answer :is(.ai-safety, .ai-seg-safety) {
+  background: #FFFDF5;
+  border: 0;
+  border-inline-start: 2.5px solid #D97706;
+  border-radius: 0 var(--r-lg) var(--r-lg) 0;
+  color: var(--c-safety-text);
+}
+.sv-root .ai-answer .ai-parameter-table { border: 0; background: transparent; }
+.sv-root .ai-answer .ai-parameter-table :is(th,td) { border: 0; border-bottom: 1px solid var(--c-line-soft); background: transparent; }
+.ai-param-note { margin: var(--sp-2) 0 0; color: var(--c-text-3); font-size: var(--fs-meta); }

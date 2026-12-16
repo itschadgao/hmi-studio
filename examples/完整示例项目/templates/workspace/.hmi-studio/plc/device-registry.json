@@ -1,0 +1,524 @@
+{
+  "version": 1,
+  "devices": [
+    {
+      "code": "PLC-01",
+      "name": "主控 PLC",
+      "category": "PLC",
+      "brand": "英威腾",
+      "model": "AX71",
+      "location": "CP01 主控柜",
+      "protocol": "EtherCAT",
+      "network": "ECAT-1",
+      "address": "主站",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "编程软件",
+          "value": "INVTMATIC Studio",
+          "unit": ""
+        }
+      ],
+      "bindings": [
+        {
+          "id": "ddfa41b2626b3a097d22a6d2",
+          "stamp": "be7bc66d239536b565a9bccf",
+          "role": "安全回路输入",
+          "label": "包装线主控 AX71 / 包装线IO点表 · DI_EStop_OK",
+          "kind": "io"
+        }
+      ],
+      "id": "6c2d27595649",
+      "updatedAt": "2026-12-16T08:40:02.049821+00:00"
+    },
+    {
+      "code": "HMI-01",
+      "name": "操作触摸屏",
+      "category": "触摸屏",
+      "brand": "",
+      "model": "10 寸 1024×600",
+      "location": "操作台",
+      "protocol": "Modbus TCP",
+      "network": "ETH-1",
+      "address": "192.168.1.20",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [],
+      "bindings": [
+        {
+          "id": "2fcb7d8418fa4f6742360f74",
+          "stamp": "738188ffb38d7ece7f31f664",
+          "role": "画面部件",
+          "label": "称重与视觉检测 · 触摸屏",
+          "kind": "part"
+        }
+      ],
+      "id": "dde21dcda93d",
+      "updatedAt": "2026-12-16T08:40:02.112123+00:00"
+    },
+    {
+      "code": "VFD-01",
+      "name": "进料输送变频器",
+      "category": "变频器",
+      "brand": "英威腾",
+      "model": "GD350",
+      "location": "CP01 主控柜",
+      "protocol": "Modbus RTU",
+      "network": "COM1",
+      "address": "1",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "电机功率",
+          "value": "1.5",
+          "unit": "kW"
+        },
+        {
+          "name": "运行频率上限",
+          "value": "50",
+          "unit": "Hz"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "4b33361cd11b8ae9ad6c4171",
+          "stamp": "17420cf29549cf20dc869a4c",
+          "role": "控制",
+          "label": "包装线主控 AX71 · Conv1",
+          "kind": "equipment"
+        }
+      ],
+      "id": "e7bdc89a31a4",
+      "updatedAt": "2026-12-16T08:40:02.177149+00:00"
+    },
+    {
+      "code": "VFD-02",
+      "name": "出料输送变频器",
+      "category": "变频器",
+      "brand": "英威腾",
+      "model": "GD350",
+      "location": "CP01 主控柜",
+      "protocol": "Modbus RTU",
+      "network": "COM1",
+      "address": "2",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "电机功率",
+          "value": "1.5",
+          "unit": "kW"
+        },
+        {
+          "name": "运行频率上限",
+          "value": "50",
+          "unit": "Hz"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "a18b5506a72e746cee4d6cf8",
+          "stamp": "3228e103abb13bc3b8eacc5e",
+          "role": "控制",
+          "label": "包装线主控 AX71 · Conv2",
+          "kind": "equipment"
+        }
+      ],
+      "id": "4c87e857586f",
+      "updatedAt": "2026-12-16T08:40:02.245328+00:00"
+    },
+    {
+      "code": "SV-01",
+      "name": "涂胶 X 轴伺服",
+      "category": "伺服",
+      "brand": "英威腾",
+      "model": "DA200A-N",
+      "location": "CP01 主控柜",
+      "protocol": "EtherCAT",
+      "network": "ECAT-1",
+      "address": "1001",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "额定功率",
+          "value": "400",
+          "unit": "W"
+        },
+        {
+          "name": "丝杠导程",
+          "value": "10",
+          "unit": "mm"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "04bd058e41dea46367397867",
+          "stamp": "9a9c57178d53cf297bd281ff",
+          "role": "运动规划",
+          "label": "涂胶龙门定位 · 涂胶X轴",
+          "kind": "axis"
+        }
+      ],
+      "id": "93acf67d16cb",
+      "updatedAt": "2026-12-16T08:40:02.313087+00:00"
+    },
+    {
+      "code": "SV-02",
+      "name": "涂胶 Y 轴伺服",
+      "category": "伺服",
+      "brand": "英威腾",
+      "model": "DA200A-N",
+      "location": "CP01 主控柜",
+      "protocol": "EtherCAT",
+      "network": "ECAT-1",
+      "address": "1002",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "额定功率",
+          "value": "400",
+          "unit": "W"
+        },
+        {
+          "name": "丝杠导程",
+          "value": "10",
+          "unit": "mm"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "5d02801ac9b3d2d07f26449c",
+          "stamp": "e047ffc6901e8e159f571e12",
+          "role": "运动规划",
+          "label": "涂胶龙门定位 · 涂胶Y轴",
+          "kind": "axis"
+        }
+      ],
+      "id": "1407318eb8ee",
+      "updatedAt": "2026-12-16T08:40:02.382194+00:00"
+    },
+    {
+      "code": "SV-03",
+      "name": "贴标送标伺服",
+      "category": "伺服",
+      "brand": "英威腾",
+      "model": "DA200A-N",
+      "location": "CP01 主控柜",
+      "protocol": "EtherCAT",
+      "network": "ECAT-1",
+      "address": "1003",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "额定功率",
+          "value": "400",
+          "unit": "W"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "24cd0cc8f7ef25da5e78e5db",
+          "stamp": "1c10b21dce877cc1684088e2",
+          "role": "仿真",
+          "label": "贴标工位 · 贴标头",
+          "kind": "sim"
+        },
+        {
+          "id": "80587177a1eac2236dcbff60",
+          "stamp": "e420938f60650265caab60bb",
+          "role": "控制",
+          "label": "包装线主控 AX71 · Labeler",
+          "kind": "equipment"
+        }
+      ],
+      "id": "eedd59a24e84",
+      "updatedAt": "2026-12-16T08:40:02.447575+00:00"
+    },
+    {
+      "code": "WT-01",
+      "name": "检重秤",
+      "category": "检测",
+      "brand": "",
+      "model": "称重平台 5 kg",
+      "location": "检重工位",
+      "protocol": "",
+      "network": "",
+      "address": "",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "合格下限",
+          "value": "2.3",
+          "unit": "kg"
+        },
+        {
+          "name": "合格上限",
+          "value": "2.7",
+          "unit": "kg"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "4a6f4bd6b9d15b4693c0a7c3",
+          "stamp": "04b057dd2b5667f9bf17715f",
+          "role": "测量",
+          "label": "包装线主控 AX71 · Scale",
+          "kind": "equipment"
+        },
+        {
+          "id": "437e8f35b7c7a7d1284ac280",
+          "stamp": "9e06c84f51845b107067a47a",
+          "role": "装配",
+          "label": "称重与视觉检测 · 检重秤",
+          "kind": "part"
+        }
+      ],
+      "id": "d45c071032f9",
+      "updatedAt": "2026-12-16T08:40:02.513499+00:00"
+    },
+    {
+      "code": "CAM-01",
+      "name": "外观检测相机",
+      "category": "检测",
+      "brand": "",
+      "model": "工业相机",
+      "location": "检重工位",
+      "protocol": "",
+      "network": "",
+      "address": "",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "偏移允许值",
+          "value": "5",
+          "unit": "mm"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "e989b47e6ffef84847a930fa",
+          "stamp": "1c675a2b9513d3cabf095ca8",
+          "role": "测量",
+          "label": "包装线主控 AX71 · Camera",
+          "kind": "equipment"
+        },
+        {
+          "id": "926fc16bf5a65fca86e784ec",
+          "stamp": "4618ba6c3de8a9c8a69bcf9c",
+          "role": "装配",
+          "label": "称重与视觉检测 · 外观检测",
+          "kind": "part"
+        }
+      ],
+      "id": "1d28ebd4acdd",
+      "updatedAt": "2026-12-16T08:40:02.580103+00:00"
+    },
+    {
+      "code": "CYL-01",
+      "name": "检重滑台气缸",
+      "category": "气缸",
+      "brand": "",
+      "model": "无杆气缸",
+      "location": "检重工位",
+      "protocol": "",
+      "network": "",
+      "address": "",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "行程",
+          "value": "505",
+          "unit": "mm"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "41db33e00e6a0354ecc13032",
+          "stamp": "efbffd6b2809ff1d2ba15991",
+          "role": "控制",
+          "label": "包装线主控 AX71 · Weigh_Cyl",
+          "kind": "equipment"
+        },
+        {
+          "id": "2c3b10dbe59b841666615060",
+          "stamp": "344e561d1212f39f13752e03",
+          "role": "仿真",
+          "label": "称重与视觉检测 · 检重滑台",
+          "kind": "sim"
+        }
+      ],
+      "id": "f2400d840cfd",
+      "updatedAt": "2026-12-16T08:40:02.649701+00:00"
+    },
+    {
+      "code": "CYL-02",
+      "name": "送料滑台气缸",
+      "category": "气缸",
+      "brand": "",
+      "model": "",
+      "location": "定位工位",
+      "protocol": "",
+      "network": "",
+      "address": "",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "行程",
+          "value": "296",
+          "unit": "mm"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "9316d2988670b2c044f58af2",
+          "stamp": "22f9b6f60601ef3418a3b876",
+          "role": "控制",
+          "label": "包装线主控 AX71 · Feed_Cyl",
+          "kind": "equipment"
+        },
+        {
+          "id": "5bdfdd07f885ae4403ceebe1",
+          "stamp": "95022614fddf34b69b173d52",
+          "role": "仿真",
+          "label": "光电定位工站 · 送料滑台",
+          "kind": "sim"
+        }
+      ],
+      "id": "443f0367684c",
+      "updatedAt": "2026-12-16T08:40:02.718347+00:00"
+    },
+    {
+      "code": "CYL-03",
+      "name": "取放水平气缸",
+      "category": "气缸",
+      "brand": "",
+      "model": "",
+      "location": "装箱工位",
+      "protocol": "",
+      "network": "",
+      "address": "",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "行程",
+          "value": "350",
+          "unit": "mm"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "6ded702233e8ba2bba3ddd5d",
+          "stamp": "faeefa0aeb88acfd5b5cf1b4",
+          "role": "控制",
+          "label": "包装线主控 AX71 · CylX",
+          "kind": "equipment"
+        },
+        {
+          "id": "8466254288602991159a274a",
+          "stamp": "e9290fe194e093ece306b1f8",
+          "role": "仿真",
+          "label": "取放装箱工位 · 水平气缸",
+          "kind": "sim"
+        }
+      ],
+      "id": "22a0a49f15d3",
+      "updatedAt": "2026-12-16T08:40:02.786697+00:00"
+    },
+    {
+      "code": "CYL-04",
+      "name": "取放垂直气缸",
+      "category": "气缸",
+      "brand": "",
+      "model": "",
+      "location": "装箱工位",
+      "protocol": "",
+      "network": "",
+      "address": "",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "行程",
+          "value": "180",
+          "unit": "mm"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "5ca70258e1c0c277e3e1c75e",
+          "stamp": "448fe34fce48f7d95b6551bb",
+          "role": "控制",
+          "label": "包装线主控 AX71 · CylZ",
+          "kind": "equipment"
+        },
+        {
+          "id": "059311f7ab9c461af1faa825",
+          "stamp": "d11cc96557861de78fb7df31",
+          "role": "仿真",
+          "label": "取放装箱工位 · 垂直气缸",
+          "kind": "sim"
+        }
+      ],
+      "id": "4a7573fffbf7",
+      "updatedAt": "2026-12-16T08:40:02.896628+00:00"
+    },
+    {
+      "code": "GRP-01",
+      "name": "取料夹爪",
+      "category": "夹爪",
+      "brand": "",
+      "model": "",
+      "location": "装箱工位",
+      "protocol": "",
+      "network": "",
+      "address": "",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [],
+      "bindings": [
+        {
+          "id": "a41543f61ea2e0b588aad1f6",
+          "stamp": "83dc8db2359ed321334df72d",
+          "role": "控制",
+          "label": "包装线主控 AX71 · Gripper",
+          "kind": "equipment"
+        },
+        {
+          "id": "4cb0c8e63c40ca2b2be48666",
+          "stamp": "cb6010ffcf78b45c07ebe049",
+          "role": "仿真",
+          "label": "取放装箱工位 · 取料夹爪",
+          "kind": "sim"
+        }
+      ],
+      "id": "fd2f012230e2",
+      "updatedAt": "2026-12-16T08:40:02.961878+00:00"
+    },
+    {
+      "code": "HT-01",
+      "name": "热熔胶机",
+      "category": "加热",
+      "brand": "",
+      "model": "",
+      "location": "涂胶工位",
+      "protocol": "",
+      "network": "",
+      "address": "",
+      "notes": "示例数据，型号、功率和地址按实际项目修改。",
+      "parameters": [
+        {
+          "name": "工作温度",
+          "value": "160",
+          "unit": "°C"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "360f8ef573c0df194fd72d8b",
+          "stamp": "bbd4f6834735f983a4e370e7",
+          "role": "控制",
+          "label": "包装线主控 AX71 · GlueHeater",
+          "kind": "equipment"
+        }
+      ],
+      "id": "0d68b85de933",
+      "updatedAt": "2026-12-16T08:40:03.034857+00:00"
+    }
+  ]
+}

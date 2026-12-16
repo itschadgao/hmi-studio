@@ -1,0 +1,73 @@
+{
+  "blocks": {
+    "FB_AlarmLatch": {
+      "current": "1.0",
+      "updated_at": "2026-12-10T00:13:11+08:00",
+      "category": "alarm",
+      "description": "报警延时、锁存、确认与复位：条件消失且已确认后才能复位。",
+      "tags": [],
+      "builtin": true
+    },
+    "FB_MotorDol": {
+      "current": "1.0",
+      "updated_at": "2026-12-10T00:13:11+08:00",
+      "category": "motor",
+      "description": "直接启动电机：手自动切换、手动启停保持、运行反馈超时与跳闸故障锁存、启动计数。",
+      "tags": [],
+      "builtin": true
+    },
+    "FB_Totalizer": {
+      "current": "1.0",
+      "updated_at": "2026-12-10T00:13:11+08:00",
+      "category": "utils",
+      "description": "按固定调用周期把瞬时流量累计成总量，可暂停和清零。",
+      "tags": [],
+      "builtin": true
+    },
+    "FB_Valve2Pos": {
+      "current": "1.0",
+      "updated_at": "2026-12-10T00:13:11+08:00",
+      "category": "valve",
+      "description": "带开关限位的两位阀：手自动、动作超时与限位冲突故障，故障时关阀。",
+      "tags": [],
+      "builtin": true
+    },
+    "FC_AnalogScale": {
+      "current": "1.0",
+      "updated_at": "2026-12-10T00:13:11+08:00",
+      "category": "analog",
+      "description": "把模拟量原始值线性换算成工程量，量程无效或超出测量范围时报坏值。",
+      "tags": [],
+      "builtin": true
+    },
+    "UDT_Motor": {
+      "current": "1.0",
+      "updated_at": "2026-12-10T00:13:11+08:00",
+      "category": "types",
+      "description": "电机配置与状态：反馈超时、自动、运行、故障、启动次数。FB_MotorDol 的输入输出参数。",
+      "tags": [],
+      "builtin": true
+    },
+    "FB_Pump": {
+      "current": "0.1",
+      "updated_at": "2026-12-10T00:13:16+08:00",
+      "category": "motor",
+      "description": "带电机的泵",
+      "tags": []
+    },
+    "GVL_Plant": {
+      "current": "1.0",
+      "updated_at": "2026-12-10T00:13:16+08:00",
+      "category": "data",
+      "description": "",
+      "tags": []
+    },
+    "FB_Conveyor": {
+      "current": "1.0",
+      "updated_at": "2026-12-10T20:55:20+08:00",
+      "category": "utils",
+      "description": "",
+      "tags": []
+    }
+  }
+}

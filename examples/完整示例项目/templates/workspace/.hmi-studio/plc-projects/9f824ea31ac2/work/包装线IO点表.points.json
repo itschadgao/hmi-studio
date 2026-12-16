@@ -1,0 +1,2934 @@
+{
+  "schema_version": 1,
+  "source": {
+    "path": "{{WORKSPACE}}/.hmi-studio/plc-projects/9f824ea31ac2/work/sources/包装线IO点表.xlsx",
+    "sheet_names": [
+      "IO点表"
+    ],
+    "profile": null
+  },
+  "mapping": {
+    "sheets": [
+      {
+        "name": "IO点表",
+        "header_row": 1,
+        "data_start_row": 2,
+        "data_end_row": null,
+        "columns": {
+          "address": "C",
+          "description": "D",
+          "signal": "B",
+          "byte": null,
+          "bit": null,
+          "name": null,
+          "comment": null,
+          "data_type": "E",
+          "cabinet": "G",
+          "module": "F",
+          "channel": null,
+          "index": "A"
+        },
+        "default_signal": null,
+        "address_style": "codesys",
+        "skip_rows_when": [
+          "description 为空且 address 为空"
+        ]
+      }
+    ]
+  },
+  "rules_path": "{{RULES}}/naming.md",
+  "points": [
+    {
+      "id": "P0001",
+      "source": {
+        "sheet": "IO点表",
+        "row": 2
+      },
+      "raw": {
+        "序号": 1,
+        "信号类型": "DI",
+        "地址": "%IX0.0",
+        "描述": "急停回路正常",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "急停回路正常",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 0,
+        "raw": "%IX0.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "急停",
+          "kind": "term",
+          "en": "EStop"
+        },
+        {
+          "text": "回路正常",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_EStop_OK",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0002",
+      "source": {
+        "sheet": "IO点表",
+        "row": 3
+      },
+      "raw": {
+        "序号": 2,
+        "信号类型": "DI",
+        "地址": "%IX0.1",
+        "描述": "启动按钮",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "启动按钮",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 1,
+        "raw": "%IX0.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        },
+        {
+          "text": "按钮",
+          "kind": "term",
+          "en": "Pb"
+        }
+      ],
+      "name": "DI_Start_Pb",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0003",
+      "source": {
+        "sheet": "IO点表",
+        "row": 4
+      },
+      "raw": {
+        "序号": 3,
+        "信号类型": "DI",
+        "地址": "%IX0.2",
+        "描述": "停止按钮",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "停止按钮",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 2,
+        "raw": "%IX0.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        },
+        {
+          "text": "按钮",
+          "kind": "term",
+          "en": "Pb"
+        }
+      ],
+      "name": "DI_Stop_Pb",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0004",
+      "source": {
+        "sheet": "IO点表",
+        "row": 5
+      },
+      "raw": {
+        "序号": 4,
+        "信号类型": "DI",
+        "地址": "%IX0.3",
+        "描述": "复位按钮",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "复位按钮",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 3,
+        "raw": "%IX0.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "复位",
+          "kind": "term",
+          "en": "Rst"
+        },
+        {
+          "text": "按钮",
+          "kind": "term",
+          "en": "Pb"
+        }
+      ],
+      "name": "DI_Rst_Pb",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0005",
+      "source": {
+        "sheet": "IO点表",
+        "row": 6
+      },
+      "raw": {
+        "序号": 5,
+        "信号类型": "DI",
+        "地址": "%IX0.4",
+        "描述": "自动模式选择",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "自动模式选择",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 4,
+        "raw": "%IX0.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "自动",
+          "kind": "term",
+          "en": "Auto"
+        },
+        {
+          "text": "模式选择",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_Auto_Sel",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0006",
+      "source": {
+        "sheet": "IO点表",
+        "row": 7
+      },
+      "raw": {
+        "序号": 6,
+        "信号类型": "DI",
+        "地址": "%IX0.5",
+        "描述": "安全门关到位",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "安全门关到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 5,
+        "raw": "%IX0.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "安全门",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "关到位",
+          "kind": "term",
+          "en": "ClsLs"
+        }
+      ],
+      "name": "DI_Door_ClsLs",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0007",
+      "source": {
+        "sheet": "IO点表",
+        "row": 8
+      },
+      "raw": {
+        "序号": 7,
+        "信号类型": "DI",
+        "地址": "%IX0.6",
+        "描述": "气源压力就绪",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "气源压力就绪",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 6,
+        "raw": "%IX0.6"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "气源",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "压力",
+          "kind": "term",
+          "en": "Press"
+        },
+        {
+          "text": "就绪",
+          "kind": "term",
+          "en": "Rdy"
+        }
+      ],
+      "name": "DI_Air_Rdy",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0008",
+      "source": {
+        "sheet": "IO点表",
+        "row": 9
+      },
+      "raw": {
+        "序号": 8,
+        "信号类型": "DI",
+        "地址": "%IX0.7",
+        "描述": "备用",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "备用",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 7,
+        "raw": "%IX0.7"
+      },
+      "data_type": "BOOL",
+      "spare": true,
+      "tokens": [],
+      "name": "Spare_IX0_7",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0009",
+      "source": {
+        "sheet": "IO点表",
+        "row": 10
+      },
+      "raw": {
+        "序号": 9,
+        "信号类型": "DI",
+        "地址": "%IX1.0",
+        "描述": "1#输送机运行反馈",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "1#输送机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 0,
+        "raw": "%IX1.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Conv1_Run_Fb",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0010",
+      "source": {
+        "sheet": "IO点表",
+        "row": 11
+      },
+      "raw": {
+        "序号": 10,
+        "信号类型": "DI",
+        "地址": "%IX1.1",
+        "描述": "1#输送机故障",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "1#输送机故障",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 1,
+        "raw": "%IX1.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        }
+      ],
+      "name": "DI_Conv1_Flt",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0011",
+      "source": {
+        "sheet": "IO点表",
+        "row": 12
+      },
+      "raw": {
+        "序号": 11,
+        "信号类型": "DI",
+        "地址": "%IX1.2",
+        "描述": "2#输送机运行反馈",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "2#输送机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 2,
+        "raw": "%IX1.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Conv2_Run_Fb",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0012",
+      "source": {
+        "sheet": "IO点表",
+        "row": 13
+      },
+      "raw": {
+        "序号": 12,
+        "信号类型": "DI",
+        "地址": "%IX1.3",
+        "描述": "2#输送机故障",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "2#输送机故障",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 3,
+        "raw": "%IX1.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        }
+      ],
+      "name": "DI_Conv2_Flt",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0013",
+      "source": {
+        "sheet": "IO点表",
+        "row": 14
+      },
+      "raw": {
+        "序号": 13,
+        "信号类型": "DI",
+        "地址": "%IX1.4",
+        "描述": "进料光电",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "进料光电",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 4,
+        "raw": "%IX1.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "进料",
+          "kind": "term",
+          "en": "Feed"
+        },
+        {
+          "text": "光电",
+          "kind": "term",
+          "en": "Pe"
+        }
+      ],
+      "name": "DI_Feed_Pe",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0014",
+      "source": {
+        "sheet": "IO点表",
+        "row": 15
+      },
+      "raw": {
+        "序号": 14,
+        "信号类型": "DI",
+        "地址": "%IX1.5",
+        "描述": "出料光电",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "出料光电",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 5,
+        "raw": "%IX1.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "出料",
+          "kind": "term",
+          "en": "Dsch"
+        },
+        {
+          "text": "光电",
+          "kind": "term",
+          "en": "Pe"
+        }
+      ],
+      "name": "DI_Dsch_Pe",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0015",
+      "source": {
+        "sheet": "IO点表",
+        "row": 16
+      },
+      "raw": {
+        "序号": 15,
+        "信号类型": "DI",
+        "地址": "%IX1.6",
+        "描述": "备用",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "备用",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 6,
+        "raw": "%IX1.6"
+      },
+      "data_type": "BOOL",
+      "spare": true,
+      "tokens": [],
+      "name": "Spare_IX1_6",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0016",
+      "source": {
+        "sheet": "IO点表",
+        "row": 17
+      },
+      "raw": {
+        "序号": 16,
+        "信号类型": "DI",
+        "地址": "%IX1.7",
+        "描述": "备用",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "备用",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 7,
+        "raw": "%IX1.7"
+      },
+      "data_type": "BOOL",
+      "spare": true,
+      "tokens": [],
+      "name": "Spare_IX1_7",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0017",
+      "source": {
+        "sheet": "IO点表",
+        "row": 18
+      },
+      "raw": {
+        "序号": 17,
+        "信号类型": "DI",
+        "地址": "%IX2.0",
+        "描述": "检重滑台气缸缩回到位",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "检重滑台气缸缩回到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 0,
+        "raw": "%IX2.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "检重滑台",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "气缸",
+          "kind": "term",
+          "en": "Cyl"
+        },
+        {
+          "text": "缩回到位",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_Weigh_Cyl_Home",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0018",
+      "source": {
+        "sheet": "IO点表",
+        "row": 19
+      },
+      "raw": {
+        "序号": 18,
+        "信号类型": "DI",
+        "地址": "%IX2.1",
+        "描述": "检重滑台气缸伸出到位",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "检重滑台气缸伸出到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 1,
+        "raw": "%IX2.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "检重滑台",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "气缸",
+          "kind": "term",
+          "en": "Cyl"
+        },
+        {
+          "text": "伸出到位",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_Weigh_Cyl_End",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0019",
+      "source": {
+        "sheet": "IO点表",
+        "row": 20
+      },
+      "raw": {
+        "序号": 19,
+        "信号类型": "DI",
+        "地址": "%IX2.2",
+        "描述": "相机检出样箱",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "相机检出样箱",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 2,
+        "raw": "%IX2.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "相机检出样箱",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_Cam_Seen",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0020",
+      "source": {
+        "sheet": "IO点表",
+        "row": 21
+      },
+      "raw": {
+        "序号": 20,
+        "信号类型": "DI",
+        "地址": "%IX2.3",
+        "描述": "送料滑台气缸缩回到位",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "送料滑台气缸缩回到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 3,
+        "raw": "%IX2.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "送料滑台",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "气缸",
+          "kind": "term",
+          "en": "Cyl"
+        },
+        {
+          "text": "缩回到位",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_Feed_Cyl_Home",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0021",
+      "source": {
+        "sheet": "IO点表",
+        "row": 22
+      },
+      "raw": {
+        "序号": 21,
+        "信号类型": "DI",
+        "地址": "%IX2.4",
+        "描述": "定位光电到位",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "定位光电到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 4,
+        "raw": "%IX2.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "定位",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "光电",
+          "kind": "term",
+          "en": "Pe"
+        },
+        {
+          "text": "到位",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_Feed_AtMark",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0022",
+      "source": {
+        "sheet": "IO点表",
+        "row": 23
+      },
+      "raw": {
+        "序号": 22,
+        "信号类型": "DI",
+        "地址": "%IX2.5",
+        "描述": "贴标工位产品光电",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "贴标工位产品光电",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 5,
+        "raw": "%IX2.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "贴标工位产品",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "光电",
+          "kind": "term",
+          "en": "Pe"
+        }
+      ],
+      "name": "DI_Lab_Product",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0023",
+      "source": {
+        "sheet": "IO点表",
+        "row": 24
+      },
+      "raw": {
+        "序号": 23,
+        "信号类型": "DI",
+        "地址": "%IX2.6",
+        "描述": "贴标工位标签光电",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "贴标工位标签光电",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 6,
+        "raw": "%IX2.6"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "贴标工位标签",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "光电",
+          "kind": "term",
+          "en": "Pe"
+        }
+      ],
+      "name": "DI_Lab_Label",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0024",
+      "source": {
+        "sheet": "IO点表",
+        "row": 25
+      },
+      "raw": {
+        "序号": 24,
+        "信号类型": "DI",
+        "地址": "%IX2.7",
+        "描述": "标签卷将尽",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "标签卷将尽",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 7,
+        "raw": "%IX2.7"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "标签卷将尽",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_Lab_Low",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0025",
+      "source": {
+        "sheet": "IO点表",
+        "row": 26
+      },
+      "raw": {
+        "序号": 25,
+        "信号类型": "DI",
+        "地址": "%IX3.0",
+        "描述": "水平气缸伸出到位",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "水平气缸伸出到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 0,
+        "raw": "%IX3.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "水平",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "气缸",
+          "kind": "term",
+          "en": "Cyl"
+        },
+        {
+          "text": "伸出到位",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_CylX_Ext",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0026",
+      "source": {
+        "sheet": "IO点表",
+        "row": 27
+      },
+      "raw": {
+        "序号": 26,
+        "信号类型": "DI",
+        "地址": "%IX3.1",
+        "描述": "水平气缸缩回到位",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "水平气缸缩回到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 1,
+        "raw": "%IX3.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "水平",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "气缸",
+          "kind": "term",
+          "en": "Cyl"
+        },
+        {
+          "text": "缩回到位",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_CylX_Ret",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0027",
+      "source": {
+        "sheet": "IO点表",
+        "row": 28
+      },
+      "raw": {
+        "序号": 27,
+        "信号类型": "DI",
+        "地址": "%IX3.2",
+        "描述": "垂直气缸下降到位",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "垂直气缸下降到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 2,
+        "raw": "%IX3.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "垂直",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "气缸",
+          "kind": "term",
+          "en": "Cyl"
+        },
+        {
+          "text": "下降到位",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_CylZ_Ext",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0028",
+      "source": {
+        "sheet": "IO点表",
+        "row": 29
+      },
+      "raw": {
+        "序号": 28,
+        "信号类型": "DI",
+        "地址": "%IX3.3",
+        "描述": "垂直气缸上升到位",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "垂直气缸上升到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 3,
+        "raw": "%IX3.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "垂直",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "气缸",
+          "kind": "term",
+          "en": "Cyl"
+        },
+        {
+          "text": "上升到位",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_CylZ_Ret",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0029",
+      "source": {
+        "sheet": "IO点表",
+        "row": 30
+      },
+      "raw": {
+        "序号": 29,
+        "信号类型": "DI",
+        "地址": "%IX3.4",
+        "描述": "夹爪夹紧到位",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "夹爪夹紧到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 4,
+        "raw": "%IX3.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "夹爪夹紧到位",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_Grip_Closed",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0030",
+      "source": {
+        "sheet": "IO点表",
+        "row": 31
+      },
+      "raw": {
+        "序号": 30,
+        "信号类型": "DI",
+        "地址": "%IX3.5",
+        "描述": "夹爪张开到位",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "夹爪张开到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 5,
+        "raw": "%IX3.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "夹爪张",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "开到位",
+          "kind": "term",
+          "en": "OpnLs"
+        }
+      ],
+      "name": "DI_Grip_Open",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0031",
+      "source": {
+        "sheet": "IO点表",
+        "row": 32
+      },
+      "raw": {
+        "序号": 31,
+        "信号类型": "DI",
+        "地址": "%IX3.6",
+        "描述": "夹爪有料",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "夹爪有料",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 6,
+        "raw": "%IX3.6"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "夹爪有料",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DI_Grip_Holding",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0032",
+      "source": {
+        "sheet": "IO点表",
+        "row": 33
+      },
+      "raw": {
+        "序号": 32,
+        "信号类型": "DI",
+        "地址": "%IX3.7",
+        "描述": "取料位光电",
+        "数据类型": "BOOL",
+        "模块": "A1/A2 数字量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "取料位光电",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 7,
+        "raw": "%IX3.7"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "取料位",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "光电",
+          "kind": "term",
+          "en": "Pe"
+        }
+      ],
+      "name": "DI_Pick_Pe",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0033",
+      "source": {
+        "sheet": "IO点表",
+        "row": 34
+      },
+      "raw": {
+        "序号": 33,
+        "信号类型": "DO",
+        "地址": "%QX0.0",
+        "描述": "1#输送机启动",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "1#输送机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 0,
+        "raw": "%QX0.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Conv1_Start",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0034",
+      "source": {
+        "sheet": "IO点表",
+        "row": 35
+      },
+      "raw": {
+        "序号": 34,
+        "信号类型": "DO",
+        "地址": "%QX0.1",
+        "描述": "2#输送机启动",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "2#输送机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 1,
+        "raw": "%QX0.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Conv2_Start",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0035",
+      "source": {
+        "sheet": "IO点表",
+        "row": 36
+      },
+      "raw": {
+        "序号": 35,
+        "信号类型": "DO",
+        "地址": "%QX0.2",
+        "描述": "检重滑台气缸送箱",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "检重滑台气缸送箱",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 2,
+        "raw": "%QX0.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "检重滑台",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "气缸",
+          "kind": "term",
+          "en": "Cyl"
+        },
+        {
+          "text": "送箱",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DO_Weigh_Cyl",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0036",
+      "source": {
+        "sheet": "IO点表",
+        "row": 37
+      },
+      "raw": {
+        "序号": 36,
+        "信号类型": "DO",
+        "地址": "%QX0.3",
+        "描述": "送料滑台气缸推出",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "送料滑台气缸推出",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 3,
+        "raw": "%QX0.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "送料滑台",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "气缸",
+          "kind": "term",
+          "en": "Cyl"
+        },
+        {
+          "text": "推出",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DO_Feed_Cyl",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0037",
+      "source": {
+        "sheet": "IO点表",
+        "row": 38
+      },
+      "raw": {
+        "序号": 37,
+        "信号类型": "DO",
+        "地址": "%QX0.4",
+        "描述": "贴标输送带运行",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "贴标输送带运行",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 4,
+        "raw": "%QX0.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "贴标输送带",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        }
+      ],
+      "name": "DO_Lab_Feed",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0038",
+      "source": {
+        "sheet": "IO点表",
+        "row": 39
+      },
+      "raw": {
+        "序号": 38,
+        "信号类型": "DO",
+        "地址": "%QX0.5",
+        "描述": "贴标头出标",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "贴标头出标",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 5,
+        "raw": "%QX0.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "贴标头出标",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DO_Lab_Dispense",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0039",
+      "source": {
+        "sheet": "IO点表",
+        "row": 40
+      },
+      "raw": {
+        "序号": 39,
+        "信号类型": "DO",
+        "地址": "%QX0.6",
+        "描述": "水平气缸伸出",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "水平气缸伸出",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 6,
+        "raw": "%QX0.6"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "水平",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "气缸",
+          "kind": "term",
+          "en": "Cyl"
+        },
+        {
+          "text": "伸出",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DO_CylX_Ext",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0040",
+      "source": {
+        "sheet": "IO点表",
+        "row": 41
+      },
+      "raw": {
+        "序号": 40,
+        "信号类型": "DO",
+        "地址": "%QX0.7",
+        "描述": "垂直气缸下降",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "垂直气缸下降",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 7,
+        "raw": "%QX0.7"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "垂直",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "气缸",
+          "kind": "term",
+          "en": "Cyl"
+        },
+        {
+          "text": "下降",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DO_CylZ_Ext",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0041",
+      "source": {
+        "sheet": "IO点表",
+        "row": 42
+      },
+      "raw": {
+        "序号": 41,
+        "信号类型": "DO",
+        "地址": "%QX1.0",
+        "描述": "夹爪夹紧",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "夹爪夹紧",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 0,
+        "raw": "%QX1.0"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "夹爪夹紧",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DO_Grip_Close",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0042",
+      "source": {
+        "sheet": "IO点表",
+        "row": 43
+      },
+      "raw": {
+        "序号": 42,
+        "信号类型": "DO",
+        "地址": "%QX1.1",
+        "描述": "取料位输送带运行",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "取料位输送带运行",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 1,
+        "raw": "%QX1.1"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "取料位输送带",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        }
+      ],
+      "name": "DO_Pick_Feed",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0043",
+      "source": {
+        "sheet": "IO点表",
+        "row": 44
+      },
+      "raw": {
+        "序号": 43,
+        "信号类型": "DO",
+        "地址": "%QX1.2",
+        "描述": "运行指示灯",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "运行指示灯",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 2,
+        "raw": "%QX1.2"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "指示灯",
+          "kind": "term",
+          "en": "Lamp"
+        }
+      ],
+      "name": "DO_Run_Lamp",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0044",
+      "source": {
+        "sheet": "IO点表",
+        "row": 45
+      },
+      "raw": {
+        "序号": 44,
+        "信号类型": "DO",
+        "地址": "%QX1.3",
+        "描述": "故障指示灯",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "故障指示灯",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 3,
+        "raw": "%QX1.3"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        },
+        {
+          "text": "指示灯",
+          "kind": "term",
+          "en": "Lamp"
+        }
+      ],
+      "name": "DO_Flt_Lamp",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0045",
+      "source": {
+        "sheet": "IO点表",
+        "row": 46
+      },
+      "raw": {
+        "序号": 45,
+        "信号类型": "DO",
+        "地址": "%QX1.4",
+        "描述": "待机指示灯",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "待机指示灯",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 4,
+        "raw": "%QX1.4"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "待机",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "指示灯",
+          "kind": "term",
+          "en": "Lamp"
+        }
+      ],
+      "name": "DO_Idle_Lamp",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0046",
+      "source": {
+        "sheet": "IO点表",
+        "row": 47
+      },
+      "raw": {
+        "序号": 46,
+        "信号类型": "DO",
+        "地址": "%QX1.5",
+        "描述": "报警蜂鸣器",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "报警蜂鸣器",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 5,
+        "raw": "%QX1.5"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "报警",
+          "kind": "term",
+          "en": "Alm"
+        },
+        {
+          "text": "蜂鸣器",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DO_Buzzer",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0047",
+      "source": {
+        "sheet": "IO点表",
+        "row": 48
+      },
+      "raw": {
+        "序号": 47,
+        "信号类型": "DO",
+        "地址": "%QX1.6",
+        "描述": "热熔胶加热使能",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "热熔胶加热使能",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 6,
+        "raw": "%QX1.6"
+      },
+      "data_type": "BOOL",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "热熔胶加热使能",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "DO_Glue_Heat",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0048",
+      "source": {
+        "sheet": "IO点表",
+        "row": 49
+      },
+      "raw": {
+        "序号": 48,
+        "信号类型": "DO",
+        "地址": "%QX1.7",
+        "描述": "备用",
+        "数据类型": "BOOL",
+        "模块": "A3 数字量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "备用",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 7,
+        "raw": "%QX1.7"
+      },
+      "data_type": "BOOL",
+      "spare": true,
+      "tokens": [],
+      "name": "Spare_QX1_7",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0049",
+      "source": {
+        "sheet": "IO点表",
+        "row": 50
+      },
+      "raw": {
+        "序号": 49,
+        "信号类型": "AI",
+        "地址": "%IW16",
+        "描述": "1#输送机频率反馈",
+        "数据类型": "INT",
+        "模块": "A4 模拟量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "1#输送机频率反馈",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 32,
+        "bit": null,
+        "raw": "%IW16"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "AI_Conv1_Freq_Fb",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0050",
+      "source": {
+        "sheet": "IO点表",
+        "row": 51
+      },
+      "raw": {
+        "序号": 50,
+        "信号类型": "AI",
+        "地址": "%IW17",
+        "描述": "2#输送机频率反馈",
+        "数据类型": "INT",
+        "模块": "A4 模拟量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "2#输送机频率反馈",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 34,
+        "bit": null,
+        "raw": "%IW17"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "AI_Conv2_Freq_Fb",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0051",
+      "source": {
+        "sheet": "IO点表",
+        "row": 52
+      },
+      "raw": {
+        "序号": 51,
+        "信号类型": "AI",
+        "地址": "%IW18",
+        "描述": "检重秤重量",
+        "数据类型": "INT",
+        "模块": "A4 模拟量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "检重秤重量",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 36,
+        "bit": null,
+        "raw": "%IW18"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "检重秤重量",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "AI_Weigh_Weight",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0052",
+      "source": {
+        "sheet": "IO点表",
+        "row": 53
+      },
+      "raw": {
+        "序号": 52,
+        "信号类型": "AI",
+        "地址": "%IW19",
+        "描述": "相机位置偏移",
+        "数据类型": "INT",
+        "模块": "A4 模拟量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "相机位置偏移",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 38,
+        "bit": null,
+        "raw": "%IW19"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "相机位置偏移",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "AI_Cam_Offset",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0053",
+      "source": {
+        "sheet": "IO点表",
+        "row": 54
+      },
+      "raw": {
+        "序号": 53,
+        "信号类型": "AI",
+        "地址": "%IW20",
+        "描述": "热熔胶温度",
+        "数据类型": "INT",
+        "模块": "A4 模拟量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "热熔胶温度",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 40,
+        "bit": null,
+        "raw": "%IW20"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "热熔胶",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "温度",
+          "kind": "term",
+          "en": "Temp"
+        }
+      ],
+      "name": "AI_Glue_Temp",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0054",
+      "source": {
+        "sheet": "IO点表",
+        "row": 55
+      },
+      "raw": {
+        "序号": 54,
+        "信号类型": "AI",
+        "地址": "%IW21",
+        "描述": "标签卷张力",
+        "数据类型": "INT",
+        "模块": "A4 模拟量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "标签卷张力",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 42,
+        "bit": null,
+        "raw": "%IW21"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "标签卷张力",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "AI_Label_Tension",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0055",
+      "source": {
+        "sheet": "IO点表",
+        "row": 56
+      },
+      "raw": {
+        "序号": 55,
+        "信号类型": "AI",
+        "地址": "%IW22",
+        "描述": "激光测距距离",
+        "数据类型": "INT",
+        "模块": "A4 模拟量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "激光测距距离",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 44,
+        "bit": null,
+        "raw": "%IW22"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "激光测距距离",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "AI_Feed_Gap",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0056",
+      "source": {
+        "sheet": "IO点表",
+        "row": 57
+      },
+      "raw": {
+        "序号": 56,
+        "信号类型": "AI",
+        "地址": "%IW23",
+        "描述": "送料滑台位移",
+        "数据类型": "INT",
+        "模块": "A4 模拟量输入",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "送料滑台位移",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 46,
+        "bit": null,
+        "raw": "%IW23"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "送料滑台位移",
+          "kind": "unknown",
+          "en": ""
+        }
+      ],
+      "name": "AI_Feed_Travel",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0057",
+      "source": {
+        "sheet": "IO点表",
+        "row": 58
+      },
+      "raw": {
+        "序号": 57,
+        "信号类型": "AO",
+        "地址": "%QW16",
+        "描述": "1#输送机频率给定",
+        "数据类型": "INT",
+        "模块": "A5 模拟量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "1#输送机频率给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 32,
+        "bit": null,
+        "raw": "%QW16"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Conv1_Freq_Sp",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0058",
+      "source": {
+        "sheet": "IO点表",
+        "row": 59
+      },
+      "raw": {
+        "序号": 58,
+        "信号类型": "AO",
+        "地址": "%QW17",
+        "描述": "2#输送机频率给定",
+        "数据类型": "INT",
+        "模块": "A5 模拟量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "2#输送机频率给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 34,
+        "bit": null,
+        "raw": "%QW17"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Conv2_Freq_Sp",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0059",
+      "source": {
+        "sheet": "IO点表",
+        "row": 60
+      },
+      "raw": {
+        "序号": 59,
+        "信号类型": "AO",
+        "地址": "%QW18",
+        "描述": "热熔胶加热功率给定",
+        "数据类型": "INT",
+        "模块": "A5 模拟量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "热熔胶加热功率给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 36,
+        "bit": null,
+        "raw": "%QW18"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "热熔胶加热功率",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Glue_Power",
+      "name_status": "confirmed",
+      "issues": []
+    },
+    {
+      "id": "P0060",
+      "source": {
+        "sheet": "IO点表",
+        "row": 61
+      },
+      "raw": {
+        "序号": 60,
+        "信号类型": "AO",
+        "地址": "%QW19",
+        "描述": "标签卷制动器张力给定",
+        "数据类型": "INT",
+        "模块": "A5 模拟量输出",
+        "控制柜": "CP01 主控柜"
+      },
+      "description": "标签卷制动器张力给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 38,
+        "bit": null,
+        "raw": "%QW19"
+      },
+      "data_type": "INT",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "标签卷制动器张力",
+          "kind": "unknown",
+          "en": ""
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Label_Brake",
+      "name_status": "confirmed",
+      "issues": []
+    }
+  ],
+  "pending_terms": [
+    {
+      "term": "垂直",
+      "count": 3,
+      "examples": [
+        "垂直气缸下降到位",
+        "垂直气缸上升到位",
+        "垂直气缸下降"
+      ]
+    },
+    {
+      "term": "检重滑台",
+      "count": 3,
+      "examples": [
+        "检重滑台气缸缩回到位",
+        "检重滑台气缸伸出到位",
+        "检重滑台气缸送箱"
+      ]
+    },
+    {
+      "term": "水平",
+      "count": 3,
+      "examples": [
+        "水平气缸伸出到位",
+        "水平气缸缩回到位",
+        "水平气缸伸出"
+      ]
+    },
+    {
+      "term": "缩回到位",
+      "count": 3,
+      "examples": [
+        "检重滑台气缸缩回到位",
+        "送料滑台气缸缩回到位",
+        "水平气缸缩回到位"
+      ]
+    },
+    {
+      "term": "伸出到位",
+      "count": 2,
+      "examples": [
+        "检重滑台气缸伸出到位",
+        "水平气缸伸出到位"
+      ]
+    },
+    {
+      "term": "送料滑台",
+      "count": 2,
+      "examples": [
+        "送料滑台气缸缩回到位",
+        "送料滑台气缸推出"
+      ]
+    },
+    {
+      "term": "上升到位",
+      "count": 1,
+      "examples": [
+        "垂直气缸上升到位"
+      ]
+    },
+    {
+      "term": "下降",
+      "count": 1,
+      "examples": [
+        "垂直气缸下降"
+      ]
+    },
+    {
+      "term": "下降到位",
+      "count": 1,
+      "examples": [
+        "垂直气缸下降到位"
+      ]
+    },
+    {
+      "term": "伸出",
+      "count": 1,
+      "examples": [
+        "水平气缸伸出"
+      ]
+    },
+    {
+      "term": "到位",
+      "count": 1,
+      "examples": [
+        "定位光电到位"
+      ]
+    },
+    {
+      "term": "取料位",
+      "count": 1,
+      "examples": [
+        "取料位光电"
+      ]
+    },
+    {
+      "term": "取料位输送带",
+      "count": 1,
+      "examples": [
+        "取料位输送带运行"
+      ]
+    },
+    {
+      "term": "回路正常",
+      "count": 1,
+      "examples": [
+        "急停回路正常"
+      ]
+    },
+    {
+      "term": "夹爪夹紧",
+      "count": 1,
+      "examples": [
+        "夹爪夹紧"
+      ]
+    },
+    {
+      "term": "夹爪夹紧到位",
+      "count": 1,
+      "examples": [
+        "夹爪夹紧到位"
+      ]
+    },
+    {
+      "term": "夹爪张",
+      "count": 1,
+      "examples": [
+        "夹爪张开到位"
+      ]
+    },
+    {
+      "term": "夹爪有料",
+      "count": 1,
+      "examples": [
+        "夹爪有料"
+      ]
+    },
+    {
+      "term": "安全门",
+      "count": 1,
+      "examples": [
+        "安全门关到位"
+      ]
+    },
+    {
+      "term": "定位",
+      "count": 1,
+      "examples": [
+        "定位光电到位"
+      ]
+    },
+    {
+      "term": "待机",
+      "count": 1,
+      "examples": [
+        "待机指示灯"
+      ]
+    },
+    {
+      "term": "推出",
+      "count": 1,
+      "examples": [
+        "送料滑台气缸推出"
+      ]
+    },
+    {
+      "term": "标签卷制动器张力",
+      "count": 1,
+      "examples": [
+        "标签卷制动器张力给定"
+      ]
+    },
+    {
+      "term": "标签卷将尽",
+      "count": 1,
+      "examples": [
+        "标签卷将尽"
+      ]
+    },
+    {
+      "term": "标签卷张力",
+      "count": 1,
+      "examples": [
+        "标签卷张力"
+      ]
+    },
+    {
+      "term": "检重秤重量",
+      "count": 1,
+      "examples": [
+        "检重秤重量"
+      ]
+    },
+    {
+      "term": "模式选择",
+      "count": 1,
+      "examples": [
+        "自动模式选择"
+      ]
+    },
+    {
+      "term": "气源",
+      "count": 1,
+      "examples": [
+        "气源压力就绪"
+      ]
+    },
+    {
+      "term": "激光测距距离",
+      "count": 1,
+      "examples": [
+        "激光测距距离"
+      ]
+    },
+    {
+      "term": "热熔胶",
+      "count": 1,
+      "examples": [
+        "热熔胶温度"
+      ]
+    },
+    {
+      "term": "热熔胶加热使能",
+      "count": 1,
+      "examples": [
+        "热熔胶加热使能"
+      ]
+    },
+    {
+      "term": "热熔胶加热功率",
+      "count": 1,
+      "examples": [
+        "热熔胶加热功率给定"
+      ]
+    },
+    {
+      "term": "相机位置偏移",
+      "count": 1,
+      "examples": [
+        "相机位置偏移"
+      ]
+    },
+    {
+      "term": "相机检出样箱",
+      "count": 1,
+      "examples": [
+        "相机检出样箱"
+      ]
+    },
+    {
+      "term": "蜂鸣器",
+      "count": 1,
+      "examples": [
+        "报警蜂鸣器"
+      ]
+    },
+    {
+      "term": "贴标头出标",
+      "count": 1,
+      "examples": [
+        "贴标头出标"
+      ]
+    },
+    {
+      "term": "贴标工位产品",
+      "count": 1,
+      "examples": [
+        "贴标工位产品光电"
+      ]
+    },
+    {
+      "term": "贴标工位标签",
+      "count": 1,
+      "examples": [
+        "贴标工位标签光电"
+      ]
+    },
+    {
+      "term": "贴标输送带",
+      "count": 1,
+      "examples": [
+        "贴标输送带运行"
+      ]
+    },
+    {
+      "term": "送料滑台位移",
+      "count": 1,
+      "examples": [
+        "送料滑台位移"
+      ]
+    },
+    {
+      "term": "送箱",
+      "count": 1,
+      "examples": [
+        "检重滑台气缸送箱"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "time": "2026-12-16T08:39:56.712760+00:00",
+      "action": "load",
+      "summary": "从 包装线IO点表.xlsx 读取了 60 个点位"
+    },
+    {
+      "time": "2026-12-16T08:39:56.715520+00:00",
+      "action": "organize",
+      "summary": "按信号顺序 (DI, DO, AI, AO) 和地址整理了 60 个点位，保留稳定 ID"
+    },
+    {
+      "time": "2026-12-16T08:39:56.718511+00:00",
+      "action": "name",
+      "summary": "完成命名处理，自动命名 21 个点位，待确认 39 个点位，未知词 41 个"
+    },
+    {
+      "time": "2026-12-16T08:39:56.721192+00:00",
+      "action": "validate",
+      "summary": "完成校验：发现 0 个错误，39 个警告"
+    },
+    {
+      "time": "2026-12-16T08:39:56.763097+00:00",
+      "action": "set_names",
+      "summary": "更新了 56 个点位的名称与状态"
+    },
+    {
+      "time": "2026-12-16T08:39:56.767247+00:00",
+      "action": "validate",
+      "summary": "完成校验：发现 0 个错误，0 个警告"
+    }
+  ]
+}

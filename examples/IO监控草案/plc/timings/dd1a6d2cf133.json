@@ -1,0 +1,163 @@
+{
+  "id": "dd1a6d2cf133",
+  "name": "取放单元",
+  "description": "来料到位后下降夹取，上升途中开始横移，放料后返回。",
+  "targetCycle": 3000.0,
+  "blockName": "FB_PickPlace",
+  "mechanisms": [
+    {
+      "id": "m1",
+      "name": "来料",
+      "kind": "signal"
+    },
+    {
+      "id": "m2",
+      "name": "升降气缸",
+      "kind": "cylinder"
+    },
+    {
+      "id": "m3",
+      "name": "夹爪",
+      "kind": "gripper"
+    },
+    {
+      "id": "m4",
+      "name": "横移轴",
+      "kind": "axis"
+    }
+  ],
+  "actions": [
+    {
+      "id": "a1",
+      "mechanism": "m1",
+      "label": "等待来料",
+      "duration": 200.0,
+      "delay": 0.0,
+      "deps": [],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a2",
+      "mechanism": "m2",
+      "label": "下降",
+      "duration": 300.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a1",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a3",
+      "mechanism": "m3",
+      "label": "夹紧",
+      "duration": 150.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a2",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a4",
+      "mechanism": "m2",
+      "label": "上升",
+      "duration": 300.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a3",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a5",
+      "mechanism": "m4",
+      "label": "移到放料位",
+      "duration": 600.0,
+      "delay": 150.0,
+      "deps": [
+        {
+          "action": "a4",
+          "edge": "start"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a6",
+      "mechanism": "m2",
+      "label": "下降",
+      "duration": 300.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a5",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a7",
+      "mechanism": "m3",
+      "label": "松开",
+      "duration": 150.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a6",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a8",
+      "mechanism": "m2",
+      "label": "上升",
+      "duration": 300.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a7",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    },
+    {
+      "id": "a9",
+      "mechanism": "m4",
+      "label": "回取料位",
+      "duration": 900.0,
+      "delay": 0.0,
+      "deps": [
+        {
+          "action": "a8",
+          "edge": "end"
+        }
+      ],
+      "zone": "",
+      "code": ""
+    }
+  ],
+  "created_at": "2026-12-11T01:03:08+08:00",
+  "updated_at": "2026-12-11T01:03:10+08:00"
+}

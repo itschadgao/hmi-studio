@@ -1,0 +1,580 @@
+{
+  "name": "光电定位工站",
+  "sequenceName": "光电定位步序",
+  "sequenceId": "d1f76bdfd791",
+  "configUpdatedAt": "2026-12-14T00:14:01.900796",
+  "sequenceUpdatedAt": "2026-12-14T00:14:01.881994+08:00",
+  "scanMs": 10,
+  "seed": 1,
+  "baseline": {
+    "name": "正常",
+    "outcome": "passed",
+    "passed": true,
+    "t": 10010.0,
+    "cycles": 10,
+    "stepNo": 10,
+    "step": "advance",
+    "cycleMs": 1001.0,
+    "stop": "cycles",
+    "waiting": [
+      {
+        "transition": "mark",
+        "condition": "AtMark",
+        "variables": [
+          "AtMark"
+        ]
+      }
+    ],
+    "issues": []
+  },
+  "timing": {
+    "cycle": {
+      "count": 10,
+      "min": 1000.0,
+      "max": 1010.0,
+      "mean": 1001.0
+    },
+    "hourly": 3596.4035964035966,
+    "steps": [
+      {
+        "count": 10,
+        "min": 500.0,
+        "max": 510.0,
+        "mean": 501.0,
+        "id": "advance",
+        "no": 10,
+        "name": "前进找标",
+        "reason": {
+          "devices": [
+            "到位光电"
+          ],
+          "variables": [
+            "AtMark"
+          ],
+          "condition": "AtMark"
+        }
+      },
+      {
+        "count": 10,
+        "min": 500.0,
+        "max": 500.0,
+        "mean": 500.0,
+        "id": "back",
+        "no": 20,
+        "name": "滑台返回",
+        "reason": {
+          "devices": [
+            "Slide"
+          ],
+          "variables": [
+            "Home"
+          ],
+          "condition": "Home"
+        }
+      }
+    ],
+    "cycles": [
+      {
+        "number": 1,
+        "time": 1010,
+        "steps": [
+          {
+            "id": "advance",
+            "start": 0,
+            "end": 510,
+            "reason": {
+              "variables": [
+                "AtMark"
+              ],
+              "devices": [
+                "到位光电"
+              ],
+              "condition": "AtMark"
+            }
+          },
+          {
+            "id": "back",
+            "start": 510,
+            "end": 1010,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Slide"
+              ],
+              "condition": "Home"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Slide",
+            "start": 10,
+            "end": 1010
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "time": 1000,
+        "steps": [
+          {
+            "id": "advance",
+            "start": 0,
+            "end": 500,
+            "reason": {
+              "variables": [
+                "AtMark"
+              ],
+              "devices": [
+                "到位光电"
+              ],
+              "condition": "AtMark"
+            }
+          },
+          {
+            "id": "back",
+            "start": 500,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Slide"
+              ],
+              "condition": "Home"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Slide",
+            "start": 0,
+            "end": 1000
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "time": 1000,
+        "steps": [
+          {
+            "id": "advance",
+            "start": 0,
+            "end": 500,
+            "reason": {
+              "variables": [
+                "AtMark"
+              ],
+              "devices": [
+                "到位光电"
+              ],
+              "condition": "AtMark"
+            }
+          },
+          {
+            "id": "back",
+            "start": 500,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Slide"
+              ],
+              "condition": "Home"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Slide",
+            "start": 0,
+            "end": 1000
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "time": 1000,
+        "steps": [
+          {
+            "id": "advance",
+            "start": 0,
+            "end": 500,
+            "reason": {
+              "variables": [
+                "AtMark"
+              ],
+              "devices": [
+                "到位光电"
+              ],
+              "condition": "AtMark"
+            }
+          },
+          {
+            "id": "back",
+            "start": 500,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Slide"
+              ],
+              "condition": "Home"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Slide",
+            "start": 0,
+            "end": 1000
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "time": 1000,
+        "steps": [
+          {
+            "id": "advance",
+            "start": 0,
+            "end": 500,
+            "reason": {
+              "variables": [
+                "AtMark"
+              ],
+              "devices": [
+                "到位光电"
+              ],
+              "condition": "AtMark"
+            }
+          },
+          {
+            "id": "back",
+            "start": 500,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Slide"
+              ],
+              "condition": "Home"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Slide",
+            "start": 0,
+            "end": 1000
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "time": 1000,
+        "steps": [
+          {
+            "id": "advance",
+            "start": 0,
+            "end": 500,
+            "reason": {
+              "variables": [
+                "AtMark"
+              ],
+              "devices": [
+                "到位光电"
+              ],
+              "condition": "AtMark"
+            }
+          },
+          {
+            "id": "back",
+            "start": 500,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Slide"
+              ],
+              "condition": "Home"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Slide",
+            "start": 0,
+            "end": 1000
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "time": 1000,
+        "steps": [
+          {
+            "id": "advance",
+            "start": 0,
+            "end": 500,
+            "reason": {
+              "variables": [
+                "AtMark"
+              ],
+              "devices": [
+                "到位光电"
+              ],
+              "condition": "AtMark"
+            }
+          },
+          {
+            "id": "back",
+            "start": 500,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Slide"
+              ],
+              "condition": "Home"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Slide",
+            "start": 0,
+            "end": 1000
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "time": 1000,
+        "steps": [
+          {
+            "id": "advance",
+            "start": 0,
+            "end": 500,
+            "reason": {
+              "variables": [
+                "AtMark"
+              ],
+              "devices": [
+                "到位光电"
+              ],
+              "condition": "AtMark"
+            }
+          },
+          {
+            "id": "back",
+            "start": 500,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Slide"
+              ],
+              "condition": "Home"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Slide",
+            "start": 0,
+            "end": 1000
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "time": 1000,
+        "steps": [
+          {
+            "id": "advance",
+            "start": 0,
+            "end": 500,
+            "reason": {
+              "variables": [
+                "AtMark"
+              ],
+              "devices": [
+                "到位光电"
+              ],
+              "condition": "AtMark"
+            }
+          },
+          {
+            "id": "back",
+            "start": 500,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Slide"
+              ],
+              "condition": "Home"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Slide",
+            "start": 0,
+            "end": 1000
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "time": 1000,
+        "steps": [
+          {
+            "id": "advance",
+            "start": 0,
+            "end": 500,
+            "reason": {
+              "variables": [
+                "AtMark"
+              ],
+              "devices": [
+                "到位光电"
+              ],
+              "condition": "AtMark"
+            }
+          },
+          {
+            "id": "back",
+            "start": 500,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "Home"
+              ],
+              "devices": [
+                "Slide"
+              ],
+              "condition": "Home"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Slide",
+            "start": 0,
+            "end": 1000
+          }
+        ]
+      }
+    ],
+    "bottlenecks": [
+      {
+        "step": "10 前进找标 · 到位光电",
+        "parallel": false
+      },
+      {
+        "step": "20 滑台返回 · 送料滑台",
+        "parallel": true
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "blind",
+      "injected": true,
+      "name": "光电常断",
+      "outcome": "alarm",
+      "passed": true,
+      "t": 1610.0,
+      "cycles": 0,
+      "stepNo": 10,
+      "step": "advance",
+      "cycleMs": 0.0,
+      "stop": "fault",
+      "waiting": [
+        {
+          "transition": "mark",
+          "condition": "AtMark",
+          "variables": [
+            "AtMark"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "timeout",
+          "text": "步序等待超时",
+          "t": 1610.0,
+          "step": "advance",
+          "stepNo": 10,
+          "waiting": [
+            {
+              "transition": "mark",
+              "condition": "AtMark",
+              "variables": [
+                "AtMark"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "steps": [
+      "advance",
+      "back"
+    ],
+    "transitions": [
+      "mark",
+      "home"
+    ],
+    "missedSteps": [],
+    "missedTransitions": []
+  },
+  "stepLabels": {
+    "advance": "10 前进找标",
+    "back": "20 滑台返回"
+  },
+  "transitionLabels": {
+    "mark": "advance → back · AtMark",
+    "home": "back → advance · Home"
+  },
+  "devices": [
+    {
+      "id": "Slide",
+      "name": "送料滑台",
+      "kind": "cylinder",
+      "extend": "Push",
+      "retracted": "Home",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 1000.0,
+        "tRetract": 1000.0,
+        "stroke": 296.0,
+        "sensorBand": 0.0
+      }
+    }
+  ],
+  "traceDropped": 0,
+  "savedAt": "2026-12-16T16:41:56+08:00"
+}

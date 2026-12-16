@@ -1,0 +1,1735 @@
+{
+  "checks": [
+    {
+      "name": "CAM quintic midpoint position",
+      "expected": 0.5,
+      "actual": 0.5
+    },
+    {
+      "name": "CAM quintic midpoint speed",
+      "expected": 1.875,
+      "actual": 1.875
+    },
+    {
+      "name": "CAM poly7 endpoint jerk",
+      "expected": [
+        0,
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "CAM cycloidal midpoint speed",
+      "expected": 2,
+      "actual": 2
+    },
+    {
+      "name": "CAM harmonic start acceleration",
+      "expected": 4.934802200544679,
+      "actual": 4.934802200544679
+    },
+    {
+      "name": "CAM cubic endpoint acceleration",
+      "expected": -6,
+      "actual": -6
+    },
+    {
+      "name": "CAM parabolic one-sided acceleration",
+      "expected": 8,
+      "actual": 8
+    },
+    {
+      "name": "CAM quintic derivative 1",
+      "expected": 0.8758998851848829,
+      "actual": 0.8758998851603194
+    },
+    {
+      "name": "CAM quintic derivative 2",
+      "expected": 5.767898184359999,
+      "actual": 5.767898180986108
+    },
+    {
+      "name": "CAM quintic derivative 3",
+      "expected": -1.513311599999998,
+      "actual": -1.513311587997279
+    },
+    {
+      "name": "CAM poly7 derivative 1",
+      "expected": 0.698437996249025,
+      "actual": 0.6984379965980363
+    },
+    {
+      "name": "CAM poly7 derivative 2",
+      "expected": 6.898937855670213,
+      "actual": 6.898937850091657
+    },
+    {
+      "name": "CAM poly7 derivative 3",
+      "expected": 20.905076474116367,
+      "actual": 20.905076449606597
+    },
+    {
+      "name": "CAM cycloidal derivative 1",
+      "expected": 0.8046015648330951,
+      "actual": 0.8046015649632031
+    },
+    {
+      "name": "CAM cycloidal derivative 2",
+      "expected": 6.162070266368771,
+      "actual": 6.162070262327734
+    },
+    {
+      "name": "CAM cycloidal derivative 3",
+      "expected": 7.714021022757033,
+      "actual": 7.714021017690697
+    },
+    {
+      "name": "CAM modified_sine derivative 1",
+      "expected": 0.9446737745976126,
+      "actual": 0.9446737744507604
+    },
+    {
+      "name": "CAM modified_sine derivative 2",
+      "expected": 5.10760934246149,
+      "actual": 5.107609340970765
+    },
+    {
+      "name": "CAM modified_sine derivative 3",
+      "expected": -8.856727311674714,
+      "actual": -8.856727309103363
+    },
+    {
+      "name": "CAM modified_trapezoid derivative 1",
+      "expected": 0.8470017262239451,
+      "actual": 0.8470017262243722
+    },
+    {
+      "name": "CAM modified_trapezoid derivative 2",
+      "expected": 4.888123762813258,
+      "actual": 4.888123762819552
+    },
+    {
+      "name": "CAM modified_trapezoid derivative 3",
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "name": "CAM harmonic derivative 1",
+      "expected": 0.9963118955302162,
+      "actual": 0.9963118953654203
+    },
+    {
+      "name": "CAM harmonic derivative 2",
+      "expected": 3.8151453935773714,
+      "actual": 3.815145392949137
+    },
+    {
+      "name": "CAM harmonic derivative 3",
+      "expected": -9.833204268982701,
+      "actual": -9.833204267351014
+    },
+    {
+      "name": "CAM cubic derivative 1",
+      "expected": 1.02522186,
+      "actual": 1.0252218598003071
+    },
+    {
+      "name": "CAM cubic derivative 2",
+      "expected": 3.3756,
+      "actual": 3.375600000021794
+    },
+    {
+      "name": "CAM cubic derivative 3",
+      "expected": -12,
+      "actual": -12.000000000034204
+    },
+    {
+      "name": "CAM parabolic derivative 1",
+      "expected": 0.8748,
+      "actual": 0.8748000000002863
+    },
+    {
+      "name": "CAM parabolic derivative 2",
+      "expected": 4,
+      "actual": 4.000000000004
+    },
+    {
+      "name": "CAM parabolic derivative 3",
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "name": "CAM linear derivative 1",
+      "expected": 1,
+      "actual": 1.000000000001
+    },
+    {
+      "name": "CAM linear derivative 2",
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "name": "CAM linear derivative 3",
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "name": "CAM dwell derivative 1",
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "name": "CAM dwell derivative 2",
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "name": "CAM dwell derivative 3",
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "name": "CAM modified_sine continuity d0 at 0.125",
+      "expected": 0.019981409156483835,
+      "actual": 0.01998140827668215
+    },
+    {
+      "name": "CAM modified_sine continuity d1 at 0.125",
+      "expected": 0.43990085201639967,
+      "actual": 0.4399008409604855
+    },
+    {
+      "name": "CAM modified_sine continuity d2 at 0.125",
+      "expected": 5.52795707054409,
+      "actual": 5.5279570705440895
+    },
+    {
+      "name": "CAM modified_sine continuity d0 at 0.875",
+      "expected": 0.9800185917233177,
+      "actual": 0.9800185908435161
+    },
+    {
+      "name": "CAM modified_sine continuity d1 at 0.875",
+      "expected": 0.4399008409604857,
+      "actual": 0.43990085201639983
+    },
+    {
+      "name": "CAM modified_sine continuity d2 at 0.875",
+      "expected": -5.5279570705440895,
+      "actual": -5.52795707054409
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d0 at 0.125",
+      "expected": 0.01766866125512254,
+      "actual": 0.017668660477153486
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d1 at 0.125",
+      "expected": 0.3889845345364665,
+      "actual": 0.38898452476021894
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d2 at 0.125",
+      "expected": 4.888123762813258,
+      "actual": 4.888123762813257
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d0 at 0.375",
+      "expected": 0.2676686624771535,
+      "actual": 0.2676686592551225
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d1 at 0.375",
+      "expected": 1.6110154752397812,
+      "actual": 1.6110154654635334
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d2 at 0.375",
+      "expected": 4.888123762813257,
+      "actual": 4.888123762813258
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d0 at 0.5",
+      "expected": 0.5000000019999999,
+      "actual": 0.49999999799999995
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d1 at 0.5",
+      "expected": 2,
+      "actual": 2
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d2 at 0.5",
+      "expected": -6.14259729233025e-8,
+      "actual": 6.142597726482854e-8
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d0 at 0.625",
+      "expected": 0.7323313407448775,
+      "actual": 0.7323313375228466
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d1 at 0.625",
+      "expected": 1.6110154654635336,
+      "actual": 1.611015475239781
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d2 at 0.625",
+      "expected": -4.888123762813258,
+      "actual": -4.888123762813257
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d0 at 0.875",
+      "expected": 0.9823313395228465,
+      "actual": 0.9823313387448774
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d1 at 0.875",
+      "expected": 0.3889845247602191,
+      "actual": 0.38898453453646636
+    },
+    {
+      "name": "CAM modified_trapezoid continuity d2 at 0.875",
+      "expected": -4.888123762813257,
+      "actual": -4.888123762813258
+    },
+    {
+      "name": "MOTION analytical triangle speed",
+      "expected": 3.1622776601683795,
+      "actual": 3.1622776601683795
+    },
+    {
+      "name": "MOTION analytical triangle time",
+      "expected": 0.6324555320336759,
+      "actual": 0.6324555320336759
+    },
+    {
+      "name": "MOTION jerk triangle displacement",
+      "expected": 2,
+      "actual": 2.0000000000000004
+    },
+    {
+      "name": "MOTION jerk triangle time",
+      "expected": 1.8566355334451117,
+      "actual": 1.8566355334451117
+    },
+    {
+      "name": "MOTION fewer than max acceleration",
+      "expected": 4.641588833612779,
+      "actual": 4.641588833612779
+    },
+    {
+      "name": "MOTION ordinary fixed-time antiderivative",
+      "expected": 1,
+      "actual": 0.9999999999999999
+    },
+    {
+      "name": "SERVO ball-screw kinetic-energy ratio",
+      "expected": 0.12665147955292225,
+      "actual": 0.12665147955292225
+    },
+    {
+      "name": "SERVO motor RPM from lead and area",
+      "expected": 1599.9999999999998,
+      "actual": 1600
+    },
+    {
+      "name": "SERVO RMS with 500ms dwell",
+      "expected": 0.004900701292638152,
+      "actual": 0.004900701292638154
+    },
+    {
+      "name": "SERVO recovered kinetic energy",
+      "expected": 0.17777777777777778,
+      "actual": 0.17777777777777784
+    },
+    {
+      "name": "PID exact first-order ZOH at 2 seconds",
+      "expected": 1.2642411176571153,
+      "actual": 1.2642411176571158
+    },
+    {
+      "name": "PID ZOH remains bounded with Ts/T=5",
+      "expected": 1.986524106001829,
+      "actual": 1.986524106001829
+    },
+    {
+      "name": "PID open-loop ZN PID",
+      "expected": {
+        "kp": 1.2,
+        "ti": 2,
+        "td": 0.5
+      },
+      "actual": {
+        "kp": 1.2,
+        "ti": 2,
+        "td": 0.5
+      }
+    },
+    {
+      "name": "PID SIMC PI gain and reset",
+      "expected": {
+        "kp": 0.3333333333333333,
+        "ti": 2,
+        "td": 0
+      },
+      "actual": {
+        "kp": 0.3333333333333333,
+        "ti": 2,
+        "td": 0
+      }
+    },
+    {
+      "name": "PID exposed IAE off-by-one witness",
+      "expected": 18.9,
+      "actual": 18.9
+    },
+    {
+      "name": "TIMING mixed dependency earliest times",
+      "expected": [
+        20,
+        30,
+        130,
+        170
+      ],
+      "actual": [
+        20,
+        30,
+        130,
+        170
+      ]
+    },
+    {
+      "name": "TIMING backwards-pass slack B",
+      "expected": 40,
+      "actual": 40
+    },
+    {
+      "name": "STOP range and repeatability with scan uncertainty",
+      "expected": [
+        60,
+        82,
+        71,
+        11
+      ],
+      "actual": [
+        60,
+        82,
+        71,
+        11
+      ]
+    },
+    {
+      "name": "STOP constant-deceleration crawl distance",
+      "expected": 37.5,
+      "actual": 37.5
+    },
+    {
+      "name": "STOP all seed-1 draws in analytical bounds",
+      "actual": [
+        60.63911042595282,
+        80.42687087878585,
+        71.0416471977057
+      ],
+      "expected": {
+        "min": 60,
+        "max": 82,
+        "mean": 71
+      }
+    },
+    {
+      "name": "MECH line travel at rated motor",
+      "expected": 47.12388980384689,
+      "actual": 47.1238898038469
+    },
+    {
+      "name": "MECH signed cylinder force on blind and rod sides",
+      "expected": {
+        "push": 157.07963267948966,
+        "pull": 117.80972450961724
+      },
+      "actual": {
+        "push": 157.07963267948966,
+        "pull": 117.80972450961724
+      }
+    },
+    {
+      "name": "MECH one way time with valve delay",
+      "expected": 0.52,
+      "actual": 0.52
+    },
+    {
+      "name": "MECH ANR per extend–retract",
+      "expected": 0.32633952710327735,
+      "actual": 0.32633952710327735
+    },
+    {
+      "name": "MECH rejects zero gearbox",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "ANALOG IEC analog quarter-span scaling",
+      "expected": 8,
+      "actual": 8
+    },
+    {
+      "name": "ANALOG reverse-span midpoint",
+      "expected": 50,
+      "actual": 50
+    },
+    {
+      "name": "DATA IEEE binary32 1.0",
+      "expected": [
+        63,
+        128,
+        0,
+        0
+      ],
+      "actual": [
+        63,
+        128,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "DATA signed register -1 to 0xFFFF",
+      "expected": 65535,
+      "actual": 65535
+    },
+    {
+      "name": "DATA wire words ABCD",
+      "expected": [
+        4660,
+        22136
+      ],
+      "actual": [
+        4660,
+        22136
+      ]
+    },
+    {
+      "name": "DATA inverse permutation ABCD",
+      "expected": [
+        18,
+        52,
+        86,
+        120
+      ],
+      "actual": [
+        18,
+        52,
+        86,
+        120
+      ]
+    },
+    {
+      "name": "DATA wire words CDAB",
+      "expected": [
+        22136,
+        4660
+      ],
+      "actual": [
+        22136,
+        4660
+      ]
+    },
+    {
+      "name": "DATA inverse permutation CDAB",
+      "expected": [
+        18,
+        52,
+        86,
+        120
+      ],
+      "actual": [
+        18,
+        52,
+        86,
+        120
+      ]
+    },
+    {
+      "name": "DATA wire words BADC",
+      "expected": [
+        13330,
+        30806
+      ],
+      "actual": [
+        13330,
+        30806
+      ]
+    },
+    {
+      "name": "DATA inverse permutation BADC",
+      "expected": [
+        18,
+        52,
+        86,
+        120
+      ],
+      "actual": [
+        18,
+        52,
+        86,
+        120
+      ]
+    },
+    {
+      "name": "DATA wire words DCBA",
+      "expected": [
+        30806,
+        13330
+      ],
+      "actual": [
+        30806,
+        13330
+      ]
+    },
+    {
+      "name": "DATA inverse permutation DCBA",
+      "expected": [
+        18,
+        52,
+        86,
+        120
+      ],
+      "actual": [
+        18,
+        52,
+        86,
+        120
+      ]
+    },
+    {
+      "name": "WINDER material length from annulus",
+      "expected": 23.561944901923454,
+      "actual": 23.56194490192345
+    },
+    {
+      "name": "WINDER mass from volume × density",
+      "expected": 2.3561944901923453,
+      "actual": 2.3561944901923453
+    },
+    {
+      "name": "WINDER tension lever and efficiency",
+      "expected": 0.4,
+      "actual": 0.4
+    },
+    {
+      "name": "WINDER rpm from circumference",
+      "expected": 190.9859317102744,
+      "actual": 190.9859317102744
+    },
+    {
+      "name": "WINDER current inertial torque witness",
+      "expected": 20.4,
+      "actual": 20.4
+    },
+    {
+      "name": "CUT cycle and rate by independent unit conversion",
+      "expected": 0.58,
+      "actual": 0.58
+    },
+    {
+      "name": "CUT knife surface travel per tooth",
+      "expected": 314.1592653589793,
+      "actual": 314.1592653589793
+    },
+    {
+      "name": "CUT flying forward travel",
+      "expected": 387.5,
+      "actual": 387.5
+    },
+    {
+      "name": "PATH quarter arc length",
+      "expected": 15.707963267948966,
+      "actual": 15.707963267948966
+    },
+    {
+      "name": "PATH circular radial-only speed limit",
+      "expected": 31.622776601683793,
+      "actual": 31.622776601683793
+    },
+    {
+      "name": "MODBUS maximum FC03 request and response bytes",
+      "expected": [
+        {
+          "kind": "read-regs",
+          "request": 8,
+          "response": 255
+        }
+      ],
+      "actual": [
+        {
+          "kind": "read-regs",
+          "request": 8,
+          "response": 255
+        }
+      ]
+    },
+    {
+      "name": "MODBUS low-baud gap at 19200 and 11 bits",
+      "expected": 2.0052083333333335,
+      "actual": 2.005208333333333
+    },
+    {
+      "name": "MODBUS fixed high-baud gap",
+      "expected": 1.75,
+      "actual": 1.75
+    }
+  ],
+  "repro": {
+    "CAM-01": {
+      "input": {
+        "cycle": 360,
+        "vLimit": 5000,
+        "aLimit": 10000,
+        "screwLead": 10,
+        "description": "",
+        "name": "推料凸轮",
+        "unit": "mm",
+        "rpm": 60,
+        "sampleCount": 361,
+        "mechType": "screw",
+        "loadMass": 15,
+        "points": [
+          {
+            "x": 0,
+            "y": 0,
+            "curve": "quintic"
+          },
+          {
+            "x": 10.1,
+            "y": 0,
+            "curve": "quintic"
+          },
+          {
+            "x": 10.2,
+            "y": 100,
+            "curve": "quintic"
+          },
+          {
+            "x": 10.3,
+            "y": 0,
+            "curve": "quintic"
+          },
+          {
+            "x": 360,
+            "y": 0,
+            "curve": null
+          }
+        ]
+      },
+      "expected": {
+        "travel": 100,
+        "vMax": 675000.0000000023,
+        "aMax": 7482459488.697603,
+        "vOver": true,
+        "aOver": true
+      },
+      "actual": {
+        "metrics": {
+          "travel": 0,
+          "vMax": 0,
+          "aMax": 0,
+          "jMax": 0,
+          "vOver": false,
+          "aOver": false,
+          "thrust": 0,
+          "torque": 0
+        },
+        "diagnosis": {
+          "level": "rigid",
+          "issues": [
+            {
+              "kind": "rigid",
+              "node": 1,
+              "message": "节点 1（10.1°）速度突变 1.4 mm/s，产生刚性冲击，伺服易报过流。"
+            },
+            {
+              "kind": "rigid",
+              "node": 2,
+              "message": "节点 2（10.2°）速度突变 2.8 mm/s，产生刚性冲击，伺服易报过流。"
+            },
+            {
+              "kind": "rigid",
+              "node": 3,
+              "message": "节点 3（10.3°）速度突变 1.4 mm/s，产生刚性冲击，伺服易报过流。"
+            }
+          ]
+        },
+        "segment": {
+          "index": 1,
+          "law": "quintic",
+          "start": 10.1,
+          "end": 10.2,
+          "span": 0.09999999999999964,
+          "from": 0,
+          "to": 100,
+          "stroke": 100,
+          "durationMs": 0.2777777777777768,
+          "vMax": 675000.0000000024,
+          "aMax": 7464960000.000051
+        }
+      }
+    },
+    "CAM-02": {
+      "input": {
+        "cycle": 360,
+        "vLimit": 1000,
+        "aLimit": 12000,
+        "screwLead": 10,
+        "description": "",
+        "name": "推料凸轮",
+        "unit": "mm",
+        "rpm": 600,
+        "sampleCount": 361,
+        "mechType": "screw",
+        "loadMass": 15,
+        "points": [
+          {
+            "x": 0,
+            "y": 0,
+            "curve": "quintic"
+          },
+          {
+            "x": 20,
+            "y": 100,
+            "curve": "quintic"
+          },
+          {
+            "x": 40,
+            "y": 200,
+            "curve": "quintic"
+          },
+          {
+            "x": 360,
+            "y": 0,
+            "curve": null
+          }
+        ]
+      },
+      "expected": {
+        "node1VelocityJump": 0,
+        "node1AccelJump": 0
+      },
+      "actual": {
+        "level": "rigid",
+        "issues": [
+          {
+            "kind": "soft",
+            "node": 1,
+            "message": "节点 1（20°）加速度突变 699.84 mm/s²，产生柔性冲击，机构会振动和发出噪声。"
+          },
+          {
+            "kind": "soft",
+            "node": 2,
+            "message": "节点 2（40°）加速度突变 349.75 mm/s²，产生柔性冲击，机构会振动和发出噪声。"
+          },
+          {
+            "kind": "soft",
+            "message": "首尾加速度不一致（相差 349.75 mm/s²），循环衔接处有柔性冲击。"
+          },
+          {
+            "kind": "rigid",
+            "message": "峰值速度 33749.9 超过限值 1000 mm/s。"
+          },
+          {
+            "kind": "soft",
+            "message": "峰值加速度 18691172.3 超过限值 12000 mm/s²。"
+          }
+        ]
+      }
+    },
+    "CAM-03": {
+      "input": {
+        "cycle": 360,
+        "vLimit": 1000,
+        "aLimit": 12000,
+        "screwLead": 10,
+        "description": "",
+        "name": "推料凸轮",
+        "unit": "pulse",
+        "rpm": 60,
+        "sampleCount": 361,
+        "mechType": "screw",
+        "loadMass": 1,
+        "points": [
+          {
+            "x": 0,
+            "y": 0,
+            "curve": "quintic"
+          },
+          {
+            "x": 360,
+            "y": 6000,
+            "curve": null
+          }
+        ]
+      },
+      "expected": "pulse units require pulse/mm before mass×acceleration or torque calculation",
+      "actual": {
+        "travel": 6000,
+        "vMax": 11249.972160408019,
+        "aMax": 34641.01587444865,
+        "jMax": 357600.0029695584,
+        "vOver": true,
+        "aOver": true,
+        "thrust": 34641.01587444865,
+        "torque": 61.25876566825908
+      }
+    },
+    "MOT-01": {
+      "input": {
+        "name": "check",
+        "description": "",
+        "mode": "independent",
+        "timeMode": "fixed",
+        "duration": 49.9995,
+        "cycle": 1,
+        "axes": [
+          {
+            "id": "x",
+            "name": "X",
+            "unit": "mm",
+            "start": 0,
+            "end": 1,
+            "vmax": 100,
+            "amax": 10,
+            "dmax": 10,
+            "jerk": 0
+          }
+        ]
+      },
+      "expected": {
+        "endTime": 49.9995,
+        "endPosition": 1,
+        "truncatedIfEndMissing": true
+      },
+      "actual": {
+        "plannedTime": 49.99949999999999,
+        "samples": 50000,
+        "lastTime": 49.999,
+        "lastPosition": 0.9999987499999999,
+        "truncated": false
+      }
+    },
+    "MOT-02": {
+      "input": {
+        "name": "check",
+        "description": "",
+        "mode": "independent",
+        "timeMode": "fastest",
+        "duration": 1,
+        "cycle": 4,
+        "axes": [
+          {
+            "id": "x",
+            "name": "X",
+            "unit": "mm",
+            "start": 0,
+            "end": 1e-120,
+            "vmax": 100,
+            "amax": 10,
+            "dmax": 10,
+            "jerk": 0
+          }
+        ]
+      },
+      "expected": {
+        "fastest": 6.324555320336758e-61,
+        "positionAfter": 1e-120
+      },
+      "actual": {
+        "time": 0,
+        "axes": [
+          {
+            "id": "x",
+            "distance": 1e-120,
+            "sign": 1,
+            "time": 0,
+            "fastest": {
+              "$number": "Infinity"
+            },
+            "trapezoid": {
+              "$number": "Infinity"
+            },
+            "vPeak": 0,
+            "aPeak": 0,
+            "dPeak": 0,
+            "jPeak": 0,
+            "segments": []
+          }
+        ],
+        "issues": []
+      }
+    },
+    "SIZE-01": {
+      "input": {
+        "name": "丝杠水平模组",
+        "description": "水平丝杠模组，负载 20 kg，300 mm 往返，各停 300 ms。",
+        "mechanism": {
+          "kind": "ballscrew",
+          "mass": 20,
+          "angle": 0,
+          "friction": 0,
+          "efficiency": 1,
+          "force": 0,
+          "lead": 10,
+          "screwDiameter": 16,
+          "screwLength": 0,
+          "pulleyDiameter": 40,
+          "pulleyInertia": 1,
+          "beltMass": 0.3,
+          "loadInertia": 100,
+          "frictionTorque": 0
+        },
+        "drive": {
+          "ratio": 2,
+          "gearEfficiency": 1,
+          "gearInertia": 0,
+          "couplingInertia": 0
+        },
+        "moves": [
+          {
+            "id": "move",
+            "kind": "move",
+            "distance": 100,
+            "time": 1000,
+            "accel": 250
+          },
+          {
+            "id": "wait",
+            "kind": "dwell",
+            "distance": 0,
+            "time": 500,
+            "accel": 0
+          }
+        ],
+        "motors": [
+          {
+            "id": "A",
+            "name": "check",
+            "ratedPower": 10,
+            "ratedTorque": 0.02,
+            "peakTorque": 100,
+            "ratedSpeed": 2000,
+            "maxSpeed": 4000,
+            "inertia": 1
+          }
+        ],
+        "selected": "A",
+        "safety": 1,
+        "inertiaLimit": 10,
+        "brake": false
+      },
+      "expected": {
+        "rms": 0.043595087729634795,
+        "ok": false
+      },
+      "actual": {
+        "id": "A",
+        "peak": 0.07550890690815001,
+        "rms": 0.0435950877296348,
+        "ratio": 0.12665147955292225,
+        "peakMargin": 1324.3470749966127,
+        "rmsMargin": 0.4587672841498728,
+        "peakPower": 12.651638785239449,
+        "regenEnergy": 1.581454848154931,
+        "regenPower": 1.0543032321032875,
+        "ok": true,
+        "issues": [
+          {
+            "level": "warn",
+            "kind": "rms",
+            "text": "有效转矩 0.044 N·m，额定转矩只有 0.46 倍余量（要求 1）"
+          }
+        ]
+      }
+    },
+    "PID-01": {
+      "input": {
+        "name": "新回路",
+        "description": "",
+        "unit": "",
+        "pvSpan": 100,
+        "blockName": "FB_PID",
+        "process": {
+          "kind": "fopdt",
+          "gain": 1,
+          "t1": 2,
+          "t2": 0,
+          "deadTime": 0
+        },
+        "controller": {
+          "kp": 1,
+          "ti": 0,
+          "td": 0,
+          "n": 10,
+          "b": 1,
+          "dOnPv": true,
+          "ts": 0.1,
+          "outMin": -10,
+          "outMax": 10
+        },
+        "scenario": {
+          "pv0": 0,
+          "u0": 0,
+          "setpoint": 1,
+          "stepAt": 0,
+          "disturbance": 0,
+          "disturbanceAt": 0,
+          "noise": 0,
+          "duration": 2
+        },
+        "lambda": 0,
+        "reference": null
+      },
+      "expected": {
+        "atStep": {
+          "u": 1,
+          "pv": 0
+        },
+        "pvAt0_1": 0.048770575499285984
+      },
+      "actual": {
+        "u": [
+          0,
+          0
+        ],
+        "pv": [
+          0,
+          0
+        ]
+      }
+    },
+    "PID-02": {
+      "input": {
+        "name": "新回路",
+        "description": "",
+        "unit": "",
+        "pvSpan": 100,
+        "blockName": "FB_PID",
+        "process": {
+          "kind": "fopdt",
+          "gain": 1,
+          "t1": 2,
+          "t2": 0,
+          "deadTime": 0
+        },
+        "controller": {
+          "kp": 0,
+          "ti": 0,
+          "td": 0,
+          "n": 10,
+          "b": 1,
+          "dOnPv": true,
+          "ts": 0.1,
+          "outMin": -10,
+          "outMax": 10
+        },
+        "scenario": {
+          "pv0": 0,
+          "u0": 0,
+          "setpoint": 9,
+          "stepAt": 0,
+          "disturbance": 0,
+          "disturbanceAt": 0,
+          "noise": 0,
+          "duration": 2
+        },
+        "lambda": 0,
+        "reference": null
+      },
+      "expected": {
+        "iae": 18
+      },
+      "actual": {
+        "rise": null,
+        "overshoot": 0,
+        "settling": null,
+        "steadyError": 9,
+        "disturbancePeak": null,
+        "recovery": null,
+        "iae": 18.9,
+        "uMax": 0,
+        "uMin": 0,
+        "saturated": 0,
+        "unstable": false
+      }
+    },
+    "PID-03": {
+      "input": {
+        "name": "新回路",
+        "description": "",
+        "unit": "",
+        "pvSpan": 100,
+        "blockName": "FB_PID",
+        "process": {
+          "kind": "fopdt",
+          "gain": 1,
+          "t1": 2,
+          "t2": 0,
+          "deadTime": 0
+        },
+        "controller": {
+          "kp": 1,
+          "ti": 1,
+          "td": 0,
+          "n": 10,
+          "b": 1,
+          "dOnPv": true,
+          "ts": 0.1,
+          "outMin": -10,
+          "outMax": 10
+        },
+        "scenario": {
+          "pv0": 0,
+          "u0": 10,
+          "setpoint": 20,
+          "stepAt": 0,
+          "disturbance": 0,
+          "disturbanceAt": 0,
+          "noise": 0,
+          "duration": 2
+        },
+        "lambda": 0,
+        "reference": null
+      },
+      "expected": {
+        "saturated": 1,
+        "reason": "upper bound and positive rejected integral on every scan"
+      },
+      "actual": {
+        "saturated": 0,
+        "u": [
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "issues": [
+          {
+            "level": "warn",
+            "kind": "settle",
+            "text": "设定值阶跃后在仿真时间内没有稳定到 ±2% 以内"
+          }
+        ]
+      }
+    },
+    "PID-05": {
+      "input": {
+        "name": "新回路",
+        "description": "",
+        "unit": "",
+        "pvSpan": 100,
+        "blockName": "FB_PID",
+        "process": {
+          "kind": "sopdt",
+          "gain": 1,
+          "t1": 1,
+          "t2": 1,
+          "deadTime": 0
+        },
+        "controller": {
+          "kp": 0,
+          "ti": 0,
+          "td": 0,
+          "n": 10,
+          "b": 1,
+          "dOnPv": true,
+          "ts": 0.1,
+          "outMin": -10,
+          "outMax": 10
+        },
+        "scenario": {
+          "pv0": 0,
+          "u0": 0,
+          "setpoint": 0,
+          "stepAt": 0,
+          "disturbance": 1,
+          "disturbanceAt": 0,
+          "noise": 0,
+          "duration": 3
+        },
+        "lambda": 0,
+        "reference": null
+      },
+      "expected": {
+        "pvAt1": 0.26424111765711533
+      },
+      "actual": {
+        "pvAt1": 0.2820369840949302,
+        "substeps": 1
+      }
+    },
+    "CONV-01": {
+      "input": {
+        "raw": {
+          "lo": 0,
+          "hi": 65535
+        },
+        "eng": {
+          "lo": 0,
+          "hi": 100
+        },
+        "names": {
+          "raw": "Raw16",
+          "eng": "Value"
+        },
+        "lang": "st",
+        "rawValue": 65535
+      },
+      "expected": {
+        "expectedEngineering": 100,
+        "expectedRaw": 65535,
+        "signedIntMaximum": 32767
+      },
+      "actual": {
+        "input": "(* 0…65535 → 0…100 *)\nValue := INT_TO_REAL(Raw16) * 0.00152590219 + 0.0;",
+        "output": "(* 0…100 → 0…65535 *)\nRaw16 := REAL_TO_INT((LIMIT(0.0, Value, 100.0) + 0.0) / 0.00152590219);"
+      }
+    },
+    "CONV-02": {
+      "input": {
+        "registers": [
+          0,
+          16256
+        ]
+      },
+      "expected": "Each 16-bit register is high-byte first, register word order is device-specific",
+      "actual": [
+        {
+          "order": "ABCD",
+          "hint": "西门子 S7、Modbus 标准顺序",
+          "real": 2.2779507836064226e-41
+        },
+        {
+          "order": "CDAB",
+          "hint": "低字在前，常见于 Modbus 仪表和变频器",
+          "real": 1
+        }
+      ]
+    },
+    "WIND-01": {
+      "input": {
+        "job": {
+          "mode": "rewind",
+          "thickness": 1,
+          "width": 100,
+          "density": 1,
+          "core": 100,
+          "full": 200,
+          "coreInertia": 1,
+          "speed": 60,
+          "accelTime": 1,
+          "stopTime": 2,
+          "tension": 4,
+          "taper": 0,
+          "ratio": 1,
+          "efficiency": 50,
+          "friction": 0,
+          "motorInertia": 0,
+          "ratedTorque": 1,
+          "maxTorque": 100,
+          "ratedSpeed": 5000,
+          "maxSpeed": 10000
+        },
+        "diameter": 100
+      },
+      "expected": {
+        "accelerationTorque": 40.4
+      },
+      "actual": {
+        "accelerationTorque": 20.4,
+        "steady": 0.4
+      }
+    },
+    "WIND-02": {
+      "input": {
+        "mode": "rewind",
+        "thickness": 1,
+        "width": 100,
+        "density": 1,
+        "core": 100,
+        "full": 200,
+        "coreInertia": 1,
+        "speed": 60,
+        "accelTime": 1,
+        "stopTime": 2,
+        "tension": 60,
+        "taper": 0,
+        "ratio": 1,
+        "efficiency": 50,
+        "friction": 0,
+        "motorInertia": 0,
+        "ratedTorque": 1,
+        "maxTorque": 100,
+        "ratedSpeed": 5000,
+        "maxSpeed": 10000
+      },
+      "expected": {
+        "continuousTorqueFails": true,
+        "ok": false
+      },
+      "actual": [
+        {
+          "level": "ok",
+          "text": "电机转速和转矩在整个卷径范围内够用，峰值出现在加速、卷径 100 mm（最大转矩的 26%）。"
+        },
+        {
+          "level": "warn",
+          "text": "匀速时卷径 200 mm 需要 12 N·m，超过可持续的额定转矩 1 N·m，电机会过热。"
+        }
+      ]
+    },
+    "CUT-01": {
+      "input": {
+        "kind": "rotary",
+        "speed": 60,
+        "length": 580,
+        "law": "poly7",
+        "diameter": 100,
+        "knives": 1,
+        "syncAngle": 20,
+        "knifeInertia": 0.012,
+        "ratio": 1,
+        "syncLength": 100,
+        "accelLimit": 20,
+        "stroke": 600,
+        "mass": 40,
+        "lead": 20,
+        "motorInertia": 0.0012,
+        "ratedTorque": 100,
+        "maxTorque": 1000,
+        "maxSpeed": 50000
+      },
+      "expected": {
+        "nonNegativeParts": true,
+        "surfaceTravel": 314.1592653589793,
+        "feasibleOnlyWithValidPhases": true
+      },
+      "actual": {
+        "parts": [
+          {
+            "kind": "sync",
+            "len": 8.726646259971648,
+            "start": 0
+          },
+          {
+            "kind": "ramp",
+            "len": 296.705972839036,
+            "from": 1,
+            "to": 0,
+            "start": 8.726646259971648
+          },
+          {
+            "kind": "dwell",
+            "len": -30.865238198015277,
+            "start": 305.43261909900764
+          },
+          {
+            "kind": "ramp",
+            "len": 296.705972839036,
+            "from": 0,
+            "to": 1,
+            "start": 274.56738090099236
+          },
+          {
+            "kind": "sync",
+            "len": 8.726646259971648,
+            "start": 571.2733537400284
+          }
+        ],
+        "mode": "stop",
+        "slaveTravel": 314.1379714638518,
+        "feasible": true
+      }
+    },
+    "CUT-02": {
+      "input": {
+        "kind": "rotary",
+        "speed": 60,
+        "length": 800,
+        "law": "poly7",
+        "diameter": 100,
+        "knives": 1,
+        "syncAngle": 20,
+        "knifeInertia": 0.012,
+        "ratio": 1,
+        "syncLength": 100,
+        "accelLimit": 20,
+        "stroke": 600,
+        "mass": 40,
+        "lead": 20,
+        "motorInertia": 0.0012,
+        "ratedTorque": 0.1,
+        "maxTorque": 0.2,
+        "maxSpeed": 3000
+      },
+      "expected": {
+        "existsFeasibleLength": 314.1592653589793,
+        "shortestIsFinite": true
+      },
+      "actual": {
+        "minimum": 63659.23984153946,
+        "equalCutFeasible": true,
+        "recheckPeakTorque": 1.9452364086282696,
+        "recheckFeasible": false,
+        "analyticStopPeakTorque": 1.94637133345912
+      }
+    },
+    "PATH-01": {
+      "input": {
+        "start": {
+          "x": 0,
+          "y": 0
+        },
+        "segs": [
+          {
+            "kind": "ccw",
+            "x": 10,
+            "y": 10,
+            "r": 10
+          }
+        ],
+        "vmax": 1000,
+        "accel": 100,
+        "corner": "stop",
+        "tolerance": 1
+      },
+      "expected": {
+        "totalAccelerationMaximum": 100
+      },
+      "actual": {
+        "v": 31.59115382508211,
+        "tangential": 100,
+        "centripetal": 99.8001,
+        "total": 141.28007630239304
+      }
+    },
+    "PATH-02": {
+      "input": {
+        "start": {
+          "x": 0,
+          "y": 0
+        },
+        "segs": [
+          {
+            "kind": "ccw",
+            "x": 10,
+            "y": 0,
+            "r": 1000000000000
+          }
+        ],
+        "vmax": 1000,
+        "accel": 100,
+        "corner": "stop",
+        "tolerance": 1
+      },
+      "expected": {
+        "length": 10
+      },
+      "actual": {
+        "geo": [
+          {
+            "kind": "ccw",
+            "from": {
+              "x": 0,
+              "y": 0
+            },
+            "to": {
+              "x": 10,
+              "y": 0
+            },
+            "length": 6283185307179.586,
+            "center": {
+              "x": 5,
+              "y": 1000000000000
+            },
+            "radius": 1000000000000,
+            "a0": -1.5707963267998968,
+            "sweep": 6.283185307179586,
+            "tin": {
+              "x": 1,
+              "y": -5.000161225966823e-12
+            },
+            "tout": {
+              "x": 1,
+              "y": -5.000628199931577e-12
+            }
+          }
+        ]
+      }
+    },
+    "MB-01": {
+      "input": {
+        "station": {
+          "id": "1",
+          "name": "Station",
+          "regs": 250,
+          "regBlocks": 2,
+          "bits": 0,
+          "bitBlocks": 1,
+          "writes": 0,
+          "offline": false
+        },
+        "actualRangeSizes": [
+          1,
+          249
+        ],
+        "link": {
+          "protocol": "rtu",
+          "baud": 19200,
+          "parity": "even",
+          "stopBits": 1,
+          "slaveDelay": 0,
+          "pollGap": 0,
+          "timeout": 200,
+          "retries": 2,
+          "maxRegs": 125,
+          "tcpLatency": 4
+        }
+      },
+      "expected": {
+        "total": 320.8333333333333,
+        "stations": [
+          {
+            "id": "1:a",
+            "name": "Station",
+            "frames": 1,
+            "bytes": 15,
+            "parts": {
+              "send": 4.583333333333333,
+              "gap": 4.010416666666666,
+              "slave": 0,
+              "receive": 4.010416666666666,
+              "poll": 0,
+              "timeout": 0
+            },
+            "total": 12.604166666666666,
+            "offline": false
+          },
+          {
+            "id": "1:b",
+            "name": "Station",
+            "frames": 2,
+            "bytes": 524,
+            "parts": {
+              "send": 9.166666666666666,
+              "gap": 8.020833333333332,
+              "slave": 0,
+              "receive": 291.04166666666663,
+              "poll": 0,
+              "timeout": 0
+            },
+            "total": 308.22916666666663,
+            "offline": false
+          }
+        ],
+        "frames": 3,
+        "busy": 0.9625
+      },
+      "actual": {
+        "total": 309.375,
+        "stations": [
+          {
+            "id": "1",
+            "name": "Station",
+            "frames": 2,
+            "bytes": 526,
+            "parts": {
+              "send": 9.166666666666666,
+              "gap": 8.020833333333332,
+              "slave": 0,
+              "receive": 292.1875,
+              "poll": 0,
+              "timeout": 0
+            },
+            "total": 309.375,
+            "offline": false
+          }
+        ],
+        "frames": 2,
+        "busy": 0.9740740740740741
+      }
+    },
+    "MB-02": {
+      "input": {
+        "station": {
+          "id": "1",
+          "name": "Station",
+          "regs": 125,
+          "regBlocks": 1,
+          "bits": 0,
+          "bitBlocks": 1,
+          "writes": 0,
+          "offline": true
+        },
+        "link": {
+          "protocol": "rtu",
+          "baud": 19200,
+          "parity": "even",
+          "stopBits": 1,
+          "slaveDelay": 0,
+          "pollGap": 0,
+          "timeout": 200,
+          "retries": 2,
+          "maxRegs": 125,
+          "tcpLatency": 4
+        }
+      },
+      "expected": {
+        "attempts": 3,
+        "requestBytes": 24
+      },
+      "actual": {
+        "total": 613.75,
+        "stations": [
+          {
+            "id": "1",
+            "name": "Station",
+            "frames": 1,
+            "bytes": 8,
+            "parts": {
+              "send": 13.75,
+              "gap": 0,
+              "slave": 0,
+              "receive": 0,
+              "poll": 0,
+              "timeout": 600
+            },
+            "total": 613.75,
+            "offline": true
+          }
+        ],
+        "frames": 1,
+        "busy": 0.02240325865580448
+      }
+    }
+  }
+}

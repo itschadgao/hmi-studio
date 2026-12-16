@@ -1,0 +1,18 @@
+﻿FUNCTION "FC_AlarmSummary" : Void
+TITLE = 报警汇总
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	REGION 报警采集
+	    "DB_Alarm".Words[1].%X0 := "DB_IoImage".DI_Pmp1_Flt_2;   // 1#泵故障
+	    "DB_Alarm".Words[1].%X1 := "DB_IoImage".DI_Mix1_Mtr_Flt;   // 1#搅拌电机故障
+	    "DB_Alarm".Words[1].%X2 := "DB_IoImage".DI_Mix2_Mtr_Flt;   // 2#搅拌电机故障
+	    "DB_Alarm".Words[1].%X3 := "DB_IoImage".DI_Fan1_Flt;   // 1#风机故障
+	    "DB_Alarm".Words[1].%X4 := "DB_IoImage".DI_EStop_Pb;   // 急停按钮
+	END_REGION
+
+	REGION 报警汇总与复位
+	    "DB_Alarm".Active := "DB_Alarm".Words[1] <> W#16#0;
+	END_REGION
+END_FUNCTION

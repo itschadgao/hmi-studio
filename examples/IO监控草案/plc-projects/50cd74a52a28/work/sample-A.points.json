@@ -1,0 +1,3382 @@
+{
+  "schema_version": 1,
+  "source": {
+    "path": "H:\\03_Development\\2026\\HMI Studio\\tmp\\tauri-preview\\plc\\work\\sources\\sample-A.xlsx",
+    "sheet_names": [
+      "IO清单"
+    ],
+    "profile": null
+  },
+  "mapping": {
+    "sheets": [
+      {
+        "name": "IO清单",
+        "header_row": 3,
+        "data_start_row": 4,
+        "data_end_row": null,
+        "columns": {
+          "address": "E",
+          "description": "F",
+          "signal": "G",
+          "byte": null,
+          "bit": null,
+          "name": null,
+          "comment": "H",
+          "data_type": null,
+          "cabinet": "B",
+          "module": "C",
+          "channel": "D",
+          "index": "A"
+        },
+        "default_signal": null,
+        "address_style": "auto",
+        "skip_rows_when": [
+          "description 为空且 address 为空"
+        ]
+      }
+    ]
+  },
+  "rules_path": "H:\\03_Development\\2026\\HMI Studio\\tmp\\tauri-preview\\plc\\rules\\naming.md",
+  "points": [
+    {
+      "id": "P0001",
+      "source": {
+        "sheet": "IO清单",
+        "row": 4
+      },
+      "raw": {
+        "序号": 1,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 0,
+        "地址": "I0.0",
+        "信号描述": "1#泵就绪",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "1#泵就绪",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 0,
+        "raw": "I0.0"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "就绪",
+          "kind": "term",
+          "en": "Rdy"
+        }
+      ],
+      "name": "DI_Pmp1_Rdy",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0002",
+      "source": {
+        "sheet": "IO清单",
+        "row": 5
+      },
+      "raw": {
+        "序号": 2,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 1,
+        "地址": "I0.1",
+        "信号描述": "1#泵故障",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "1#泵故障",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 1,
+        "raw": "I0.1"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        }
+      ],
+      "name": "DI_Pmp1_Flt_2",
+      "name_status": "manual",
+      "issues": [
+        {
+          "code": "ADDR_DUPLICATE",
+          "level": "error",
+          "message": "与点位 ['P0067'] 地址完全重复: I0.1"
+        }
+      ]
+    },
+    {
+      "id": "P0067",
+      "source": {
+        "sheet": "IO清单",
+        "row": 70
+      },
+      "raw": {
+        "序号": 67,
+        "柜号": "2AP",
+        "模块": "SM5",
+        "通道": 2,
+        "地址": "I0.1",
+        "信号描述": "2#泵运行反馈",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "2#泵运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 1,
+        "raw": "I0.1"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Pmp2_Run_Fb",
+      "name_status": "auto",
+      "issues": [
+        {
+          "code": "ADDR_DUPLICATE",
+          "level": "error",
+          "message": "与点位 ['P0002'] 地址完全重复: I0.1"
+        },
+        {
+          "code": "NAME_DUPLICATE",
+          "level": "error",
+          "message": "名称与点位 ['P0006'] 重复: 'DI_Pmp2_Run_Fb'"
+        }
+      ]
+    },
+    {
+      "id": "P0003",
+      "source": {
+        "sheet": "IO清单",
+        "row": 6
+      },
+      "raw": {
+        "序号": 3,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 2,
+        "地址": "I0.2",
+        "信号描述": "1#泵远程",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "1#泵远程",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 2,
+        "raw": "I0.2"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "远程",
+          "kind": "term",
+          "en": "Rem"
+        }
+      ],
+      "name": "DI_Pmp1_Rem",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0006",
+      "source": {
+        "sheet": "IO清单",
+        "row": 9
+      },
+      "raw": {
+        "序号": 6,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 5,
+        "地址": "I0.3",
+        "信号描述": "2#泵运行反馈",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "2#泵运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 3,
+        "raw": "I0.3"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Pmp2_Run_Fb",
+      "name_status": "auto",
+      "issues": [
+        {
+          "code": "NAME_DUPLICATE",
+          "level": "error",
+          "message": "名称与点位 ['P0067'] 重复: 'DI_Pmp2_Run_Fb'"
+        }
+      ]
+    },
+    {
+      "id": "P0007",
+      "source": {
+        "sheet": "IO清单",
+        "row": 10
+      },
+      "raw": {
+        "序号": 7,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 6,
+        "地址": "I0.4",
+        "信号描述": "2#泵手动",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "2#泵手动",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 4,
+        "raw": "I0.4"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "手动",
+          "kind": "term",
+          "en": "Man"
+        }
+      ],
+      "name": "DI_Pmp2_Man",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0008",
+      "source": {
+        "sheet": "IO清单",
+        "row": 11
+      },
+      "raw": {
+        "序号": 8,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 7,
+        "地址": "I0.5",
+        "信号描述": "2#泵就绪",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "2#泵就绪",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 5,
+        "raw": "I0.5"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "就绪",
+          "kind": "term",
+          "en": "Rdy"
+        }
+      ],
+      "name": "DI_Pmp2_Rdy",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0012",
+      "source": {
+        "sheet": "IO清单",
+        "row": 15
+      },
+      "raw": {
+        "序号": 12,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 11,
+        "地址": "I0.6",
+        "信号描述": "3#循环泵运行反馈",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "3#循环泵运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 6,
+        "raw": "I0.6"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "3#",
+          "kind": "number",
+          "en": "3"
+        },
+        {
+          "text": "循环",
+          "kind": "term",
+          "en": "Circ"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Circ3_Pmp_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0013",
+      "source": {
+        "sheet": "IO清单",
+        "row": 16
+      },
+      "raw": {
+        "序号": 13,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 12,
+        "地址": "I0.7",
+        "信号描述": "3#循环泵就绪",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "3#循环泵就绪",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 0,
+        "bit": 7,
+        "raw": "I0.7"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "3#",
+          "kind": "number",
+          "en": "3"
+        },
+        {
+          "text": "循环",
+          "kind": "term",
+          "en": "Circ"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "就绪",
+          "kind": "term",
+          "en": "Rdy"
+        }
+      ],
+      "name": "DI_Circ3_Pmp_Rdy",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0014",
+      "source": {
+        "sheet": "IO清单",
+        "row": 17
+      },
+      "raw": {
+        "序号": 14,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 13,
+        "地址": "I1.0",
+        "信号描述": "3#循环泵远程",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "3#循环泵远程",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 0,
+        "raw": "I1.0"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "3#",
+          "kind": "number",
+          "en": "3"
+        },
+        {
+          "text": "循环",
+          "kind": "term",
+          "en": "Circ"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "远程",
+          "kind": "term",
+          "en": "Rem"
+        }
+      ],
+      "name": "DI_Circ3_Pmp_Rem",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0017",
+      "source": {
+        "sheet": "IO清单",
+        "row": 20
+      },
+      "raw": {
+        "序号": 17,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 0,
+        "地址": "I1.1",
+        "信号描述": "1#搅拌电机运行反馈",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "1#搅拌电机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 1,
+        "raw": "I1.1"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Mix1_Mtr_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0011",
+      "source": {
+        "sheet": "IO清单",
+        "row": 14
+      },
+      "raw": {
+        "序号": 11,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 10,
+        "地址": "I1.2",
+        "信号描述": "备用",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "备用",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 2,
+        "raw": "I1.2"
+      },
+      "data_type": "Bool",
+      "spare": true,
+      "tokens": [],
+      "name": "Spare_I1_2",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0018",
+      "source": {
+        "sheet": "IO清单",
+        "row": 21
+      },
+      "raw": {
+        "序号": 18,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 1,
+        "地址": "I1.2",
+        "信号描述": "1#搅拌电机故障",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "1#搅拌电机故障",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 2,
+        "raw": "I1.2"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        }
+      ],
+      "name": "DI_Mix1_Mtr_Flt",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0019",
+      "source": {
+        "sheet": "IO清单",
+        "row": 22
+      },
+      "raw": {
+        "序号": 19,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 2,
+        "地址": "I1.3",
+        "信号描述": "1#搅拌电机手动",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "1#搅拌电机手动",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 3,
+        "raw": "I1.3"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "手动",
+          "kind": "term",
+          "en": "Man"
+        }
+      ],
+      "name": "DI_Mix1_Mtr_Man",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0022",
+      "source": {
+        "sheet": "IO清单",
+        "row": 25
+      },
+      "raw": {
+        "序号": 22,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 5,
+        "地址": "I1.4",
+        "信号描述": "2#搅拌电机运行反馈",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "2#搅拌电机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 4,
+        "raw": "I1.4"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Mix2_Mtr_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0023",
+      "source": {
+        "sheet": "IO清单",
+        "row": 26
+      },
+      "raw": {
+        "序号": 23,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 6,
+        "地址": "I1.5",
+        "信号描述": "2#搅拌电机远程",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "2#搅拌电机远程",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 5,
+        "raw": "I1.5"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "远程",
+          "kind": "term",
+          "en": "Rem"
+        }
+      ],
+      "name": "DI_Mix2_Mtr_Rem",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0024",
+      "source": {
+        "sheet": "IO清单",
+        "row": 27
+      },
+      "raw": {
+        "序号": 24,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 7,
+        "地址": "I1.6",
+        "信号描述": "2#搅拌电机故障",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "2#搅拌电机故障",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 6,
+        "raw": "I1.6"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        }
+      ],
+      "name": "DI_Mix2_Mtr_Flt",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0027",
+      "source": {
+        "sheet": "IO清单",
+        "row": 30
+      },
+      "raw": {
+        "序号": 27,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 10,
+        "地址": "I1.7",
+        "信号描述": "进料阀开到位",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "进料阀开到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 1,
+        "bit": 7,
+        "raw": "I1.7"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "进料",
+          "kind": "term",
+          "en": "Feed"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "开到位",
+          "kind": "term",
+          "en": "OpnLs"
+        }
+      ],
+      "name": "DI_Feed_Vlv_OpnLs",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0028",
+      "source": {
+        "sheet": "IO清单",
+        "row": 31
+      },
+      "raw": {
+        "序号": 28,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 11,
+        "地址": "I2.0",
+        "信号描述": "进料阀关到位",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "进料阀关到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 0,
+        "raw": "I2.0"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "进料",
+          "kind": "term",
+          "en": "Feed"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "关到位",
+          "kind": "term",
+          "en": "ClsLs"
+        }
+      ],
+      "name": "DI_Feed_Vlv_ClsLs",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0031",
+      "source": {
+        "sheet": "IO清单",
+        "row": 34
+      },
+      "raw": {
+        "序号": 31,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 14,
+        "地址": "I2.1",
+        "信号描述": "出料阀开到位",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "出料阀开到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 1,
+        "raw": "I2.1"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "出料",
+          "kind": "term",
+          "en": "Dsch"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "开到位",
+          "kind": "term",
+          "en": "OpnLs"
+        }
+      ],
+      "name": "DI_Dsch_Vlv_OpnLs",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0032",
+      "source": {
+        "sheet": "IO清单",
+        "row": 35
+      },
+      "raw": {
+        "序号": 32,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 15,
+        "地址": "I2.2",
+        "信号描述": "出料阀关到位",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "出料阀关到位",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 2,
+        "raw": "I2.2"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "出料",
+          "kind": "term",
+          "en": "Dsch"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "关到位",
+          "kind": "term",
+          "en": "ClsLs"
+        }
+      ],
+      "name": "DI_Dsch_Vlv_ClsLs",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0035",
+      "source": {
+        "sheet": "IO清单",
+        "row": 38
+      },
+      "raw": {
+        "序号": 35,
+        "柜号": "1AP",
+        "模块": "SM3",
+        "通道": 2,
+        "地址": "I2.3",
+        "信号描述": "1#风机运行反馈",
+        "信号类型": "DI",
+        "备注": "X1:35"
+      },
+      "description": "1#风机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 3,
+        "raw": "I2.3"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Fan1_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0036",
+      "source": {
+        "sheet": "IO清单",
+        "row": 39
+      },
+      "raw": {
+        "序号": 36,
+        "柜号": "1AP",
+        "模块": "SM3",
+        "通道": 3,
+        "地址": "I2.4",
+        "信号描述": "1#风机故障",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "1#风机故障",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 4,
+        "raw": "I2.4"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        }
+      ],
+      "name": "DI_Fan1_Flt",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0037",
+      "source": {
+        "sheet": "IO清单",
+        "row": 40
+      },
+      "raw": {
+        "序号": 37,
+        "柜号": "1AP",
+        "模块": "SM3",
+        "通道": 4,
+        "地址": "I2.5",
+        "信号描述": "1#风机手动",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "1#风机手动",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 5,
+        "raw": "I2.5"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "手动",
+          "kind": "term",
+          "en": "Man"
+        }
+      ],
+      "name": "DI_Fan1_Man",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0040",
+      "source": {
+        "sheet": "IO清单",
+        "row": 43
+      },
+      "raw": {
+        "序号": 40,
+        "柜号": "2AP",
+        "模块": "SM3",
+        "通道": 7,
+        "地址": "I2.6",
+        "信号描述": "冷却塔风机手动",
+        "信号类型": "DI",
+        "备注": "X1:40"
+      },
+      "description": "冷却塔风机手动",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 6,
+        "raw": "I2.6"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "冷却塔",
+          "kind": "term",
+          "en": "CoolT"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "手动",
+          "kind": "term",
+          "en": "Man"
+        }
+      ],
+      "name": "DI_CoolT_Fan_Man",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0041",
+      "source": {
+        "sheet": "IO清单",
+        "row": 44
+      },
+      "raw": {
+        "序号": 41,
+        "柜号": "2AP",
+        "模块": "SM3",
+        "通道": 8,
+        "地址": "I2.7",
+        "信号描述": "冷却塔风机远程",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "冷却塔风机远程",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 2,
+        "bit": 7,
+        "raw": "I2.7"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "冷却塔",
+          "kind": "term",
+          "en": "CoolT"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "远程",
+          "kind": "term",
+          "en": "Rem"
+        }
+      ],
+      "name": "DI_CoolT_Fan_Rem",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0042",
+      "source": {
+        "sheet": "IO清单",
+        "row": 45
+      },
+      "raw": {
+        "序号": 42,
+        "柜号": "2AP",
+        "模块": "SM3",
+        "通道": 9,
+        "地址": "I3.0",
+        "信号描述": "冷却塔风机运行反馈",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "冷却塔风机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 0,
+        "raw": "I3.0"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "冷却塔",
+          "kind": "term",
+          "en": "CoolT"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_CoolT_Fan_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0045",
+      "source": {
+        "sheet": "IO清单",
+        "row": 48
+      },
+      "raw": {
+        "序号": 45,
+        "柜号": "2AP",
+        "模块": "SM3",
+        "通道": 12,
+        "地址": "I3.1",
+        "信号描述": "输送机手动",
+        "信号类型": "DI",
+        "备注": "X1:45"
+      },
+      "description": "输送机手动",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 1,
+        "raw": "I3.1"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "手动",
+          "kind": "term",
+          "en": "Man"
+        }
+      ],
+      "name": "DI_Conv_Man",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0046",
+      "source": {
+        "sheet": "IO清单",
+        "row": 49
+      },
+      "raw": {
+        "序号": 46,
+        "柜号": "2AP",
+        "模块": "SM3",
+        "通道": 13,
+        "地址": "I3.2",
+        "信号描述": "输送机运行反馈",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "输送机运行反馈",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 2,
+        "raw": "I3.2"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "DI_Conv_Run_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0047",
+      "source": {
+        "sheet": "IO清单",
+        "row": 50
+      },
+      "raw": {
+        "序号": 47,
+        "柜号": "2AP",
+        "模块": "SM3",
+        "通道": 14,
+        "地址": "I3.3",
+        "信号描述": "输送机远程",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "输送机远程",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 3,
+        "raw": "I3.3"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "远程",
+          "kind": "term",
+          "en": "Rem"
+        }
+      ],
+      "name": "DI_Conv_Rem",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0050",
+      "source": {
+        "sheet": "IO清单",
+        "row": 53
+      },
+      "raw": {
+        "序号": 50,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 1,
+        "地址": "I3.4",
+        "信号描述": "急停按钮",
+        "信号类型": "DI",
+        "备注": "X1:50"
+      },
+      "description": "急停按钮",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 4,
+        "raw": "I3.4"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "急停",
+          "kind": "term",
+          "en": "EStop"
+        },
+        {
+          "text": "按钮",
+          "kind": "term",
+          "en": "Pb"
+        }
+      ],
+      "name": "DI_EStop_Pb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0051",
+      "source": {
+        "sheet": "IO清单",
+        "row": 54
+      },
+      "raw": {
+        "序号": 51,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 2,
+        "地址": "I3.5",
+        "信号描述": "复位按钮",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "复位按钮",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 3,
+        "bit": 5,
+        "raw": "I3.5"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "复位",
+          "kind": "term",
+          "en": "Rst"
+        },
+        {
+          "text": "按钮",
+          "kind": "term",
+          "en": "Pb"
+        }
+      ],
+      "name": "DI_Rst_Pb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0066",
+      "source": {
+        "sheet": "IO清单",
+        "row": 69
+      },
+      "raw": {
+        "序号": 66,
+        "柜号": "2AP",
+        "模块": "SM5",
+        "通道": 1,
+        "地址": "I9.7",
+        "信号描述": "备用",
+        "信号类型": "DI",
+        "备注": null
+      },
+      "description": "备用",
+      "signal": "DI",
+      "address": {
+        "area": "I",
+        "width": "X",
+        "byte": 9,
+        "bit": 7,
+        "raw": "I9.7"
+      },
+      "data_type": "Bool",
+      "spare": true,
+      "tokens": [],
+      "name": "Spare_I9_7",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0004",
+      "source": {
+        "sheet": "IO清单",
+        "row": 7
+      },
+      "raw": {
+        "序号": 4,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 3,
+        "地址": "Q0.0",
+        "信号描述": "1#泵启动",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "1#泵启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 0,
+        "raw": "Q0.0"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Pmp1_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0005",
+      "source": {
+        "sheet": "IO清单",
+        "row": 8
+      },
+      "raw": {
+        "序号": 5,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 4,
+        "地址": "Q0.1",
+        "信号描述": "1#泵停止",
+        "信号类型": "DO",
+        "备注": "X1:5"
+      },
+      "description": "1#泵停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 1,
+        "raw": "Q0.1"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Pmp1_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0009",
+      "source": {
+        "sheet": "IO清单",
+        "row": 12
+      },
+      "raw": {
+        "序号": 9,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 8,
+        "地址": "Q0.2",
+        "信号描述": "2#泵启动",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "2#泵启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 2,
+        "raw": "Q0.2"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Pmp2_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0010",
+      "source": {
+        "sheet": "IO清单",
+        "row": 13
+      },
+      "raw": {
+        "序号": 10,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 9,
+        "地址": "Q0.3",
+        "信号描述": "2#泵停止",
+        "信号类型": "DO",
+        "备注": "X1:10"
+      },
+      "description": "2#泵停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 3,
+        "raw": "Q0.3"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Pmp2_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0015",
+      "source": {
+        "sheet": "IO清单",
+        "row": 18
+      },
+      "raw": {
+        "序号": 15,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 14,
+        "地址": "Q0.4",
+        "信号描述": "3#循环泵启动",
+        "信号类型": "DO",
+        "备注": "X1:15"
+      },
+      "description": "3#循环泵启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 4,
+        "raw": "Q0.4"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "3#",
+          "kind": "number",
+          "en": "3"
+        },
+        {
+          "text": "循环",
+          "kind": "term",
+          "en": "Circ"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Circ3_Pmp_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0016",
+      "source": {
+        "sheet": "IO清单",
+        "row": 19
+      },
+      "raw": {
+        "序号": 16,
+        "柜号": "1AP",
+        "模块": "SM1",
+        "通道": 15,
+        "地址": "Q0.5",
+        "信号描述": "3#循环泵停止",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "3#循环泵停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 5,
+        "raw": "Q0.5"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "3#",
+          "kind": "number",
+          "en": "3"
+        },
+        {
+          "text": "循环",
+          "kind": "term",
+          "en": "Circ"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Circ3_Pmp_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0020",
+      "source": {
+        "sheet": "IO清单",
+        "row": 23
+      },
+      "raw": {
+        "序号": 20,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 3,
+        "地址": "Q0.6",
+        "信号描述": "1#搅拌电机启动",
+        "信号类型": "DO",
+        "备注": "X1:20"
+      },
+      "description": "1#搅拌电机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 6,
+        "raw": "Q0.6"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Mix1_Mtr_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0021",
+      "source": {
+        "sheet": "IO清单",
+        "row": 24
+      },
+      "raw": {
+        "序号": 21,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 4,
+        "地址": "Q0.7",
+        "信号描述": "1#搅拌电机停止",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "1#搅拌电机停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 0,
+        "bit": 7,
+        "raw": "Q0.7"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Mix1_Mtr_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0025",
+      "source": {
+        "sheet": "IO清单",
+        "row": 28
+      },
+      "raw": {
+        "序号": 25,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 8,
+        "地址": "Q1.0",
+        "信号描述": "2#搅拌电机启动",
+        "信号类型": "DO",
+        "备注": "X1:25"
+      },
+      "description": "2#搅拌电机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 0,
+        "raw": "Q1.0"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Mix2_Mtr_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0026",
+      "source": {
+        "sheet": "IO清单",
+        "row": 29
+      },
+      "raw": {
+        "序号": 26,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 9,
+        "地址": "Q1.1",
+        "信号描述": "2#搅拌电机停止",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "2#搅拌电机停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 1,
+        "raw": "Q1.1"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "搅拌",
+          "kind": "term",
+          "en": "Mix"
+        },
+        {
+          "text": "电机",
+          "kind": "term",
+          "en": "Mtr"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Mix2_Mtr_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0029",
+      "source": {
+        "sheet": "IO清单",
+        "row": 32
+      },
+      "raw": {
+        "序号": 29,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 12,
+        "地址": "Q1.2",
+        "信号描述": "进料阀打开",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "进料阀打开",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 2,
+        "raw": "Q1.2"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "进料",
+          "kind": "term",
+          "en": "Feed"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "打开",
+          "kind": "term",
+          "en": "Open"
+        }
+      ],
+      "name": "DO_Feed_Vlv_Open",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0030",
+      "source": {
+        "sheet": "IO清单",
+        "row": 33
+      },
+      "raw": {
+        "序号": 30,
+        "柜号": "1AP",
+        "模块": "SM2",
+        "通道": 13,
+        "地址": "Q1.3",
+        "信号描述": "进料阀关闭",
+        "信号类型": "DO",
+        "备注": "X1:30"
+      },
+      "description": "进料阀关闭",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 3,
+        "raw": "Q1.3"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "进料",
+          "kind": "term",
+          "en": "Feed"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "关闭",
+          "kind": "term",
+          "en": "Close"
+        }
+      ],
+      "name": "DO_Feed_Vlv_Close",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0033",
+      "source": {
+        "sheet": "IO清单",
+        "row": 36
+      },
+      "raw": {
+        "序号": 33,
+        "柜号": "1AP",
+        "模块": "SM3",
+        "通道": 0,
+        "地址": "Q1.4",
+        "信号描述": "出料阀打开",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "出料阀打开",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 4,
+        "raw": "Q1.4"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "出料",
+          "kind": "term",
+          "en": "Dsch"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "打开",
+          "kind": "term",
+          "en": "Open"
+        }
+      ],
+      "name": "DO_Dsch_Vlv_Open",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0034",
+      "source": {
+        "sheet": "IO清单",
+        "row": 37
+      },
+      "raw": {
+        "序号": 34,
+        "柜号": "1AP",
+        "模块": "SM3",
+        "通道": 1,
+        "地址": "Q1.5",
+        "信号描述": "出料阀关闭",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "出料阀关闭",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 5,
+        "raw": "Q1.5"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "出料",
+          "kind": "term",
+          "en": "Dsch"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "关闭",
+          "kind": "term",
+          "en": "Close"
+        }
+      ],
+      "name": "DO_Dsch_Vlv_Close",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0038",
+      "source": {
+        "sheet": "IO清单",
+        "row": 41
+      },
+      "raw": {
+        "序号": 38,
+        "柜号": "1AP",
+        "模块": "SM3",
+        "通道": 5,
+        "地址": "Q1.6",
+        "信号描述": "1#风机启动",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "1#风机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 6,
+        "raw": "Q1.6"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Fan1_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0039",
+      "source": {
+        "sheet": "IO清单",
+        "row": 42
+      },
+      "raw": {
+        "序号": 39,
+        "柜号": "1AP",
+        "模块": "SM3",
+        "通道": 6,
+        "地址": "Q1.7",
+        "信号描述": "1#风机停止",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "1#风机停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 1,
+        "bit": 7,
+        "raw": "Q1.7"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Fan1_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0043",
+      "source": {
+        "sheet": "IO清单",
+        "row": 46
+      },
+      "raw": {
+        "序号": 43,
+        "柜号": "2AP",
+        "模块": "SM3",
+        "通道": 10,
+        "地址": "Q2.0",
+        "信号描述": "冷却塔风机启动",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "冷却塔风机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 0,
+        "raw": "Q2.0"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "冷却塔",
+          "kind": "term",
+          "en": "CoolT"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_CoolT_Fan_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0044",
+      "source": {
+        "sheet": "IO清单",
+        "row": 47
+      },
+      "raw": {
+        "序号": 44,
+        "柜号": "2AP",
+        "模块": "SM3",
+        "通道": 11,
+        "地址": "Q2.1",
+        "信号描述": "冷却塔风机停止",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "冷却塔风机停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 1,
+        "raw": "Q2.1"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "冷却塔",
+          "kind": "term",
+          "en": "CoolT"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_CoolT_Fan_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0048",
+      "source": {
+        "sheet": "IO清单",
+        "row": 51
+      },
+      "raw": {
+        "序号": 48,
+        "柜号": "2AP",
+        "模块": "SM3",
+        "通道": 15,
+        "地址": "Q2.2",
+        "信号描述": "输送机启动",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "输送机启动",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 2,
+        "raw": "Q2.2"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "启动",
+          "kind": "term",
+          "en": "Start"
+        }
+      ],
+      "name": "DO_Conv_Start",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0049",
+      "source": {
+        "sheet": "IO清单",
+        "row": 52
+      },
+      "raw": {
+        "序号": 49,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 0,
+        "地址": "Q2.3",
+        "信号描述": "输送机停止",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "输送机停止",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 3,
+        "raw": "Q2.3"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "输送机",
+          "kind": "term",
+          "en": "Conv"
+        },
+        {
+          "text": "停止",
+          "kind": "term",
+          "en": "Stop"
+        }
+      ],
+      "name": "DO_Conv_Stop",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0052",
+      "source": {
+        "sheet": "IO清单",
+        "row": 55
+      },
+      "raw": {
+        "序号": 52,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 3,
+        "地址": "Q2.4",
+        "信号描述": "故障指示灯",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "故障指示灯",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 4,
+        "raw": "Q2.4"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "故障",
+          "kind": "term",
+          "en": "Flt"
+        },
+        {
+          "text": "指示灯",
+          "kind": "term",
+          "en": "Lamp"
+        }
+      ],
+      "name": "DO_Flt_Lamp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0053",
+      "source": {
+        "sheet": "IO清单",
+        "row": 56
+      },
+      "raw": {
+        "序号": 53,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 4,
+        "地址": "Q2.5",
+        "信号描述": "运行指示灯",
+        "信号类型": "DO",
+        "备注": null
+      },
+      "description": "运行指示灯",
+      "signal": "DO",
+      "address": {
+        "area": "Q",
+        "width": "X",
+        "byte": 2,
+        "bit": 5,
+        "raw": "Q2.5"
+      },
+      "data_type": "Bool",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "运行",
+          "kind": "term",
+          "en": "Run"
+        },
+        {
+          "text": "指示灯",
+          "kind": "term",
+          "en": "Lamp"
+        }
+      ],
+      "name": "DO_Run_Lamp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0054",
+      "source": {
+        "sheet": "IO清单",
+        "row": 57
+      },
+      "raw": {
+        "序号": 54,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 5,
+        "地址": "IW64",
+        "信号描述": "1#罐液位",
+        "信号类型": "AI",
+        "备注": null
+      },
+      "description": "1#罐液位",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 64,
+        "bit": null,
+        "raw": "IW64"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "罐",
+          "kind": "term",
+          "en": "Tk"
+        },
+        {
+          "text": "液位",
+          "kind": "term",
+          "en": "Lvl"
+        }
+      ],
+      "name": "AI_Tk1_Lvl",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0055",
+      "source": {
+        "sheet": "IO清单",
+        "row": 58
+      },
+      "raw": {
+        "序号": 55,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 6,
+        "地址": "IW66",
+        "信号描述": "1#罐温度",
+        "信号类型": "AI",
+        "备注": "X1:55"
+      },
+      "description": "1#罐温度",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 66,
+        "bit": null,
+        "raw": "IW66"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "罐",
+          "kind": "term",
+          "en": "Tk"
+        },
+        {
+          "text": "温度",
+          "kind": "term",
+          "en": "Temp"
+        }
+      ],
+      "name": "AI_Tk1_Temp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0056",
+      "source": {
+        "sheet": "IO清单",
+        "row": 59
+      },
+      "raw": {
+        "序号": 56,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 7,
+        "地址": "IW68",
+        "信号描述": "2#罐液位",
+        "信号类型": "AI",
+        "备注": null
+      },
+      "description": "2#罐液位",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 68,
+        "bit": null,
+        "raw": "IW68"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "罐",
+          "kind": "term",
+          "en": "Tk"
+        },
+        {
+          "text": "液位",
+          "kind": "term",
+          "en": "Lvl"
+        }
+      ],
+      "name": "AI_Tk2_Lvl",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0057",
+      "source": {
+        "sheet": "IO清单",
+        "row": 60
+      },
+      "raw": {
+        "序号": 57,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 8,
+        "地址": "IW70",
+        "信号描述": "2#罐温度",
+        "信号类型": "AI",
+        "备注": null
+      },
+      "description": "2#罐温度",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 70,
+        "bit": null,
+        "raw": "IW70"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "罐",
+          "kind": "term",
+          "en": "Tk"
+        },
+        {
+          "text": "温度",
+          "kind": "term",
+          "en": "Temp"
+        }
+      ],
+      "name": "AI_Tk2_Temp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0058",
+      "source": {
+        "sheet": "IO清单",
+        "row": 61
+      },
+      "raw": {
+        "序号": 58,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 9,
+        "地址": "IW72",
+        "信号描述": "1#泵频率反馈",
+        "信号类型": "AI",
+        "备注": null
+      },
+      "description": "1#泵频率反馈",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 72,
+        "bit": null,
+        "raw": "IW72"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "AI_Pmp1_Freq_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0060",
+      "source": {
+        "sheet": "IO清单",
+        "row": 63
+      },
+      "raw": {
+        "序号": 60,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 11,
+        "地址": "IW74",
+        "信号描述": "2#泵频率反馈",
+        "信号类型": "AI",
+        "备注": "X1:60"
+      },
+      "description": "2#泵频率反馈",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 74,
+        "bit": null,
+        "raw": "IW74"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "AI_Pmp2_Freq_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0062",
+      "source": {
+        "sheet": "IO清单",
+        "row": 65
+      },
+      "raw": {
+        "序号": 62,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 13,
+        "地址": "IW76",
+        "信号描述": "1#风机频率反馈",
+        "信号类型": "AI",
+        "备注": null
+      },
+      "description": "1#风机频率反馈",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 76,
+        "bit": null,
+        "raw": "IW76"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "反馈",
+          "kind": "term",
+          "en": "Fb"
+        }
+      ],
+      "name": "AI_Fan1_Freq_Fb",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0064",
+      "source": {
+        "sheet": "IO清单",
+        "row": 67
+      },
+      "raw": {
+        "序号": 64,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 15,
+        "地址": "IW78",
+        "信号描述": "总管压力",
+        "信号类型": "AI",
+        "备注": null
+      },
+      "description": "总管压力",
+      "signal": "AI",
+      "address": {
+        "area": "I",
+        "width": "W",
+        "byte": 78,
+        "bit": null,
+        "raw": "IW78"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "总管",
+          "kind": "term",
+          "en": "Hdr"
+        },
+        {
+          "text": "压力",
+          "kind": "term",
+          "en": "Press"
+        }
+      ],
+      "name": "AI_Hdr_Press",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0059",
+      "source": {
+        "sheet": "IO清单",
+        "row": 62
+      },
+      "raw": {
+        "序号": 59,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 10,
+        "地址": "QW64",
+        "信号描述": "1#泵频率给定",
+        "信号类型": "AO",
+        "备注": null
+      },
+      "description": "1#泵频率给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 64,
+        "bit": null,
+        "raw": "QW64"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Pmp1_Freq_Sp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0061",
+      "source": {
+        "sheet": "IO清单",
+        "row": 64
+      },
+      "raw": {
+        "序号": 61,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 12,
+        "地址": "QW66",
+        "信号描述": "2#泵频率给定",
+        "信号类型": "AO",
+        "备注": null
+      },
+      "description": "2#泵频率给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 66,
+        "bit": null,
+        "raw": "QW66"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "2#",
+          "kind": "number",
+          "en": "2"
+        },
+        {
+          "text": "泵",
+          "kind": "term",
+          "en": "Pmp"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Pmp2_Freq_Sp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0063",
+      "source": {
+        "sheet": "IO清单",
+        "row": 66
+      },
+      "raw": {
+        "序号": 63,
+        "柜号": "2AP",
+        "模块": "SM4",
+        "通道": 14,
+        "地址": "QW68",
+        "信号描述": "1#风机频率给定",
+        "信号类型": "AO",
+        "备注": null
+      },
+      "description": "1#风机频率给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 68,
+        "bit": null,
+        "raw": "QW68"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "1#",
+          "kind": "number",
+          "en": "1"
+        },
+        {
+          "text": "风机",
+          "kind": "term",
+          "en": "Fan"
+        },
+        {
+          "text": "频率",
+          "kind": "term",
+          "en": "Freq"
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Fan1_Freq_Sp",
+      "name_status": "auto",
+      "issues": []
+    },
+    {
+      "id": "P0065",
+      "source": {
+        "sheet": "IO清单",
+        "row": 68
+      },
+      "raw": {
+        "序号": 65,
+        "柜号": "2AP",
+        "模块": "SM5",
+        "通道": 0,
+        "地址": "QW70",
+        "信号描述": "调节阀开度给定",
+        "信号类型": "AO",
+        "备注": "X1:65"
+      },
+      "description": "调节阀开度给定",
+      "signal": "AO",
+      "address": {
+        "area": "Q",
+        "width": "W",
+        "byte": 70,
+        "bit": null,
+        "raw": "QW70"
+      },
+      "data_type": "Int",
+      "spare": false,
+      "tokens": [
+        {
+          "text": "调节",
+          "kind": "term",
+          "en": "Reg"
+        },
+        {
+          "text": "阀",
+          "kind": "term",
+          "en": "Vlv"
+        },
+        {
+          "text": "开度",
+          "kind": "term",
+          "en": "Opn"
+        },
+        {
+          "text": "给定",
+          "kind": "term",
+          "en": "Sp"
+        }
+      ],
+      "name": "AO_Reg_Vlv_Opn_Sp",
+      "name_status": "auto",
+      "issues": []
+    }
+  ],
+  "pending_terms": [],
+  "history": [
+    {
+      "time": "2026-12-09T15:34:31.591256+00:00",
+      "action": "load",
+      "summary": "从 sample-A.xlsx 读取了 67 个点位"
+    },
+    {
+      "time": "2026-12-09T15:34:31.599599+00:00",
+      "action": "organize",
+      "summary": "按信号顺序 (DI, DO, AI, AO) 和地址整理了 67 个点位，保留稳定 ID"
+    },
+    {
+      "time": "2026-12-09T15:34:31.604252+00:00",
+      "action": "name",
+      "summary": "完成命名处理，自动命名 67 个点位，待确认 0 个点位，未知词 0 个"
+    },
+    {
+      "time": "2026-12-09T15:34:31.607577+00:00",
+      "action": "validate",
+      "summary": "完成校验：发现 4 个错误，0 个警告"
+    },
+    {
+      "time": "2026-12-09T15:34:34.716976+00:00",
+      "action": "set_names",
+      "summary": "更新了 1 个点位的名称与状态"
+    },
+    {
+      "time": "2026-12-09T15:34:34.720059+00:00",
+      "action": "validate",
+      "summary": "完成校验：发现 4 个错误，0 个警告"
+    }
+  ]
+}

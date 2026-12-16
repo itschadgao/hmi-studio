@@ -1,0 +1,177 @@
+{
+  "name": "灌装线",
+  "description": "瓶检后剔除不良瓶，合格瓶粗灌、精灌及关阀，按出口逐瓶判定。",
+  "sequenceId": "000000000000",
+  "scanMs": 10,
+  "seed": 11,
+  "devices": [
+    {
+      "kind": "conveyor",
+      "id": "Feed",
+      "name": "进出瓶输送带",
+      "run": "FeedRun",
+      "params": {
+        "speed": 500,
+        "length": 900,
+        "partLength": 50,
+        "exit": "remove",
+        "sensors": [
+          {
+            "id": "BottleIn",
+            "at": 345,
+            "input": "BottleIn"
+          },
+          {
+            "id": "BottleOK",
+            "at": 345,
+            "input": "BottleOK",
+            "when": "Part.ok"
+          },
+          {
+            "id": "BottleOut",
+            "at": 900,
+            "input": "BottleOut"
+          }
+        ],
+        "spawn": {
+          "interval": 280,
+          "jitter": 0,
+          "maxParts": 1,
+          "defects": [
+            {
+              "attr": "ok",
+              "rate": 0.22
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Gate",
+      "name": "挡瓶气缸",
+      "kind": "cylinder",
+      "extend": "Gate",
+      "retracted": "GateBack",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 130,
+        "tRetract": 130,
+        "stroke": 48
+      }
+    },
+    {
+      "kind": "gripper",
+      "id": "Clamp",
+      "name": "瓶身夹具",
+      "close": "Clamp",
+      "closed": "ClampClosed",
+      "opened": "ClampOpened",
+      "params": {
+        "kind": "jaw",
+        "tClose": 160,
+        "tOpen": 160
+      }
+    },
+    {
+      "id": "Head",
+      "name": "灌装头升降缸",
+      "kind": "cylinder",
+      "extend": "HeadLower",
+      "extended": "HeadDown",
+      "retracted": "HeadUp",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 200,
+        "tRetract": 200,
+        "stroke": 105
+      }
+    },
+    {
+      "kind": "doser",
+      "id": "Doser",
+      "name": "灌装计量",
+      "valve": "FillValve",
+      "fine": "FineValve",
+      "full": "LevelOK",
+      "amount": "Amount",
+      "params": {
+        "conveyor": "Feed",
+        "at": 320,
+        "tolerance": 15,
+        "flow": 300,
+        "fineFlow": 100,
+        "fullAt": 500,
+        "afterflow": 2.5,
+        "jitter": 0,
+        "attr": "fill"
+      }
+    },
+    {
+      "id": "Reject",
+      "name": "剔除推杆",
+      "kind": "cylinder",
+      "extend": "RejectPush",
+      "extended": "RejectOut",
+      "retracted": "RejectBack",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 190,
+        "tRetract": 190,
+        "stroke": 125,
+        "reject": {
+          "conveyor": "Feed",
+          "at": 320,
+          "tolerance": 15
+        }
+      }
+    }
+  ],
+  "interlocks": [],
+  "quality": [
+    {
+      "id": "fill_amount",
+      "name": "灌装量 500 ± 5",
+      "expr": "Part.fill >= 495 AND Part.fill <= 505"
+    },
+    {
+      "id": "bottle_ok",
+      "name": "瓶身检验",
+      "expr": "Part.ok"
+    }
+  ],
+  "faults": [
+    {
+      "id": "inspection_on",
+      "name": "瓶检开关常通",
+      "kind": "stuck_on",
+      "target": "BottleOK",
+      "expect": "any"
+    },
+    {
+      "id": "level_off",
+      "name": "到量信号失效",
+      "kind": "stuck_off",
+      "target": "LevelOK",
+      "expect": "alarm"
+    },
+    {
+      "id": "slow_flow",
+      "name": "流量变小",
+      "kind": "slow",
+      "target": "Doser",
+      "factor": 1.5,
+      "expect": "any"
+    },
+    {
+      "id": "no_bottle",
+      "name": "不来瓶",
+      "kind": "no_part",
+      "target": "Feed",
+      "expect": "alarm"
+    }
+  ],
+  "scene": {
+    "file": null,
+    "bindings": []
+  }
+}

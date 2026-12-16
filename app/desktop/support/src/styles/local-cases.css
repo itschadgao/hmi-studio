@@ -1,0 +1,41 @@
+.case-center { display: flex; flex-direction: column; flex: 1; width: 100%; min-width: 0; min-height: 0; }
+.case-center > .cl-page { flex: 1; height: auto; }
+.case-center [hidden] { display: none; }
+.case-source { display: flex; flex: none; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) var(--sp-4) 0; }
+.case-source .ticket-segment { min-height: 28px; padding-inline: 14px; font-size: 13px; }
+.case-source .ticket-segment[aria-pressed=true] { color: var(--c-accent); }
+.case-source-hint { color: var(--c-text-3); font-size: var(--fs-meta); }
+/* Hand-written text keeps the engineer's own line breaks. */
+.lc-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.lc-waiting { display: grid; margin-top: var(--sp-5); }
+.lc-waiting h2 { margin: 0; padding: 0 var(--sp-2) var(--sp-2); font-weight: 600; color: var(--c-text-3); }
+.lc-waiting-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); min-width: 0; min-height: 36px;
+  padding: 8px; text-align: left; font: inherit; font-size: 13px; color: var(--c-text); cursor: pointer;
+  background: transparent; border: 0; border-top: 1px solid var(--c-line); border-radius: 0;
+}
+.lc-waiting-row > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-waiting-row:hover { background: var(--c-hover); }
+.lc-write { flex: none; color: var(--c-accent); }
+
+/* Intake: local cases for the entered fault code, and what still has to be asked for. */
+.intake-cases, .customer-info { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--c-line); }
+.intake-case {
+  display: grid; gap: 3px; width: 100%; padding: 9px 0; text-align: left; font: inherit; font-size: 13px;
+  color: var(--c-text); background: transparent; border: 0; border-bottom: 1px solid var(--c-line); cursor: pointer;
+}
+.intake-case strong { color: var(--c-accent); font-weight: 600; }
+.intake-case span { color: var(--c-text-3); font-size: 12px; }
+.customer-info-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.customer-info-head h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--c-ink); }
+.customer-info .customer-info-head select { width: 108px; min-width: 108px; height: 30px; font-size: 13px; }
+.customer-info ul { display: grid; gap: 2px; margin: 10px 0 12px; padding: 0; list-style: none; font-size: 13px; }
+.customer-info label { display: flex; align-items: flex-start; gap: 9px; padding: 5px 0; line-height: 1.55; color: var(--c-text); cursor: pointer; }
+.customer-info input { flex: none; margin: 4px 0 0; accent-color: var(--c-accent); }
+.customer-info label.is-done { color: var(--c-text-3); }
+.customer-info-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.customer-info-foot .btn { height: 32px; }
+.customer-info-foot span { color: var(--c-text-3); font-size: 12px; margin-left: auto; }
+.device-intake .customer-info { margin-top: 0; padding-top: 14px; }
+.device-intake .customer-info-head h2 { font-size: 15px; }
+.intake-guidance > summary { cursor: pointer; color: var(--c-accent); font-size: 13px; font-weight: 500; width: fit-content; }

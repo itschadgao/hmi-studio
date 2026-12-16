@@ -1,0 +1,45 @@
+{
+  "name": "MCP 试验结构",
+  "description": "只有主循环、启动和诊断三个入口，不含其他块，适合从零搭建。",
+  "parameters": [
+    {
+      "key": "prefix",
+      "label": "块名前缀",
+      "kind": "text",
+      "default": "",
+      "min": null,
+      "max": null,
+      "help": "加在每个块名前，例如 L1_；留空则不加"
+    }
+  ],
+  "blocks": [],
+  "instances": [],
+  "entries": [
+    {
+      "id": "main",
+      "kind": "main",
+      "name": "${prefix}Main",
+      "title": "主循环",
+      "interval": "",
+      "calls": []
+    },
+    {
+      "id": "startup",
+      "kind": "startup",
+      "name": "${prefix}Startup",
+      "title": "启动",
+      "interval": "",
+      "calls": []
+    },
+    {
+      "id": "diagnostic",
+      "kind": "diagnostic",
+      "name": "${prefix}Diag",
+      "title": "诊断",
+      "interval": "",
+      "calls": []
+    }
+  ],
+  "updated_at": "2026-12-10T20:55:20+08:00",
+  "based_on": "blank"
+}

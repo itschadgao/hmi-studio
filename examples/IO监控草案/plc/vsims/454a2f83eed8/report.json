@@ -1,0 +1,2973 @@
+{
+  "name": "灌装线（关阀延迟演示）",
+  "sequenceName": "灌装线（关阀延迟步序）",
+  "sequenceId": "98af60a2cbeb",
+  "configUpdatedAt": "2026-12-11T18:26:19.922916",
+  "sequenceUpdatedAt": "2026-12-11T18:26:19+08:00",
+  "scanMs": 10,
+  "seed": 11,
+  "baseline": {
+    "name": "正常",
+    "outcome": "issues",
+    "passed": false,
+    "t": 32850.0,
+    "cycles": 10,
+    "stepNo": 10,
+    "step": "s10",
+    "cycleMs": 3285.0,
+    "stop": "cycles",
+    "waiting": [
+      {
+        "transition": "t10",
+        "condition": "BottleIn",
+        "variables": [
+          "BottleIn"
+        ]
+      }
+    ],
+    "issues": [
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P1 未通过「灌装量 500 ± 5」（fill = 523.5）",
+        "t": 4800.0,
+        "step": "s86",
+        "stepNo": 86,
+        "device": "Feed",
+        "part": "P1"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P2 未通过「灌装量 500 ± 5」（fill = 523.5）",
+        "t": 9580.0,
+        "step": "s86",
+        "stepNo": 86,
+        "device": "Feed",
+        "part": "P2"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P3 未通过「灌装量 500 ± 5」（fill = 523.5）",
+        "t": 14360.0,
+        "step": "s86",
+        "stepNo": 86,
+        "device": "Feed",
+        "part": "P3"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P5 未通过「灌装量 500 ± 5」（fill = 523.5）",
+        "t": 20180.0,
+        "step": "s86",
+        "stepNo": 86,
+        "device": "Feed",
+        "part": "P5"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P6 未通过「灌装量 500 ± 5」（fill = 523.5）",
+        "t": 24960.0,
+        "step": "s86",
+        "stepNo": 86,
+        "device": "Feed",
+        "part": "P6"
+      },
+      {
+        "level": "error",
+        "kind": "quality",
+        "text": "P8 未通过「灌装量 500 ± 5」（fill = 523.5）",
+        "t": 30780.0,
+        "step": "s86",
+        "stepNo": 86,
+        "device": "Feed",
+        "part": "P8"
+      }
+    ],
+    "quality": {
+      "produced": 6,
+      "qualified": 0,
+      "rejected": 4,
+      "falseRejected": 0,
+      "rules": [
+        {
+          "id": "fill_amount",
+          "name": "灌装量 500 ± 5",
+          "failures": 6
+        },
+        {
+          "id": "bottle_ok",
+          "name": "瓶身检验",
+          "failures": 0
+        }
+      ],
+      "attributes": {
+        "fill": {
+          "count": 6,
+          "min": 523.5,
+          "max": 523.5,
+          "mean": 523.5
+        }
+      },
+      "rows": [
+        {
+          "part": "P1",
+          "t": 4800.0,
+          "exit": "output",
+          "attrs": {
+            "ok": true,
+            "fill": 523.5
+          },
+          "failed": [
+            "fill_amount"
+          ]
+        },
+        {
+          "part": "P2",
+          "t": 9580.0,
+          "exit": "output",
+          "attrs": {
+            "ok": true,
+            "fill": 523.5
+          },
+          "failed": [
+            "fill_amount"
+          ]
+        },
+        {
+          "part": "P3",
+          "t": 14360.0,
+          "exit": "output",
+          "attrs": {
+            "ok": true,
+            "fill": 523.5
+          },
+          "failed": [
+            "fill_amount"
+          ]
+        },
+        {
+          "part": "P4",
+          "t": 15110.0,
+          "exit": "reject",
+          "attrs": {
+            "ok": false
+          },
+          "failed": []
+        },
+        {
+          "part": "P5",
+          "t": 20180.0,
+          "exit": "output",
+          "attrs": {
+            "ok": true,
+            "fill": 523.5
+          },
+          "failed": [
+            "fill_amount"
+          ]
+        },
+        {
+          "part": "P6",
+          "t": 24960.0,
+          "exit": "output",
+          "attrs": {
+            "ok": true,
+            "fill": 523.5
+          },
+          "failed": [
+            "fill_amount"
+          ]
+        },
+        {
+          "part": "P7",
+          "t": 25710.0,
+          "exit": "reject",
+          "attrs": {
+            "ok": false
+          },
+          "failed": []
+        },
+        {
+          "part": "P8",
+          "t": 30780.0,
+          "exit": "output",
+          "attrs": {
+            "ok": true,
+            "fill": 523.5
+          },
+          "failed": [
+            "fill_amount"
+          ]
+        },
+        {
+          "part": "P9",
+          "t": 31530.0,
+          "exit": "reject",
+          "attrs": {
+            "ok": false
+          },
+          "failed": []
+        },
+        {
+          "part": "P10",
+          "t": 32570.0,
+          "exit": "reject",
+          "attrs": {
+            "ok": false
+          },
+          "failed": []
+        }
+      ]
+    }
+  },
+  "timing": {
+    "cycle": {
+      "count": 10,
+      "min": 1020.0,
+      "max": 4810.0,
+      "mean": 3285.0
+    },
+    "hourly": 1095.890410958904,
+    "steps": [
+      {
+        "count": 10,
+        "min": 630.0,
+        "max": 660.0,
+        "mean": 639.0,
+        "id": "s10",
+        "no": 10,
+        "name": "输送进瓶",
+        "reason": {
+          "devices": [
+            "Feed"
+          ],
+          "variables": [
+            "BottleIn"
+          ],
+          "condition": "BottleIn"
+        }
+      },
+      {
+        "count": 10,
+        "min": 10.0,
+        "max": 10.0,
+        "mean": 10.0,
+        "id": "s20",
+        "no": 20,
+        "name": "瓶检",
+        "reason": {
+          "devices": [],
+          "variables": [],
+          "condition": "BottleOK"
+        }
+      },
+      {
+        "count": 6,
+        "min": 160.0,
+        "max": 160.0,
+        "mean": 160.0,
+        "id": "s30",
+        "no": 30,
+        "name": "夹紧",
+        "reason": {
+          "devices": [
+            "Clamp"
+          ],
+          "variables": [
+            "ClampClosed"
+          ],
+          "condition": "ClampClosed"
+        }
+      },
+      {
+        "count": 6,
+        "min": 200.0,
+        "max": 200.0,
+        "mean": 200.0,
+        "id": "s40",
+        "no": 40,
+        "name": "下降灌装头",
+        "reason": {
+          "devices": [
+            "Head"
+          ],
+          "variables": [
+            "HeadDown"
+          ],
+          "condition": "HeadDown"
+        }
+      },
+      {
+        "count": 6,
+        "min": 1500.0,
+        "max": 1500.0,
+        "mean": 1500.0,
+        "id": "s50",
+        "no": 50,
+        "name": "粗灌至 90%",
+        "reason": {
+          "devices": [
+            "Doser"
+          ],
+          "variables": [
+            "Amount"
+          ],
+          "condition": "Amount >= 450"
+        }
+      },
+      {
+        "count": 6,
+        "min": 500.0,
+        "max": 500.0,
+        "mean": 500.0,
+        "id": "s60",
+        "no": 60,
+        "name": "精灌至到量",
+        "reason": {
+          "devices": [
+            "Doser"
+          ],
+          "variables": [
+            "LevelOK"
+          ],
+          "condition": "LevelOK"
+        }
+      },
+      {
+        "count": 6,
+        "min": 40.0,
+        "max": 40.0,
+        "mean": 40.0,
+        "id": "s70",
+        "no": 70,
+        "name": "关阀等待余量",
+        "reason": {
+          "devices": [],
+          "variables": [
+            "StepTime"
+          ],
+          "condition": "StepTime >= T#30MS"
+        }
+      },
+      {
+        "count": 6,
+        "min": 200.0,
+        "max": 200.0,
+        "mean": 200.0,
+        "id": "s75",
+        "no": 75,
+        "name": "抬升灌装头",
+        "reason": {
+          "devices": [
+            "Head"
+          ],
+          "variables": [
+            "HeadUp"
+          ],
+          "condition": "HeadUp"
+        }
+      },
+      {
+        "count": 6,
+        "min": 160.0,
+        "max": 160.0,
+        "mean": 160.0,
+        "id": "s80",
+        "no": 80,
+        "name": "松夹并打开挡瓶缸",
+        "reason": {
+          "devices": [
+            "Clamp"
+          ],
+          "variables": [
+            "ClampOpened"
+          ],
+          "condition": "ClampOpened AND GateBack"
+        }
+      },
+      {
+        "count": 6,
+        "min": 1110.0,
+        "max": 1110.0,
+        "mean": 1110.0,
+        "id": "s85",
+        "no": 85,
+        "name": "输送出瓶",
+        "reason": {
+          "devices": [
+            "Feed"
+          ],
+          "variables": [
+            "BottleOut"
+          ],
+          "condition": "BottleOut"
+        }
+      },
+      {
+        "count": 6,
+        "min": 60.0,
+        "max": 60.0,
+        "mean": 60.0,
+        "id": "s86",
+        "no": 86,
+        "name": "瓶子离开出口",
+        "reason": {
+          "devices": [
+            "Feed"
+          ],
+          "variables": [
+            "BottleOut"
+          ],
+          "condition": "NOT BottleOut"
+        }
+      },
+      {
+        "count": 4,
+        "min": 190.0,
+        "max": 190.0,
+        "mean": 190.0,
+        "id": "s90",
+        "no": 90,
+        "name": "剔除不良瓶",
+        "reason": {
+          "devices": [
+            "Reject"
+          ],
+          "variables": [
+            "RejectOut"
+          ],
+          "condition": "RejectOut"
+        }
+      },
+      {
+        "count": 4,
+        "min": 190.0,
+        "max": 190.0,
+        "mean": 190.0,
+        "id": "s95",
+        "no": 95,
+        "name": "剔除缸复位",
+        "reason": {
+          "devices": [
+            "Reject"
+          ],
+          "variables": [
+            "RejectBack"
+          ],
+          "condition": "RejectBack"
+        }
+      },
+      {
+        "count": 6,
+        "min": 210.0,
+        "max": 210.0,
+        "mean": 210.0,
+        "id": "s65",
+        "no": 65,
+        "name": "到量后延迟关阀",
+        "reason": {
+          "devices": [],
+          "variables": [
+            "StepTime"
+          ],
+          "condition": "StepTime >= T#200MS"
+        }
+      }
+    ],
+    "cycles": [
+      {
+        "number": 1,
+        "time": 4810,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 660,
+            "reason": {
+              "variables": [
+                "BottleIn"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleIn"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 660,
+            "end": 670,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "BottleOK"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 670,
+            "end": 830,
+            "reason": {
+              "variables": [
+                "ClampClosed"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampClosed"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 830,
+            "end": 1030,
+            "reason": {
+              "variables": [
+                "HeadDown"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadDown"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1030,
+            "end": 2530,
+            "reason": {
+              "variables": [
+                "Amount"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "Amount >= 450"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2530,
+            "end": 3030,
+            "reason": {
+              "variables": [
+                "LevelOK"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "LevelOK"
+            }
+          },
+          {
+            "id": "s65",
+            "start": 3030,
+            "end": 3240,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#200MS"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 3240,
+            "end": 3280,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#30MS"
+            }
+          },
+          {
+            "id": "s75",
+            "start": 3280,
+            "end": 3480,
+            "reason": {
+              "variables": [
+                "HeadUp"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadUp"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 3480,
+            "end": 3640,
+            "reason": {
+              "variables": [
+                "ClampOpened"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampOpened AND GateBack"
+            }
+          },
+          {
+            "id": "s85",
+            "start": 3640,
+            "end": 4750,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleOut"
+            }
+          },
+          {
+            "id": "s86",
+            "start": 4750,
+            "end": 4810,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT BottleOut"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Gate",
+            "start": 10,
+            "end": 140
+          },
+          {
+            "id": "Feed",
+            "start": 10,
+            "end": 670
+          },
+          {
+            "id": "Clamp",
+            "start": 670,
+            "end": 830
+          },
+          {
+            "id": "Head",
+            "start": 830,
+            "end": 1030
+          },
+          {
+            "id": "Doser",
+            "start": 1030,
+            "end": 3250
+          },
+          {
+            "id": "Head",
+            "start": 3280,
+            "end": 3480
+          },
+          {
+            "id": "Gate",
+            "start": 3480,
+            "end": 3610
+          },
+          {
+            "id": "Clamp",
+            "start": 3480,
+            "end": 3640
+          },
+          {
+            "id": "Feed",
+            "start": 3640,
+            "end": 4810
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "time": 4780,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 630,
+            "reason": {
+              "variables": [
+                "BottleIn"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleIn"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 630,
+            "end": 640,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "BottleOK"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 640,
+            "end": 800,
+            "reason": {
+              "variables": [
+                "ClampClosed"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampClosed"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 800,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "HeadDown"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadDown"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1000,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "Amount"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "Amount >= 450"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2500,
+            "end": 3000,
+            "reason": {
+              "variables": [
+                "LevelOK"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "LevelOK"
+            }
+          },
+          {
+            "id": "s65",
+            "start": 3000,
+            "end": 3210,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#200MS"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 3210,
+            "end": 3250,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#30MS"
+            }
+          },
+          {
+            "id": "s75",
+            "start": 3250,
+            "end": 3450,
+            "reason": {
+              "variables": [
+                "HeadUp"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadUp"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 3450,
+            "end": 3610,
+            "reason": {
+              "variables": [
+                "ClampOpened"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampOpened AND GateBack"
+            }
+          },
+          {
+            "id": "s85",
+            "start": 3610,
+            "end": 4720,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleOut"
+            }
+          },
+          {
+            "id": "s86",
+            "start": 4720,
+            "end": 4780,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT BottleOut"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Gate",
+            "start": 0,
+            "end": 130
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 640
+          },
+          {
+            "id": "Clamp",
+            "start": 640,
+            "end": 800
+          },
+          {
+            "id": "Head",
+            "start": 800,
+            "end": 1000
+          },
+          {
+            "id": "Doser",
+            "start": 1000,
+            "end": 3220
+          },
+          {
+            "id": "Head",
+            "start": 3250,
+            "end": 3450
+          },
+          {
+            "id": "Gate",
+            "start": 3450,
+            "end": 3580
+          },
+          {
+            "id": "Clamp",
+            "start": 3450,
+            "end": 3610
+          },
+          {
+            "id": "Feed",
+            "start": 3610,
+            "end": 4780
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "time": 4780,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 630,
+            "reason": {
+              "variables": [
+                "BottleIn"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleIn"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 630,
+            "end": 640,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "BottleOK"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 640,
+            "end": 800,
+            "reason": {
+              "variables": [
+                "ClampClosed"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampClosed"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 800,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "HeadDown"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadDown"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1000,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "Amount"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "Amount >= 450"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2500,
+            "end": 3000,
+            "reason": {
+              "variables": [
+                "LevelOK"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "LevelOK"
+            }
+          },
+          {
+            "id": "s65",
+            "start": 3000,
+            "end": 3210,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#200MS"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 3210,
+            "end": 3250,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#30MS"
+            }
+          },
+          {
+            "id": "s75",
+            "start": 3250,
+            "end": 3450,
+            "reason": {
+              "variables": [
+                "HeadUp"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadUp"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 3450,
+            "end": 3610,
+            "reason": {
+              "variables": [
+                "ClampOpened"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampOpened AND GateBack"
+            }
+          },
+          {
+            "id": "s85",
+            "start": 3610,
+            "end": 4720,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleOut"
+            }
+          },
+          {
+            "id": "s86",
+            "start": 4720,
+            "end": 4780,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT BottleOut"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Gate",
+            "start": 0,
+            "end": 130
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 640
+          },
+          {
+            "id": "Clamp",
+            "start": 640,
+            "end": 800
+          },
+          {
+            "id": "Head",
+            "start": 800,
+            "end": 1000
+          },
+          {
+            "id": "Doser",
+            "start": 1000,
+            "end": 3220
+          },
+          {
+            "id": "Head",
+            "start": 3250,
+            "end": 3450
+          },
+          {
+            "id": "Gate",
+            "start": 3450,
+            "end": 3580
+          },
+          {
+            "id": "Clamp",
+            "start": 3450,
+            "end": 3610
+          },
+          {
+            "id": "Feed",
+            "start": 3610,
+            "end": 4780
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "time": 1020,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 630,
+            "reason": {
+              "variables": [
+                "BottleIn"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleIn"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 630,
+            "end": 640,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "NOT BottleOK"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 640,
+            "end": 830,
+            "reason": {
+              "variables": [
+                "RejectOut"
+              ],
+              "devices": [
+                "Reject"
+              ],
+              "condition": "RejectOut"
+            }
+          },
+          {
+            "id": "s95",
+            "start": 830,
+            "end": 1020,
+            "reason": {
+              "variables": [
+                "RejectBack"
+              ],
+              "devices": [
+                "Reject"
+              ],
+              "condition": "RejectBack"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Gate",
+            "start": 0,
+            "end": 130
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 640
+          },
+          {
+            "id": "Gate",
+            "start": 640,
+            "end": 770
+          },
+          {
+            "id": "Reject",
+            "start": 640,
+            "end": 830
+          },
+          {
+            "id": "Reject",
+            "start": 830,
+            "end": 1020
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "time": 4800,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 650,
+            "reason": {
+              "variables": [
+                "BottleIn"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleIn"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 650,
+            "end": 660,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "BottleOK"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 660,
+            "end": 820,
+            "reason": {
+              "variables": [
+                "ClampClosed"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampClosed"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 820,
+            "end": 1020,
+            "reason": {
+              "variables": [
+                "HeadDown"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadDown"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1020,
+            "end": 2520,
+            "reason": {
+              "variables": [
+                "Amount"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "Amount >= 450"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2520,
+            "end": 3020,
+            "reason": {
+              "variables": [
+                "LevelOK"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "LevelOK"
+            }
+          },
+          {
+            "id": "s65",
+            "start": 3020,
+            "end": 3230,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#200MS"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 3230,
+            "end": 3270,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#30MS"
+            }
+          },
+          {
+            "id": "s75",
+            "start": 3270,
+            "end": 3470,
+            "reason": {
+              "variables": [
+                "HeadUp"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadUp"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 3470,
+            "end": 3630,
+            "reason": {
+              "variables": [
+                "ClampOpened"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampOpened AND GateBack"
+            }
+          },
+          {
+            "id": "s85",
+            "start": 3630,
+            "end": 4740,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleOut"
+            }
+          },
+          {
+            "id": "s86",
+            "start": 4740,
+            "end": 4800,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT BottleOut"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Gate",
+            "start": 0,
+            "end": 130
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Clamp",
+            "start": 660,
+            "end": 820
+          },
+          {
+            "id": "Head",
+            "start": 820,
+            "end": 1020
+          },
+          {
+            "id": "Doser",
+            "start": 1020,
+            "end": 3240
+          },
+          {
+            "id": "Head",
+            "start": 3270,
+            "end": 3470
+          },
+          {
+            "id": "Gate",
+            "start": 3470,
+            "end": 3600
+          },
+          {
+            "id": "Clamp",
+            "start": 3470,
+            "end": 3630
+          },
+          {
+            "id": "Feed",
+            "start": 3630,
+            "end": 4800
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "time": 4780,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 630,
+            "reason": {
+              "variables": [
+                "BottleIn"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleIn"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 630,
+            "end": 640,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "BottleOK"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 640,
+            "end": 800,
+            "reason": {
+              "variables": [
+                "ClampClosed"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampClosed"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 800,
+            "end": 1000,
+            "reason": {
+              "variables": [
+                "HeadDown"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadDown"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1000,
+            "end": 2500,
+            "reason": {
+              "variables": [
+                "Amount"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "Amount >= 450"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2500,
+            "end": 3000,
+            "reason": {
+              "variables": [
+                "LevelOK"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "LevelOK"
+            }
+          },
+          {
+            "id": "s65",
+            "start": 3000,
+            "end": 3210,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#200MS"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 3210,
+            "end": 3250,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#30MS"
+            }
+          },
+          {
+            "id": "s75",
+            "start": 3250,
+            "end": 3450,
+            "reason": {
+              "variables": [
+                "HeadUp"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadUp"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 3450,
+            "end": 3610,
+            "reason": {
+              "variables": [
+                "ClampOpened"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampOpened AND GateBack"
+            }
+          },
+          {
+            "id": "s85",
+            "start": 3610,
+            "end": 4720,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleOut"
+            }
+          },
+          {
+            "id": "s86",
+            "start": 4720,
+            "end": 4780,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT BottleOut"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Gate",
+            "start": 0,
+            "end": 130
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 640
+          },
+          {
+            "id": "Clamp",
+            "start": 640,
+            "end": 800
+          },
+          {
+            "id": "Head",
+            "start": 800,
+            "end": 1000
+          },
+          {
+            "id": "Doser",
+            "start": 1000,
+            "end": 3220
+          },
+          {
+            "id": "Head",
+            "start": 3250,
+            "end": 3450
+          },
+          {
+            "id": "Gate",
+            "start": 3450,
+            "end": 3580
+          },
+          {
+            "id": "Clamp",
+            "start": 3450,
+            "end": 3610
+          },
+          {
+            "id": "Feed",
+            "start": 3610,
+            "end": 4780
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "time": 1020,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 630,
+            "reason": {
+              "variables": [
+                "BottleIn"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleIn"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 630,
+            "end": 640,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "NOT BottleOK"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 640,
+            "end": 830,
+            "reason": {
+              "variables": [
+                "RejectOut"
+              ],
+              "devices": [
+                "Reject"
+              ],
+              "condition": "RejectOut"
+            }
+          },
+          {
+            "id": "s95",
+            "start": 830,
+            "end": 1020,
+            "reason": {
+              "variables": [
+                "RejectBack"
+              ],
+              "devices": [
+                "Reject"
+              ],
+              "condition": "RejectBack"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Gate",
+            "start": 0,
+            "end": 130
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 640
+          },
+          {
+            "id": "Gate",
+            "start": 640,
+            "end": 770
+          },
+          {
+            "id": "Reject",
+            "start": 640,
+            "end": 830
+          },
+          {
+            "id": "Reject",
+            "start": 830,
+            "end": 1020
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "time": 4800,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 650,
+            "reason": {
+              "variables": [
+                "BottleIn"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleIn"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 650,
+            "end": 660,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "BottleOK"
+            }
+          },
+          {
+            "id": "s30",
+            "start": 660,
+            "end": 820,
+            "reason": {
+              "variables": [
+                "ClampClosed"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampClosed"
+            }
+          },
+          {
+            "id": "s40",
+            "start": 820,
+            "end": 1020,
+            "reason": {
+              "variables": [
+                "HeadDown"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadDown"
+            }
+          },
+          {
+            "id": "s50",
+            "start": 1020,
+            "end": 2520,
+            "reason": {
+              "variables": [
+                "Amount"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "Amount >= 450"
+            }
+          },
+          {
+            "id": "s60",
+            "start": 2520,
+            "end": 3020,
+            "reason": {
+              "variables": [
+                "LevelOK"
+              ],
+              "devices": [
+                "Doser"
+              ],
+              "condition": "LevelOK"
+            }
+          },
+          {
+            "id": "s65",
+            "start": 3020,
+            "end": 3230,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#200MS"
+            }
+          },
+          {
+            "id": "s70",
+            "start": 3230,
+            "end": 3270,
+            "reason": {
+              "variables": [
+                "StepTime"
+              ],
+              "devices": [],
+              "condition": "StepTime >= T#30MS"
+            }
+          },
+          {
+            "id": "s75",
+            "start": 3270,
+            "end": 3470,
+            "reason": {
+              "variables": [
+                "HeadUp"
+              ],
+              "devices": [
+                "Head"
+              ],
+              "condition": "HeadUp"
+            }
+          },
+          {
+            "id": "s80",
+            "start": 3470,
+            "end": 3630,
+            "reason": {
+              "variables": [
+                "ClampOpened"
+              ],
+              "devices": [
+                "Clamp"
+              ],
+              "condition": "ClampOpened AND GateBack"
+            }
+          },
+          {
+            "id": "s85",
+            "start": 3630,
+            "end": 4740,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleOut"
+            }
+          },
+          {
+            "id": "s86",
+            "start": 4740,
+            "end": 4800,
+            "reason": {
+              "variables": [
+                "BottleOut"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "NOT BottleOut"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Gate",
+            "start": 0,
+            "end": 130
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Clamp",
+            "start": 660,
+            "end": 820
+          },
+          {
+            "id": "Head",
+            "start": 820,
+            "end": 1020
+          },
+          {
+            "id": "Doser",
+            "start": 1020,
+            "end": 3240
+          },
+          {
+            "id": "Head",
+            "start": 3270,
+            "end": 3470
+          },
+          {
+            "id": "Gate",
+            "start": 3470,
+            "end": 3600
+          },
+          {
+            "id": "Clamp",
+            "start": 3470,
+            "end": 3630
+          },
+          {
+            "id": "Feed",
+            "start": 3630,
+            "end": 4800
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "time": 1020,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 630,
+            "reason": {
+              "variables": [
+                "BottleIn"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleIn"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 630,
+            "end": 640,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "NOT BottleOK"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 640,
+            "end": 830,
+            "reason": {
+              "variables": [
+                "RejectOut"
+              ],
+              "devices": [
+                "Reject"
+              ],
+              "condition": "RejectOut"
+            }
+          },
+          {
+            "id": "s95",
+            "start": 830,
+            "end": 1020,
+            "reason": {
+              "variables": [
+                "RejectBack"
+              ],
+              "devices": [
+                "Reject"
+              ],
+              "condition": "RejectBack"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Gate",
+            "start": 0,
+            "end": 130
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 640
+          },
+          {
+            "id": "Gate",
+            "start": 640,
+            "end": 770
+          },
+          {
+            "id": "Reject",
+            "start": 640,
+            "end": 830
+          },
+          {
+            "id": "Reject",
+            "start": 830,
+            "end": 1020
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "time": 1040,
+        "steps": [
+          {
+            "id": "s10",
+            "start": 0,
+            "end": 650,
+            "reason": {
+              "variables": [
+                "BottleIn"
+              ],
+              "devices": [
+                "Feed"
+              ],
+              "condition": "BottleIn"
+            }
+          },
+          {
+            "id": "s20",
+            "start": 650,
+            "end": 660,
+            "reason": {
+              "variables": [],
+              "devices": [],
+              "condition": "NOT BottleOK"
+            }
+          },
+          {
+            "id": "s90",
+            "start": 660,
+            "end": 850,
+            "reason": {
+              "variables": [
+                "RejectOut"
+              ],
+              "devices": [
+                "Reject"
+              ],
+              "condition": "RejectOut"
+            }
+          },
+          {
+            "id": "s95",
+            "start": 850,
+            "end": 1040,
+            "reason": {
+              "variables": [
+                "RejectBack"
+              ],
+              "devices": [
+                "Reject"
+              ],
+              "condition": "RejectBack"
+            }
+          }
+        ],
+        "motion": [
+          {
+            "id": "Gate",
+            "start": 0,
+            "end": 130
+          },
+          {
+            "id": "Feed",
+            "start": 0,
+            "end": 660
+          },
+          {
+            "id": "Gate",
+            "start": 660,
+            "end": 790
+          },
+          {
+            "id": "Reject",
+            "start": 660,
+            "end": 850
+          },
+          {
+            "id": "Reject",
+            "start": 850,
+            "end": 1040
+          }
+        ]
+      }
+    ],
+    "bottlenecks": [
+      {
+        "step": "50 粗灌至 90% · 灌装计量",
+        "parallel": true
+      },
+      {
+        "step": "85 输送出瓶 · 进出瓶输送带",
+        "parallel": true
+      },
+      {
+        "step": "10 输送进瓶 · 进出瓶输送带",
+        "parallel": false
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "inspection_on",
+      "injected": true,
+      "name": "瓶检开关常通",
+      "outcome": "issues",
+      "passed": false,
+      "t": 47830.0,
+      "cycles": 10,
+      "stepNo": 10,
+      "step": "s10",
+      "cycleMs": 4783.0,
+      "stop": "cycles",
+      "waiting": [
+        {
+          "transition": "t10",
+          "condition": "BottleIn",
+          "variables": [
+            "BottleIn"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P1 未通过「灌装量 500 ± 5」（fill = 523.5）",
+          "t": 4800.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P1"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P2 未通过「灌装量 500 ± 5」（fill = 523.5）",
+          "t": 9580.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P2"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P3 未通过「灌装量 500 ± 5」（fill = 523.5）",
+          "t": 14360.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P3"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P4 未通过「灌装量 500 ± 5」（fill = 523.5）",
+          "t": 19140.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P4"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P4 未通过「瓶身检验」（ok = false）",
+          "t": 19140.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P4"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P5 未通过「灌装量 500 ± 5」（fill = 523.5）",
+          "t": 23920.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P5"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P6 未通过「灌装量 500 ± 5」（fill = 523.5）",
+          "t": 28700.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P6"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P7 未通过「灌装量 500 ± 5」（fill = 523.5）",
+          "t": 33480.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P7"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P7 未通过「瓶身检验」（ok = false）",
+          "t": 33480.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P7"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P8 未通过「灌装量 500 ± 5」（fill = 523.5）",
+          "t": 38260.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P8"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P9 未通过「灌装量 500 ± 5」（fill = 523.5）",
+          "t": 43040.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P9"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P9 未通过「瓶身检验」（ok = false）",
+          "t": 43040.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P9"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P10 未通过「灌装量 500 ± 5」（fill = 523.5）",
+          "t": 47820.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P10"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P10 未通过「瓶身检验」（ok = false）",
+          "t": 47820.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P10"
+        }
+      ],
+      "quality": {
+        "produced": 10,
+        "qualified": 0,
+        "rejected": 0,
+        "falseRejected": 0,
+        "rules": [
+          {
+            "id": "fill_amount",
+            "name": "灌装量 500 ± 5",
+            "failures": 10
+          },
+          {
+            "id": "bottle_ok",
+            "name": "瓶身检验",
+            "failures": 4
+          }
+        ],
+        "attributes": {
+          "fill": {
+            "count": 10,
+            "min": 523.5,
+            "max": 523.5,
+            "mean": 523.5
+          }
+        },
+        "rows": [
+          {
+            "part": "P1",
+            "t": 4800.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 523.5
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P2",
+            "t": 9580.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 523.5
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P3",
+            "t": 14360.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 523.5
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P4",
+            "t": 19140.0,
+            "exit": "output",
+            "attrs": {
+              "ok": false,
+              "fill": 523.5
+            },
+            "failed": [
+              "fill_amount",
+              "bottle_ok"
+            ]
+          },
+          {
+            "part": "P5",
+            "t": 23920.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 523.5
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P6",
+            "t": 28700.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 523.5
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P7",
+            "t": 33480.0,
+            "exit": "output",
+            "attrs": {
+              "ok": false,
+              "fill": 523.5
+            },
+            "failed": [
+              "fill_amount",
+              "bottle_ok"
+            ]
+          },
+          {
+            "part": "P8",
+            "t": 38260.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 523.5
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P9",
+            "t": 43040.0,
+            "exit": "output",
+            "attrs": {
+              "ok": false,
+              "fill": 523.5
+            },
+            "failed": [
+              "fill_amount",
+              "bottle_ok"
+            ]
+          },
+          {
+            "part": "P10",
+            "t": 47820.0,
+            "exit": "output",
+            "attrs": {
+              "ok": false,
+              "fill": 523.5
+            },
+            "failed": [
+              "fill_amount",
+              "bottle_ok"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "level_off",
+      "injected": true,
+      "name": "到量信号失效",
+      "outcome": "alarm",
+      "passed": true,
+      "t": 6040.0,
+      "cycles": 0,
+      "stepNo": 60,
+      "step": "s60",
+      "cycleMs": 0.0,
+      "stop": "fault",
+      "waiting": [
+        {
+          "transition": "t60",
+          "condition": "LevelOK",
+          "variables": [
+            "LevelOK"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "timeout",
+          "text": "步序等待超时",
+          "t": 6040.0,
+          "step": "s60",
+          "stepNo": 60,
+          "waiting": [
+            {
+              "transition": "t60",
+              "condition": "LevelOK",
+              "variables": [
+                "LevelOK"
+              ]
+            }
+          ]
+        }
+      ],
+      "quality": {
+        "produced": 0,
+        "qualified": 0,
+        "rejected": 0,
+        "falseRejected": 0,
+        "rules": [
+          {
+            "id": "fill_amount",
+            "name": "灌装量 500 ± 5",
+            "failures": 0
+          },
+          {
+            "id": "bottle_ok",
+            "name": "瓶身检验",
+            "failures": 0
+          }
+        ],
+        "attributes": {},
+        "rows": []
+      }
+    },
+    {
+      "id": "slow_flow",
+      "injected": true,
+      "name": "流量变小",
+      "outcome": "issues",
+      "passed": false,
+      "t": 38850.0,
+      "cycles": 10,
+      "stepNo": 10,
+      "step": "s10",
+      "cycleMs": 3885.0,
+      "stop": "cycles",
+      "waiting": [
+        {
+          "transition": "t10",
+          "condition": "BottleIn",
+          "variables": [
+            "BottleIn"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P1 未通过「灌装量 500 ± 5」（fill = 516.5）",
+          "t": 5800.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P1"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P2 未通过「灌装量 500 ± 5」（fill = 516.5）",
+          "t": 11580.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P2"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P3 未通过「灌装量 500 ± 5」（fill = 516.5）",
+          "t": 17360.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P3"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P5 未通过「灌装量 500 ± 5」（fill = 516.5）",
+          "t": 24180.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P5"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P6 未通过「灌装量 500 ± 5」（fill = 516.5）",
+          "t": 29960.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P6"
+        },
+        {
+          "level": "error",
+          "kind": "quality",
+          "text": "P8 未通过「灌装量 500 ± 5」（fill = 516.5）",
+          "t": 36780.0,
+          "step": "s86",
+          "stepNo": 86,
+          "device": "Feed",
+          "part": "P8"
+        }
+      ],
+      "quality": {
+        "produced": 6,
+        "qualified": 0,
+        "rejected": 4,
+        "falseRejected": 0,
+        "rules": [
+          {
+            "id": "fill_amount",
+            "name": "灌装量 500 ± 5",
+            "failures": 6
+          },
+          {
+            "id": "bottle_ok",
+            "name": "瓶身检验",
+            "failures": 0
+          }
+        ],
+        "attributes": {
+          "fill": {
+            "count": 6,
+            "min": 516.5000000000016,
+            "max": 516.5000000000016,
+            "mean": 516.5000000000016
+          }
+        },
+        "rows": [
+          {
+            "part": "P1",
+            "t": 5800.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 516.5000000000016
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P2",
+            "t": 11580.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 516.5000000000016
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P3",
+            "t": 17360.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 516.5000000000016
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P4",
+            "t": 18110.0,
+            "exit": "reject",
+            "attrs": {
+              "ok": false
+            },
+            "failed": []
+          },
+          {
+            "part": "P5",
+            "t": 24180.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 516.5000000000016
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P6",
+            "t": 29960.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 516.5000000000016
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P7",
+            "t": 30710.0,
+            "exit": "reject",
+            "attrs": {
+              "ok": false
+            },
+            "failed": []
+          },
+          {
+            "part": "P8",
+            "t": 36780.0,
+            "exit": "output",
+            "attrs": {
+              "ok": true,
+              "fill": 516.5000000000016
+            },
+            "failed": [
+              "fill_amount"
+            ]
+          },
+          {
+            "part": "P9",
+            "t": 37530.0,
+            "exit": "reject",
+            "attrs": {
+              "ok": false
+            },
+            "failed": []
+          },
+          {
+            "part": "P10",
+            "t": 38570.0,
+            "exit": "reject",
+            "attrs": {
+              "ok": false
+            },
+            "failed": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "no_bottle",
+      "injected": true,
+      "name": "不来瓶",
+      "outcome": "alarm",
+      "passed": true,
+      "t": 2510.0,
+      "cycles": 0,
+      "stepNo": 10,
+      "step": "s10",
+      "cycleMs": 0.0,
+      "stop": "fault",
+      "waiting": [
+        {
+          "transition": "t10",
+          "condition": "BottleIn",
+          "variables": [
+            "BottleIn"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "level": "error",
+          "kind": "timeout",
+          "text": "步序等待超时",
+          "t": 2510.0,
+          "step": "s10",
+          "stepNo": 10,
+          "waiting": [
+            {
+              "transition": "t10",
+              "condition": "BottleIn",
+              "variables": [
+                "BottleIn"
+              ]
+            }
+          ]
+        }
+      ],
+      "quality": {
+        "produced": 0,
+        "qualified": 0,
+        "rejected": 0,
+        "falseRejected": 0,
+        "rules": [
+          {
+            "id": "fill_amount",
+            "name": "灌装量 500 ± 5",
+            "failures": 0
+          },
+          {
+            "id": "bottle_ok",
+            "name": "瓶身检验",
+            "failures": 0
+          }
+        ],
+        "attributes": {},
+        "rows": []
+      }
+    }
+  ],
+  "coverage": {
+    "steps": [
+      "s10",
+      "s20",
+      "s30",
+      "s40",
+      "s50",
+      "s60",
+      "s65",
+      "s70",
+      "s75",
+      "s80",
+      "s85",
+      "s86",
+      "s90",
+      "s95"
+    ],
+    "transitions": [
+      "t10",
+      "t20",
+      "t30",
+      "t40",
+      "t50",
+      "t60",
+      "t65",
+      "t70",
+      "t75",
+      "t80",
+      "t85",
+      "t86",
+      "t21",
+      "t90",
+      "t95"
+    ],
+    "missedSteps": [],
+    "missedTransitions": []
+  },
+  "stepLabels": {
+    "s10": "10 输送进瓶",
+    "s20": "20 瓶检",
+    "s30": "30 夹紧",
+    "s40": "40 下降灌装头",
+    "s50": "50 粗灌至 90%",
+    "s60": "60 精灌至到量",
+    "s70": "70 关阀等待余量",
+    "s75": "75 抬升灌装头",
+    "s80": "80 松夹并打开挡瓶缸",
+    "s85": "85 输送出瓶",
+    "s86": "86 瓶子离开出口",
+    "s90": "90 剔除不良瓶",
+    "s95": "95 剔除缸复位",
+    "s65": "65 到量后延迟关阀"
+  },
+  "transitionLabels": {
+    "t10": "s10 → s20 · BottleIn",
+    "t20": "s20 → s30 · BottleOK",
+    "t21": "s20 → s90 · NOT BottleOK",
+    "t30": "s30 → s40 · ClampClosed",
+    "t40": "s40 → s50 · HeadDown",
+    "t50": "s50 → s60 · Amount >= 450",
+    "t60": "s60 → s65 · LevelOK",
+    "t70": "s70 → s75 · StepTime >= T#30MS",
+    "t75": "s75 → s80 · HeadUp",
+    "t80": "s80 → s85 · ClampOpened AND GateBack",
+    "t85": "s85 → s86 · BottleOut",
+    "t86": "s86 → s10 · NOT BottleOut",
+    "t90": "s90 → s95 · RejectOut",
+    "t95": "s95 → s10 · RejectBack",
+    "t65": "s65 → s70 · StepTime >= T#200MS"
+  },
+  "devices": [
+    {
+      "id": "Feed",
+      "name": "进出瓶输送带",
+      "kind": "conveyor",
+      "run": "FeedRun",
+      "params": {
+        "speed": 500.0,
+        "length": 900.0,
+        "partLength": 50.0,
+        "sensors": [
+          {
+            "id": "BottleIn",
+            "at": 345.0,
+            "input": "BottleIn"
+          },
+          {
+            "id": "BottleOK",
+            "at": 345.0,
+            "input": "BottleOK",
+            "when": "Part.ok"
+          },
+          {
+            "id": "BottleOut",
+            "at": 900.0,
+            "input": "BottleOut"
+          }
+        ],
+        "spawn": {
+          "interval": 280.0,
+          "jitter": 0.0,
+          "maxParts": 1,
+          "defects": [
+            {
+              "attr": "ok",
+              "rate": 0.22
+            }
+          ]
+        },
+        "exit": "remove"
+      }
+    },
+    {
+      "id": "Gate",
+      "name": "挡瓶气缸",
+      "kind": "cylinder",
+      "extend": "Gate",
+      "retracted": "GateBack",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 130.0,
+        "tRetract": 130.0,
+        "stroke": 48.0,
+        "sensorBand": 0.02
+      }
+    },
+    {
+      "id": "Clamp",
+      "name": "瓶身夹具",
+      "kind": "gripper",
+      "close": "Clamp",
+      "closed": "ClampClosed",
+      "opened": "ClampOpened",
+      "params": {
+        "kind": "jaw",
+        "tClose": 160.0,
+        "tOpen": 160.0
+      }
+    },
+    {
+      "id": "Head",
+      "name": "灌装头升降缸",
+      "kind": "cylinder",
+      "extend": "HeadLower",
+      "extended": "HeadDown",
+      "retracted": "HeadUp",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 200.0,
+        "tRetract": 200.0,
+        "stroke": 105.0,
+        "sensorBand": 0.02
+      }
+    },
+    {
+      "id": "Doser",
+      "name": "灌装计量",
+      "kind": "doser",
+      "valve": "FillValve",
+      "fine": "FineValve",
+      "full": "LevelOK",
+      "amount": "Amount",
+      "params": {
+        "conveyor": "Feed",
+        "at": 320.0,
+        "tolerance": 15.0,
+        "flow": 300.0,
+        "fineFlow": 100.0,
+        "fullAt": 500.0,
+        "afterflow": 2.5,
+        "jitter": 0.0,
+        "attr": "fill"
+      }
+    },
+    {
+      "id": "Reject",
+      "name": "剔除推杆",
+      "kind": "cylinder",
+      "extend": "RejectPush",
+      "extended": "RejectOut",
+      "retracted": "RejectBack",
+      "params": {
+        "solenoid": "single",
+        "tExtend": 190.0,
+        "tRetract": 190.0,
+        "stroke": 125.0,
+        "sensorBand": 0.02,
+        "reject": {
+          "conveyor": "Feed",
+          "at": 320.0,
+          "tolerance": 15.0
+        }
+      }
+    }
+  ],
+  "traceDropped": 0,
+  "savedAt": "2026-12-11T18:26:37+08:00"
+}

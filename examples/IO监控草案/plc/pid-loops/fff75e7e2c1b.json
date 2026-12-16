@@ -1,0 +1,40 @@
+{
+  "id": "fff75e7e2c1b",
+  "name": "管道流量",
+  "description": "调节阀控制流量，工作点开度 40%，阀前压力波动相当于 +8% 开度。",
+  "unit": "m³/h",
+  "pvSpan": 50.0,
+  "blockName": "FB_PID_Flow",
+  "process": {
+    "kind": "fopdt",
+    "gain": 0.6,
+    "t1": 2.0,
+    "t2": 0.0,
+    "deadTime": 0.5
+  },
+  "controller": {
+    "kp": 3.333,
+    "ti": 2.0,
+    "td": 0.0,
+    "n": 10.0,
+    "b": 1.0,
+    "dOnPv": true,
+    "ts": 0.1,
+    "outMin": 0.0,
+    "outMax": 100.0
+  },
+  "scenario": {
+    "pv0": 24.0,
+    "u0": 40.0,
+    "setpoint": 30.0,
+    "stepAt": 1.0,
+    "disturbance": 8.0,
+    "disturbanceAt": 20.0,
+    "noise": 0.15,
+    "duration": 40.0
+  },
+  "lambda": 0.0,
+  "reference": null,
+  "created_at": "2026-12-11T02:03:45+08:00",
+  "updated_at": "2026-12-11T02:09:46+08:00"
+}

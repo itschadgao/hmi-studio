@@ -1,0 +1,27 @@
+.panel {
+  --border:var(--studio-alias-border-l2);
+  --card:var(--studio-alias-fill-secondary,transparent);
+  --soft:var(--studio-specific-hmi-accent-soft);
+  --muted:var(--studio-alias-label-secondary);
+  --accent:var(--studio-specific-hmi-accent);
+  display:flex; flex-direction:column; gap:12px; min-width:0; min-height:0;
+  color:var(--studio-alias-label-primary); font-size:var(--studio-text-body);
+  container-type:inline-size;
+}
+.toolbar { display:flex;align-items:center; flex-wrap:wrap; gap:8px; }
+.rest { flex:1; }
+.tabs { display:flex; gap:2px; padding:3px; border-radius:8px; background:var(--studio-alias-fill-secondary,rgba(128,128,128,.1)); }
+.tabs button { background:transparent; border:1px solid transparent; border-radius:6px; padding:5px 10px; color:inherit; font:inherit; cursor:pointer; }
+.tabs button:disabled { opacity:.5; cursor:default; }
+.tabs button[aria-pressed=true] { color:var(--accent);background:var(--soft);font-weight:600; }
+.badge[data-active=true] {color:var(--accent);font-weight:600}
+.reports {display:grid; grid-template-columns:minmax(175px,29%) minmax(0,1fr);min-height:0;gap:12px;flex:1;}
+.reports>div,.reports article {border:1px solid var(--border);border-radius:9px;padding:12px;overflow:auto;overflow-wrap:anywhere;}
+.reports button {width:100%;padding:10px 8px;display:flex;gap:6px;align-items:flex-start;flex-direction:column;text-align:left;color:inherit;background:transparent;border:0;border-radius:6px;font:inherit;cursor:pointer;}
+.reports button[aria-pressed=true],.reports button:hover {background:var(--soft);color:var(--accent)}
+.reports button small {color:var(--muted)}
+.reports pre {white-space:pre-wrap;font:inherit;line-height:1.8}
+@container (max-width:570px){.reports{grid-template-columns:1fr;grid-template-rows:minmax(90px,27%) 1fr}}
+.badge { color:var(--muted);font-size:var(--studio-text-footnote); }
+.panel p {margin:0;overflow-wrap:anywhere}
+.panel p[role=alert] {color:var(--studio-specific-hmi-danger,#d75428);font-size:var(--studio-text-footnote);}

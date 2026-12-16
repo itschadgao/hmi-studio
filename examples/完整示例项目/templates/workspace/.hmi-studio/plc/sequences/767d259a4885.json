@@ -1,0 +1,114 @@
+{
+  "id": "767d259a4885",
+  "name": "检重与视觉复核",
+  "description": "",
+  "blockName": "FB_WeightVision",
+  "initial": "feed",
+  "variables": [
+    {
+      "name": "FeedBox",
+      "type": "Bool",
+      "dir": "output",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "Home",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "AtEnd",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "Seen",
+      "type": "Bool",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "WeightKg",
+      "type": "Real",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    },
+    {
+      "name": "OffsetMM",
+      "type": "Real",
+      "dir": "input",
+      "comment": "",
+      "address": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "feed",
+      "no": 10,
+      "name": "送至秤台",
+      "comment": "",
+      "timeout": 3500.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedBox",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "no": 20,
+      "name": "确认重量和位置",
+      "comment": "",
+      "timeout": 1200.0,
+      "actions": [
+        {
+          "qualifier": "N",
+          "target": "FeedBox",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "no": 30,
+      "name": "样箱退回",
+      "comment": "",
+      "timeout": 3500.0,
+      "actions": []
+    }
+  ],
+  "transitions": [
+    {
+      "id": "sent",
+      "from": "feed",
+      "to": "check",
+      "condition": "AtEnd",
+      "comment": ""
+    },
+    {
+      "id": "verified",
+      "from": "check",
+      "to": "back",
+      "condition": "StepTime >= T#300ms AND Seen AND WeightKg >= 2.3 AND WeightKg <= 2.7 AND OffsetMM >= -5 AND OffsetMM <= 5",
+      "comment": ""
+    },
+    {
+      "id": "reset",
+      "from": "back",
+      "to": "feed",
+      "condition": "Home AND NOT Seen AND WeightKg < 0.01",
+      "comment": ""
+    }
+  ],
+  "created_at": "2026-12-14T00:09:40+08:00",
+  "updated_at": "2026-12-14T00:09:40.418567+08:00"
+}
