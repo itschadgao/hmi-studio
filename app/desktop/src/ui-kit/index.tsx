@@ -285,11 +285,13 @@ export function Dialog({
   onConfirm,
   hideActions,
   bare,
+  danger,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
   children: React.ReactNode
+  danger?: boolean
   confirmLabel?: string
   cancelLabel?: string
   onConfirm?: () => void
@@ -304,7 +306,7 @@ export function Dialog({
         {!hideActions && !bare && (
           <footer>
             <Button onPress={() => onOpenChange(false)}>{cancelLabel ?? '取消'}</Button>
-            {onConfirm && <Button onPress={onConfirm}>{confirmLabel ?? '确定'}</Button>}
+            {onConfirm && <Button onPress={onConfirm} {...(danger ? { 'data-danger': true } : {})}>{confirmLabel ?? '确定'}</Button>}
           </footer>
         )}
       </AriaDialog>

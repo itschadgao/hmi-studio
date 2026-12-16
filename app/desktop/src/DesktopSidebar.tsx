@@ -55,6 +55,7 @@ const addActions: readonly MenuEntry[] = [
   { id: 'new', label: '新建工作区…', icon: <IconPlusOutlineRegular size={16} /> },
   { id: 'group', label: '打开工作区文件夹…', icon: <IconFolderCloseRegular size={16} /> },
   { id: 'open', label: '打开 HMI 项目文件夹…', icon: <IconFolderCloseRegular size={16} /> },
+  { id: 'starter', label: '添加示例项目', icon: <IconWorkspaceTreeOutlineRegular size={16} /> },
 ]
 export function workspaceLabel(item: HmiWorkspace) {
   // The shared customer layout names every workspace folder "hmi".
@@ -74,7 +75,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
   selectModule(module: Module): void; settings(): void; selectWorkspace(workspace: ProjectRow): void
   activePage?: ProjectPage | null | undefined
   projectPage?(page: ProjectPage, group?: string): void
-  addWorkspace(action: 'new' | 'open' | 'group'): void; workspaceAction(action: WorkspaceAction, workspace: ProjectRow): void
+  addWorkspace(action: 'new' | 'open' | 'group' | 'starter'): void; workspaceAction(action: WorkspaceAction, workspace: ProjectRow): void
 }) {
   const { collapsed, canToggle, toggleLabel, toggle } = sidebar
   const hub = useContext(ProjectContext)
@@ -131,7 +132,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
       if (child) hub?.onItem(child)
     } else if (id.startsWith('group:')) projectPage?.('group', id.slice(6))
     else if (id === 'templates' || id === 'register' || id === 'prompts' || id === 'analysis' || id === 'git') projectPage?.(id)
-    else if (id === 'new' || id === 'open' || id === 'group') addWorkspace(id)
+    else if (id === 'new' || id === 'open' || id === 'group' || id === 'starter') addWorkspace(id)
     else {
       const item = workspaces.find(workspace => 'workspace:' + workspace.id === id)
       if (item) selectWorkspace(item)

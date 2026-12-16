@@ -30,6 +30,7 @@ from .ai_edits import create_router as ai_edit_router
 from .editor_context import create_router as editor_context_router
 from .workbench_context import create_router as workbench_context_router
 from .workspaces import WorkspaceCatalog, LOCAL
+from . import starter_project
 
 ROOT=RESOURCE_ROOT
 DATA=DATA_ROOT
@@ -180,7 +181,16 @@ class WorkspaceRequest(BaseModel):
 
 @app.get("/api/workspaces")
 def list_workspaces():
-    return workspaces.list()
+    sample = starter_project.identity()
+    return [{**row, "starter": True} if row["id"] == sample else row for row in workspaces.list()]
+
+
+@app.post("/api/workspaces/starter")
+def add_starter_project():
+    try:
+        return starter_project.ensure(workspaces)
+    except (OSError, ValueError, KeyError) as error:
+        raise HTTPException(422, str(error)) from error
 
 
 @app.get("/api/workspaces/inspect")

@@ -71,6 +71,16 @@
   color: inherit; background: var(--studio-alias-bg-layer-1); font: inherit; padding: 7px 10px;
   border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-md); min-width: 0; max-width: 100%;
 }
+.removal { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.removal label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer;
+  border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-md); }
+.removal label:has(:checked) { border-color: var(--studio-specific-hmi-accent); background: var(--studio-specific-hmi-accent-soft); }
+.removal label:has(:disabled) { cursor: default; }
+.removal label:has(:disabled) strong { opacity: .6; }
+.removal input { margin: 5px 0 0; flex: none; }
+.removal span { display: grid; min-width: 0; }
+.removal small { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
+.removed { display: grid; gap: 4px; font-size: var(--studio-text-footnote); }
 .choices { max-height: 34vh; overflow: auto; }
 .choices > div { padding: 4px 0; }
 .choices label { display: flex; gap: 8px; padding: 8px; align-items: center; }

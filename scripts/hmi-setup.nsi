@@ -31,13 +31,13 @@ VIAddVersionKey "LegalCopyright" "HMI Studio"
 !define MUI_ICON "${STAGE}\HMIStudio.ico"
 !define MUI_UNICON "${STAGE}\HMIStudio.ico"
 !define MUI_WELCOMEPAGE_TITLE "安装 ${LABEL}"
-!define MUI_WELCOMEPAGE_TEXT "在当前用户下安装工作台、项目管理模块、完整示例项目和两套产线仿真示例。$\r$\n$\r$\n向导将检查 Node.js 22+、Python 3.11+（推荐标准版 3.14 x64）及 WebView2。已有环境会直接使用，缺少时可选择打开官网。$\r$\n$\r$\n更新时复用当前安装位置，保留其他历史版本和工程文件。$\r$\n安装根目录$\r$\n${INSTALLROOT}"
+!define MUI_WELCOMEPAGE_TEXT "在当前用户下安装工作台、项目管理模块和示例项目。$\r$\n$\r$\n向导将检查 Node.js 22+、Python 3.11+（推荐标准版 3.14 x64）及 WebView2。已有环境会直接使用，缺少时可选择打开官网。$\r$\n$\r$\n更新时复用当前安装位置，保留其他历史版本和工程文件。$\r$\n安装根目录$\r$\n${INSTALLROOT}"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipUpdateWelcome
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckRuntime
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW ShowUpdateProgress
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_TEXT "请从桌面打开 ${LABEL}。首次启动会验证应用库。$\r$\n$\r$\n开始菜单中另有「完整示例项目」「试用产线仿真」和使用说明。示例会在单独的工作区运行。"
+!define MUI_FINISHPAGE_TEXT "请从桌面打开 ${LABEL}。首次启动会验证应用库，并自动加入示例项目「智能包装线」，可直接打开和修改。$\r$\n$\r$\n开始菜单中另有「试用产线仿真」和使用说明。"
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW ShowUpdateFinish
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -97,6 +97,14 @@ FunctionEnd
 !macro ShowStep TEXT
   SetDetailsPrint both
   DetailPrint "${TEXT}"
+  SetDetailsPrint listonly
+!macroend
+
+; Release the staging folder so it can be moved. Nothing is written to the new working directory, and the
+; details list must not show it as an output folder.
+!macro LeaveStage
+  SetDetailsPrint none
+  SetOutPath "$TEMP"
   SetDetailsPrint listonly
 !macroend
 
@@ -225,7 +233,7 @@ FunctionEnd
 
 Function CleanupUpdate
   ${If} $UpdateStage != ""
-    SetOutPath "$EXEDIR"
+    !insertmacro LeaveStage
     Call CleanupUpdateFiles
     StrCpy $UpdateStage ""
   ${EndIf}
@@ -243,7 +251,7 @@ FunctionEnd
 
 Function CheckAndCommitUpdate
   !insertmacro ShowStep "正在检查 Python、Node.js 和工作台组件…"
-  SetOutPath "$EXEDIR"
+  !insertmacro LeaveStage
   nsExec::ExecToStack /TIMEOUT=90000 '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NonInteractive -NoProfile -ExecutionPolicy Bypass -File "$UpdateStage\scripts\check-hmi-update.ps1"'
   Pop $2
   Pop $1
@@ -404,7 +412,8 @@ Section "HMI Studio"
   CreateDirectory "$SMPROGRAMS\${MENUGROUP}"
   CreateShortcut "$SMPROGRAMS\${MENUGROUP}\HMI Studio.lnk" "$INSTDIR\HMIStudio.exe" "" "$INSTDIR\HMIStudio.ico"
   CreateShortcut "$SMPROGRAMS\${MENUGROUP}\试用产线仿真.lnk" "$INSTDIR\HMIStudio.exe" "--line-example" "$INSTDIR\HMIStudio.ico"
-  CreateShortcut "$SMPROGRAMS\${MENUGROUP}\完整示例项目.lnk" "$INSTDIR\HMIStudio.exe" "--complete-example" "$INSTDIR\HMIStudio.ico"
+  ; 0.4.11 opened the sample in a separate window. It is part of the workbench now.
+  Delete "$SMPROGRAMS\${MENUGROUP}\完整示例项目.lnk"
   CreateShortcut "$SMPROGRAMS\${MENUGROUP}\使用说明.lnk" "$WINDIR\notepad.exe" '"$INSTDIR\使用说明.md"'
   ${If} ${Errors}
     !insertmacro InstallFailure 7 "新版文件已安装，开始菜单快捷方式写入失败。"

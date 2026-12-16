@@ -51,6 +51,8 @@ export interface HmiWorkspace {
   readonly name: string
   readonly path: string
   readonly available: boolean
+  /** The sample project that ships with the application. */
+  readonly starter?: boolean
 }
 
 export const localWorkspace: HmiWorkspace = { id: 'local', name: '本机工作区', path: '', available: true }

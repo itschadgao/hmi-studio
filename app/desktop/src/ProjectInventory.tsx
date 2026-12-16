@@ -1,9 +1,9 @@
 import { NativeSelect } from './ui-kit/NativeSelect.tsx'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AlertDialog, Dialog, KitButton } from './ui-kit/index.tsx'
 import { canDeleteItem, rowLabel, itemTypes, type ItemKind } from './projectTree.ts'
 import type { Management, Removal } from './ProjectManagement.tsx'
-import { componentName, pathKey, type ProjectRow } from './projectCatalog.ts'
+import { componentName, inspectRemoval, pathKey, projectFolder, projectRemoval, type FolderContents, type FolderRemoval, type ProjectRow } from './projectCatalog.ts'
 import { ImportLocal, CopyProject } from './ProjectData.tsx'
 import styles from './ProjectInventory.module.css'
 import { ProjectCategory, SupportIcon } from './SupportProject.tsx'
@@ -50,11 +50,45 @@ const disposal: Partial<Record<ItemKind, string>> = {
   sequence: '步序会' + recycled + '使用它的仿真需要重新选择步序。',
 }
 
-export function RemoveRegistration({ target, cancel, confirm }: { target: Removal; cancel(): void; confirm(): void }) {
+/** Projects stored under a workspace folder. They leave the list when that folder is deleted. */
+export function projectsInside(path: string, rows: readonly ProjectRow[]) {
+  const root = pathKey(path)
+  return rows.filter(row => row.id !== 'local' && (pathKey(projectFolder(row)) === root || pathKey(projectFolder(row)).startsWith(root + '\\')))
+}
+
+export function folderRemoval(target: Removal): FolderRemoval | undefined {
+  if (target.kind === 'project') return projectRemoval(target.row)
+  if (target.kind === 'group' && target.group.path) return { kind: 'group', id: target.group.id, projectId: '', path: target.group.path }
+  return undefined
+}
+
+function sizeText(bytes: number) {
+  const units = ['字节', 'KB', 'MB', 'GB', 'TB']
+  let value = bytes, unit = 0
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++ }
+  return (unit ? value.toFixed(value < 10 ? 1 : 0) : value) + ' ' + units[unit]
+}
+
+export function RemoveRegistration({ target, rows = [], cancel, confirm }: {
+  target: Removal; rows?: readonly ProjectRow[]; cancel(): void; confirm(deleteFiles: boolean): void
+}) {
+  const [files, setFiles] = useState(false)
+  const [contents, setContents] = useState<FolderContents>()
+  const folder = folderRemoval(target)
+  const key = folder && JSON.stringify(folder)
+  useEffect(() => {
+    if (!key) return
+    let live = true
+    setContents(undefined)
+    inspectRemoval(JSON.parse(key) as FolderRemoval).then(result => { if (live) setContents(result) }, reason => {
+      if (live) setContents({ blocked: reason instanceof Error ? reason.message : String(reason), files: 0, bytes: 0, tickets: false, entries: [] })
+    })
+    return () => { live = false }
+  }, [key])
   if (target.kind === 'item') {
     const { item, row } = target
     return <AlertDialog open title={'删除“' + item.name + '”？'} confirmLabel="删除" cancelLabel="取消"
-      onOpenChange={open => { if (!open) cancel() }} onConfirm={confirm}>
+      onOpenChange={open => { if (!open) cancel() }} onConfirm={() => confirm(true)}>
       <div className={styles.form}>
         <span>{itemTypes[item.kind]} · {rowLabel(row)}</span>
         <span>{disposal[item.kind] ?? itemTypes[item.kind] + '会' + recycled}</span>
@@ -65,15 +99,33 @@ export function RemoveRegistration({ target, cancel, confirm }: { target: Remova
   const local = group && target.group.id === 'local'
   const label = group ? target.group.name : rowLabel(target.row)
   const path = group ? target.group.path : target.row.project?.path ?? target.row.path
-  return <Dialog open title={group ? '移除工作区' : '移除项目'} confirmLabel="确认移除" cancelLabel="取消"
-    onOpenChange={open => { if (!open) cancel() }} onConfirm={confirm}>
+  const inside = group && path ? projectsInside(path, rows) : []
+  // Only this window knows projects registered with project management alone.
+  const others = !group && folder ? projectsInside(folder.path, rows).filter(row => row.id !== target.row.id) : []
+  const blocked = others.length ? '目录中还有其他已登记的项目，请先分别移除：' + others.map(rowLabel).join('、') : contents?.blocked
+  const deleting = files && !blocked && !!contents
+  return <Dialog open title={group ? '移除工作区' : '移除项目'} confirmLabel={deleting ? '删除到回收站' : '确认移除'} cancelLabel="取消"
+    danger={deleting} onOpenChange={open => { if (!open) cancel() }} onConfirm={() => confirm(deleting)}>
     <div className={styles.form}>
       <strong>{label}</strong>
       {path && <span>{path}</span>}
-      {local ? <span>从工作台隐藏本机工作区和内置的本机项目。其他项目仍可在所属工作区或「未分组项目」中打开。可从工作区旁的加号选择「恢复本机工作区」。</span>
+      {folder && <fieldset className={styles.removal} aria-label="文件处理方式">
+        <label><input type="radio" name="removal" checked={!deleting} onChange={() => setFiles(false)} />
+          <span><strong>只从列表移除</strong><small>磁盘上的文件夹、工程和资料全部保留，以后可以重新添加。</small></span></label>
+        <label><input type="radio" name="removal" checked={deleting} disabled={!contents || !!blocked} onChange={() => setFiles(true)} />
+          <span><strong>同时删除文件</strong><small role="status">{blocked ? '不可用：' + blocked
+            : contents ? '整个文件夹移到 Windows 回收站，共 ' + contents.files.toLocaleString('zh-CN') + ' 个文件，' + sizeText(contents.bytes) + '。'
+              : '正在查看文件夹…'}</small></span></label>
+      </fieldset>}
+      {deleting && <div className={styles.removed}>
+        {inside.length > 0 && <span>其中的 {inside.length} 个项目会一起删除：{inside.map(rowLabel).join('、')}</span>}
+        <span>文件夹内容：{contents.entries.slice(0, 8).join('、') || '空文件夹'}{contents.entries.length > 8 && ' 等 ' + contents.entries.length + ' 项'}</span>
+        {contents.tickets && <span>技术支持工单和资源包登记会一起删除。需要恢复时，请在回收站还原两个文件夹：项目文件夹，以及同时删除的编号文件夹。</span>}
+      </div>}
+      {!deleting && (local ? <span>从工作台隐藏本机工作区和内置的本机项目。其他项目仍可在所属工作区或「未分组项目」中打开。可从工作区旁的加号选择「恢复本机工作区」。</span>
         : group ? <span>仅移除工作区分组。项目仍在列表中，将按所在目录重新归组。可从「打开工作区文件夹」重新添加。</span>
-        : <span>仅从本机工作台移除项目登记。可从「{target.row.supportId ? '登记已有项目 → 技术支持' : target.row.project ? '登记已有项目' : '打开 HMI 项目文件夹'}」重新添加。</span>}
-      <span>磁盘上的文件夹、工程和资料全部保留。</span>
+        : <span>仅从本机工作台移除项目登记。可从「{target.row.supportId ? '登记已有项目 → 技术支持' : target.row.project ? '登记已有项目' : '打开 HMI 项目文件夹'}」重新添加。</span>)}
+      {local && <span>磁盘上的文件夹、工程和资料全部保留。</span>}
     </div>
   </Dialog>
 }

@@ -47,7 +47,9 @@ def serve(options, data_dir, private_desktop):
     os.environ.update(HMI_STUDIO_DATA=str(data_dir), HMI_STUDIO_PORT=str(options.port),
                       HMI_STUDIO_INSTANCE=options.instance, HMI_STUDIO_DESKTOP='0' if options.control_file else '1')
     import uvicorn
-    from backend.app import app,store,stopping,get_store
+    from backend.app import app,store,stopping,get_store,workspaces
+    from backend.starter_project import seed_once
+    seed_once(workspaces)
     if private_desktop:
         print(json.dumps({'type': 'backend-listening', 'port': options.port}), flush=True)
     server=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=options.port,log_level='warning',timeout_graceful_shutdown=5,ws='none'))

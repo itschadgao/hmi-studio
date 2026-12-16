@@ -21,12 +21,12 @@ import { observeNavigation, opened, type NavigationCommand, type NavigationContr
 import { PmRequest, PmSummary } from './PmWorkspace.tsx'
 import { ProjectContext, useProjectManagement, type Removal } from './ProjectManagement.tsx'
 import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, type EngineeringKind, type EngineeringTarget, type Group, type Item } from './projectTree.ts'
-import { AssignProject, RemoveRegistration } from './ProjectInventory.tsx'
+import { AssignProject, RemoveRegistration, folderRemoval, projectsInside } from './ProjectInventory.tsx'
 import { SupportWorkbench } from './SupportProject.tsx'
 import deviceStyles from './DeviceSupport.module.css'
 import type { SupportClient, SupportTab } from '../support/src/preferences.ts'
 import { supportRoot } from './projectCatalog.ts'
-import { enterProject, verifyProject, unregisterProject, projectCall, globalPage, workspaceKey, type ProjectPage, type ProjectRow, type WorkspaceTarget } from './projectCatalog.ts'
+import { enterProject, verifyProject, unregisterProject, recycleFolder, projectCall, globalPage, workspaceKey, type ProjectPage, type ProjectRow, type WorkspaceTarget } from './projectCatalog.ts'
 import { LibraryModule } from './plc/LibraryModule.tsx'
 import { CamModule } from './plc/cam/CamModule.tsx'
 import { TemplateModule } from './plc/framework/TemplateModule.tsx'
@@ -407,7 +407,7 @@ function DesktopApp() {
     try {
       const list = await refreshWorkspaces()
       const remembered = localStorage.getItem(workspaceKey)
-      await runtime.switchWorkspace(list.find(item => item.id === remembered && item.available)
+      await runtime.switchWorkspace(list.find(item => item.available && (remembered ? item.id === remembered : item.starter))
         ?? list.find(item => item.id === 'local') ?? localWorkspace)
     } catch (reason) { setError(errorText(reason)) }
     finally { setBusy(false) }
@@ -537,6 +537,19 @@ function DesktopApp() {
     finally { setBusy(false) }
   }
 
+  async function addStarter() {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const { id } = await hmiFetch<HmiWorkspace>('/workspaces/starter', 'POST')
+      const workspace = (await refreshWorkspaces()).find(item => item.id === id)
+      await management.reload()
+      if (workspace) await showWorkspace(workspace)
+    } catch (reason) { setError(errorText(reason)) }
+    finally { setBusy(false) }
+  }
+
   function openFromPm({ workspaceId, path }: { workspaceId: string; path: string }) {
     const proceed = async (keep: boolean) => {
       setBusy(true); setError('')
@@ -565,10 +578,34 @@ function DesktopApp() {
     } catch (reason) { setError(errorText(reason)) }
   }
 
-  async function removeRegistration(target: Removal) {
+  async function deleteFolder(target: Removal) {
+    const folder = folderRemoval(target)
+    if (!folder) return
+    const rows = removedRows(target, true)
+    const local = workspaces.find(item => item.id === 'local') ?? localWorkspace
+    const ids = rows.map(row => row.id)
+    const group = target.kind === 'project' && management.page === 'group' && management.tree.selected.id
+    if (focusedWorkspace && ids.includes(focusedWorkspace.id)) {
+      if (!await showWorkspace(local)) return
+    } else if (ids.includes(runtime.route.getSnapshot()?.workspace.id ?? '') && !await runtime.switchWorkspace(local)) return
+    if (group) { management.tree.select(group); management.setPage('group') }
+    try {
+      await recycleFolder(folder, rows)
+      for (const row of rows) await management.tree.forgetAssignments(row)
+      if (target.kind === 'group') await management.tree.detach(target.group)
+    } finally { await Promise.all([refreshWorkspaces(), management.reload()]) }
+  }
+
+  function removedRows(target: Removal, deleteFiles: boolean) {
+    if (target.kind === 'project') return [target.row]
+    return target.kind === 'group' && deleteFiles && target.group.path ? projectsInside(target.group.path, management.rows) : []
+  }
+
+  async function removeRegistration(target: Removal, deleteFiles = false) {
     management.setBusy(true)
     setError('')
     try {
+      if (target.kind !== 'item' && deleteFiles) { await deleteFolder(target); return }
       if (target.kind === 'group') {
         await management.tree.detach(target.group)
         return
@@ -605,10 +642,11 @@ function DesktopApp() {
     finally { management.setBusy(false) }
   }
 
-  function confirmRemoval(target: Removal) {
+  function confirmRemoval(target: Removal, deleteFiles: boolean) {
     if (busy || management.busy) return
     management.setRemoval(undefined)
-    if (target.kind === 'project' && deviceVisit?.project.id === target.row.id) {
+    const affected = removedRows(target, deleteFiles)
+    if (deviceVisit && affected.some(row => row.id === deviceVisit.project.id)) {
       setError('请先返回设备台账，再移除当前受理工单的技术支持项目。')
       return
     }
@@ -628,18 +666,18 @@ function DesktopApp() {
       return
     }
     const removeLocal = target.kind === 'group' && target.group.id === 'local'
-    if ((target.kind === 'project' || removeLocal) && management.draftOpen) {
+    if ((affected.length || removeLocal) && management.draftOpen) {
       setError('当前项目还有未保存的内容。请先保存或取消编辑，再移除' + (removeLocal ? '工作区。' : '项目。'))
       return
     }
-    const leavesCurrent = target.kind === 'project' ? target.row.id === focusedWorkspace?.id
-      : removeLocal && focusedWorkspace?.id === 'local'
+    const leavesCurrent = removeLocal ? focusedWorkspace?.id === 'local'
+      : affected.some(row => row.id === focusedWorkspace?.id)
     if (leavesCurrent) {
       afterLeaving(() => {
         if (removeLocal) { management.setPage('group'); showView('projects') }
-        void removeRegistration(target)
+        void removeRegistration(target, deleteFiles)
       })
-    } else void removeRegistration(target)
+    } else void removeRegistration(target, deleteFiles)
   }
 
   const { setActiveItem } = management
@@ -807,6 +845,7 @@ function DesktopApp() {
       addWorkspace={action => afterLeaving(() => {
         if (action === 'new') setCreating(true)
         else if (action === 'group') void chooseGroupFolder()
+        else if (action === 'starter') void addStarter()
         else void openFolder()
       })}
       workspaceAction={(action, workspace) => {
@@ -892,8 +931,8 @@ function DesktopApp() {
       </main>}
     </div>
     {creating && <NewWorkspaceDialog close={() => setCreating(false)} created={openGroup} />}
-    {management.removal && <RemoveRegistration target={management.removal} cancel={() => management.setRemoval(undefined)}
-      confirm={() => confirmRemoval(management.removal!)} />}
+    {management.removal && <RemoveRegistration target={management.removal} rows={management.rows} cancel={() => management.setRemoval(undefined)}
+      confirm={deleteFiles => confirmRemoval(management.removal!, deleteFiles)} />}
     {management.assigning && <AssignProject hub={management} row={management.assigning} />}
     {settingsDialog && <Dialog open hideActions title="设置" onOpenChange={open => { if (!open) setSettingsDialog(false) }}>
       <div className="settings-dialog">

@@ -9,7 +9,7 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import pm_link, support_projects, vsims
+from . import folder_removal, pm_link, support_projects, vsims
 from .storage import atomic_json, valid_id
 from .workspaces import LOCAL, SUPPORT_MARKER
 
@@ -144,6 +144,21 @@ def create_router(catalog):
             state.groups = [g for g in state.groups if g.id != identity]
             state.assignments = {key: group for key, group in state.assignments.items() if group != identity}
             return view(state)
+
+    @router.post("/removal/inspect")
+    def inspect_removal(body: folder_removal.Removal, request: Request):
+        with access(request) as state:
+            return folder_removal.inspect(catalog, state.groups, body)
+
+    @router.post("/removal")
+    def recycle_folder(body: folder_removal.Removal, request: Request):
+        # Registrations stay until the folder is really gone. The window removes them next.
+        with access(request) as state:
+            try:
+                folder_removal.recycle(catalog, state.groups, body)
+            except (KeyError, TypeError) as exc:
+                raise ValueError("项目记录格式异常，未删除任何内容") from exc
+            return {"ok": True}
 
     @router.post("/assign")
     def assign(body: Assign, request: Request):

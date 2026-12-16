@@ -94,11 +94,7 @@ export async function projectCall<T>(method: string, ...args: unknown[]) {
 }
 
 // The project tree combines two registrations. Recheck the displayed identity before changing either.
-export async function unregisterProject(row: ProjectRow) {
-  if (row.supportId) {
-    await hmiFetch(supportRoot + '/' + row.supportId, 'DELETE')
-    return
-  }
+async function currentRegistration(row: ProjectRow) {
   if (row.id === 'local') throw new Error('本机项目是工作台的内置存储，不能移除。')
   const [workspaces, catalog] = await Promise.all([
     hmiFetch<HmiWorkspace[]>('/workspaces'),
@@ -110,6 +106,10 @@ export async function unregisterProject(row: ProjectRow) {
   if (!fresh || pathKey(fresh.path) !== pathKey(row.path) || selection(fresh) !== selection(row)) {
     throw new Error('项目登记已变化，已停止移除。请核对名称和目录后重试。')
   }
+  return fresh
+}
+
+async function dropRegistration(fresh: ProjectRow) {
   const registeredHmi = !fresh.id.startsWith('catalog:')
   if (registeredHmi) await hmiFetch('/workspaces/' + encodeURIComponent(fresh.id), 'DELETE')
   if (fresh.project) {
@@ -119,6 +119,37 @@ export async function unregisterProject(row: ProjectRow) {
       throw new Error('已移除画面与 PLC 登记，项目管理登记未能确认。请在刷新后的列表中核对并重试。' + String(reason))
     }
   }
+}
+
+export async function unregisterProject(row: ProjectRow) {
+  if (row.supportId) await hmiFetch(supportRoot + '/' + row.supportId, 'DELETE')
+  else await dropRegistration(await currentRegistration(row))
+}
+
+export type FolderRemoval = { kind: 'project' | 'support' | 'group'; id: string; projectId: string; path: string }
+export type FolderContents = { blocked: string; files: number; bytes: number; tickets: boolean; entries: string[] }
+const removalRoot = '/project-tree/removal'
+export const projectFolder = (row: ProjectRow) => row.project?.path ?? row.path
+
+export function projectRemoval(row: ProjectRow): FolderRemoval {
+  if (row.supportId) return { kind: 'support', id: row.supportId, projectId: '', path: row.path }
+  return { kind: 'project', id: row.id.startsWith('catalog:') ? '' : row.id,
+    projectId: row.project?.config?.project_id ?? '', path: projectFolder(row) }
+}
+
+export const inspectRemoval = (target: FolderRemoval) => hmiFetch<FolderContents>(removalRoot + '/inspect', 'POST', target)
+
+/** Recycle one folder, then drop every registration inside it. A refused folder leaves all registrations alone. */
+export async function recycleFolder(target: FolderRemoval, rows: readonly ProjectRow[]) {
+  // The support registration lives with its tickets and goes to the bin together with them.
+  const registered: ProjectRow[] = []
+  for (const row of rows) if (!row.supportId) registered.push(await currentRegistration(row))
+  await hmiFetch(removalRoot, 'POST', target)
+  const failed: string[] = []
+  for (const row of registered) {
+    try { await dropRegistration(row) } catch (reason) { failed.push(row.name + '：' + String(reason)) }
+  }
+  if (failed.length) throw new Error('文件夹已移到回收站，但有登记未能清除，请在列表中移除。' + failed.join('；'))
 }
 
 export type WorkspaceTarget = { path: string; projectId: string; workspaceId: string | null; linkId: string | null; create: boolean }

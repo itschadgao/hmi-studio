@@ -156,6 +156,8 @@ button.hmi-field {
 .hmi-dialog footer button:last-child:not(:first-child):hover {
   color: var(--studio-specific-hmi-on-accent); background: var(--studio-specific-hmi-accent-fill); box-shadow: none; font-weight: 500;
 }
+.hmi-dialog footer button[data-danger]:last-child:not(:first-child),
+.hmi-dialog footer button[data-danger]:last-child:not(:first-child):hover { color: #fff; background: #b3261e; border-color: #b3261e; }
 .hmi-dialog footer button[data-focus-visible] { outline: var(--studio-focus-ring-width) solid var(--studio-focus-ring-color); outline-offset: 1px; }
 
 /* File field: visually hidden native input, regular push button, file name. */

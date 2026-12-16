@@ -2,7 +2,7 @@
 import './ariaEnvironment.client.ts'
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
-import { projectRows, unregisterProject, type Customer, type ProjectRow } from '../src/projectCatalog.ts'
+import { projectRemoval, projectRows, recycleFolder, unregisterProject, type Customer, type ProjectRow } from '../src/projectCatalog.ts'
 import { deleteItem, groupProjects, projectKey, useGroups, type Item } from '../src/projectTree.ts'
 import { ProjectContext, type Management } from '../src/ProjectManagement.tsx'
 import { GroupProjects, ProjectInventory, RemoveRegistration } from '../src/ProjectInventory.tsx'
@@ -177,12 +177,15 @@ it('explains the reversible local removal and does not show a delete-project act
   expect(confirm).not.toHaveBeenCalled()
 })
 
+const contents = { blocked: '', files: 1234, bytes: 5 * 1024 * 1024, tickets: false, entries: ['.hmi-studio\\', '说明.txt'] }
+
 function hubFixture() {
   return { tree: { selected: groups[1], groups, owner: groups[1] }, row: combined, busy: false,
     inventory: { items: [], errors: [], pending: [] }, setRemoval: vi.fn() } as unknown as Management
 }
 
 it('removes a listed project from its workspace card, even when the folder is offline, and confirms the exact path from the project', () => {
+  vi.stubGlobal('fetch', vi.fn(async () => json(contents)))
   const hub = hubFixture()
   const confirm = vi.fn(), cancel = vi.fn()
   const view = render(<GroupProjects hub={hub} />)
@@ -203,7 +206,7 @@ it('removes a listed project from its workspace card, even when the folder is of
   view.rerender(<RemoveRegistration target={{ kind: 'group', group }} cancel={cancel} confirm={confirm} />)
   expect(screen.getByText(group.path)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '确认移除' }))
-  expect(confirm).toHaveBeenCalledOnce()
+  expect(confirm).toHaveBeenCalledWith(false)
 })
 
 it('makes both PM variants and the group accessible from the tree and protects local storage', async () => {
@@ -235,6 +238,52 @@ it('makes both PM variants and the group accessible from the tree and protects l
   expect(hub.setRemoval).toHaveBeenCalledWith({ kind: 'group', group: groups[0] })
 })
 
+it('keeps files by default and deletes only after choosing it, with the folder described first', async () => {
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) => json({ ...contents, tickets: true }))
+  vi.stubGlobal('fetch', fetch)
+  const confirm = vi.fn()
+  render(<RemoveRegistration target={{ kind: 'group', group }} rows={rows} cancel={vi.fn()} confirm={confirm} />)
+  const remove = screen.getByRole('radio', { name: /同时删除文件/ }) as HTMLInputElement
+  expect(remove.disabled).toBe(true)
+  await waitFor(() => expect(remove.disabled).toBe(false))
+  expect(JSON.parse(String(fetch.mock.calls[0]![1].body))).toEqual({ kind: 'group', id: 'g1', projectId: '', path: group.path })
+  expect(screen.getByText(/1,234 个文件，5\.0 MB/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '删除到回收站' })).toBeNull()
+  fireEvent.click(remove)
+  expect(screen.getByText(/2 个项目会一起删除：装配线、包装线/)).toBeTruthy()
+  expect(screen.getByText(/技术支持工单/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '删除到回收站' }))
+  expect(confirm).toHaveBeenCalledWith(true)
+})
+
+it('explains why files cannot be deleted and still allows removing the registration', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => json({ ...contents, blocked: '目录不存在' })))
+  const confirm = vi.fn()
+  render(<RemoveRegistration target={{ kind: 'project', row: plain }} rows={rows} cancel={vi.fn()} confirm={confirm} />)
+  expect(await screen.findByText('不可用：目录不存在')).toBeTruthy()
+  expect((screen.getByRole('radio', { name: /同时删除文件/ }) as HTMLInputElement).disabled).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: '确认移除' }))
+  expect(confirm).toHaveBeenCalledWith(false)
+})
+
+it('recycles the folder before dropping registrations, and keeps them all when it is refused', async () => {
+  const changes = mocks()
+  const registry = globalThis.fetch
+  let refuse = true
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+    if (url !== '/api/hmi/project-tree/removal') return registry(url, init)
+    if (refuse) throw new Error('文件正在使用')
+    changes.push('folder:' + JSON.parse(String(init.body)).path)
+    return json({ ok: true })
+  }))
+  await expect(recycleFolder(projectRemoval(combined), [combined])).rejects.toThrow('文件正在使用')
+  expect(changes).toEqual([])
+  refuse = false
+  await recycleFolder(projectRemoval(combined), [combined])
+  expect(changes).toEqual(['folder:' + customer.path, 'hmi:p2', 'pm:' + customer.path])
+  expect(projectRemoval(pmOnly)).toEqual({ kind: 'project', id: '', projectId: 'west', path: other.path })
+})
+
 const item = (kind: Item['kind'], id: string, extra: Partial<Item> = {}): Item => ({ kind, id, name: '示例 ' + kind, detail: '', location: '', ...extra })
 
 it('deletes engineering items from the tree and the list but leaves source folders alone', async () => {
@@ -262,6 +311,22 @@ it('deletes engineering items from the tree and the list but leaves source folde
   expect(screen.getAllByRole('button', { name: /^删除 / }).length).toBe(2)
   fireEvent.click(screen.getByRole('button', { name: '删除 HMI 工程 示例 hmi' }))
   expect(hub.setRemoval).toHaveBeenLastCalledWith({ kind: 'item', row: combined, item: screenItem })
+})
+
+it('offers the packaged sample from the add menu', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal('innerWidth', 1440)
+  const add = vi.fn()
+  function Sidebar() {
+    return <ProjectContext.Provider value={hubFixture()}><DesktopSidebar sidebar={useDesktopSidebar()} view="projects"
+      editing={false} workspaces={rows} current={combined} busy={false} dragWindow={vi.fn()} goHome={vi.fn()}
+      selectModule={vi.fn()} settings={vi.fn()} selectWorkspace={vi.fn()} addWorkspace={add} workspaceAction={vi.fn()} />
+    </ProjectContext.Provider>
+  }
+  render(<Sidebar />)
+  fireEvent.click(screen.getByRole('button', { name: '添加工作区' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: '添加示例项目' }))
+  expect(add).toHaveBeenCalledWith('starter')
 })
 
 it('names the deleted item and says where its files go', () => {
