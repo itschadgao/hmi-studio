@@ -20,12 +20,12 @@ const choices = [
   ['motion', '规划点到点运动、平面轨迹和多轴协同', IconMotionPath],
 ] as const
 
-export function EngineeringCreate({ hub }: { hub: Management }) {
+export function EngineeringCreate({ hub, initial = 'sim' }: { hub: Management; initial?: EngineeringKind }) {
   const group = hub.tree.selected
   const choicesHere = group.projects.filter(canAddEngineering)
   const current = !hub.tree.browsing && !hub.projectOnly && choicesHere.find(p => p.id === hub.row?.id)
   const [target, setTarget] = useState(() => current ? current.id : choicesHere.length === 1 ? choicesHere[0]!.id : choicesHere.length ? '' : 'new')
-  const [kind, choose] = useState<EngineeringKind>('sim')
+  const [kind, choose] = useState<EngineeringKind>(initial)
   const [motionTab, chooseMotion] = useState<MotionTab>('point')
   const [name, setName] = useState('')
   const [parent, setParent] = useState('')

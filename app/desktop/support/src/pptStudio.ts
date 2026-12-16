@@ -1,157 +1,38 @@
-import { confirmedSymptom } from './intakeRecord';
-import { packSummary, sourceLabel } from "./packSource";
+import { createActionMenu } from "./actionMenu";
+import { exportPpt, listProjects } from "./api";
 import { draftChanged } from "./host";
-import { createNativeSelect, replaceSelectOptions } from "./nativeSelect";
-import { Download, Play, Plus, X } from './lucide';
-import { analyticsReport, exportPpt, listFaultCodes, listPackCases } from "./api";
 import { icon } from "./icons";
-import { formatPageLabel } from "./pageLabel";
-import { createExportFeedback, readStudioTicket, sourceLine, studioButton, studioEl, studioField, updateStudioTickets } from "./reportStudio";
+import { Download, Play, Plus, X } from "./lucide";
+import { createNativeSelect, replaceSelectOptions } from "./nativeSelect";
+import { localOutline, RANGES, SCENARIOS, slide } from "./pptOutlines";
+import { renderSlide } from "./slideView";
+import { createExportFeedback, studioButton, studioEl, studioField, updateStudioTickets, type StudioOptions } from "./studioKit";
 import { localIsoNow } from "./time";
 import { showToast } from "./ui";
-import type { AnalyticsRange, PackInfoDto, PptExportFormat, PptScenario, PptSlideDto, PptSlideLayout, PptTheme, SessionSummary } from "./types";
+import type { AnalyticsRange, PptExportFormat, PptScenario, PptSlideDto, PptSlideLayout, PptTheme, SessionSummary } from "./types";
 
-const SCENARIOS = [
-  { key: "monthly", label: "月度/验收成果汇报" },
-  { key: "8d", label: "重大故障复盘 (8D)" },
-  { key: "training", label: "客户现场培训课件" },
-] as const;
-const RANGES: Record<AnalyticsRange, string> = { "7d": "近 7 天", "30d": "近 30 天", month: "本月", all: "全部" };
 const THEMES = [
-  { key: "cobalt", label: "精密钴蓝" },
-  { key: "dark", label: "深墨商务" },
-  { key: "paper", label: "极简白纸" },
+  { key: "cobalt", label: "钴蓝" },
+  { key: "dark", label: "深色" },
+  { key: "paper", label: "纸白" },
 ] as const;
-const LAYOUTS: Record<PptSlideLayout, string> = { cover: "封面", metrics: "指标", bullets: "要点", compare: "对比" };
+const LAYOUTS: Record<PptSlideLayout, [name: string, hint: string]> = {
+  cover: ["封面", "封面一般只写标题和副标题。"],
+  section: ["过渡页", "只写标题和副标题，用来分隔章节或收尾。"],
+  bullets: ["要点", "每行一条。"],
+  metrics: ["指标", "每行一项，写成「名称 | 数值」。"],
+  table: ["表格", "每行一条，用竖线分列，第一行是表头。例如「措施 | 负责人 | 日期」。"],
+  chart: ["条形图", "每行一项，写成「名称 | 数值」，最多 12 项。"],
+  steps: ["步骤", "每行一步，写成「步骤 | 说明」。"],
+  compare: ["左右对比", "用单独一行 --- 分开左右两栏，每栏第一行写「# 栏标题」。"],
+};
+const spec = (scenario: PptScenario) => SCENARIOS.find(item => item.key === scenario)!;
 
-interface StudioOptions {
-  getPack: () => PackInfoDto | null;
-  confirmReplace: (message: string) => Promise<boolean>;
-}
-interface LocalDeck {
-  slides: PptSlideDto[];
-  demo: boolean;
-  warnings: string[];
-}
-
-function scenarioTitle(scenario: PptScenario): string {
-  return SCENARIOS.find(item => item.key === scenario)!.label;
-}
-
-function slide(layout: PptSlideLayout, title: string, bullets: string[] = [], subtitle = "", meta = ""): PptSlideDto {
-  return { layout, title, subtitle, meta, bullets };
-}
-
-async function localOutline(scenario: PptScenario, range: AnalyticsRange, sessionId: number | null, pack: PackInfoDto | null): Promise<LocalDeck> {
-  const now = localIsoNow();
-  const title = scenarioTitle(scenario);
-  if (scenario === "monthly") {
-    const data = await analyticsReport(range, now);
-    const overview = data.overview;
-    const counts = [
-      "排查记录：" + overview.total_troubleshoots,
-      "已评价：" + overview.rated_count,
-      "本地检索：" + overview.retrieval_troubleshoots,
-      "已导出服务报告：" + overview.report_exported_count,
-      "已导出案例：" + overview.case_exported_count,
-      "待确认记录：" + overview.pending_confirm_records,
-    ];
-    return {
-      demo: overview.demo_record_count > 0,
-      warnings: overview.total_troubleshoots === 0 ? ["所选范围内没有排查记录。"] : [],
-      slides: [
-        slide("cover", title, [], RANGES[range] + " · 截至 " + now.slice(0, 10), "本机复盘统计"),
-        slide("metrics", "支持工作概览", counts),
-        slide("bullets", "高频故障代码", data.top_fault_codes.slice(0, 6).map(item => item.code + " · " + item.count + " 次")),
-        slide("compare", "排查趋势与待复盘问题", [
-          ...data.daily_trend.filter(item => item.total > 0).slice(-3).map(item => item.date + " · " + item.total + " 次排查"),
-          ...data.review_items.slice(0, 3).map(item => sourceLine([item.created_at.slice(0, 10), item.fault_code, item.needs_confirmation ? "待确认" : "待复盘"])),
-        ]),
-      ],
-    };
-  }
-  if (scenario === "8d") {
-    const data = sessionId === null ? null : await readStudioTicket(sessionId, null, pack);
-    const record = data?.record;
-    const tests = data?.checklist.filter(item => item.status !== "pending").map(item =>
-      (item.status === "normal" ? "正常 · " : "异常 · ") + item.text + (item.note ? " · " + item.note : "")) ?? [];
-    return {
-      demo: data?.demo ?? false,
-      warnings: [...(data?.warnings ?? []), "根因、纠正措施与验证结论由工程师核对补全。"],
-      slides: [
-        slide("cover", title, [], data?.detail.session.title ?? "", data?.packLine),
-        slide("bullets", "故障现象与问题范围", [record?.fault_code ? "故障代码：" + record.fault_code : "", confirmedSymptom(record?.symptom ?? "")].filter(Boolean)),
-        slide("bullets", "现场实测与依据", [...tests.slice(0, 4), ...(data?.basis.slice(0, 3) ?? [])]),
-        slide("compare", "根因、措施与效果验证", ["根因待核对", "纠正措施待补充", "效果验证待确认"]),
-      ],
-    };
-  }
-  if (!pack) throw new Error("请先在系统设置中加载资源包，再生成培训大纲。");
-  const [cases, stats] = await Promise.all([
-    listPackCases(null, null, null, 8),
-    analyticsReport("30d", now).catch(() => null),
-  ]);
-  const reviewed = cases.filter(item => item.reviewed_at?.trim());
-  const codes = await Promise.all((stats?.top_fault_codes ?? []).slice(0, 5).map(async item => {
-    const hits = await listFaultCodes(null, item.code, 12).catch(() => []);
-    const exact = hits.filter(value => value.code.trim().toUpperCase() === item.code.trim().toUpperCase() && value.document_title);
-    const reference = exact.length > 1
-      ? '多处命中，请核对产品系列和手册'
-      : exact.map(hit => sourceLine([sourceLabel(hit.pack_source), hit.document_title, hit.section, formatPageLabel(hit.page, hit.page, hit.print_page, hit.print_page)])).join('');
-    return item.code + " · " + item.count + " 次" + (reference ? " · " + reference : "");
-  }));
-  return {
-    demo: pack.demo || !!stats?.overview.demo_record_count,
-    warnings: stats ? [] : ["未读取到本机故障频次，课件保留资源包与案例内容。"],
-    slides: [
-      slide("cover", title, [], pack.title, pack.pack_id === "multi-pack" ? packSummary(pack) : "资源包 v" + pack.pack_version),
-      slide("bullets", "资源包覆盖系列", pack.product_series.slice(0, 8)),
-      slide("bullets", "近 30 天常见故障与手册出处", codes),
-      slide("bullets", "已审核案例", reviewed.slice(0, 6).map(item =>
-        sourceLine([sourceLabel(item.pack_source), item.title, item.product_series, item.fault_code, item.reviewed_at?.slice(0, 10)]))),
-    ],
-  };
-}
-
-function slideList(items: string[], cls: string): HTMLElement {
-  const list = studioEl("ul", cls);
-  for (const item of items) list.append(studioEl("li", "", item));
-  return list;
-}
-
-function renderSlide(data: PptSlideDto, theme: PptTheme, index: number, total: number, demo: boolean): HTMLElement {
-  const frame = studioEl("div", "studio-slide-frame");
-  const paper = studioEl("article", "studio-slide");
-  paper.dataset.theme = theme;
-  paper.dataset.layout = data.layout;
-  const top = studioEl("header", "studio-slide-top");
-  top.append(studioEl("span", "", "技术支持平台"));
-  if (demo) top.append(studioEl("strong", "studio-slide-demo", "演示数据"));
-
-  const heading = studioEl("div", "studio-slide-heading");
-  heading.append(studioEl("h2", "", data.title || "未命名幻灯片"));
-  if (data.subtitle) heading.append(studioEl("p", "", data.subtitle));
-
-  const body = studioEl("div", "studio-slide-body");
-  if (data.layout === "compare") {
-    const middle = Math.ceil(data.bullets.length / 2);
-    const columns = studioEl("div", "studio-slide-columns");
-    columns.append(slideList(data.bullets.slice(0, middle), "studio-slide-points"),
-      slideList(data.bullets.slice(middle), "studio-slide-points"));
-    body.append(columns);
-  } else {
-    body.append(slideList(data.bullets, data.layout === "metrics" ? "studio-slide-metrics" : "studio-slide-points"));
-  }
-  const foot = studioEl("footer", "studio-slide-footer");
-  foot.append(studioEl("span", "studio-slide-meta", data.meta), studioEl("span", "", (index + 1) + " / " + total));
-  paper.append(top, heading, body, foot);
-  frame.append(paper);
-  return frame;
-}
+export interface PptContext { sessionId?: number | null; range?: AnalyticsRange; siteId?: number | null }
 
 export function createPptStudio(opts: StudioOptions) {
   const element = studioEl("section", "doc-studio ppt-studio");
-  element.setAttribute("aria-label", "PPT 生成");
+  element.setAttribute("aria-label", "PPT 编辑");
   const sidebar = studioEl("aside", "studio-controls");
   const stage = studioEl("div", "studio-stage ppt-stage");
   const stageTop = studioEl("div", "ppt-stage-top");
@@ -162,25 +43,27 @@ export function createPptStudio(opts: StudioOptions) {
   const pageCounter = studioEl("span", "ppt-page-counter");
   const themeGroup = studioEl("div", "studio-segments ppt-themes");
   themeGroup.setAttribute("role", "group");
-  themeGroup.setAttribute("aria-label", "商务主题");
-  stageTop.append(pageCounter, themeGroup);
+  themeGroup.setAttribute("aria-label", "配色");
+  const presentAction = studioButton("全屏演示", present);
+  presentAction.prepend(icon(Play, 15));
+  stageTop.append(pageCounter, themeGroup, presentAction);
   stage.append(stageTop, center, strip);
   element.append(sidebar, stage);
 
   let scenario: PptScenario = "monthly";
+  let opened = false;
   let range: AnalyticsRange = "30d";
+  let siteId: number | null = null;
   let sessionId: number | null = null;
   let tickets: SessionSummary[] = [];
-  let selectedTicket: Pick<SessionSummary, "id" | "title"> | null = null;
   let theme: PptTheme = "cobalt";
-  let slides = [slide("cover", scenarioTitle(scenario))];
+  let slides: PptSlideDto[] = [slide("cover", "")];
   let selected = 0;
   let isDemo = false;
   let edited = false;
   let generating = false;
   let exporting = false;
   let presentingIndex = 0;
-  let selectionRevision = 0;
 
   const themeButtons = THEMES.map(item => studioButton(item.label, () => {
     if (item.key !== theme) edited = true;
@@ -189,72 +72,75 @@ export function createPptStudio(opts: StudioOptions) {
   }, "studio-segment"));
   themeGroup.append(...themeButtons);
 
-  const scenes = studioEl("div", "ppt-scenes");
-  scenes.setAttribute("role", "group");
-  scenes.setAttribute("aria-label", "大纲场景");
-  const sceneButtons = SCENARIOS.map(item => studioButton(item.label, () => {
-    void openContext(item.key);
-  }, "ppt-scene"));
-  scenes.append(...sceneButtons);
   const rangeSelect = createNativeSelect();
   replaceSelectOptions(rangeSelect, ...Object.entries(RANGES).map(([key, label]) => new Option(label, key)));
-  rangeSelect.addEventListener("change", () => { range = rangeSelect.value as AnalyticsRange; });
-  const rangeField = studioField("统计范围", rangeSelect);
+  const siteSelect = createNativeSelect();
   const ticketSelect = createNativeSelect();
-  ticketSelect.addEventListener("change", () => {
-    void openContext("8d", { sessionId: ticketSelect.value ? Number(ticketSelect.value) : null });
-  });
-  const ticketField = studioField("关联工单", ticketSelect);
-  const fallback = studioButton("用本地数据生成基础大纲", () => { void generate(); });
-  const generationActions = studioEl("div", "ppt-generation-actions");
-  generationActions.append(fallback);
+  const sources = {
+    range: studioField("统计时间", rangeSelect),
+    site: studioField("现场", siteSelect),
+    ticket: studioField("内容来自工单", ticketSelect),
+    pack: studioEl("p", "studio-notice", "内容取自已加载的资源包和本机故障记录。"),
+  };
+  rangeSelect.addEventListener("change", () => { void open(scenario, { range: rangeSelect.value as AnalyticsRange }); });
+  siteSelect.addEventListener("change", () => { void open(scenario, { siteId: siteSelect.value ? Number(siteSelect.value) : null }); });
+  ticketSelect.addEventListener("change", () => { void open(scenario, { sessionId: ticketSelect.value ? Number(ticketSelect.value) : null }); });
+  const regenerate = studioButton("重新生成", () => { void generate({}); }, "btn btn-ghost");
   const status = studioEl("p", "studio-notice");
   status.setAttribute("role", "status");
   const warnings = studioEl("ul", "studio-warnings");
   warnings.hidden = true;
   warnings.setAttribute("aria-label", "大纲核对提示");
 
-  const editor = studioEl("div", "ppt-editor");
-  const editorTitle = studioEl("h2", "studio-control-title");
   const titleField = studioEl("input", "input");
   titleField.name = "ppt-title";
   const subtitleField = studioEl("input", "input");
   subtitleField.name = "ppt-subtitle";
   const layoutField = createNativeSelect();
   layoutField.name = "ppt-layout";
-  replaceSelectOptions(layoutField, ...Object.entries(LAYOUTS).map(([key, label]) => new Option(label, key)));
+  replaceSelectOptions(layoutField, ...Object.entries(LAYOUTS).map(([key, [label]]) => new Option(label, key)));
   const bulletsField = studioEl("textarea", "textarea");
   bulletsField.name = "ppt-bullets";
-  bulletsField.rows = 5;
-  bulletsField.placeholder = "每行一条要点";
-  const editorHead = studioEl("div", "ppt-editor-head");
-  const add = studioButton("添加一页", () => {
-    slides.push(slide("bullets", ""));
-    edited = true;
-    selectSlide(slides.length - 1);
-    titleField.focus();
-  }, "btn btn-ghost");
+  bulletsField.rows = 8;
+  const layoutHint = studioEl("small", "studio-hint");
+  const contentField = studioField("内容", bulletsField);
+  contentField.append(layoutHint);
+  const editorTitle = studioEl("h2", "studio-control-title");
+  const pageActions = studioEl("div", "ppt-page-actions");
+  pageActions.setAttribute("role", "group");
+  pageActions.setAttribute("aria-label", "页面操作");
+  const change = (run: () => number) => () => { edited = true; selectSlide(run()); };
+  const move = (step: number) => change(() => {
+    slides.splice(selected + step, 0, ...slides.splice(selected, 1));
+    return selected + step;
+  });
+  const add = studioButton("新增", change(() => { slides.splice(selected + 1, 0, slide("bullets", "")); return selected + 1; }), "btn");
+  add.addEventListener("click", () => titleField.focus());
   add.prepend(icon(Plus, 14));
-  editorHead.append(editorTitle, add);
-  editor.append(editorHead, studioField("主标题", titleField), studioField("副标题", subtitleField),
-    studioField("版式", layoutField), studioField("核心要点", bulletsField));
+  const copy = studioButton("复制", change(() => { slides.splice(selected + 1, 0, structuredClone(slides[selected])); return selected + 1; }), "btn");
+  const before = studioButton("前移", move(-1), "btn");
+  const after = studioButton("后移", move(1), "btn");
+  const remove = studioButton("删除", change(() => { slides.splice(selected, 1); return selected; }), "btn");
+  pageActions.append(add, copy, before, after, remove);
+  const editor = studioEl("div", "ppt-editor");
+  editor.append(editorTitle, pageActions, studioField("标题", titleField), studioField("副标题", subtitleField),
+    studioField("版式", layoutField), contentField);
   titleField.addEventListener("input", () => { slides[selected].title = titleField.value; markEdited(); });
   subtitleField.addEventListener("input", () => { slides[selected].subtitle = subtitleField.value; markEdited(); });
-  layoutField.addEventListener("change", () => { slides[selected].layout = layoutField.value as PptSlideLayout; markEdited(); });
+  layoutField.addEventListener("change", () => { slides[selected].layout = layoutField.value as PptSlideLayout; showHint(); markEdited(); });
   bulletsField.addEventListener("input", () => {
     slides[selected].bullets = bulletsField.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     markEdited();
   });
-  sidebar.append(studioEl("h2", "studio-control-title", "汇报场景"), scenes, rangeField, ticketField, generationActions, status, warnings, editor);
+  sidebar.append(...Object.values(sources), regenerate, status, warnings, editor);
 
-  const actions = studioEl("div", "studio-actions");
   const feedback = createExportFeedback();
-  const presentAction = studioButton("全屏演示", present);
-  presentAction.prepend(icon(Play, 15));
-  const pptxAction = studioButton("导出 .pptx", () => { void exportCurrent("pptx"); }, "btn btn-primary");
-  pptxAction.prepend(icon(Download, 15));
-  const htmlAction = studioButton("导出离线 HTML 演示", () => { void exportCurrent("html"); });
-  actions.append(presentAction, pptxAction, htmlAction);
+  const actions = studioEl("div", "studio-actions");
+  const primary = studioButton("导出 PPT", () => { void exportCurrent("pptx"); }, "btn btn-primary");
+  primary.prepend(icon(Download, 15));
+  actions.append(createActionMenu("其他格式", [
+    { label: "离线网页演示", run: () => { void exportCurrent("html"); } },
+  ]), primary);
 
   const show = studioEl("dialog", "ppt-presentation");
   show.setAttribute("aria-label", "全屏放映");
@@ -270,85 +156,64 @@ export function createPptStudio(opts: StudioOptions) {
   show.append(presentationStage, presentationControls);
   document.body.append(show);
 
-  function updateTicketOptions(): void {
-    updateStudioTickets(ticketSelect, tickets, selectedTicket, "不关联工单");
-  }
-
-  function setWarnings(items: string[]): void {
-    warnings.replaceChildren(...items.map(item => studioEl("li", "", item)));
-    warnings.hidden = !items.length;
-  }
-
   function syncControls(): void {
-    sceneButtons.forEach((button, index) => {
-      button.setAttribute("aria-pressed", String(SCENARIOS[index].key === scenario));
-      button.disabled = generating;
-    });
-    rangeField.hidden = scenario !== "monthly";
-    ticketField.hidden = scenario !== "8d";
+    const { source } = spec(scenario);
+    for (const [key, field] of Object.entries(sources)) field.hidden = key !== source;
     rangeSelect.value = range;
-    for (const control of [rangeSelect, ticketSelect, fallback, add, titleField, subtitleField, layoutField, bulletsField]) {
-      control.disabled = generating;
-    }
+    siteSelect.value = siteId === null ? "" : String(siteId);
+    const ticket = tickets.find(item => item.id === sessionId) ?? (sessionId === null ? null : { id: sessionId, title: "" });
+    updateStudioTickets(ticketSelect, tickets, ticket, "不带入，空白框架");
+    sidebar.inert = generating;
     presentAction.disabled = generating;
-    pptxAction.disabled = htmlAction.disabled = generating || exporting;
-    fallback.textContent = generating ? "正在生成…" : "用本地数据生成基础大纲";
+    primary.disabled = generating || exporting;
+  }
+
+  function showHint(): void {
+    const { layout, bullets } = slides[selected];
+    layoutHint.textContent = LAYOUTS[layout][1];
+    // 封面和过渡页只有标题。已有正文时仍显示，避免内容看不见却被导出。
+    contentField.hidden = (layout === "cover" || layout === "section") && !bullets.length;
   }
 
   function selectSlide(index: number): void {
     selected = Math.min(slides.length - 1, Math.max(0, index));
     const data = slides[selected];
-    editorTitle.textContent = "编辑第 " + (selected + 1) + " 页";
+    editorTitle.textContent = "第 " + (selected + 1) + " 页";
     titleField.value = data.title;
     subtitleField.value = data.subtitle;
     layoutField.value = data.layout;
     bulletsField.value = data.bullets.join("\n");
+    showHint();
+    before.disabled = selected === 0;
+    after.disabled = selected === slides.length - 1;
+    remove.disabled = slides.length === 1;
     renderSlides();
   }
+
+  const deckTitle = () => slides[0].title.trim() || spec(scenario).title;
 
   function renderSlides(): void {
     draftChanged();
     themeButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(THEMES[index].key === theme)));
     pageCounter.textContent = "第 " + (selected + 1) + " / " + slides.length + " 页";
-    center.replaceChildren(renderSlide(slides[selected], theme, selected, slides.length, isDemo));
-    const focused = strip.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.slideIndex : null;
-    const thumbnails = slides.map((data, index) => {
-      const cell = studioEl("div", "ppt-thumbnail-cell");
+    center.replaceChildren(renderSlide(slides[selected], deckTitle(), theme, selected, slides.length, isDemo));
+    const focused = strip.contains(document.activeElement);
+    strip.replaceChildren(...slides.map((data, index) => {
       const button = studioButton("", () => selectSlide(index), "ppt-thumbnail");
-      button.dataset.slideIndex = String(index);
       button.setAttribute("aria-label", "第 " + (index + 1) + " 页：" + (data.title || "未命名幻灯片"));
       button.setAttribute("aria-pressed", String(index === selected));
-      const preview = renderSlide(data, theme, index, slides.length, isDemo);
+      const preview = renderSlide(data, deckTitle(), theme, index, slides.length, isDemo);
       preview.inert = true;
       preview.setAttribute("aria-hidden", "true");
       button.append(preview);
-      cell.append(button);
-      if (slides.length > 1 && data.layout !== "cover") {
-        const remove = studioButton("", () => {
-          if (generating) return;
-          slides.splice(index, 1);
-          edited = true;
-          selectSlide(index < selected ? selected - 1 : selected);
-          strip.querySelector<HTMLButtonElement>('[data-slide-index="' + selected + '"]')?.focus();
-        }, "ppt-remove-slide");
-        remove.setAttribute("aria-label", "删除第 " + (index + 1) + " 页");
-        remove.title = "删除本页";
-        remove.append(icon(X, 12));
-        cell.append(remove);
-      }
-      return cell;
-    });
-    strip.replaceChildren(...thumbnails);
-    if (focused !== null && /^\d+$/.test(focused ?? "")) {
-      strip.querySelector<HTMLButtonElement>('[data-slide-index="' + focused + '"]')?.focus({ preventScroll: true });
-    }
-    const active = strip.querySelector<HTMLElement>(".ppt-thumbnail[aria-pressed=true]");
-    if (active) {
-      const item = active.getBoundingClientRect();
-      const region = strip.getBoundingClientRect();
-      if (item.right > region.right) strip.scrollLeft += item.right - region.right;
-      else if (item.left < region.left) strip.scrollLeft += item.left - region.left;
-    }
+      return button;
+    }));
+    const active = strip.children[selected] as HTMLElement;
+    if (focused) active.focus({ preventScroll: true });
+    const item = active.getBoundingClientRect();
+    const region = strip.getBoundingClientRect();
+    if (item.right > region.right) strip.scrollLeft += item.right - region.right;
+    else if (item.left < region.left) strip.scrollLeft += item.left - region.left;
   }
 
   function markEdited(): void {
@@ -356,70 +221,70 @@ export function createPptStudio(opts: StudioOptions) {
     renderSlides();
   }
 
-  async function openContext(nextScenario: PptScenario, context: { sessionId?: number | null; range?: AnalyticsRange } = {}): Promise<void> {
-    const revision = ++selectionRevision;
-    const nextId = context.sessionId === undefined ? sessionId : context.sessionId;
-    if (generating) { updateTicketOptions(); return; }
-    if (nextScenario === scenario && (scenario !== "8d" || nextId === sessionId)) {
-      if (context.range) range = context.range;
-      syncControls();
-      return;
-    }
-    updateTicketOptions();
-    if (edited && !await opts.confirmReplace("切换大纲场景或关联工单会替换当前幻灯片。")) return;
-    if (revision !== selectionRevision || generating) return;
-    scenario = nextScenario;
-    if (context.range) range = context.range;
-    sessionId = nextId;
-    selectedTicket = tickets.find(item => item.id === sessionId) ?? null;
-    if (!selectedTicket && sessionId !== null) {
-      selectedTicket = { id: sessionId, title: "工单 #" + sessionId };
-    }
-    updateTicketOptions();
-    edited = false;
-    isDemo = false;
-    slides = [slide("cover", scenarioTitle(scenario))];
-    status.textContent = "";
-    setWarnings([]);
-    syncControls();
-    selectSlide(0);
+  async function updateSites(): Promise<void> {
+    const sites = await listProjects().catch(() => []);
+    replaceSelectOptions(siteSelect, new Option(sites.length ? "请选择现场" : "还没有现场档案", ""),
+      ...sites.map(item => new Option(item.name, String(item.id))));
+    if (!sites.some(item => item.id === siteId)) siteId = sites[0]?.id ?? null;
   }
 
-  async function generate(): Promise<void> {
-    if (generating) return;
-    if (scenario === "training" && !opts.getPack()) {
-      status.textContent = "请先在系统设置中加载资源包，再生成培训大纲。";
-      return;
+  /** 打开一种演示文稿。返回 false 表示用户选择保留现有草稿。 */
+  async function open(next: PptScenario, context: PptContext = {}): Promise<boolean> {
+    const same = opened && next === scenario && (context.sessionId === undefined || context.sessionId === sessionId)
+      && (context.range === undefined || context.range === range) && (context.siteId === undefined || context.siteId === siteId);
+    if (same && edited) return true;
+    return await generate(context, next);
+  }
+
+  async function generate(context: PptContext, next = scenario): Promise<boolean> {
+    if (generating) return false;
+    if (edited && !await opts.confirmReplace("当前演示文稿还没有导出，重新生成会替换它。")) {
+      syncControls();
+      return false;
     }
-    if (edited && !await opts.confirmReplace("生成大纲会覆盖当前幻灯片的手工修改。")) return;
-    if (generating) return;
+    if (generating) return false;
     generating = true;
-    status.textContent = "正在读取本地资料…";
-    syncControls();
+    feedback.clear();
+    scenario = next;
+    if (context.range) range = context.range;
+    if (context.siteId !== undefined) siteId = context.siteId;
+    if (context.sessionId !== undefined) sessionId = context.sessionId;
+    status.textContent = "正在读取本机资料…";
+    setWarnings([]);
     try {
-      const result = await localOutline(scenario, range, sessionId, opts.getPack());
+      if (spec(scenario).source === "site") await updateSites();
+      syncControls();
+      const result = await localOutline(scenario, { range, siteId, sessionId, pack: opts.getPack() });
       slides = result.slides;
       isDemo = result.demo;
-      edited = false;
       setWarnings(result.warnings);
-      status.textContent = "已从本地资料生成基础大纲。";
-      selectSlide(0);
+      status.textContent = "";
     } catch (err) {
-      status.textContent = "未能生成基础大纲：" + (err instanceof Error ? err.message : String(err));
+      slides = [slide("cover", spec(scenario).title)];
+      isDemo = false;
+      status.textContent = err instanceof Error ? err.message : String(err);
     } finally {
-      generating = false;
+      opened = true;
+      edited = generating = false;
+      sidebar.scrollTop = 0;
       syncControls();
+      selectSlide(0);
     }
+    return true;
+  }
+
+  function setWarnings(items: string[]): void {
+    warnings.replaceChildren(...items.map(item => studioEl("li", "", item)));
+    warnings.hidden = !items.length;
   }
 
   async function exportCurrent(format: PptExportFormat): Promise<void> {
     if (exporting || generating) return;
-    const title = slides[0].title.trim() || scenarioTitle(scenario);
     exporting = true;
     syncControls();
     try {
       const sent = JSON.stringify([theme, slides]);
-      feedback.show(await exportPpt({ title, theme, is_demo: isDemo, slides }, format, localIsoNow()));
+      feedback.show(await exportPpt({ title: deckTitle(), theme, is_demo: isDemo, slides }, format, localIsoNow()));
       if (sent === JSON.stringify([theme, slides])) { edited = false; draftChanged(); }
     } catch (err) {
       showToast("导出演示文稿失败：" + String(err), "error");
@@ -430,7 +295,7 @@ export function createPptStudio(opts: StudioOptions) {
   }
 
   function renderPresentation(): void {
-    presentationStage.replaceChildren(renderSlide(slides[presentingIndex], theme, presentingIndex, slides.length, isDemo));
+    presentationStage.replaceChildren(renderSlide(slides[presentingIndex], deckTitle(), theme, presentingIndex, slides.length, isDemo));
     position.textContent = (presentingIndex + 1) + " / " + slides.length;
     prev.disabled = presentingIndex === 0;
     next.disabled = presentingIndex === slides.length - 1;
@@ -467,35 +332,12 @@ export function createPptStudio(opts: StudioOptions) {
     presentAction.focus();
   });
 
-  updateTicketOptions();
   syncControls();
   selectSlide(0);
   return {
-    element, actions, feedback: feedback.element, openContext,
+    element, actions, feedback, open,
     isDirty: () => edited,
-    async applyExternal(id: number, recordId: number, title: string, pages: PptSlideDto[]): Promise<void> {
-      if (edited || generating || exporting) throw new Error("演示文稿正在编辑，请先处理已有草稿");
-      const revision = ++selectionRevision;
-      const data = await readStudioTicket(id, recordId, opts.getPack());
-      if (revision !== selectionRevision || edited || generating || exporting) throw new Error("演示文稿已切换或有未保存修改");
-      sessionId = id;
-      selectedTicket = data.detail.session;
-      scenario = "8d";
-      slides = pages.map(page => ({ layout: page.layout ?? "bullets", title: page.title,
-        subtitle: page.subtitle ?? "", meta: page.meta ?? "", bullets: page.bullets ?? [] }));
-      if (slides[0].layout !== "cover" && slides[0].title !== title) slides.unshift(slide("cover", title));
-      isDemo = data.demo;
-      edited = true;
-      updateTicketOptions();
-      setWarnings(data.warnings);
-      status.textContent = "MCP 草稿 · 请核对内容后再导出";
-      syncControls();
-      selectSlide(0);
-    },
-    updateTickets(items: SessionSummary[]): void {
-      tickets = items;
-      selectedTicket = tickets.find(item => item.id === sessionId) ?? selectedTicket;
-      updateTicketOptions();
-    },
+    current: () => opened ? { name: spec(scenario).name, title: deckTitle(), dirty: edited } : null,
+    updateTickets(items: SessionSummary[]): void { tickets = items; syncControls(); },
   };
 }

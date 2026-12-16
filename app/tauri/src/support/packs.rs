@@ -1,4 +1,7 @@
-//! Per-project read-only resource pack slots and stable JavaScript IDs.
+//! Read-only resource packs and stable JavaScript IDs.
+//!
+//! Which packs are in use is shared by all projects (`pack_library`). The numbers that saved
+//! tickets use to refer to a pack version stay in each project's own catalog.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -14,7 +17,8 @@ use tskb_core::{Pack, PackMeta, PackStats, UserDb, pack::PackSource};
 
 use super::{
     AppState,
-    commands::{RecentPack, recent_for_restore, remember_pack},
+    commands::{RecentPack, recent_for_restore},
+    pack_library::SharedLibrary,
     pack_path, plain_entry,
 };
 
@@ -149,7 +153,7 @@ struct Registration {
 
 /// The index in identities is never reused, including after removal or restart.
 #[derive(Default, Deserialize, Serialize)]
-struct Catalog {
+pub(super) struct Catalog {
     slots: BTreeMap<Line, Registration>,
     identities: Vec<Identity>,
 }
@@ -191,11 +195,67 @@ impl Catalog {
         Ok(catalog)
     }
 
-    fn read_or_legacy(db: &UserDb) -> Result<Self, String> {
+    pub(super) fn read_or_legacy(db: &UserDb) -> Result<Self, String> {
         match Self::read(db)? {
             Some(catalog) => Ok(catalog),
             None => Self::for_legacy(db),
         }
+    }
+
+    /// Take over slots of a project catalog that this one does not fill yet.
+    pub(super) fn adopt(&mut self, other: &Self, existing: bool) {
+        for (&line, entry) in &other.slots {
+            let identity = entry.namespace.and_then(|id| other.identity(id));
+            if self.slots.contains_key(&line)
+                || Path::new(&entry.path).is_file() != existing
+                || self.conflict(line, &entry.path, identity).is_err()
+            {
+                continue;
+            }
+            let Ok(namespace) = identity.map(|item| self.namespace(item)).transpose() else {
+                continue;
+            };
+            self.slots.insert(
+                line,
+                Registration {
+                    path: entry.path.clone(),
+                    namespace,
+                },
+            );
+        }
+    }
+
+    /// One package serves one line, and a demo package never joins others.
+    fn conflict(&self, line: Line, path: &str, identity: Option<&Identity>) -> Result<(), String> {
+        for (&other, entry) in &self.slots {
+            if other == line {
+                continue;
+            }
+            let known = entry.namespace.and_then(|id| self.identity(id));
+            if identity.is_some_and(|item| item.demo) || known.is_some_and(|item| item.demo) {
+                return Err("演示包仅能单独加载，请先移除其他资料包".into());
+            }
+            let same = |a: &Identity, b: &Identity| a.pack_id == b.pack_id || a.sha256 == b.sha256;
+            if entry.path.eq_ignore_ascii_case(path)
+                || identity.zip(known).is_some_and(|(a, b)| same(a, b))
+            {
+                return Err("此资料包已登记在其他位置".into());
+            }
+        }
+        Ok(())
+    }
+
+    /// The number this project uses for a pack version, saved before anything refers to it.
+    fn project_namespace(db: &UserDb, identity: &Identity) -> Result<i64, String> {
+        let saved = Self::read(db)?;
+        // A legacy catalog must be stored too, or its numbers could be issued again.
+        let known = saved.as_ref().map(|item| item.identities.len());
+        let mut catalog = saved.map_or_else(|| Self::for_legacy(db), Ok)?;
+        let namespace = catalog.namespace(identity)?;
+        if Some(catalog.identities.len()) != known {
+            catalog.write(db)?;
+        }
+        Ok(namespace)
     }
 
     fn identity(&self, namespace: i64) -> Option<&Identity> {
@@ -219,7 +279,7 @@ impl Catalog {
         }
         let next = self.identities.len() as i64 + 1;
         if next > MAX_NAMESPACE {
-            return Err("项目内的资料包版本编号已用完".into());
+            return Err("资料包版本编号已用完".into());
         }
         self.identities.push(identity.clone());
         Ok(next)
@@ -465,32 +525,24 @@ fn install(
         .or_else(|| Line::for_pack(&candidate.pack.meta().pack_id))
         .ok_or("资料包编号未声明产品分类，请在设置中指定加载位置")?;
     candidate.verify_line(target, line.is_some())?;
-    let mut catalog = Catalog::read_or_legacy(&state.userdb)?;
+    let mut shared = SharedLibrary::read(&state.root)?;
     let identity = candidate.identity(target);
-    for (&other, entry) in &catalog.slots {
-        if other == target {
-            continue;
-        }
-        let other_identity = entry.namespace.and_then(|id| catalog.identity(id));
-        if candidate.pack.meta().demo || other_identity.is_some_and(|item| item.demo) {
-            return Err("演示包仅能单独加载，请先移除其他资料包".into());
-        }
-        if entry.path.eq_ignore_ascii_case(&path)
-            || other_identity
-                .is_some_and(|old| old.pack_id == identity.pack_id || old.sha256 == identity.sha256)
-        {
-            return Err("此资料包已登记在其他位置".into());
-        }
-    }
-    let namespace = catalog.namespace(&identity)?;
-    catalog.slots.insert(
+    shared.catalog.conflict(target, &path, Some(&identity))?;
+    let shared_namespace = shared.catalog.namespace(&identity)?;
+    let namespace = Catalog::project_namespace(&state.userdb, &identity)?;
+    shared.catalog.slots.insert(
         target,
         Registration {
             path: path.clone(),
-            namespace: Some(namespace),
+            namespace: Some(shared_namespace),
         },
     );
-    catalog.write(&state.userdb)?;
+    shared.remember(RecentPack::opened(
+        &path,
+        &candidate.pack.meta().into(),
+        &candidate.sha256,
+    ));
+    shared.write(&state.root)?;
     state.packs.loaded.insert(
         target,
         LoadedPack {
@@ -501,13 +553,7 @@ fn install(
     );
     state.packs.failures.remove(&target);
     state.packs.filter = None;
-    let info = state.packs.info().expect("a package was installed");
-    let installed = &state.packs.loaded[&target];
-    let just_installed = installed.pack().meta().into();
-    if let Err(e) = remember_pack(state, &path, &just_installed, installed.sha256()) {
-        eprintln!("保存最近资料包失败：{e}");
-    }
-    Ok(info)
+    Ok(state.packs.info().expect("a package was installed"))
 }
 
 pub fn open_pack(state: &mut AppState, path: String) -> Result<PackInfoDto, String> {
@@ -534,9 +580,9 @@ pub fn restore_recent_pack(
 }
 
 pub fn remove_pack(state: &mut AppState, line: Line) -> Result<Option<PackInfoDto>, String> {
-    let mut catalog = Catalog::read_or_legacy(&state.userdb)?;
-    catalog.slots.remove(&line);
-    catalog.write(&state.userdb)?;
+    let mut shared = SharedLibrary::read(&state.root)?;
+    shared.catalog.slots.remove(&line);
+    shared.write(&state.root)?;
     state.packs.loaded.remove(&line);
     state.packs.failures.remove(&line);
     state.packs.filter = None;
@@ -557,7 +603,7 @@ pub fn current_pack(state: &AppState) -> Result<Option<PackInfoDto>, String> {
 }
 
 pub fn pack_slots(state: &AppState) -> Result<Vec<PackSlot>, String> {
-    let catalog = Catalog::read_or_legacy(&state.userdb)?;
+    let catalog = SharedLibrary::read(&state.root)?.catalog;
     Ok(catalog
         .slots
         .iter()
@@ -586,49 +632,47 @@ pub fn pack_slots(state: &AppState) -> Result<Vec<PackSlot>, String> {
 
 fn restore_candidate(
     catalog: &mut Catalog,
+    userdb: &UserDb,
     line: Line,
-    entry: &Registration,
+    entry: &mut Registration,
 ) -> Result<LoadedPack, String> {
     let candidate = Candidate::open(&entry.path)?;
     candidate.verify_line(line, true)?;
     let identity = candidate.identity(line);
-    let namespace = if let Some(number) = entry.namespace {
+    if let Some(number) = entry.namespace {
         if catalog.identity(number) != Some(&identity) {
             return Err("登记的资料包内容已变更，请手动核对并更新".into());
         }
-        number
     } else {
-        catalog.namespace(&identity)?
-    };
+        entry.namespace = Some(catalog.namespace(&identity)?);
+    }
     Ok(LoadedPack {
         line,
-        namespace,
+        namespace: Catalog::project_namespace(userdb, &identity)?,
         candidate,
     })
 }
 
 pub fn restore_last_pack(state: &mut AppState) -> Result<RestoreResult, String> {
-    let mut catalog = Catalog::read(&state.userdb)?;
-    let mut migrate = catalog.is_none();
-    let mut catalog = match catalog.take() {
-        Some(catalog) => catalog,
-        None => Catalog::for_legacy(&state.userdb)?,
-    };
+    let mut shared = SharedLibrary::read(&state.root)?;
+    let mut changed = false;
+    let catalog = &mut shared.catalog;
     let mut library = PackLibrary {
         filter: state.packs.filter,
         ..Default::default()
     };
-    for (line, entry) in catalog.slots.clone() {
-        match restore_candidate(&mut catalog, line, &entry) {
+    for (line, mut entry) in catalog.slots.clone() {
+        let unnumbered = entry.namespace.is_none();
+        match restore_candidate(catalog, &state.userdb, line, &mut entry) {
             Ok(item) if item.pack().meta().demo && catalog.slots.len() > 1 => {
                 library
                     .failures
                     .insert(line, "演示包仅能单独加载，请先移除其他资料包".into());
             }
             Ok(item) => {
-                if entry.namespace.is_none() {
-                    catalog.slots.get_mut(&line).unwrap().namespace = Some(item.namespace);
-                    migrate = true;
+                if unnumbered {
+                    catalog.slots.insert(line, entry);
+                    changed = true;
                 }
                 library.loaded.insert(line, item);
             }
@@ -654,8 +698,8 @@ pub fn restore_last_pack(state: &mut AppState) -> Result<RestoreResult, String> 
                 .next()
                 .map(|entry| entry.path.clone())
         });
-    if migrate && !catalog.slots.is_empty() {
-        catalog.write(&state.userdb)?;
+    if changed {
+        shared.write(&state.root)?;
     }
     let result = RestoreResult {
         path,

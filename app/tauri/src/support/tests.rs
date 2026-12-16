@@ -214,8 +214,8 @@ fn draft_needs_review_and_all_exports_are_local_and_unique() {
     );
     draft["desensitized"] = true.into();
     let report = json!({
-        "title":"演示/目录","customer":"","model":"","fault_code":"","load_type":"","symptom":"测试",
-        "basis_lines":[],"root_cause":"","resolution":"","note":"","pack_line":"","is_demo":true,"checklist":[]
+        "title":"演示/目录","template":"troubleshoot","info":[["设备型号",""]],
+        "sections":[{"title":"故障现象","body":"测试"}],"is_demo":true
     });
     let deck = json!({"title":"演示","theme":"paper","is_demo":true,"slides":[{"title":"演示首页","layout":"cover"}]});
     for (command, args, ext) in [
@@ -359,8 +359,8 @@ fn device_history_uses_both_stable_keys_and_never_exports_internal_context() {
     let retrieval: Value = serde_json::from_str(record["result_json"].as_str().unwrap()).unwrap();
     assert_eq!(retrieval["no_material"], true);
     let report = json!({
-        "title":"演示报告","customer":"","model":"","fault_code":"","load_type":"","symptom":"测试",
-        "basis_lines":[],"root_cause":"","resolution":"","note":"","pack_line":"","is_demo":true,"checklist":[]
+        "title":"演示报告","template":"troubleshoot","info":[["设备型号",""]],
+        "sections":[{"title":"故障现象","body":"测试"}],"is_demo":true
     });
     let file = f.run(
         FIRST,
@@ -618,7 +618,7 @@ fn public_pack_search_and_reopen() {
     }
     f.run(FIRST, "close_project", json!({}));
     f.run(SECOND, "open_project", json!({}));
-    assert!(f.run(SECOND, "restore_last_pack", json!({}))["info"].is_null());
+    assert!(f.run(SECOND, "restore_last_pack", json!({}))["info"].is_object());
     f.run(FIRST, "open_project", json!({}));
     assert_eq!(f.run(FIRST, "restore_last_pack", json!({}))["info"], pack);
     f.run(FIRST, "close_project", json!({}));
@@ -1038,7 +1038,9 @@ fn simultaneous_packs_keep_colliding_ids_and_historical_device_sources_distinct(
     let plc_displaced = f.root.join("plc-displaced.tskb");
     fs::rename(&plc, &plc_displaced).unwrap();
     f.run(SECOND, "open_project", json!({}));
-    assert_eq!(f.run(SECOND, "pack_slots", json!({})), json!([]));
+    // Packs belong to this computer, not to the project that added them.
+    let shared = f.run(SECOND, "restore_last_pack", json!({}));
+    assert!(shared["info"]["members"].as_array().is_some_and(|items| items.len() >= 2));
     f.run(FIRST, "open_project", json!({}));
     assert_eq!(
         f.run(FIRST, "restore_last_pack", json!({}))["info"]["members"]
@@ -1656,4 +1658,80 @@ fn released_packs_keep_exact_queries_and_public_sources_in_their_original_range(
     for (path, original) in originals {
         assert_eq!(fs::read(path).unwrap(), original);
     }
+}
+
+#[test]
+fn packs_load_without_a_project_and_every_project_uses_them() {
+    let f = Fixture::new();
+    let servo = f.root.join("servo.tskb");
+    synthetic_pack(&servo, "invt-servo", "1", "Sample Servo", "Servo", false);
+    let library = |command: &str, args: Value| f.run("", command, args);
+    assert!(f.projects.call("", "pack_slots", json!({})).is_err());
+    library("open_project", json!({}));
+    assert!(library("restore_last_pack", json!({}))["info"].is_null());
+    library("install_pack", json!({"line":"servo","path":servo}));
+    assert_eq!(library("pack_slots", json!({}))[0]["info"]["pack_id"], "invt-servo");
+    assert_eq!(library("list_recent_packs", json!({}))[0]["path"], json!(servo));
+    for command in ["list_sessions", "create_session", "set_setting", "app_info", "search_materials"] {
+        assert!(f.projects.call("", command, json!({})).is_err());
+    }
+    // A late close of the library must not end the project opened after it.
+    f.run(FIRST, "open_project", json!({}));
+    library("close_project", json!({}));
+    for id in [FIRST, SECOND] {
+        f.run(id, "open_project", json!({}));
+        assert_eq!(f.run(id, "restore_last_pack", json!({}))["info"]["pack_id"], "invt-servo");
+    }
+    f.run(SECOND, "remove_pack", json!({"line":"servo"}));
+    f.run(FIRST, "open_project", json!({}));
+    assert!(f.run(FIRST, "restore_last_pack", json!({}))["info"].is_null());
+    assert!(servo.is_file());
+    assert!(!f.projects.root.join("userdata.db").exists());
+}
+
+#[test]
+fn packs_registered_per_project_are_gathered_once_and_old_references_still_resolve() {
+    let f = Fixture::new();
+    let vfd = f.root.join("vfd.tskb");
+    let servo = f.root.join("servo.tskb");
+    let stray = f.root.join("vfd-gone.tskb");
+    synthetic_pack(&vfd, "invt-vfd", "1", "Sample VFD", "Drive", false);
+    synthetic_pack(&servo, "invt-servo", "1", "Sample Servo", "Servo", false);
+    synthetic_pack(&stray, "invt-vfd", "2", "Sample VFD", "Moved", false);
+    let shared = f.projects.root.join("packs.json");
+    // Build the old layout: each project holds its own slots and numbers, nothing is shared.
+    let register = |id: &str, packs: &[(&str, &Path)]| {
+        let _ = fs::remove_file(&shared);
+        f.run(id, "open_project", json!({}));
+        for (line, path) in packs {
+            f.run(id, "install_pack", json!({"line":line,"path":path}));
+        }
+        let saved: Value = serde_json::from_slice(&fs::read(&shared).unwrap()).unwrap();
+        let active = f.projects.active.lock().unwrap();
+        let db = &active.as_ref().unwrap().userdb;
+        db.set_setting("pack.slots", &saved["catalog"].to_string()).unwrap();
+        db.set_setting("pack.recent", &saved["recent"].to_string()).unwrap();
+    };
+    register(FIRST, &[("servo", &servo), ("vfd", &vfd)]);
+    let before = f.run(FIRST, "search_materials", json!({"query":"P00.00","limit":10}));
+    register(SECOND, &[("vfd", &stray)]);
+    f.run(SECOND, "close_project", json!({}));
+    fs::remove_file(&shared).unwrap();
+    fs::remove_file(&stray).unwrap();
+
+    f.run("", "open_project", json!({}));
+    let info = f.run("", "restore_last_pack", json!({}));
+    assert_eq!(info["info"]["members"].as_array().unwrap().len(), 2);
+    let slots = f.run("", "pack_slots", json!({}));
+    assert_eq!(slots[0]["path"], json!(vfd));
+    assert_eq!(f.run("", "list_recent_packs", json!({})).as_array().unwrap().len(), 3);
+    f.run(FIRST, "open_project", json!({}));
+    f.run(FIRST, "restore_last_pack", json!({}));
+    assert_eq!(f.run(FIRST, "search_materials", json!({"query":"P00.00","limit":10})), before);
+
+    // Removing a pack is final: the old project records are not read again.
+    f.run(FIRST, "remove_pack", json!({"line":"vfd"}));
+    f.run(SECOND, "open_project", json!({}));
+    f.run(SECOND, "restore_last_pack", json!({}));
+    assert_eq!(f.run(SECOND, "pack_slots", json!({})).as_array().unwrap().len(), 1);
 }

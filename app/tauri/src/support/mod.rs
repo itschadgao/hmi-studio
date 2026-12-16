@@ -1,8 +1,10 @@
 //! Embedded Tech Support Studio. Only the owning desktop can request a named operation.
 //! Project identifiers, never caller-supplied database or output paths, select the local store.
+//! An empty identifier opens the shared resource pack library, which needs no project.
 
 mod commands;
 mod openxml;
+mod pack_library;
 mod pack_queries;
 mod packs;
 
@@ -19,6 +21,16 @@ use tauri::{AppHandle, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tskb_core::UserDb;
 
+const LIBRARY_COMMANDS: &[&str] = &[
+    "restore_last_pack",
+    "pack_slots",
+    "install_pack",
+    "remove_pack",
+    "list_recent_packs",
+    "remove_recent_pack",
+    "restore_recent_pack",
+];
+
 pub(super) struct SupportProjects {
     root: PathBuf,
     active: Mutex<Option<AppState>>,
@@ -26,6 +38,8 @@ pub(super) struct SupportProjects {
 
 struct AppState {
     dir: PathBuf,
+    /// Directory of all support projects. The shared pack library lives beside them.
+    root: PathBuf,
     userdb: UserDb,
     packs: packs::PackLibrary,
 }
@@ -104,6 +118,11 @@ impl SupportProjects {
     }
 
     fn directory(&self, id: &str) -> Result<PathBuf, String> {
+        if id.is_empty() {
+            fs::create_dir_all(&self.root).map_err(|e| format!("无法建立资源包目录：{e}"))?;
+            local_path(&self.root)?;
+            return Ok(self.root.clone());
+        }
         if id.len() != 32
             || !id
                 .bytes()
@@ -145,10 +164,8 @@ impl SupportProjects {
         // can never use a different project's handle, even if its last request arrived late.
         let mut active = self.active.lock().map_err(|_| "技术支持服务不可用")?;
         if command == "close_project" {
-            if active
-                .as_ref()
-                .is_some_and(|s| s.dir.file_name().is_some_and(|name| name == id))
-            {
+            // Joining an empty identifier leaves the root itself, the library session.
+            if active.as_ref().is_some_and(|s| s.dir == self.root.join(id)) {
                 *active = None;
             }
             return Ok(Value::Null);
@@ -156,14 +173,22 @@ impl SupportProjects {
         if command == "open_project" {
             *active = None;
             let dir = self.directory(id)?;
-            let path = dir.join("userdata.db");
+            let path = if id.is_empty() {
+                PathBuf::from(":memory:")
+            } else {
+                dir.join("userdata.db")
+            };
             let userdb = UserDb::open(&path).map_err(|e| format!("无法打开本项目工单库：{e}"))?;
             *active = Some(AppState {
                 dir,
+                root: self.root.clone(),
                 userdb,
                 packs: packs::PackLibrary::default(),
             });
             return Ok(Value::Null);
+        }
+        if id.is_empty() && !LIBRARY_COMMANDS.contains(&command) {
+            return Err("请先打开技术支持项目".into());
         }
         let dir = self.directory(id)?;
         let state = active

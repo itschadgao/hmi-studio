@@ -4,6 +4,7 @@ import type { ProjectRow } from './projectCatalog.ts'
 import type { SupportClient, SupportTab } from '../support/src/preferences.ts'
 import type { DeviceRoute } from '../support/src/types.ts'
 import { deviceArgs, verifySource } from './deviceSupport.ts'
+import { selectStore } from './packLibrary.ts'
 import type { RegisterPlcLeave } from './plc/navigation.tsx'
 import { Dialog, KitButton, TextField } from './ui-kit/index.tsx'
 import styles from './SupportProject.module.css'
@@ -21,10 +22,10 @@ export function ProjectCategory({ selected, choose, disabled, engineering, onEng
 }) {
   return <div className={styles.category} role="group" aria-label="项目类目">
     <button type="button" disabled={disabled} aria-pressed={!selected && !engineering} onClick={() => choose(false)}>工程与软件</button>
+    {onEngineering && <button type="button" disabled={disabled} aria-pressed={!!engineering} onClick={onEngineering}>调试与仿真</button>}
     <button type="button" disabled={disabled} aria-pressed={selected} onClick={() => choose(true)}>
       <SupportIcon />技术支持
     </button>
-    {onEngineering && <button type="button" disabled={disabled} aria-pressed={!!engineering} onClick={onEngineering}>调试与仿真</button>}
   </div>
 }
 
@@ -52,7 +53,7 @@ export function SupportForm({ hub, attach }: { hub: Management; attach: boolean 
   return <form className={styles.form} onSubmit={e => { e.preventDefault(); submit() }}>
     <h3>{attach ? '重新登记技术支持项目' : '新建技术支持项目'}</h3>
     <p>{attach ? '选择本机原项目文件夹，其中应保留 HMIStudio.support.json。重新登记后可继续使用该项目的工单和设置。'
-      : '受理工单、管理现场档案、查阅手册和整理报告。本地资源包可以稍后在「设置 → 技术支持」中加载。'}</p>
+      : '受理工单、管理现场档案、查阅手册和整理报告。本地资源包在「设置 → 资源包」中加载，所有项目共用。'}</p>
     {!attach && <div className={styles.field}>
       <strong>项目名称</strong>
       <TextField label="技术支持项目名称" autoFocus maxLength={64} value={name} onChange={setName} placeholder="例如 华东区售后支持" />
@@ -86,14 +87,6 @@ interface SupportBridge {
 
 declare global {
   interface Window { hmiSupport?: SupportBridge }
-}
-
-// Serialize activation and teardown even when switching straight back to the same project.
-let transition = Promise.resolve<unknown>(undefined)
-function selectStore(id: string, command: 'open_project' | 'close_project') {
-  const change = transition.then(() => window.hmiDesktop.supportCall(id, command))
-  transition = change.catch(() => {})
-  return change
 }
 
 export function SupportWorkbench({ row, setDraft, setBusy, registerLeave, openSettings, bindClient, device }: {

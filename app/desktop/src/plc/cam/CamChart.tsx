@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { evaluate, movePoint, pick, round, sample, splitAt, unitText, viewMeta, type CamProfile, type CamView } from './engine.ts'
 import styles from './Cam.module.css'
 
@@ -24,6 +24,19 @@ export function useSize<T extends HTMLElement>() {
   return [ref, size] as const
 }
 
+/** Drag anywhere on a running curve to move the master phase. */
+export function phaseHandlers(onPhase: ((x: number) => void) | undefined, toPhase: (clientX: number, box: DOMRect) => number) {
+  if (!onPhase) return {}
+  const move = (event: ReactPointerEvent<SVGSVGElement>) => onPhase(toPhase(event.clientX, event.currentTarget.getBoundingClientRect()))
+  return {
+    onPointerDown: (event: ReactPointerEvent<SVGSVGElement>) => { event.currentTarget.setPointerCapture(event.pointerId); move(event) },
+    onPointerMove: (event: ReactPointerEvent<SVGSVGElement>) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) move(event) },
+  }
+}
+
+/** The whole curve stays visible as a faint guide; only the part the master has passed is solid. */
+export function useTrace() { return 'cam-trace-' + useId().replace(/\W/g, '') }
+
 export function rangeOf(values: number[]) {
   let min = Math.min(...values), max = Math.max(...values)
   if (max - min < 1e-9) { const pad = Math.max(Math.abs(max) * 0.25, 1); return { min: min - pad, max: max + pad } }
@@ -32,13 +45,16 @@ export function rangeOf(values: number[]) {
   return { min, max }
 }
 
-export function CamChart({ profile, view = 'position', segment = -1, locked = false, compact = false, onCursor, onSelect, edit }: {
+export function CamChart({ profile, view = 'position', segment = -1, locked = false, compact = false, phase, onPhase, onCursor, onSelect, edit }: {
   profile: CamProfile; view?: CamView; segment?: number; locked?: boolean; compact?: boolean
+  /** Master phase of a running simulation. */
+  phase?: number; onPhase?(x: number): void
   onCursor?(x: number | null): void; onSelect?(segment: number): void; edit?(next: CamProfile | ((p: CamProfile) => CamProfile)): void
 }) {
   const [box, size] = useSize<HTMLDivElement>()
   const [drag, setDrag] = useState<number | null>(null)
   const [cursor, setCursor] = useState<number | null>(null)
+  const trace = useTrace()
   const data = useMemo(() => sample(profile, view, 600), [profile, view])
   // Keep the vertical scale still while dragging, so the node follows the pointer.
   const frozen = useRef<{ min: number; max: number } | null>(null)
@@ -62,13 +78,16 @@ export function CamChart({ profile, view = 'position', segment = -1, locked = fa
     return { px: event.clientX - rect.left, py: event.clientY - rect.top }
   }
   const editable = view === 'position' && !locked && !!edit
-  const path = data.map((d, i) => `${i ? 'L' : 'M'}${xPx(d.x).toFixed(1)},${yPx(d.y).toFixed(1)}`).join('')
+  const path = useMemo(() => data.map((d, i) => `${i ? 'L' : 'M'}${xPx(d.x).toFixed(1)},${yPx(d.y).toFixed(1)}`).join(''),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the mappers depend only on these values.
+    [data, width, height, range.min, range.max, margin.left, margin.top, profile.cycle])
+  const value = phase === undefined ? null : evaluate(profile, phase)
   const zero = yPx(Math.min(range.max, Math.max(range.min, 0)))
   const limit = view === 'velocity' ? profile.vLimit : view === 'acceleration' ? profile.aLimit : 0
   const xStep = profile.cycle >= 100 ? 1 : profile.cycle / 100
   const yStep = Math.max((range.max - range.min) / 100, 0.01)
 
-  return <div ref={box} className={styles.chartBox} data-compact={compact || undefined} data-view={view}>
+  return <div ref={box} className={styles.chartBox} data-compact={compact || undefined} data-view={view} data-phase={phase !== undefined || undefined}>
     {size.width > 0 && <svg width={size.width} height={size.height} role="img" aria-label={`${viewMeta[view].title}曲线`}
       onPointerMove={event => {
         const { px, py } = local(event)
@@ -85,7 +104,7 @@ export function CamChart({ profile, view = 'position', segment = -1, locked = fa
         if (!editable) return
         const result = splitAt(profile, toX(local(event).px))
         if (result) { edit?.(result.profile); onSelect?.(result.segment) }
-      }}>
+      }} {...phaseHandlers(onPhase, (clientX, rect) => toX(clientX - rect.left))}>
       <g className={styles.grid}>
         {compact && <text x={margin.left} y={12}>从轴位移 ({unitText[profile.unit]})</text>}
         {Array.from({ length: xTicks + 1 }, (_, i) => {
@@ -107,8 +126,14 @@ export function CamChart({ profile, view = 'position', segment = -1, locked = fa
         <text x={margin.left + width - 4} y={yPx(v) - 4} textAnchor="end">{v > 0 ? '限值' : '−限值'} {fmt(Math.abs(v), 0)}</text>
       </g>)}
       <path className={styles.area} d={`${path}L${xPx(profile.cycle)},${zero}L${xPx(0)},${zero}Z`} />
-      <path className={styles.curve} d={path} />
-      {cursor !== null && <g className={styles.cursor}>
+      {value && <path className={styles.ghost} d={path} />}
+      {value && <clipPath id={trace}><rect x={0} y={0} width={xPx(phase!)} height={size.height} /></clipPath>}
+      <path className={styles.curve} d={path} {...(value ? { clipPath: `url(#${trace})` } : {})} />
+      {value && <g className={styles.phaseMark}>
+        <line x1={xPx(phase!)} x2={xPx(phase!)} y1={margin.top} y2={margin.top + height} />
+        <circle cx={xPx(phase!)} cy={yPx(pick(value, view))} r={5} />
+      </g>}
+      {!value && cursor !== null && <g className={styles.cursor}>
         <line x1={xPx(cursor)} x2={xPx(cursor)} y1={margin.top} y2={margin.top + height} />
         <circle cx={xPx(cursor)} cy={yPx(Math.min(range.max, Math.max(range.min, pick(evaluate(profile, cursor), view))))} r={3.5} />
       </g>}

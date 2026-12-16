@@ -11,7 +11,7 @@ it('shows page properties without selection and separates name, text, ratio and 
   const page = project.pages[0]!
   const control = newControl('label', [])
   const props = { project, page, selected: undefined, importedNative: false, isWeintek: false, fromTemplate: false, importInfo: null, preview: false,
-    onUpdatePage: vi.fn(), onResizeScreen: vi.fn(), onUpdateControl: vi.fn(), onDuplicateControl: vi.fn(), onRemoveControl: vi.fn(), onLayerControl: vi.fn(), onOpenVariables: vi.fn(), onSnapshot: vi.fn() }
+    onUpdatePage: vi.fn(), onResizeScreen: vi.fn(), onUpdateControl: vi.fn(), onDuplicateControl: vi.fn(), onRemoveControl: vi.fn(), onLayerControl: vi.fn(), onSnapshot: vi.fn() }
   const view = render(<PropertyInspector {...props} />)
   expect(screen.getByRole('textbox', { name: '画面名称' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: /变量/ })).toBeNull()

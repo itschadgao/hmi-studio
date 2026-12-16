@@ -3,6 +3,7 @@ import { ColorField, Disclosure, KitButton, NumberField, Select, Tabs, TextField
 import { IconChevronUpOutlineRegular, IconChevronDownOutlineRegular, IconCopyOutlineRegular, IconTrashOutlineRegular } from '../../ui-primitives.ts'
 import { controlKindLabel, type Action, type Control, type Page, type Project } from '../domain/model.ts'
 import type { NativeImportInfo } from '../domain/live.ts'
+import type { ProjectVariableChoices } from '../variables/linkVariable.ts'
 import { fieldCompatibility } from '../platformCapabilities.ts'
 import { inspectorText as t } from '../locale.ts'
 import { CanvasIcon, ControlKindIcon } from './icons.tsx'
@@ -27,8 +28,9 @@ export interface PropertyInspectorProps {
   readonly onDuplicateControl: (id: string) => void
   readonly onRemoveControl: (id: string) => void
   readonly onLayerControl: (id: string, dir: 1 | -1) => void
-  readonly onOpenVariables: () => void
   readonly onSnapshot: () => void
+  /** Variables of the project's variable centre; picking one the screen lacks adds and links it. */
+  readonly projectVariables?: ProjectVariableChoices
 }
 
 function SavedGroup({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -112,7 +114,29 @@ export function PropertyInspector(props: PropertyInspectorProps) {
   const hasTypography = !!first && controls.every(control => typographyKinds.has(control.kind))
   const bindingType = controls.every(control => control.kind === 'status') ? 'switch'
     : controls.every(control => control.kind !== 'status') ? 'number' : undefined
-  const values = project.variables.map(variable => ({ id: variable.name, name: variable.name, type: variable.type }))
+  const shared = props.projectVariables
+  const inCenter = new Map(shared?.linked)
+  const own = project.variables.map(variable => {
+    const name = inCenter.get(variable.name)
+    return { id: variable.name, name: name && name !== variable.name ? `${variable.name}（${name}）` : variable.name, type: variable.type,
+      section: name ? t.projectVariables : shared ? t.screenVariables : undefined }
+  })
+  const values = [
+    ...own.filter(item => item.section === t.projectVariables),
+    ...(shared?.available ?? []).map(item => ({ ...item, section: t.projectVariables })),
+    ...own.filter(item => item.section !== t.projectVariables),
+  ]
+  // A screen variable is used directly; a project variable is added to the screen in the same undo step.
+  const pickVariable = (value: string, assign: (control: Control, name: string) => void): void => {
+    if (shared?.available.some(item => item.id === value)) {
+      const ids = new Set(controls.map(control => control.id))
+      void shared.link(value, (draft, name) => {
+        for (const item of draft.pages.find(candidate => candidate.id === page?.id)?.controls ?? []) if (ids.has(item.id)) assign(item, name)
+      })
+    } else update(control => assign(control, value))
+  }
+  const variableHint = shared && (shared.busy || shared.message) &&
+    <small className={styles.compatibilityHint} role="status">{shared.busy ? t.linkingVariable : shared.message}</small>
   const updateAction = (transform: (action: Action) => Action): void => {
     if (editable('action')) update(control => { control.action = transform(control.action) })
   }
@@ -147,10 +171,12 @@ export function PropertyInspector(props: PropertyInspectorProps) {
   </>
   const bindings = first && <>
     {canBind && <SavedGroup id="bindings" title={t.bindings}>
-      <VariablePicker label={t.boundVariable} value={mixed('binding') ? '' : first.binding}
-        variables={values} {...(bindingType ? { type: bindingType } : {})}
-        disabled={!editable('binding') || bindingType === undefined}
-        onChange={value => change('binding', value)} onCreate={props.onOpenVariables} />
+      <div className={inspectorStyles.textField}><span>{t.boundVariable}</span>
+        <VariablePicker label={t.boundVariable} value={mixed('binding') ? '' : first.binding}
+          variables={values} {...(bindingType ? { type: bindingType } : {})} emptyText={t.noProjectVariables}
+          disabled={!editable('binding') || bindingType === undefined || shared?.busy}
+          onChange={value => { if (editable('binding')) pickVariable(value, (control, name) => { control.binding = name }) }} /></div>
+      {variableHint}
       {controls.every(control => control.kind !== 'status') && <>
         <CommitText key={identity + ':unit'} label={t.unit} value={first.unit} mixed={mixed('unit')}
           disabled={!editable('unit')} commit={value => change('unit', value)} />
@@ -174,9 +200,11 @@ export function PropertyInspector(props: PropertyInspectorProps) {
         value={first.action.pageId} options={project.pages.map(item => ({ value: item.id, label: item.name }))}
         disabled={!editable('action')} onChange={value => updateAction(action => ({ ...action, pageId: value }))} />}
       {controls.every(control => control.action.kind === 'set') && <>
-        <VariablePicker label={t.actionVariable} value={first.action.variable}
-          variables={values.filter(variable => variable.type !== 'string')} disabled={!editable('action')}
-          onChange={value => updateAction(action => ({ ...action, variable: value }))} onCreate={props.onOpenVariables} />
+        <div className={inspectorStyles.textField}><span>{t.actionVariable}</span>
+          <VariablePicker label={t.actionVariable} value={first.action.variable} emptyText={t.noProjectVariables}
+            variables={values.filter(variable => variable.type !== 'string')} disabled={!editable('action') || shared?.busy}
+            onChange={value => { if (editable('action')) pickVariable(value, (control, name) => { control.action = { ...control.action, variable: name } }) }} /></div>
+        {variableHint}
         <NumberField label={t.actionValue} value={first.action.value} disabled={!editable('action')}
           onChange={value => updateAction(action => ({ ...action, value }))} />
       </>}

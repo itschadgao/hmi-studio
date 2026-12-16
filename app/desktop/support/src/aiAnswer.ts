@@ -455,7 +455,7 @@ function renderAnswer(
 
     const outputs = createActionMenu("整理结果", [
       { label: "客户答复", run: () => actions.onStartReply(record.id) },
-      { label: "服务报告", run: () => actions.onStartReport(record.id) },
+      { label: "故障排查报告", run: () => actions.onStartReport(record.id) },
       { label: "编写案例", run: () => actions.onStartCase(record.id) },
     ]);
     outputs.classList.add("record-output-menu");

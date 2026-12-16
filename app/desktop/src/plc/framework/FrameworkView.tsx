@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { TextField } from '../../ui-kit/index.tsx'
 import { IconCheckCircleOutlineRegular, IconWarningTriangleOutlineRegular } from '../../ui-primitives.ts'
 import { errorText } from '../api.ts'
+import { CodeView } from '../CodeView.tsx'
 import plc from '../Plc.module.css'
 import {
   entryText, kindText, templateApi,
@@ -137,6 +138,6 @@ export function SourcePane({ preview, name, empty }: { preview: FrameworkPreview
   return <div className={styles.sourcePane}>
     <p className={styles.sourceTitle}>{source.title}</p>
     {source.hint && <p className={styles.hint}>{source.hint}</p>}
-    <pre className={plc.source} aria-label="源码">{source.text || '（CODESYS 中实例在全局变量列表里声明，没有单独的块）'}</pre>
+    <CodeView label="源码" source={source.text || '（CODESYS 中实例在全局变量列表里声明，没有单独的块）'} plain={!source.text} />
   </div>
 }

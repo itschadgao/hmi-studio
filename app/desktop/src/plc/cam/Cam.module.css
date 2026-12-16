@@ -138,16 +138,24 @@
 .issues button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .issues button:hover { color: var(--studio-specific-hmi-accent); text-decoration: underline; }
 
-/* Simulation */
-.sim { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 8px; overflow: auto; }
-.simCanvas { flex: none; }
-.simSide { display: grid; gap: 10px; flex: 0 1 250px; min-width: 200px; }
-.simSide [role=group], .simSide > div:last-child { flex-wrap: wrap; }
-.slide { display: grid; grid-template-columns: 28px auto; grid-template-rows: auto auto; column-gap: 8px; height: 84px; align-content: space-between; font-size: var(--studio-text-caption); color: var(--studio-alias-label-secondary); font-variant-numeric: tabular-nums; }
-.slideTrack { grid-row: 1 / 3; position: relative; height: 84px; border-radius: 6px; background: var(--studio-alias-interactive-bg-hover); box-shadow: inset 0 0 0 .5px var(--studio-alias-border-l2); }
-.slideBlock { position: absolute; left: 3px; right: 3px; height: 28px; border-radius: 4px; background: var(--cam-v); }
-.phase { display: grid; gap: 4px; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
-.phase input { width: 100%; accent-color: var(--studio-specific-hmi-accent); }
+/* Simulation: the cam disc and its curves share one master phase. */
+.sim {
+  flex: 1; min-width: 0; min-height: 0; overflow: auto; display: grid; gap: 6px 12px; padding: 0 8px;
+  grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: minmax(200px, 1fr) auto auto;
+}
+.simCanvas { align-self: center; }
+.simCurve { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; min-height: 0; }
+.simCurve > .chartBox { width: 100%; }
+.simControls, .simValues { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0; }
+.simControls input { flex: 1; min-width: 120px; accent-color: var(--studio-specific-hmi-accent); }
+.simValues { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: var(--studio-text-footnote); }
+.simValues > div { display: flex; flex-wrap: wrap; gap: 0 6px; min-width: 0; }
+.simValues dt { color: var(--studio-alias-label-secondary); }
+.simValues dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chartBox[data-phase] > svg { cursor: ew-resize; touch-action: none; }
+.ghost { fill: none; stroke: var(--cam-color, var(--cam-s)); stroke-width: 1.5; opacity: .28; }
+.phaseMark line { stroke: var(--cam-color); stroke-width: 1; opacity: .6; }
+.phaseMark circle, .multiDot { fill: var(--cam-color); stroke: var(--studio-alias-bg-layer-1); stroke-width: 1.5; }
 
 /* Dialogs */
 .newDialog { display: grid; gap: 14px; width: min(580px, 84vw); }
@@ -186,6 +194,7 @@
 }
 @container (max-width: 780px) {
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: 620px auto; overflow: auto; }
+  .simValues { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .main { min-height: 0; overflow: hidden; }
   .main { box-shadow: inset 0 -.5px 0 var(--studio-alias-border-l2); }
 }

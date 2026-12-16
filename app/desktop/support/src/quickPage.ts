@@ -140,7 +140,7 @@ export function createQuickPage(container: HTMLElement, opts: QuickPageOptions):
   const emptyIcon = el("div", "qk-empty-icon");
   emptyIcon.setAttribute("aria-hidden", "true");
   emptyIcon.append(icon(FolderOpen, 28));
-  emptyBox.append(emptyIcon, el("p", "qk-empty-text", "在系统设置 → 技术支持 → 资源包加载本机资料"));
+  emptyBox.append(emptyIcon, el("p", "qk-empty-text", "在系统设置 → 资源包加载本机资料"));
 
   const body = el("div", "qk-body");
   const fulltext = createQuickFulltext(opts.onOpenText);

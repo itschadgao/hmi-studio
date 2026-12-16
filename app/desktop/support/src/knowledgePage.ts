@@ -35,7 +35,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from "./icons";
-import { ListTree, Table } from './lucide';
+import { ListTree } from './lucide';
 import { showToast } from "./ui";
 import { formatPageLabel } from "./pageLabel";
 import { createEmptyState } from "./emptyState";
@@ -125,9 +125,8 @@ export class KnowledgePageController {
   private tabsPackId: string | null | undefined;
   private tabPanels = new Map<KnowledgeTab, HTMLElement>();
 
-  // ---- 左栏：文档列表 + 故障代码表入口 ----
+  // ---- 左栏：文档列表 ----
   private docFilterInput!: HTMLInputElement;
-  private codesRowEl!: HTMLButtonElement;
   private docsListEl!: HTMLElement;
   /** 资料库按系列过滤（F61）：null = 全部；"未分系列"也是一个系列 */
   private seriesFilter: string | null = null;
@@ -143,7 +142,8 @@ export class KnowledgePageController {
   private outlineTitleEl!: HTMLSpanElement;
   private outlineBtn!: HTMLButtonElement;
   private outlinePopEl!: HTMLElement;
-  private outlineOpen = false;
+  /** 是否显示目录栏：默认显示，只由“目录”按钮切换，选章节、切手册都不改变它 */
+  private outlineOpen = true;
   private outlineSearchInput!: HTMLInputElement;
   private outlineTreeEl!: HTMLElement;
   private readScrollEl!: HTMLElement;
@@ -222,7 +222,7 @@ export class KnowledgePageController {
   // 两栏框架（左列表 / 右主区）
   // ==========================================================================
 
-  /** 左栏：标题（资料库）+ 资源包名称 / 版本 + 文档筛选框 + 故障代码表入口 + 文档列表 */
+  /** 左栏：标题（资料库）+ 资源包名称 / 版本 + 文档筛选框 + 文档列表（故障代码在「故障码与参数」查找） */
   private buildSide(parent: HTMLElement): void {
     const side = document.createElement("aside");
     side.className = "kb-side";
@@ -251,27 +251,6 @@ export class KnowledgePageController {
     this.seriesBarEl.className = "kb-series-bar";
     this.seriesBarEl.hidden = true;
     side.appendChild(this.seriesBarEl);
-
-    // 故障代码表入口：和文档行同样式，放在列表最上面
-    this.codesRowEl = document.createElement("button");
-    this.codesRowEl.type = "button";
-    this.codesRowEl.className = "kb-doc-row kb-codes-row";
-    this.codesRowEl.hidden = true;
-    const codesTop = document.createElement("div");
-    codesTop.className = "kb-doc-row-top";
-    const codesName = document.createElement("span");
-    codesName.className = "kb-doc-name";
-    codesName.textContent = "故障代码表";
-    codesTop.appendChild(codesName);
-    const codesMeta = document.createElement("div");
-    codesMeta.className = "kb-doc-meta";
-    const codesMetaText = document.createElement("span");
-    codesMetaText.className = "kb-doc-meta-text";
-    codesMetaText.textContent = "按代码或名称查找";
-    codesMeta.appendChild(codesMetaText);
-    this.codesRowEl.append(codesTop, codesMeta);
-    this.codesRowEl.addEventListener("click", () => this.switchTab("codes"));
-    side.appendChild(this.codesRowEl);
 
     this.docsListEl = document.createElement("div");
     this.docsListEl.className = "kb-pane-scroll kb-docs-list";
@@ -308,11 +287,7 @@ export class KnowledgePageController {
         panel.hidden = key !== this.activeTab;
       }
     }
-    this.codesRowEl.classList.toggle("is-active", this.activeTab === "codes");
     this.syncDocRowActive();
-    if (this.activeTab !== "browse") {
-      this.setOutlineOpen(false);
-    }
   }
 
   /** 文档行的选中态：只有在"手册阅读"面板时，当前文档才高亮 */
@@ -347,11 +322,9 @@ export class KnowledgePageController {
     // 手册阅读：清空列表与阅读区
     this.browseEmptyEl.style.display = hasPack ? "none" : "flex";
     this.readColEl.style.display = hasPack ? "" : "none";
-    this.codesRowEl.hidden = !hasPack;
     this.docs = [];
     this.docRowEls.clear();
     this.selectedDocId = null;
-    this.setOutlineOpen(false);
     this.setOutlineTitle(null);
     this.outlineEntries = null;
     this.activeOutlineNode = null;
@@ -420,7 +393,7 @@ export class KnowledgePageController {
     this.browseEmptyEl = createEmptyState({
       icon: "package",
       title: "还没有打开资源包",
-      description: "在系统设置 → 技术支持 → 资源包加载本机资料",
+      description: "在系统设置 → 资源包加载本机资料",
     });
     this.browseEmptyEl.classList.add("kb-tab-empty");
     panel.appendChild(this.browseEmptyEl);
@@ -434,14 +407,14 @@ export class KnowledgePageController {
     bar.className = "kb-read-bar";
     this.outlineTitleEl = document.createElement("span");
     this.outlineTitleEl.className = "kb-read-bar-title";
-    this.setOutlineTitle(null);
     this.outlineBtn = document.createElement("button");
     this.outlineBtn.type = "button";
     this.outlineBtn.className = "btn kb-outline-btn";
-    this.outlineBtn.setAttribute("aria-haspopup", "true");
-    this.outlineBtn.setAttribute("aria-expanded", "false");
     this.outlineBtn.append(icon(ListTree, 14), document.createTextNode("目录"));
-    this.outlineBtn.addEventListener("click", () => this.setOutlineOpen(!this.outlineOpen));
+    this.outlineBtn.addEventListener("click", () => {
+      this.outlineOpen = !this.outlineOpen;
+      this.syncOutline(true);
+    });
     bar.append(this.outlineTitleEl, this.outlineBtn);
     this.readColEl.appendChild(bar);
 
@@ -450,11 +423,10 @@ export class KnowledgePageController {
     this.readScrollEl.className = "kb-pane-scroll kb-read-scroll";
     this.readColEl.appendChild(this.readScrollEl);
 
-    // 章节目录：浮出面板，点外面或 Esc 收回，点章节后自动收回
+    // 章节目录：常驻在原文右侧，读正文时可以随时跳到别的章节
     this.outlinePopEl = document.createElement("div");
     this.outlinePopEl.className = "kb-outline-pop";
     this.outlinePopEl.setAttribute("aria-label", "章节目录");
-    this.outlinePopEl.hidden = true;
     const searchBox = document.createElement("div");
     searchBox.className = "kb-outline-search-box";
     this.outlineSearchInput = document.createElement("input");
@@ -469,45 +441,27 @@ export class KnowledgePageController {
     this.outlineTreeEl.className = "kb-pane-scroll kb-outline-tree";
     this.outlinePopEl.appendChild(this.outlineTreeEl);
     this.readColEl.appendChild(this.outlinePopEl);
+    this.setOutlineTitle(null);
 
     panel.appendChild(this.readColEl);
   }
 
-  /** 打开或收起章节目录浮层；打开时挂外部点击和 Esc，收起时摘掉 */
-  private setOutlineOpen(open: boolean): void {
-    if (open === this.outlineOpen) return;
-    this.outlineOpen = open;
-    this.outlinePopEl.hidden = !open;
-    this.outlineBtn.classList.toggle("is-active", open);
-    this.outlineBtn.setAttribute("aria-expanded", String(open));
-    if (open) {
-      document.addEventListener("mousedown", this.onOutlineOutside, true);
-      document.addEventListener("keydown", this.onOutlineKey, true);
-      this.outlineSearchInput.focus();
-    } else {
-      document.removeEventListener("mousedown", this.onOutlineOutside, true);
-      document.removeEventListener("keydown", this.onOutlineKey, true);
-    }
+  /** 目录栏只在打开了手册、且没有被按钮收起时显示 */
+  private syncOutline(hasDocument: boolean): void {
+    const shown = hasDocument && this.outlineOpen;
+    this.outlinePopEl.hidden = !shown;
+    this.readColEl.classList.toggle("has-outline", shown);
+    this.outlineBtn.classList.toggle("is-active", shown);
+    this.outlineBtn.setAttribute("aria-expanded", String(shown));
+    this.outlineBtn.title = shown ? "收起目录" : "显示目录";
   }
-
-  private onOutlineOutside = (e: MouseEvent): void => {
-    const target = e.target as Node | null;
-    if (target && (this.outlinePopEl.contains(target) || this.outlineBtn.contains(target))) return;
-    this.setOutlineOpen(false);
-  };
-
-  private onOutlineKey = (e: KeyboardEvent): void => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      this.setOutlineOpen(false);
-    }
-  };
 
   /** 阅读工具条显示当前手册名；没选手册时显示提示 */
   private setOutlineTitle(doc: DocumentInfo | null): void {
     this.outlineTitleEl.textContent = doc?.title ?? "手册索引";
     this.outlineTitleEl.classList.toggle("index-title", !doc);
     this.outlineTitleEl.title = doc?.title ?? "";
+    this.syncOutline(!!doc);
   }
 
   private async loadDocuments(): Promise<void> {
@@ -618,7 +572,6 @@ export class KnowledgePageController {
       const context = await chunkContext(chunkId, 0, 0, source ?? doc.pack_source);
       const target = context?.find(c => c.is_target && c.chunk_id === chunkId);
       if (!target || !current() || readSeq !== this.readSeq) return false;
-      this.setOutlineOpen(false);
       await this.startReading(target.ordinal, term);
       return current();
     } catch {
@@ -782,19 +735,6 @@ export class KnowledgePageController {
       root.appendChild(section);
     }
 
-    // 故障代码表入口：有代码表时显示，点击打开故障代码表
-    if (stats && stats.fault_codes > 0) {
-      const codes = document.createElement("button");
-      codes.type = "button";
-      codes.className = "kb-ov-codes";
-      codes.appendChild(icon(Table, 16));
-      const text = document.createElement("span");
-      text.textContent = `故障代码表 · ${stats.fault_codes.toLocaleString()} 个代码`;
-      codes.appendChild(text);
-      codes.addEventListener("click", () => this.switchTab("codes"));
-      root.appendChild(codes);
-    }
-
     return root;
   }
 
@@ -844,7 +784,6 @@ export class KnowledgePageController {
     this.selectedDocId = docId;
     this.setOutlineTitle(this.docs.find(d => d.document_id === docId) ?? null);
     this.syncDocRowActive();
-    this.setOutlineOpen(false);
     this.activeOutlineNode = null;
     this.outlineSearchInput.value = "";
     this.outlineEntries = null;
@@ -864,8 +803,6 @@ export class KnowledgePageController {
       this.applyOutlineFilter();
       if (this.selectedDocId === docId) {
         this.resetReadPane("在“目录”里选择一个章节开始阅读", true);
-        // 刚选手册还没读章节时直接展开目录，省一次点击（F58 核对补）
-        this.setOutlineOpen(true);
       }
     } catch (err) {
       if (seq !== this.outlineSeq || this.selectedDocId !== docId) return;
@@ -1059,7 +996,6 @@ export class KnowledgePageController {
     }
     if (node.entry) {
       this.setActiveOutlineRow(node);
-      this.setOutlineOpen(false);
       void this.startReading(node.entry.first_ordinal);
     }
   }
@@ -1452,7 +1388,7 @@ export class KnowledgePageController {
     this.codesEmptyEl = createEmptyState({
       icon: "package",
       title: "还没有打开资源包",
-      description: "在系统设置 → 技术支持 → 资源包加载本机资料",
+      description: "在系统设置 → 资源包加载本机资料",
     });
     this.codesEmptyEl.classList.add("kb-tab-empty");
     panel.appendChild(this.codesEmptyEl);

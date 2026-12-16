@@ -300,6 +300,17 @@ export function createProjectController(api = hmiApi, workspaceId = 'local') {
     }
   })
 
+  /** Save now, waiting for an autosave that is already on its way. */
+  const saveNow = async (): Promise<boolean> => {
+    const id = projectRef.current?.id
+    for (let attempt = 0; attempt < 100 && projectRef.current?.id === id; attempt++) {
+      if (await save()) return projectRef.current?.id === id
+      if (!savingRef.current && (saveFailed || remotePendingRef.current)) return false
+      await new Promise(resolve => setTimeout(resolve, 60))
+    }
+    return false
+  }
+
   const scheduleSave = (() => {
     clearTimeout(saveTimerRef.current)
     if (!autosavePaused && !remotePendingRef.current) {
@@ -770,6 +781,7 @@ export function createProjectController(api = hmiApi, workspaceId = 'local') {
     exitProject,
     pauseAutosave,
     save,
+    saveNow,
     mutateProject,
     pushSnapshot,
     undo,

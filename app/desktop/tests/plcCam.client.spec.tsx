@@ -41,6 +41,38 @@ describe('cam curve editor', () => {
     expect(screen.getByRole('heading', { name: '分段 01' })).toBeTruthy()
   })
 
+  it('runs the cam and traces its curve with the same master phase', async () => {
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private report: (entries: unknown[]) => void) {}
+      observe() { this.report([{ contentRect: { width: 560, height: 240 } }]) }
+      disconnect() {}
+    })
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (step: FrameRequestCallback) => frames.push(step))
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    backend()
+    const { container } = render(<CamModule />)
+    await screen.findByRole('table', { name: '分段' })
+    fireEvent.click(screen.getByRole('button', { name: '机构仿真' }))
+    const traced = () => Number(container.querySelector('clipPath rect')!.getAttribute('width'))
+    const phase = screen.getByRole('slider', { name: '主轴相位' }) as HTMLInputElement
+    const start = traced()
+    frames.length = 0
+    fireEvent.click(screen.getByRole('button', { name: '运行' }))
+    // 60 rpm turns 90° in a quarter of a second. The first frame only sets the clock.
+    act(() => { frames.shift()!(1000) })
+    act(() => { frames.shift()!(1250) })
+    expect(Number(phase.value)).toBeCloseTo(90)
+    expect(traced()).toBeGreaterThan(start)
+    fireEvent.click(screen.getByRole('button', { name: '暂停' }))
+    fireEvent.click(within(screen.getByRole('group', { name: '仿真曲线' })).getByRole('button', { name: '四图联动' }))
+    expect(Number(phase.value)).toBeCloseTo(90)
+    expect(container.querySelectorAll('circle')).toHaveLength(4)
+    fireEvent.click(screen.getByRole('button', { name: '回到 0°' }))
+    expect(traced()).toBe(start)
+  })
+
   it('changes a segment law, shows the shock and saves it', async () => {
     const calls = backend()
     render(<CamModule />)

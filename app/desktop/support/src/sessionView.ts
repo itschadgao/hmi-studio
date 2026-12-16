@@ -7,6 +7,7 @@ import './styles/session-view.css';
 import { Wrench, BookOpen, PenLine, FolderArchive, MoreHorizontal, ChevronLeft, List } from './lucide';
 import { icon } from './icons';
 import { createComposer, type ComposerHandle, type ComposerSubmit } from './composer';
+import { createActionMenu } from './actionMenu';
 import { createSidePanel, SIDE_TAB_LABELS, type SidePanelHandle, type SideTab, type DocumentStudioContext, type DocumentStudioMode } from './sidePanel';
 import { renderTroubleshootTurn, renderLookupTurn, renderLinkTurn, type TurnActions } from './turnViews';
 import { deviceHandoff } from './deviceHandoff';
@@ -106,12 +107,15 @@ export function createSessionView(opts: SessionViewOptions): SessionViewHandle {
     tabs.set(tab, action);
     artifactTabs.append(action);
   }
-  ticketToolbar.append(queueButton, artifactTabs);
+  const documentMenu = createActionMenu('生成文档', ([
+    ['report', '故障排查报告（Word）'], ['eightd', '8D 报告（Word）'], ['ppt', '故障复盘 8D（PPT）'],
+  ] as const).map(([mode, label]) => ({ label, run: () => openDocument(mode) })));
+  ticketToolbar.append(queueButton, artifactTabs, documentMenu);
   const headWrap = div('sv-head'); headWrap.append(ticketToolbar, trail, header.element, facts);
   /** 会话标题输入框（可编辑标题，只读时显示省略号） */
   const title = header.titleInput as HTMLInputElement;
   const stream = div('sv-stream'); const banner = div('sv-demo', '演示资源包 — 内容为虚构示例，不可用于实际排查'); banner.hidden = true;
-  const packPrompt = div('sv-pack-prompt', '当前未加载手册。仍可跟进工单，后续可在「设置 → 技术支持 → 资源包」中加载。');
+  const packPrompt = div('sv-pack-prompt', '当前未加载手册。仍可跟进工单，后续可在「设置 → 资源包」中加载。');
   const handoff = div('device-source');
   const turns = div('sv-turns'); stream.append(handoff, banner, packPrompt, turns);
   const bottom = div('sv-bottom'); center.append(headWrap, stream, bottom); root.append(center);
@@ -139,7 +143,6 @@ export function createSessionView(opts: SessionViewOptions): SessionViewHandle {
     return {
       ticketLayout: ticketLayout(),
       confirmReplace: () => ask('替换草稿？', '切换排查记录会覆盖当前草稿的手工修改。', '替换'),
-      onDocumentStudio: opts.onDocumentStudio,
       onTabChange: syncArtifactTabs,
       onOpenParam: opts.onOpenParam,
       onOpenFaultCode: opts.onOpenFaultCode,
@@ -181,6 +184,10 @@ export function createSessionView(opts: SessionViewOptions): SessionViewHandle {
     side.collapse(false);
     const id = defaultRecordId();
     if (tab === 'reply' && id !== null) void showEditor('reply', id);
+  }
+  /** 服务报告和演示文稿只在「文档输出」编辑，默认带入最近一次排查。 */
+  function openDocument(mode: DocumentStudioMode, recordId = defaultRecordId()): void {
+    if (detail) opts.onDocumentStudio?.(mode, { sessionId: detail.session.id, recordId });
   }
   // 窗口或面板宽度变了，重新判断其他会话要不要覆盖模式
   new ResizeObserver(() => updateSideLayout()).observe(root);
@@ -338,7 +345,7 @@ export function createSessionView(opts: SessionViewOptions): SessionViewHandle {
         void side.showSource({ ...hit, pack_source }, highlight).catch(err => showToast('打开原文失败：' + err, 'error'));
       },
       onRate: (id, rating) => { void rate(id, rating); },
-      onStartReport: id => { void showEditor('report', id); },
+      onStartReport: id => openDocument('report', id),
       onStartCase: id => { void showEditor('case', id); },
       onStartReply: id => { void showEditor('reply', id); },
     };
@@ -384,7 +391,7 @@ export function createSessionView(opts: SessionViewOptions): SessionViewHandle {
         }).sort((a, b) => a.num - b.num));
       },
       onRate: (id, rating) => { void rate(id, rating); },
-      onStartReport: id => { void showEditor('report', id); },
+      onStartReport: id => openDocument('report', id),
       onStartCase: id => { void showEditor('case', id); },
       onStartReply: id => { void showEditor('reply', id); },
     };
@@ -395,10 +402,9 @@ export function createSessionView(opts: SessionViewOptions): SessionViewHandle {
     showToast('已将实测反馈填入输入框，请核对后检索', 'info');
     composer?.setText(prompt);
   }
-  async function showEditor(kind: 'report' | 'case' | 'reply', id: number): Promise<void> {
+  async function showEditor(kind: 'case' | 'reply', id: number): Promise<void> {
     try {
-      if (kind === 'report') await side.showReport(id);
-      else if (kind === 'case') await side.showCase(id);
+      if (kind === 'case') await side.showCase(id);
       else await side.showReply(id);
     } catch (err) { showToast(`打开编辑面板失败：${err}`, 'error'); }
   }
@@ -438,12 +444,12 @@ export function createSessionView(opts: SessionViewOptions): SessionViewHandle {
       const rec = turn.record_id === null ? null : cached === undefined ? await getRecord(turn.record_id) : cached;
       if (!rec) return { node: missing() };
       if (turn.kind === 'troubleshoot') return { node: renderRecord(rec) };
-      return { node: renderLinkTurn(turn.kind, productRecord(rec)), linked: { kind: turn.kind, id: rec.id } };
+      return { node: renderLinkTurn(turn.kind, productRecord(rec), () => openDocument('report', rec.id)), linked: { kind: turn.kind, id: rec.id } };
     } catch { return { node: turn.kind === 'lookup' ? createEmptyState({ icon: 'file-x', title: '这一轮的资料检索结果无法读取' }) : missing() }; }
   }
   function configureBottom(kind: SessionKind, initial?: ComposerSubmit): void {
     bottom.replaceChildren(); composer = null;
-    if (kind === 'report' || kind === 'case') { bottom.append(div('sv-muted', '在右侧面板编辑；要基于另一次排查，请新建会话')); return; }
+    if (kind === 'report' || kind === 'case') { bottom.append(div('sv-muted', (kind === 'report' ? '在「文档输出」编辑服务报告；' : '在右侧面板编辑；') + '要基于另一次排查，请新建会话')); return; }
     const c = createComposer({ kinds: ['troubleshoot', 'lookup'], initialKind: initial?.kind === 'lookup' || initial?.kind === 'troubleshoot' ? initial.kind : kind, defaults: initial?.params, onSubmit: send });
     composer = c; c.setPackSeries(pack?.product_series ?? []); bottom.append(c.element);
     draftChanged();
@@ -476,7 +482,7 @@ export function createSessionView(opts: SessionViewOptions): SessionViewHandle {
       turns.append(result.node);
       if (result.linked) last = result.linked;
     }
-    if (last) await showEditor(last.kind, last.id);
+    if (last?.kind === 'case') await showEditor('case', last.id);
     else if ((loaded.session.kind === 'report' || loaded.session.kind === 'case') && !loaded.turns.some(t => t.kind === 'report' || t.kind === 'case')) await showRecordPicker(loaded.session.kind);
     if (ticketLayout()) stream.scrollTop = 0;
     else scrollDown();
@@ -508,7 +514,7 @@ export function createSessionView(opts: SessionViewOptions): SessionViewHandle {
     if (!detail) return; const id = detail.session.id; for (const b of card.querySelectorAll('button')) b.disabled = true;
     try {
       const turn = await sessionLinkRecord(id, kind, recordId, localIsoNow()); opts.onSessionsChanged(); if (detail?.session.id !== id) return;
-      const rendered = await renderTurn(turn); card.replaceWith(rendered.node); await showEditor(kind, recordId); scrollDown();
+      const rendered = await renderTurn(turn); card.replaceWith(rendered.node); if (kind === 'report') openDocument('report', recordId); else await showEditor(kind, recordId); scrollDown();
     } catch (err) { if (detail?.session.id === id) showLinkError(kind, recordId, String(err), card); }
   }
   function showLinkError(kind: 'report' | 'case', id: number, error: string, replace?: HTMLElement): void {

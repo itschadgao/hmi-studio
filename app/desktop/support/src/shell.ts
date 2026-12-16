@@ -16,6 +16,8 @@ const views = [
 const library = [
   ['library', '手册资料'], ['quick', '故障码与参数'], ['cases', '案例库'],
 ] as const
+/** Pages that search nothing: the product range has no effect there. */
+const unscoped = new Set<ViewKey>(['project', 'docs', 'analytics', 'help'])
 export type ViewKey = typeof views[number][0] | typeof library[number][0] | 'session' | 'help' | 'intake' | 'device'
 
 interface ShellOptions {
@@ -181,16 +183,19 @@ export function initShell(root: HTMLElement, opts: ShellOptions) {
   layout.append(bar, content)
   root.replaceChildren(layout)
 
+  let current: ViewKey = 'tickets'
   function setView(view: ViewKey) {
-    const current = libraryTabs.has(view) ? 'library' : view === 'session' || view === 'intake' ? 'tickets' : view
-    for (const [key, el] of tabs) markCurrent(el, key === current)
+    const section = libraryTabs.has(view) ? 'library' : view === 'session' || view === 'intake' ? 'tickets' : view
+    for (const [key, el] of tabs) markCurrent(el, key === section)
     for (const [key, el] of libraryTabs) markCurrent(el, key === view)
     for (const [key, panel] of containers) panel.hidden = key !== view
     markCurrent(help, view === 'help')
     libraryBar.hidden = !libraryTabs.has(view)
-    scope.hidden = scope.options.length < 3
-    newTicket.hidden = view === 'intake' || view === 'device'
-    const tab = tabs.get(current)
+    current = view
+    scope.hidden = scope.options.length < 3 || unscoped.has(view)
+    // Pages with their own intake action, and pages about finished work, leave the bar to navigation.
+    newTicket.hidden = view === 'intake' || view === 'device' || unscoped.has(view)
+    const tab = tabs.get(section)
     if (tab && primary.scrollWidth > primary.clientWidth) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
   setView('tickets')
@@ -209,7 +214,7 @@ export function initShell(root: HTMLElement, opts: ShellOptions) {
     updatePackStatus(pack: PackInfoDto | null) {
       demo.hidden = !pack?.demo
       const members = pack?.members ?? []
-      scope.hidden = members.length < 2
+      scope.hidden = members.length < 2 || unscoped.has(current)
       previous = pack?.filter ?? 'all'
       replaceSelectOptions(scope, new Option('全部产品（' + members.length + '）', 'all'),
         ...members.map(member => new Option(lineLabel(member.line), member.line)))

@@ -10,6 +10,7 @@ import type { ExportTask } from './export/tracker.ts'
 import type { CommandUiAccess } from './commandUi.tsx'
 import { hmiText } from './locale.ts'
 import type { Job } from './domain/model.ts'
+import { useProjectVariableChoices } from './variables/linkVariable.ts'
 import { useHmiProjectVariables } from './variables/projectSimulation.ts'
 import styles from './components/Workbench.module.css'
 
@@ -80,14 +81,17 @@ export function Screen({ documentId, useControllerState, usePublicWorkbench, use
     onTriggerValueChange={(name, value) => state.setValues(previous => ({ ...previous, [name]: value }))} />
 }
 
-export function Properties({ useControllerState, usePublicWorkbench, run }: Injected) {
+export function Properties({ useControllerState, usePublicWorkbench }: Injected) {
   const state = useControllerState(value => value)
   const ids = usePublicWorkbench(value => value.selectedIds)
+  const workspaceId = usePublicWorkbench(value => value.workspaceId)
+  const projectVariables = useProjectVariableChoices(workspaceId, state)
   if (!state.project) return null
   const selected = state.page?.controls.filter(control => ids.includes(control.id)) ?? []
   return <PropertyInspector project={state.project} page={state.page} selected={state.selected} selectedControls={selected}
     importedNative={state.importedNative} isWeintek={state.isWeintek} fromTemplate={state.fromTemplate}
     importInfo={state.importInfo} preview={state.preview}
+    {...(projectVariables ? { projectVariables } : {})}
     onUpdatePage={patch => state.updatePage(page => { Object.assign(page, patch) })}
     {...(state.project.targetPlatform === 'flexem' ? {} : { onResizeScreen: state.resizeScreen })}
     onUpdateControl={state.updateControl} onDuplicateControl={state.duplicateControl} onRemoveControl={state.removeControl}
@@ -96,7 +100,7 @@ export function Properties({ useControllerState, usePublicWorkbench, run }: Inje
         if (selectedIds.includes(control.id)) mutate(control)
       }
     }, { recordHistory: true })}
-    onLayerControl={(_id, direction) => state.layerControl(direction)} onOpenVariables={() => void run('hmi.variables')} onSnapshot={state.pushSnapshot} />
+    onLayerControl={(_id, direction) => state.layerControl(direction)} onSnapshot={state.pushSnapshot} />
 }
 
 export function Problems({ usePublicWorkbench, locate }: Injected) {

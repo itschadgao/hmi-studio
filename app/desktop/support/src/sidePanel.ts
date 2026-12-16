@@ -1,7 +1,7 @@
 import { sectionName, trustedSection } from './sectionTitle';
 import { sameChunkId, sourceLabel } from "./packSource";
 // 会话右侧面板组件（F28，D15，D16 排版规范统一）
-// 包含三个标签：原文（长篇手册原文/故障代码）、报告（服务报告草稿）、案例（案例草稿编辑器）
+// 包含两个标签：原文（长篇手册原文/故障代码）、案例（案例草稿编辑器）
 // 结构固定为三段：头部 52px、内容区（单独滚动）、底部操作条 48px
 // 纯 DOM 操作，不用 innerHTML / outerHTML / insertAdjacentHTML，不用 alert / confirm，不加载网络资源。
 
@@ -15,7 +15,6 @@ import {
   ArrowDown,
   Copy,
   X,
-  ArrowUpRight,
 } from './lucide';
 import { icon } from "./icons";
 import { chunkContext } from "./api";
@@ -23,37 +22,34 @@ import { formatPageLabel } from "./pageLabel";
 import { createFaultItem, parseFaultDescription, renderManualChunk, renderParamTable } from "./textFormat";
 import { loadFaultCodeSet } from "./faultCodes";
 import { showToast } from "./ui";
-import { createReportDraft, ReportDraftHandle } from "./reportDraft";
 import { createCaseDraftEditor, CaseDraftEditorHandle } from "./caseDraftEditor";
 import { createCustomerReply } from "./customerReply";
 import { ChunkHit, ContextChunk, FaultCodeHit, ParamHit } from "./types";
 
-export type SideTab = "source" | "reply" | "report" | "case";
+export type SideTab = "source" | "reply" | "case";
 
 export const SIDE_TAB_LABELS: Record<SideTab, string> = {
   source: "原文",
   reply: "客户答复",
-  report: "服务报告",
   case: "案例沉淀",
 };
 
-export type DocumentStudioMode = "report" | "ppt";
+export type DocumentStudioMode = "report" | "eightd" | "ppt";
 export interface DocumentStudioContext {
   sessionId: number | null;
-  recordId: number;
+  recordId: number | null;
 }
 
 export interface SidePanelOptions {
   ticketLayout?: boolean;
   onTabChange?: (tab: SideTab) => void;
-  onDocumentStudio?: (mode: DocumentStudioMode, context: DocumentStudioContext) => void;
   onOpenParam?: (code: string, documentId?: number) => Promise<boolean>;
   onOpenFaultCode?: (code: string, documentId?: number) => Promise<boolean>;
   onCollapsedChange?: (c: boolean) => void;
   initialWidth?: number;
   initialCollapsed?: boolean;
   /**
-   * 切到"报告"/"案例"标签、而该标签还没载入记录时，由调用方给出要默认载入的排查记录
+   * 切到"案例"标签、而该标签还没载入记录时，由调用方给出要默认载入的排查记录
    * （会话页给"本会话最近一次排查"的记录，F38）。返回 null 表示没有可用记录，
    * 面板在内容区显示一句说明，不显示空表单。
    */
@@ -71,14 +67,13 @@ export interface SidePanelHandle {
   showSource(hit: ChunkHit | FaultCodeHit, highlight: string[], note?: string): Promise<void>; // 切到"原文"；note 如"引用 [2]"
   /** "只看原文"：在"原文"标签列出 AI 回答引用的段落，点一条再打开（F50） */
   showSourceList(heading: string, items: SourceListItem[]): void;
-  showReport(recordId: number): Promise<void>; // 切到"报告"，createReportDraft({ compact: true })
   applyCase(id: number, draft: import("./types").CaseDraft): Promise<void>;
   showCase(recordId: number): Promise<void>; // 切到"案例"，F29 的 createCaseDraftEditor({ compact: true })
   /** 切到"客户答复"并按该轮的记录生成草稿（F66） */
   showReply(recordId: number): Promise<void>;
   setTab(tab: SideTab): void;
   getTab(): SideTab;
-  isDirty(): boolean; // 报告或案例有未保存 / 未复制的修改
+  isDirty(): boolean; // 案例或客户答复有未保存的修改
   collapse(collapsed: boolean): void;
   isCollapsed(): boolean;
   getWidth(): number;
@@ -149,12 +144,10 @@ export function createSidePanel(opts: SidePanelOptions = {}): SidePanelHandle {
     }
   }
 
-  // ---- 报告 / 案例已载入的记录（null 表示这个标签还没载入过记录，F38） ----
-  let reportRecordId: number | null = null;
+  // ---- 案例已载入的记录（null 表示这个标签还没载入过记录，F38） ----
   let caseRecordId: number | null = null;
   let replyRecordId: number | null = null;
   // 自动载入的序号：连点标签时只认最后一次
-  let reportLoadSeq = 0;
   let caseLoadSeq = 0;
 
   // ---- 根 DOM 结构 ----
@@ -195,7 +188,7 @@ export function createSidePanel(opts: SidePanelOptions = {}): SidePanelHandle {
     if (tab === activeTab) btn.classList.add("is-active");
     btn.setAttribute("role", "tab");
     btn.setAttribute("aria-selected", tab === activeTab ? "true" : "false");
-    btn.textContent = tab === "report" ? "报告" : tab === "case" ? "案例" : SIDE_TAB_LABELS[tab];
+    btn.textContent = tab === "case" ? "案例" : SIDE_TAB_LABELS[tab];
     btn.addEventListener("click", () => {
       handle.setTab(tab);
     });
@@ -206,7 +199,6 @@ export function createSidePanel(opts: SidePanelOptions = {}): SidePanelHandle {
   tabsContainer.append(
     createTabBtn("source"),
     createTabBtn("reply"),
-    createTabBtn("report"),
     createTabBtn("case")
   );
   const artifactTitle = document.createElement("span");
@@ -310,43 +302,7 @@ export function createSidePanel(opts: SidePanelOptions = {}): SidePanelHandle {
   replyPane.appendChild(customerReply.element);
   bodyEl.appendChild(replyPane);
 
-  // Pane B: 服务报告
-  const reportPane = document.createElement("div");
-  reportPane.className = "session-tab-pane side-report-pane";
-  reportPane.setAttribute("role", "tabpanel");
-  reportPane.hidden = true;
-
-  const reportDraft: ReportDraftHandle = createReportDraft({ compact: true, getSessionId: opts.getSessionId, confirmReplace: opts.confirmReplace });
-  reportPane.appendChild(reportDraft.element);
-
-  const documentLinks = document.createElement("div");
-  documentLinks.className = "ticket-document-links";
-  if (opts.onDocumentStudio) {
-    const targets = [["report", "进入文档输出精排"], ["ppt", "转为故障复盘 PPT"]] as const;
-    for (const [mode, label] of targets) {
-      const link = document.createElement("button");
-      link.type = "button";
-      link.className = "btn";
-      link.append(document.createTextNode(label + " "), icon(ArrowUpRight, 13));
-      link.addEventListener("click", () => {
-        if (reportRecordId !== null) opts.onDocumentStudio?.(mode, {
-          sessionId: opts.getSessionId?.() ?? null, recordId: reportRecordId,
-        });
-      });
-      documentLinks.append(link);
-    }
-    reportPane.append(documentLinks);
-  }
-
-  // 没有载入记录时的说明（由面板自己给，不用组件内部的空状态；F38）
-  const reportEmptyEl = document.createElement("div");
-  reportEmptyEl.className = "side-pane-empty";
-  reportEmptyEl.textContent =
-    "这个会话还没有排查结果。先排查一次，或在排查结果上点“生成服务报告”。";
-  reportPane.appendChild(reportEmptyEl);
-  bodyEl.appendChild(reportPane);
-
-  // Pane C: 案例草稿
+  // Pane B: 案例草稿
   const casePane = document.createElement("div");
   casePane.className = "session-tab-pane side-case-pane";
   casePane.setAttribute("role", "tabpanel");
@@ -371,13 +327,7 @@ export function createSidePanel(opts: SidePanelOptions = {}): SidePanelHandle {
   mainEl.appendChild(bodyEl);
   panelEl.appendChild(mainEl);
 
-  // ---- 报告 / 案例：载入了记录就显示组件，没有记录就显示一句说明（F38） ----
-
-  function setReportPaneState(hasRecord: boolean): void {
-    reportDraft.element.hidden = !hasRecord;
-    documentLinks.hidden = !hasRecord;
-    reportEmptyEl.hidden = hasRecord;
-  }
+  // ---- 案例：载入了记录就显示组件，没有记录就显示一句说明（F38） ----
 
   function setCasePaneState(hasRecord: boolean): void {
     if (caseEditor) caseEditor.element.hidden = !hasRecord;
@@ -385,31 +335,10 @@ export function createSidePanel(opts: SidePanelOptions = {}): SidePanelHandle {
   }
 
   /**
-   * 切到"报告"/"案例"标签、而该标签还没载入记录时，自动载入调用方给的默认记录
+   * 切到"案例"标签、而该标签还没载入记录时，自动载入调用方给的默认记录
    * （会话页给"本会话最近一次排查"）；调用方没有给记录时显示说明，不显示空表单。
    */
   async function ensureTabLoaded(tab: SideTab): Promise<void> {
-    if (tab === "report" && reportRecordId === null) {
-      const id = opts.getDefaultRecordId ? opts.getDefaultRecordId() : null;
-      if (id === null) {
-        setReportPaneState(false);
-        return;
-      }
-      const seq = ++reportLoadSeq;
-      reportRecordId = id;
-      setReportPaneState(true);
-      try {
-        await reportDraft.load(id);
-      } catch (err) {
-        if (seq === reportLoadSeq) {
-          reportRecordId = null;
-          setReportPaneState(false);
-        }
-        showToast(`载入报告草稿失败：${err}`, "error");
-      }
-      return;
-    }
-
     if (tab === "case" && caseRecordId === null) {
       if (!caseEditor) {
         setCasePaneState(false);
@@ -828,9 +757,8 @@ export function createSidePanel(opts: SidePanelOptions = {}): SidePanelHandle {
     window.addEventListener("mouseup", onMouseUp);
   });
 
-  // 初始空状态：原文显示提示，报告 / 案例显示"还没有排查结果"的说明
+  // 初始空状态：原文显示提示，案例显示"还没有排查结果"的说明
   renderSourceContent();
-  setReportPaneState(false);
   setCasePaneState(false);
 
   const handle: SidePanelHandle = {
@@ -891,19 +819,6 @@ export function createSidePanel(opts: SidePanelOptions = {}): SidePanelHandle {
       }
     },
 
-    async showReport(recordId: number): Promise<void> {
-      if (reportDraft.isDirty() && (reportRecordId === recordId || !await opts.confirmReplace?.())) {
-        handle.setTab("report");
-        handle.collapse(false);
-        return;
-      }
-      reportRecordId = recordId;
-      setReportPaneState(true);
-      handle.setTab("report");
-      handle.collapse(false);
-      await reportDraft.load(recordId);
-    },
-
     async applyCase(id, draft) {
       if (!caseEditor || handle.isDirty()) throw new Error("请先保存或关闭当前编辑");
       await handle.showCase(id);
@@ -939,10 +854,9 @@ export function createSidePanel(opts: SidePanelOptions = {}): SidePanelHandle {
       }
       sourcePane.hidden = tab !== "source";
       replyPane.hidden = tab !== "reply";
-      reportPane.hidden = tab !== "report";
       casePane.hidden = tab !== "case";
-      // 报告 / 案例还没载入记录时，自动载入会话最近一次排查（F38）
-      if (tab === "report" || tab === "case") {
+      // 案例还没载入记录时，自动载入会话最近一次排查（F38）
+      if (tab === "case") {
         void ensureTabLoaded(tab);
       }
     },
@@ -950,9 +864,8 @@ export function createSidePanel(opts: SidePanelOptions = {}): SidePanelHandle {
     getTab(): SideTab { return activeTab; },
 
     isDirty(): boolean {
-      const reportDirty = reportDraft ? reportDraft.isDirty() : false;
       const caseDirty = caseEditor ? caseEditor.isDirty() : false;
-      return reportDirty || caseDirty || !!panelEl.querySelector('.cr-draft[data-edited="true"]');
+      return caseDirty || !!panelEl.querySelector('.cr-draft[data-edited="true"]');
     },
 
     collapse(collapsed: boolean): void {

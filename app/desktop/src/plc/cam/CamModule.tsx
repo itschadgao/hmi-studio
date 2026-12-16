@@ -8,9 +8,10 @@ import {
 } from '../../ui-primitives.ts'
 import { errorText } from '../api.ts'
 import { usePlcWorkfiles, type PlcWorkfileEntry } from '../usePlcWorkfiles.ts'
+import { CodeView, isPlcSource } from '../CodeView.tsx'
 import plc from '../Plc.module.css'
 import { createCamApi, type CamSummary } from './camApi.ts'
-import { CamChart, fmt, rangeOf, useSize } from './CamChart.tsx'
+import { CamChart, fmt, phaseHandlers, rangeOf, useSize, useTrace } from './CamChart.tsx'
 import {
   curveMeta, curveOrder, diagnose, evaluate, exportFormats, generate, metrics, movePoint, normalize, pick, presets,
   removeSegment, round, sample, segments, setLaw, splitAt, unitFor, unitText, viewMeta, withCycle,
@@ -412,9 +413,11 @@ function DiagnosisPanel({ diagnosis, select }: { diagnosis: ReturnType<typeof di
 
 // ---------------------------------------------------------------- charts
 
-function MultiChart({ profile }: { profile: CamProfile }) {
+function MultiChart({ profile, phase, onPhase }: { profile: CamProfile; phase?: number; onPhase?(x: number): void }) {
   const [box, size] = useSize<HTMLDivElement>()
-  const [cursor, setCursor] = useState<number | null>(null)
+  const [hover, setCursor] = useState<number | null>(null)
+  const trace = useTrace()
+  const cursor = phase ?? hover
   const views: CamView[] = ['position', 'velocity', 'acceleration', 'jerk']
   const margin = { left: 56, right: 16 }
   const rowH = Math.max(40, Math.floor((size.height - 8) / 4))
@@ -425,12 +428,14 @@ function MultiChart({ profile }: { profile: CamProfile }) {
     return { view: v, data, range: rangeOf(data.map(d => d.y)) }
   }), [profile])
   const state = cursor === null ? null : evaluate(profile, cursor)
-  return <div ref={box} className={styles.chartBox}>
+  return <div ref={box} className={styles.chartBox} data-phase={phase !== undefined || undefined}>
     {size.width > 0 && <svg width={size.width} height={size.height} role="img" aria-label="位移、速度、加速度和跃度四图联动"
       onPointerMove={event => {
         const rect = event.currentTarget.getBoundingClientRect()
         setCursor(Math.min(profile.cycle, Math.max(0, ((event.clientX - rect.left - margin.left) / width) * profile.cycle)))
-      }} onPointerLeave={() => setCursor(null)}>
+      }} onPointerLeave={() => setCursor(null)}
+      {...phaseHandlers(onPhase, (clientX, rect) => Math.min(profile.cycle, Math.max(0, ((clientX - rect.left - margin.left) / width) * profile.cycle)))}>
+      {phase !== undefined && <clipPath id={trace}><rect x={0} y={0} width={xPx(phase)} height={size.height} /></clipPath>}
       {series.map((s, row) => {
         const top = row * rowH + 6, h = rowH - 14
         const yPx = (y: number) => top + ((s.range.max - y) / (s.range.max - s.range.min)) * h
@@ -440,11 +445,13 @@ function MultiChart({ profile }: { profile: CamProfile }) {
           <rect className={styles.multiFrame} x={margin.left} y={top} width={width} height={h} />
           {profile.points.map((pt, i) => <line key={i} className={styles.multiJoint} x1={xPx(pt.x)} x2={xPx(pt.x)} y1={top} y2={top + h} />)}
           {s.range.min < 0 && s.range.max > 0 && <line className={styles.zero} x1={margin.left} x2={margin.left + width} y1={yPx(0)} y2={yPx(0)} />}
-          <path className={styles.curve} d={path} />
+          {phase !== undefined && <path className={styles.ghost} d={path} />}
+          <path className={styles.curve} d={path} {...(phase !== undefined ? { clipPath: `url(#${trace})` } : {})} />
           <text className={styles.multiLabel} x={margin.left - 8} y={top + 12} textAnchor="end">{viewMeta[s.view].short}</text>
           <text className={styles.multiUnit} x={margin.left - 8} y={top + 26} textAnchor="end">{unitFor(profile, s.view)}</text>
           {value !== null && <text className={styles.multiValue} x={margin.left + width - 6} y={top + 14} textAnchor="end">{fmt(value, 2)}</text>}
           {cursor !== null && <line className={styles.multiCursor} x1={xPx(cursor)} x2={xPx(cursor)} y1={top} y2={top + h} />}
+          {phase !== undefined && value !== null && <circle className={styles.multiDot} cx={xPx(phase)} cy={yPx(value)} r={4} />}
         </g>
       })}
     </svg>}
@@ -456,6 +463,8 @@ function Simulation({ profile }: { profile: CamProfile }) {
   const [angle, setAngle] = useState(0)
   const [running, setRunning] = useState(false)
   const [speed, setSpeed] = useState('1')
+  const [view, setView] = useState<CamView | 'multi'>('position')
+  const scrub = (x: number) => { setRunning(false); setAngle(x) }
   const range = useMemo(() => {
     const ys = sample(profile, 'position', 240).map(d => d.y)
     return { min: Math.min(...ys), span: Math.max(Math.max(...ys) - Math.min(...ys), 1e-9) }
@@ -485,11 +494,11 @@ function Simulation({ profile }: { profile: CamProfile }) {
     const line = css.getPropertyValue('--cam-grid').trim() || '#c7c7cc'
     const follower = css.getPropertyValue('--cam-v').trim() || '#2f7de1'
     const ratio = window.devicePixelRatio || 1
-    const w = 240, h = 240
+    const w = 200, h = 200
     node.width = w * ratio; node.height = h * ratio
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     ctx.clearRect(0, 0, w, h)
-    const cx = w / 2, cy = h / 2 + 20, base = 52, rise = 26
+    const cx = w / 2, cy = h / 2 + 14, base = 42, rise = 22
     ctx.strokeStyle = line; ctx.lineWidth = 1
     ctx.beginPath(); ctx.arc(cx, cy, base + rise + 12, 0, Math.PI * 2); ctx.stroke()
     for (let d = 0; d < 360; d += 30) {
@@ -518,32 +527,37 @@ function Simulation({ profile }: { profile: CamProfile }) {
 
   const u = unitText[profile.unit]
   return <div className={styles.sim}>
-    <canvas ref={canvas} className={styles.simCanvas} style={{ width: 240, height: 240 }} role="img"
+    <canvas ref={canvas} className={styles.simCanvas} style={{ width: 200, height: 200 }} role="img"
       aria-label={`凸轮盘仿真：主轴 ${fmt(angle, 1)}°，从轴 ${fmt(q.s, 2)} ${u}`} />
-    <div className={styles.simSide}>
-      <div className={styles.slide} aria-hidden="true">
-        <div className={styles.slideTrack}><div className={styles.slideBlock} style={{ bottom: `calc(${lift * 100}% - ${lift * 28}px)` }} /></div>
-        <span>{fmt(range.min + range.span, 1)}</span><span>{fmt(range.min, 1)}</span>
+    <div className={styles.simCurve}>
+      <div className={plc.segmented} role="group" aria-label="仿真曲线">
+        {modes.filter((item): item is { key: CamView | 'multi'; label: string } => item.key !== 'sim').map(item =>
+          <button key={item.key} type="button" aria-pressed={view === item.key} onClick={() => setView(item.key)}>{item.label}</button>)}
       </div>
-      <dl className={styles.stats}>
-        <dt>主轴相位</dt><dd>{fmt(angle, 2)}°</dd>
-        <dt>从轴位置</dt><dd>{fmt(q.s, 2)} {u}</dd>
-        <dt>速度</dt><dd>{fmt(q.v, 2)} {unitFor(profile, 'velocity')}</dd>
-        <dt>加速度</dt><dd>{fmt(q.a, 2)} {unitFor(profile, 'acceleration')}</dd>
-      </dl>
-      <label className={styles.phase}><span>主轴相位</span>
-        <input type="range" min={0} max={profile.cycle} step={profile.cycle / 720} value={angle}
-          onChange={event => { setRunning(false); setAngle(Number(event.currentTarget.value)) }} /></label>
-      <div className={plc.toolbar}>
-        <KitButton className={plc.primary} onClick={() => setRunning(r => !r)}>
-          {running ? <><IconPauseOutlineRegular size={14} />暂停</> : <><IconPlayOutlineRegular size={14} />运行</>}
-        </KitButton>
-        <KitButton className={plc.button} onClick={() => { setRunning(false); setAngle(a => (a + 5) % profile.cycle) }}>+5°</KitButton>
-        <KitButton className={plc.iconAction} aria-label="回到 0°" onClick={() => { setRunning(false); setAngle(0) }}><IconRefreshOutlineRegular size={15} /></KitButton>
-        <Select label="仿真速度" value={speed} onChange={setSpeed}
-          options={['0.25', '0.5', '1', '2'].map(v => ({ value: v, label: v + '×' }))} />
-      </div>
+      {view === 'multi' ? <MultiChart profile={profile} phase={angle} onPhase={scrub} />
+        : <CamChart profile={profile} view={view} phase={angle} onPhase={scrub} locked />}
     </div>
+    <div className={styles.simControls}>
+      <KitButton className={plc.primary} onClick={() => {
+        // A run from the very end starts a new turn.
+        if (!running) setAngle(a => a >= profile.cycle ? 0 : a)
+        setRunning(r => !r)
+      }}>
+        {running ? <><IconPauseOutlineRegular size={14} />暂停</> : <><IconPlayOutlineRegular size={14} />运行</>}
+      </KitButton>
+      <KitButton className={plc.button} onClick={() => scrub((angle + 5) % profile.cycle)}>+5°</KitButton>
+      <KitButton className={plc.iconAction} aria-label="回到 0°" onClick={() => scrub(0)}><IconRefreshOutlineRegular size={15} /></KitButton>
+      <Select label="仿真速度" value={speed} onChange={setSpeed}
+        options={['0.1', '0.25', '0.5', '1', '2'].map(v => ({ value: v, label: v + '×' }))} />
+      <input type="range" aria-label="主轴相位" min={0} max={profile.cycle} step={profile.cycle / 720} value={angle}
+        onChange={event => scrub(Number(event.currentTarget.value))} />
+    </div>
+    <dl className={styles.simValues}>
+      <div><dt>主轴相位</dt><dd>{fmt(angle, 1)}°</dd></div>
+      <div><dt>从轴位置</dt><dd>{fmt(q.s, 2)} {u}</dd></div>
+      <div><dt>速度</dt><dd>{fmt(q.v, 1)} {unitFor(profile, 'velocity')}</dd></div>
+      <div><dt>加速度</dt><dd>{fmt(q.a, 1)} {unitFor(profile, 'acceleration')}</dd></div>
+    </dl>
   </div>
 }
 
@@ -599,7 +613,7 @@ function ExportDialog({ id, profile, locked, close }: { id: string; profile: Cam
       <div className={styles.exportBody}>
         <p className={plc.mono}>{output.filename}</p>
         <p className={styles.hint}>{output.help}</p>
-        <pre className={`${plc.source} ${styles.preview}`} aria-label="导出预览">{preview}</pre>
+        <CodeView className={styles.preview} label="导出预览" source={preview} plain={!isPlcSource(output.filename)} />
         {error && <p className={plc.error} role="alert">{error}</p>}
         {result && <p className={styles.savedTo} role="status"><IconCheckCircleOutlineRegular size={14} />已保存到 {result.file}</p>}
         {notice && <p className={styles.savedTo} role="status"><IconCheckCircleOutlineRegular size={14} />{notice}</p>}

@@ -180,7 +180,7 @@ function referencePane(opts: Options & { followUp(text: string): boolean }, seri
     const pack = opts.getPack()
     search.hidden = !pack
     source.textContent = pack ? [pack.demo ? '演示资料' : '', packSummary(pack)].filter(Boolean).join(' · ')
-      : '尚未加载本地手册。可以直接建单，需要检索时请在「设置 → 技术支持 → 资源包」中加载。'
+      : '尚未加载本地手册。可以直接建单，需要检索时请在「设置 → 资源包」中加载。'
   }
   query.addEventListener('input', () => {
     reset()

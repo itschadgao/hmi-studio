@@ -8,6 +8,7 @@ import {
 import { errorText } from '../api.ts'
 import { usePlcLicence } from '../PlcModule.tsx'
 import { useOnReturn } from '../useOnReturn.ts'
+import { CodeView, isPlcSource } from '../CodeView.tsx'
 import plc from '../Plc.module.css'
 import cam from '../cam/Cam.module.css'
 import styles from './Sizing.module.css'
@@ -551,7 +552,7 @@ function ExportDialog({ id, sizing, locked, close }: { id: string; sizing: Sizin
       </div>
       <div className={cam.exportBody}>
         <p className={plc.mono}>{output.filename}</p>
-        <pre className={`${plc.source} ${cam.preview}`} aria-label="导出预览">{output.content.replace(/\r\n/g, '\n')}</pre>
+        <CodeView className={cam.preview} label="导出预览" source={output.content} plain={!isPlcSource(output.filename)} />
         {error && <p className={plc.error} role="alert">{error}</p>}
         {result && <p className={cam.savedTo} role="status"><IconCheckCircleOutlineRegular size={14} />已保存到 {result.file}</p>}
         {notice && <p className={cam.savedTo} role="status"><IconCheckCircleOutlineRegular size={14} />{notice}</p>}

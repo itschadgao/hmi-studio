@@ -1,88 +1,30 @@
-import { sectionName } from './sectionTitle';
-import { confirmedSymptom } from './intakeRecord';
-import { recordSourceText, sourceLabel } from "./packSource";
-import { isDemoRecord } from "./recordSource";
-import { createNativeSelect, replaceSelectOptions } from "./nativeSelect";
-import { draftChanged } from "./host";
-import { Download, FolderOpen } from './lucide';
-import { exportReport, getRecord, getSession, listProjects, revealExportFile, ticketSource } from "./api";
 import { aiBasisLines, parseAiResult } from "./aiAnswer";
+import { exportReport, getRecord, getSession, listProjects, loadCaseDraft, ticketSource } from "./api";
+import { createActionMenu } from "./actionMenu";
 import { readChecklist } from "./checklist";
+import { draftChanged } from "./host";
 import { icon } from "./icons";
+import { confirmedSymptom } from "./intakeRecord";
+import { Download, Plus, X } from "./lucide";
+import { createNativeSelect } from "./nativeSelect";
+import { recordSourceText, sourceLabel } from "./packSource";
 import { formatPageLabel } from "./pageLabel";
+import { isDemoRecord } from "./recordSource";
+import { isTable, reportSpec, type ReportSpec, type TableSection } from "./reportTemplates";
+import { sectionName } from "./sectionTitle";
+import { createExportFeedback, sourceLine, studioButton, studioEl, studioField, updateStudioTickets, type StudioOptions } from "./studioKit";
 import { localIsoNow } from "./time";
 import { showToast } from "./ui";
 import type {
-  ChecklistItem, ExtractedDraftFields, PackInfoDto, Record as LocalRecord, ReportExportFormat,
-  ReportTemplate, RetrievalResult, ServiceReportExport, SessionDetail, SessionSummary,
+  ChecklistItem, PackInfoDto, Project, Record as LocalRecord, ReportExportFormat, ReportSectionDto, ReportTemplate,
+  RetrievalResult, ServiceReportExport, SessionDetail, SessionSummary,
 } from "./types";
 
-const TEMPLATES = [
-  { key: "troubleshoot", label: "故障处理", heading: "故障排查报告" },
-  { key: "debug", label: "调试验收", heading: "调试服务报告" },
-  { key: "inspect", label: "巡检建议", heading: "巡检服务报告" },
-] as const;
-
-const FIELDS: ReadonlyArray<readonly [keyof ExtractedDraftFields, string, boolean?]> = [
-  ["title", "报告标题"], ["customer", "客户 / 现场"], ["model", "设备型号"],
-  ["fault_code", "故障代码"], ["load_type", "负载类型"], ["symptom", "现象 / 结论", true],
-  ["root_cause", "原因分析", true], ["resolution", "处理建议与安全提示", true], ["note", "备注", true],
-];
 const SAFETY = "请工程师逐项核对事实、参数和资料出处，按设备手册及现场安全规程操作。";
-const SIGNATURES = ["工程师签名：_______________", "客户签名：_______________"];
+const SIGN_LINE = "________________";
+const STATUS = { pending: "未测", normal: "正常", abnormal: "异常" };
 
-export function studioEl<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text?: string): HTMLElementTagNameMap[K] {
-  const item = document.createElement(tag);
-  if (cls) item.className = cls;
-  if (text !== undefined) item.textContent = text;
-  return item;
-}
-
-export function studioButton(label: string, run: () => void, cls = "btn"): HTMLButtonElement {
-  const item = studioEl("button", cls, label);
-  item.type = "button";
-  item.addEventListener("click", run);
-  return item;
-}
-
-export function studioField(label: string, control: HTMLElement): HTMLLabelElement {
-  const field = studioEl("label", "studio-field");
-  field.append(studioEl("span", "", label), control);
-  return field;
-}
-
-/** 两个工坊共用导出反馈，让目录入口在 toast 消失后仍可操作。 */
-export function createExportFeedback() {
-  let path = "";
-  const element = studioEl("div", "studio-export-feedback");
-  const text = studioEl("span", "studio-export-name");
-  text.setAttribute("role", "status");
-  const reveal = studioButton("打开所在文件夹", () => {
-    void revealExportFile(path).catch(err => showToast("打开文件夹失败：" + String(err), "error"));
-  }, "btn btn-ghost");
-  reveal.prepend(icon(FolderOpen, 15));
-  element.append(text, reveal);
-  element.hidden = true;
-  return {
-    element,
-    show(saved: string): void {
-      path = saved;
-      text.textContent = saved.split(/[\\/]/).pop() ?? saved;
-      text.title = saved;
-      element.hidden = false;
-      showToast("已导出 " + text.textContent, "success");
-    },
-  };
-}
-
-export function updateStudioTickets(input: HTMLSelectElement, tickets: SessionSummary[], selected: Pick<SessionSummary, "id" | "title"> | null, emptyLabel: string): void {
-  const options: Pick<SessionSummary, "id" | "title">[] = [...tickets];
-  if (selected && !options.some(item => item.id === selected.id)) options.unshift(selected);
-  replaceSelectOptions(input, new Option(emptyLabel, ""), ...options.map(item => new Option('#' + item.id + ' · ' + item.title, String(item.id))));
-  input.value = selected ? String(selected.id) : "";
-}
-
-interface StudioTicket {
+export interface StudioTicket {
   detail: SessionDetail;
   record: LocalRecord | null;
   basis: string[];
@@ -90,10 +32,6 @@ interface StudioTicket {
   packLine: string;
   demo: boolean;
   warnings: string[];
-}
-
-export function sourceLine(parts: Array<string | null | undefined>): string {
-  return parts.map(part => part?.trim()).filter(Boolean).join(" · ");
 }
 
 function readBasis(record: LocalRecord): string[] {
@@ -113,8 +51,8 @@ function readBasis(record: LocalRecord): string[] {
 
 export async function readStudioTicket(sessionId: number, recordId: number | null, pack: PackInfoDto | null): Promise<StudioTicket> {
   const detail = await getSession(sessionId);
-  if (!detail || detail.session.kind !== "troubleshoot") throw new Error("未找到这条排查工单");
-  const turns = detail.turns.filter(turn => turn.kind === "troubleshoot" && turn.record_id !== null);
+  if (!detail || !["troubleshoot", "report"].includes(detail.session.kind)) throw new Error("未找到这条排查工单");
+  const turns = detail.turns.filter(turn => turn.kind !== "lookup" && turn.record_id !== null);
   if (recordId !== null && !turns.some(turn => turn.record_id === recordId)) throw new Error("排查记录与工单不匹配");
   const latest = turns.reduce<(typeof turns)[number] | null>((best, turn) => !best || turn.seq > best.seq ? turn : best, null);
   const id = recordId ?? latest?.record_id ?? null;
@@ -156,9 +94,53 @@ export async function readStudioTicket(sessionId: number, recordId: number | nul
   return { detail, record, checklist, basis, demo, warnings, packLine };
 }
 
-interface StudioOptions {
-  getPack: () => PackInfoDto | null;
-  confirmReplace: (message: string) => Promise<boolean>;
+/** 表格栏目的编辑器：每行一组输入框，空行不导出。 */
+function createTableEditor(section: TableSection, changed: () => void) {
+  const element = studioEl("div", "studio-table");
+  element.setAttribute("role", "group");
+  element.setAttribute("aria-label", section.label);
+  const body = studioEl("div", "studio-table-rows");
+  const add = studioButton("添加一行", () => {
+    append([]).querySelector("input")?.focus();
+    changed();
+  }, "btn btn-ghost studio-table-add");
+  add.prepend(icon(Plus, 14));
+  element.append(body, add);
+
+  function append(values: readonly string[]): HTMLElement {
+    const row = studioEl("div", "studio-table-row");
+    row.style.setProperty("--columns", String(section.columns.length > 3 ? 2 : section.columns.length));
+    section.columns.forEach((label, index) => {
+      const input = studioEl("input", "input");
+      input.value = values[index] ?? "";
+      input.placeholder = label;
+      input.title = label;
+      input.setAttribute("aria-label", section.label + " · " + label);
+      input.addEventListener("input", changed);
+      row.append(input);
+    });
+    const remove = studioButton("", () => {
+      const next = (row.nextElementSibling ?? row.previousElementSibling)?.querySelector("input") ?? add;
+      row.remove();
+      next.focus();
+      changed();
+    }, "studio-table-remove");
+    remove.append(icon(X, 13));
+    remove.title = "删除这一行";
+    remove.setAttribute("aria-label", "删除这一行");
+    row.append(remove);
+    body.append(row);
+    return row;
+  }
+
+  return {
+    element,
+    rows: () => [...body.children].map(row => [...row.querySelectorAll("input")].map(input => input.value.trim())),
+    set(rows: readonly (readonly string[])[]): void {
+      body.replaceChildren();
+      rows.forEach(append);
+    },
+  };
 }
 
 function reportSection(title: string, contents: Node): HTMLElement {
@@ -168,169 +150,224 @@ function reportSection(title: string, contents: Node): HTMLElement {
 }
 
 function renderReportPaper(content: HTMLElement, report: ServiceReportExport, date: string): void {
-  const template = TEMPLATES.find(item => item.key === report.template) ?? TEMPLATES[0];
   const header = studioEl("header", "report-paper-heading");
   const stamp = studioEl("div", "report-paper-stamp");
-  stamp.append(studioEl("span", "", "技术支持平台 · " + template.heading), studioEl("time", "", date));
+  stamp.append(studioEl("span", "", "技术支持平台 · " + reportSpec(report.template).heading), studioEl("time", "", date));
   header.append(stamp, studioEl("h1", "", report.title || "报告标题"));
   content.replaceChildren(header);
   if (report.is_demo) content.append(studioEl("p", "studio-demo report-paper-demo", "演示资源包记录，内容仅用于演示。"));
 
-  const equipment = studioEl("dl", "report-equipment");
-  for (const [label, value] of [
-    ["客户 / 现场", report.customer], ["设备型号", report.model],
-    ["故障代码", report.fault_code], ["负载类型", report.load_type],
-  ]) {
+  const info = studioEl("dl", "report-equipment");
+  for (const [label, value] of report.info) {
     const entry = studioEl("div");
     entry.append(studioEl("dt", "", label), studioEl("dd", "", value || "—"));
-    equipment.append(entry);
+    info.append(entry);
   }
-  content.append(reportSection("设备铭牌", equipment));
-  content.append(reportSection("故障现象 / 结论", studioEl("p", "report-paper-copy", report.symptom || "—")));
-  content.append(reportSection("原因分析", studioEl("p", "report-paper-copy", report.root_cause || "—")));
-  if (report.checklist.length) {
-    const table = studioEl("table", "report-checklist-table");
-    const headings = table.createTHead().insertRow();
-    for (const label of ["步骤", "结果", "实测简注"]) {
-      const th = studioEl("th", "", label);
-      th.scope = "col";
-      headings.append(th);
+  content.append(reportSection("基本信息", info));
+  for (const { title, body, table } of report.sections) {
+    const part = studioEl("div");
+    if (body) part.append(studioEl("p", "report-paper-copy", body));
+    if (table) {
+      const grid = studioEl("table", "report-paper-table");
+      const headings = grid.createTHead().insertRow();
+      for (const label of table.columns) {
+        const th = studioEl("th", "", label);
+        th.scope = "col";
+        headings.append(th);
+      }
+      const rows = grid.createTBody();
+      for (const values of table.rows) {
+        const row = rows.insertRow();
+        for (const value of values) row.append(studioEl("td", "", value));
+      }
+      part.append(grid);
     }
-    const tableBody = table.createTBody();
-    const statuses = { pending: "未测", normal: "正常", abnormal: "异常" };
-    for (const item of report.checklist) {
-      const row = tableBody.insertRow();
-      for (const value of [item.text, statuses[item.status], item.note || "—"]) row.append(studioEl("td", "", value));
-    }
-    content.append(reportSection("现场实测排查记录", table));
+    content.append(reportSection(title, part));
   }
   if (report.basis_lines.length) {
     const basis = studioEl("ol", "report-basis");
     for (const line of report.basis_lines) basis.append(studioEl("li", "", line));
-    content.append(reportSection("排查依据索引", basis));
+    content.append(reportSection("手册出处", basis));
   }
-  const measures = studioEl("div");
-  measures.append(studioEl("p", "report-paper-copy", report.resolution || "—"), studioEl("p", "report-safety", SAFETY));
-  content.append(reportSection("处理建议与安全提示", measures));
-  if (report.note) content.append(reportSection("备注", studioEl("p", "report-paper-copy", report.note)));
-  if (report.include_sign) {
+  content.append(reportSection("安全提示与核对", studioEl("p", "report-safety", SAFETY)));
+  if (report.signers.length) {
     const sign = studioEl("div", "report-signatures");
-    for (const label of SIGNATURES) {
+    for (const signer of report.signers) {
       const block = studioEl("div");
-      block.append(studioEl("span", "", label), studioEl("small", "", "日期：_______________"));
+      block.append(studioEl("span", "", signer + "：" + SIGN_LINE), studioEl("small", "", "日期：" + SIGN_LINE));
       sign.append(block);
     }
-    content.append(reportSection("双方签字确认", sign));
+    content.append(reportSection("签字确认", sign));
   }
   if (report.pack_line) content.append(studioEl("footer", "report-paper-footer", report.pack_line));
 }
 
+function plainText(report: ServiceReportExport): string {
+  const lines = [report.title, "", ...report.info.filter(([, value]) => value).map(([label, value]) => label + "：" + value)];
+  for (const { title, body, table } of report.sections) {
+    lines.push("", "【" + title + "】");
+    if (body) lines.push(body);
+    if (table) lines.push(table.columns.join("\t"), ...table.rows.map(row => row.join("\t")));
+  }
+  if (report.basis_lines.length) lines.push("", "【手册出处】", ...report.basis_lines.map((line, i) => i + 1 + ". " + line));
+  lines.push("", SAFETY);
+  if (report.pack_line) lines.push(report.pack_line);
+  return lines.join("\n");
+}
+
+type Values = Record<string, string | string[][]>;
+
+/** 工单里能确认的内容。原因和措施只取工程师写过的案例草稿。 */
+async function ticketValues(data: StudioTicket): Promise<Values> {
+  const { record, detail, checklist } = data;
+  const projectId = detail.session.project_id;
+  const [projects, draft] = await Promise.all([
+    projectId === null ? [] : listProjects().catch((): Project[] => []),
+    record ? loadCaseDraft(record.id).catch(() => null) : null,
+  ]);
+  const project = projects.find(item => item.id === projectId);
+  return {
+    customer: sourceLine([project?.name, project?.site === project?.name ? null : project?.site]),
+    model: modelOf(record), fault_code: record?.fault_code ?? "", load_type: record?.load_type ?? "",
+    intake_date: detail.session.created_at?.slice(0, 10) ?? "",
+    symptom: confirmedSymptom(record?.symptom ?? ""),
+    root_cause: draft?.root_cause ?? "", resolution: draft?.resolution ?? "",
+    checklist: checklist.map(item => [item.text, STATUS[item.status], item.note]),
+  };
+}
+
+function modelOf(record: LocalRecord | null): string {
+  if (!record) return "";
+  if (record.mode !== "ai") return record.model?.trim() ?? "";
+  // AI 记录的 model 字段是模型名。只从当时的显式输入条件取设备型号。
+  return /^型号：([^；\r\n]+)(?:；|\r?\n)/.exec(record.symptom)?.[1]?.trim() ?? "";
+}
+
 export function createReportStudio(opts: StudioOptions) {
   const element = studioEl("section", "doc-studio report-studio");
-  element.setAttribute("aria-label", "服务报告出具");
+  element.setAttribute("aria-label", "文档编辑");
   const sidebar = studioEl("aside", "studio-controls");
-  const stage = studioEl("div", "studio-stage report-stage");
-  const ruler = studioEl("div", "studio-stage-label", "A4 打印预览");
-  const scroll = studioEl("div", "report-preview-scroll");
+  const scroll = studioEl("div", "studio-stage report-preview-scroll");
+  scroll.tabIndex = 0;
+  scroll.setAttribute("role", "region");
+  scroll.setAttribute("aria-label", "文档实时预览");
   const paper = studioEl("article", "report-paper");
-  paper.setAttribute("aria-label", "服务报告实时预览");
-  const paperContent = studioEl("div", "report-paper-content");
-  paperContent.tabIndex = 0;
-  paper.append(paperContent);
   scroll.append(paper);
-  stage.append(ruler, scroll);
-  element.append(sidebar, stage);
+  element.append(sidebar, scroll);
 
-  let template: ReportTemplate = "troubleshoot";
+  let spec: ReportSpec = reportSpec("troubleshoot");
+  let opened = false;
   let source: StudioTicket | null = null;
   let tickets: SessionSummary[] = [];
   let fieldChanged = false;
-  let titleEdited = false;
   let importing = false;
   let exporting = false;
-  const controls = new Map<keyof ExtractedDraftFields, HTMLInputElement | HTMLTextAreaElement>();
-  const templateGroup = studioEl("div", "studio-segments report-templates");
-  templateGroup.setAttribute("role", "group");
-  templateGroup.setAttribute("aria-label", "报告模板");
-  const templateButtons = TEMPLATES.map(item => studioButton(item.label, () => {
-    if (template === item.key) return;
-    const previous = defaultTitle(source?.record ?? null);
-    template = item.key;
-    const title = controls.get("title")!;
-    if (!titleEdited || title.value === previous) title.value = defaultTitle(source?.record ?? null);
-    fieldChanged = true;
-    render();
-  }, "studio-segment"));
-  templateGroup.append(...templateButtons);
+  let texts = new Map<string, HTMLInputElement | HTMLTextAreaElement>();
+  let tables = new Map<string, ReturnType<typeof createTableEditor>>();
+
   const ticket = createNativeSelect();
   const sourceStatus = studioEl("p", "studio-notice");
   sourceStatus.setAttribute("role", "status");
   const notes = studioEl("ul", "studio-warnings");
   notes.setAttribute("aria-label", "草稿核对提示");
-  const fields = studioEl("div", "report-fields");
-  for (const [key, label, multiline] of FIELDS) {
-    const field = multiline ? studioEl("textarea", "textarea") : studioEl("input", "input");
-    field.name = key;
-    if (field instanceof HTMLTextAreaElement) field.rows = 3;
-    field.addEventListener("input", () => {
-      if (key === "title") titleEdited = true;
-      fieldChanged = true;
-      render();
-    });
-    controls.set(key, field);
-    const wrapper = studioField(label, field);
-    if (multiline || key === "title") wrapper.classList.add("is-wide");
-    fields.append(wrapper);
-  }
+  const title = studioEl("input", "input");
+  title.name = "title";
+  title.addEventListener("input", edited);
+  const info = studioEl("div", "report-fields");
+  const sections = studioEl("div", "report-sections");
   const toggles = studioEl("fieldset", "studio-options");
-  toggles.append(studioEl("legend", "", "附加内容"));
-  const [includeChecklist, includeBasis, includeSign] = ["附带现场实测排查清单表", "附带手册出处索引", "附带双方签字确认栏"].map(label => {
+  toggles.append(studioEl("legend", "", "文末附加"));
+  const [includeBasis, includeSign] = ["手册出处", "签字栏"].map(label => {
     const control = studioEl("input");
     control.type = "checkbox";
     control.checked = true;
-    control.addEventListener("change", () => { fieldChanged = true; render(); });
+    control.addEventListener("change", edited);
     const line = studioEl("label", "studio-check");
     line.append(control, studioEl("span", "", label));
     toggles.append(line);
     return control;
   });
   sidebar.append(
-    studioEl("h2", "studio-control-title", "报告模板"), templateGroup,
-    studioField("关联工单", ticket), sourceStatus, notes,
-    studioEl("h2", "studio-control-title", "报告内容"), fields, toggles,
+    studioField("内容来自工单", ticket), sourceStatus, notes,
+    studioField("文档标题", title),
+    studioEl("h2", "studio-control-title", "基本信息"), info,
+    studioEl("h2", "studio-control-title", "正文"),
+    studioEl("p", "studio-notice", "没有填写的栏目不会出现在导出文件里。"), sections, toggles,
   );
 
-  const actions = studioEl("div", "studio-actions");
   const feedback = createExportFeedback();
-  const formats: ReadonlyArray<readonly [string, ReportExportFormat]> = [
-    ["导出打印 HTML", "html"], ["导出 Word (.docx)", "docx"], ["导出 Markdown", "md"],
-  ];
-  const exportButtons = formats.map(([label, format]) => {
-    const action = studioButton(label, () => { void exportCurrent(format); },
-      format === "docx" ? "btn btn-primary" : "btn");
-    if (format === "docx") action.prepend(icon(Download, 15));
-    return action;
-  });
-  actions.append(...exportButtons);
+  const actions = studioEl("div", "studio-actions");
+  const primary = studioButton("导出 Word", () => { void exportCurrent("docx"); }, "btn btn-primary");
+  primary.prepend(icon(Download, 15));
+  const more = createActionMenu("其他格式", [
+    { label: "网页（可打印为 PDF）", run: () => { void exportCurrent("html"); } },
+    { label: "Markdown", run: () => { void exportCurrent("md"); } },
+    { label: "复制全文", run: () => {
+      void navigator.clipboard.writeText(plainText(currentReport()))
+        .then(() => showToast("已复制全文", "success"), () => showToast("无法写入剪贴板，请重试。", "error"));
+    } },
+  ]);
+  actions.append(more, primary);
 
-  function modelOf(record: LocalRecord | null): string {
-    if (!record) return "";
-    if (record.mode !== "ai") return record.model?.trim() ?? "";
-    // AI 记录的 model 字段是模型名。只从当时的显式输入条件取设备型号。
-    return /^型号：([^；\r\n]+)(?:；|\r?\n)/.exec(record.symptom)?.[1]?.trim() ?? "";
+  function edited(): void {
+    fieldChanged = true;
+    render();
   }
 
-  function defaultTitle(record: LocalRecord | null): string {
-    return [modelOf(record), record?.fault_code, TEMPLATES.find(item => item.key === template)!.heading].filter(Boolean).join(" ");
+  /** 按文档类型重建栏目。 */
+  function build(values: Values): void {
+    texts = new Map();
+    tables = new Map();
+    info.replaceChildren();
+    sections.replaceChildren();
+    for (const { key, label, hint } of spec.info) {
+      const input = studioEl("input", "input");
+      input.name = key;
+      input.placeholder = hint ?? "";
+      input.value = String(values[key] ?? "");
+      input.addEventListener("input", edited);
+      texts.set(key, input);
+      info.append(studioField(label, input));
+    }
+    for (const section of spec.sections) {
+      if (isTable(section)) {
+        const table = createTableEditor(section, edited);
+        const rows = values[section.key];
+        table.set(Array.isArray(rows) && rows.length ? rows : section.rows ?? []);
+        tables.set(section.key, table);
+        const field = studioEl("div", "studio-field");
+        field.append(studioEl("span", "", section.label), table.element);
+        sections.append(field);
+      } else {
+        const input = studioEl("textarea", "textarea");
+        input.name = section.key;
+        input.rows = 3;
+        input.placeholder = section.hint;
+        input.value = String(values[section.key] ?? "");
+        input.addEventListener("input", edited);
+        texts.set(section.key, input);
+        sections.append(studioField(section.label, input));
+      }
+    }
   }
 
   function currentReport(): ServiceReportExport {
-    const fields = Object.fromEntries([...controls].map(([key, input]) => [key, input.value.trim()])) as unknown as ExtractedDraftFields;
     return {
-      ...fields, template, include_sign: includeSign.checked,
+      title: title.value.trim(), template: spec.key,
+      info: spec.info.map(({ key, label }) => [label, texts.get(key)!.value.trim()]),
+      sections: spec.sections.flatMap((section): ReportSectionDto[] => {
+        if (!isTable(section)) {
+          const body = texts.get(section.key)!.value.trim();
+          return body ? [{ title: section.label, body }] : [];
+        }
+        // 参加人员这类预置空行供现场手填，其余空行不输出。
+        const blank = section.rows?.some(row => !row.length);
+        const rows = tables.get(section.key)!.rows().filter(row => blank || row.some(Boolean));
+        return rows.length ? [{ title: section.label, table: { columns: [...section.columns], rows } }] : [];
+      }),
       basis_lines: includeBasis.checked ? source?.basis ?? [] : [],
-      checklist: includeChecklist.checked ? source?.checklist ?? [] : [],
-      pack_line: source?.packLine || "资料来源：未记录资源包",
+      signers: includeSign.checked ? [...spec.signers] : [],
+      pack_line: source?.packLine ?? "",
       is_demo: source?.demo ?? false,
     };
   }
@@ -338,63 +375,49 @@ export function createReportStudio(opts: StudioOptions) {
   function render(): void {
     draftChanged();
     const payload = currentReport();
-    templateButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(TEMPLATES[index].key === template)));
-    exportButtons.forEach(button => { button.disabled = exporting || importing || !payload.title; });
-    [...controls.values(), ...templateButtons, includeChecklist, includeBasis, includeSign].forEach(input => { input.disabled = importing; });
-    ticket.disabled = importing;
-    renderReportPaper(paperContent, payload, localIsoNow().slice(0, 10));
-  }
-
-  function showWarnings(items: string[]): void {
-    notes.replaceChildren(...items.map(item => studioEl("li", "", item)));
-    notes.hidden = items.length === 0;
+    primary.disabled = exporting || importing || !payload.title;
+    sidebar.inert = importing;
+    renderReportPaper(paper, payload, localIsoNow().slice(0, 10));
   }
 
   function selectCurrent(): void {
-    updateStudioTickets(ticket, tickets, source?.detail.session ?? null, "空白新建");
+    updateStudioTickets(ticket, tickets, source?.detail.session ?? null, "不带入，空白填写");
   }
 
-  function fill(fields: Partial<ExtractedDraftFields>, replace = true): void {
-    for (const [key, input] of controls) {
-      const value = fields[key]?.trim();
-      if (replace || value) input.value = value ?? "";
+  /** 返回 false 表示用户选择保留现有草稿。 */
+  async function open(template: ReportTemplate, sessionId: number | null, recordId: number | null = null): Promise<boolean> {
+    if (importing) return false;
+    const same = opened && spec.key === template && (source?.detail.session.id ?? null) === sessionId
+      && (recordId === null || source?.record?.id === recordId);
+    if (same && fieldChanged) return true;
+    if (fieldChanged && !await opts.confirmReplace("当前文档还没有导出，打开另一份会替换它。")) {
+      selectCurrent();
+      return false;
     }
-  }
-
-  async function openTicket(sessionId: number | null, recordId: number | null = null): Promise<void> {
-    selectCurrent();
-    if (importing) return;
-    if (source && source.detail.session.id === sessionId && recordId !== null && source.record?.id === recordId) return;
-    if (fieldChanged && !await opts.confirmReplace("导入或新建报告会替换当前表单中的修改。")) return;
-    if (importing) return;
+    if (importing) return false;
     importing = true;
-    sourceStatus.textContent = sessionId === null ? "" : "正在读取工单及实测清单…";
-    render();
+    sourceStatus.textContent = sessionId === null ? "" : "正在读取工单…";
+    primary.disabled = sidebar.inert = true;
     try {
-      if (sessionId === null) {
-        source = null;
-        fill({ title: defaultTitle(null) });
-        sourceStatus.textContent = "";
-      } else {
-        const data = await readStudioTicket(sessionId, recordId, opts.getPack());
-        const projectId = data.detail.session.project_id;
-        const project = projectId === null ? null : (await listProjects().catch(() => [])).find(item => item.id === projectId);
-        const record = data.record;
-        source = data;
-        fill({
-          title: defaultTitle(record),
-          customer: sourceLine([project?.name, project?.site === project?.name ? null : project?.site]),
-          model: modelOf(record), fault_code: record?.fault_code ?? "", load_type: record?.load_type ?? "",
-          symptom: confirmedSymptom(record?.symptom ?? ""),
-        });
-        sourceStatus.textContent = record ? "" : "这份工单还没有排查记录，可填写后独立导出。";
-      }
-      paperContent.scrollTop = 0;
+      const data = sessionId === null ? null : await readStudioTicket(sessionId, recordId, opts.getPack());
+      const values = data ? await ticketValues(data) : {};
+      spec = reportSpec(template);
+      source = data;
+      opened = true;
+      feedback.clear();
+      title.value = [values.model, values.fault_code, spec.heading].filter(Boolean).join(" ");
+      build(values);
+      sourceStatus.textContent = data && !data.record ? "这张工单还没有排查记录，可直接填写。" : "";
+      notes.replaceChildren(...(data?.warnings ?? []).map(item => studioEl("li", "", item)));
+      notes.hidden = !data?.warnings.length;
+      sidebar.scrollTop = scroll.scrollTop = 0;
       fieldChanged = false;
-      titleEdited = false;
-      showWarnings(source?.warnings ?? []);
+      return true;
     } catch (err) {
-      sourceStatus.textContent = "导入工单失败：" + (err instanceof Error ? err.message : String(err));
+      const message = "读取工单失败：" + (err instanceof Error ? err.message : String(err));
+      if (!opened) showToast(message, "error");
+      sourceStatus.textContent = message;
+      return opened;
     } finally {
       importing = false;
       selectCurrent();
@@ -405,44 +428,28 @@ export function createReportStudio(opts: StudioOptions) {
   async function exportCurrent(format: ReportExportFormat): Promise<void> {
     if (exporting || importing) return;
     const payload = currentReport();
-    if (!payload.title) return;
+    if (!payload.title) { title.focus(); showToast("请先填写文档标题。", "info"); return; }
     exporting = true;
     render();
     try {
       feedback.show(await exportReport(source?.record?.id ?? null, payload, format, localIsoNow()));
       if (JSON.stringify(payload) === JSON.stringify(currentReport())) fieldChanged = false;
     } catch (err) {
-      showToast("导出服务报告失败：" + String(err), "error");
+      showToast("导出文档失败：" + String(err), "error");
     } finally {
       exporting = false;
       render();
     }
   }
 
-  ticket.addEventListener("change", () => { void openTicket(ticket.value ? Number(ticket.value) : null); });
-  fill({ title: defaultTitle(null) });
-  showWarnings([]);
+  ticket.addEventListener("change", () => { void open(spec.key, ticket.value ? Number(ticket.value) : null); });
+  build({});
   selectCurrent();
   render();
   return {
-    element, actions, feedback: feedback.element, openTicket,
+    element, actions, feedback, open,
     isDirty: () => fieldChanged,
-    async applyExternal(id: number, recordId: number, fields: Partial<ExtractedDraftFields>): Promise<void> {
-      if (fieldChanged || importing || exporting) throw new Error("报告正在编辑，请先处理已有草稿");
-      const data = await readStudioTicket(id, recordId, opts.getPack());
-      if (fieldChanged || importing || exporting) throw new Error("报告正在编辑，请先处理已有草稿");
-      source = data;
-      const rec = data.record;
-      fill({model: modelOf(rec), fault_code: rec?.fault_code ?? "", load_type: rec?.load_type ?? "",
-        symptom: confirmedSymptom(rec?.symptom ?? ""), ...fields});
-      fieldChanged = true;
-      titleEdited = true;
-      sourceStatus.textContent = "MCP 草稿 · 请核对内容及工单出处后再导出";
-      showWarnings(data.warnings);
-      selectCurrent();
-      render();
-      paperContent.scrollTop = 0;
-    },
+    current: () => opened ? { name: spec.name, title: title.value.trim() || "未命名文档", dirty: fieldChanged } : null,
     updateTickets(items: SessionSummary[]): void { tickets = items; selectCurrent(); },
   };
 }

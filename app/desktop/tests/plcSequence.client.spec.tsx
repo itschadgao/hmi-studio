@@ -42,6 +42,25 @@ function backend(licence: Record<string, unknown> = { valid: true, products: ['h
 }
 
 describe('step sequence editor', () => {
+  it('switches between the chart and code that follows its edits', async () => {
+    backend()
+    render(<SequenceModule workspaceId="local" />)
+    await screen.findByRole('list', { name: '步序图' })
+    fireEvent.click(screen.getByRole('button', { name: 'SCL' }))
+    expect(screen.queryByRole('list', { name: '步序图' })).toBeNull()
+    const code = screen.getByLabelText('SCL 代码')
+    expect(code.textContent).toContain('CASE #Step OF')
+    expect(code.querySelector('[data-focus]')!.textContent).toContain('10:')
+    const name = screen.getByRole('textbox', { name: /^说明/ })
+    fireEvent.change(name, { target: { value: '等待新瓶' } })
+    fireEvent.blur(name)
+    await waitFor(() => expect(code.textContent).toMatch(/10: \/\/ .*等待新瓶/))
+    fireEvent.click(screen.getByRole('button', { name: 'ST' }))
+    expect(screen.getByLabelText('ST 代码').textContent).toContain('CASE Step OF')
+    fireEvent.click(screen.getByRole('button', { name: '流程图' }))
+    expect(screen.getByRole('list', { name: '步序图' })).toBeTruthy()
+  })
+
   it('opens a sequence as a step chart with transitions and jumps', async () => {
     backend()
     render(<SequenceModule workspaceId="local" />)

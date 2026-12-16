@@ -1,6 +1,7 @@
 import { NativeSelect } from './ui-kit/NativeSelect.tsx'
 import { useEffect, useRef, useState } from 'react'
-import type { SupportClient, SupportPreference, SupportSnapshot, SupportTab } from '../support/src/preferences.ts'
+import { openPackLibrary, type PackClient, type PackSnapshot } from './packLibrary.ts'
+import type { SupportClient, SupportPreference, SupportTab } from '../support/src/preferences.ts'
 import { lineForId, lineLabel } from '../support/src/packSource.ts'
 import type { PackLine, PackSlot, RecentPack } from '../support/src/types.ts'
 import type { ProjectRow } from './projectCatalog.ts'
@@ -22,7 +23,7 @@ export interface SupportProjects {
   openProject(id: string): void
 }
 
-const tabs = [['pack', '资源包'], ['general', '常规'], ['data', '数据与关于']] as const
+const tabs = [['general', '常规'], ['data', '数据与关于']] as const
 const preferences: { key: SupportPreference; label: string; fallback: string; options: [string, string][] }[] = [
   { key: 'ui.zoom', label: '技术支持界面缩放', fallback: '1', options: [['0.9', '90%'], ['1', '100%'], ['1.1', '110%'], ['1.25', '125%']] },
   { key: 'ui.startup', label: '打开项目时显示', fallback: 'home', options: [['home', '支持工单'], ['last_session', '上次的会话']] },
@@ -31,7 +32,7 @@ const preferences: { key: SupportPreference; label: string; fallback: string; op
 ]
 const lines = ['vfd', 'servo', 'plc'] as const
 const pathKey = (path: string) => path.replaceAll('\\', '/').toLowerCase()
-type RunSupport = (operation: (client: SupportClient) => Promise<void>) => Promise<void>
+type RunPacks = (operation: (client: PackClient) => Promise<void>) => Promise<void>
 
 function versionNote(slot: PackSlot | undefined, entry: RecentPack) {
   if (!slot?.info || slot.error || slot.info.pack_id !== entry.pack_id) return ''
@@ -46,7 +47,7 @@ function versionNote(slot: PackSlot | undefined, entry: RecentPack) {
 }
 
 function RecentVersion({ entry, line, slot, busy, run }: {
-  entry: RecentPack; line?: PackLine; slot?: PackSlot | undefined; busy: boolean; run: RunSupport
+  entry: RecentPack; line?: PackLine; slot?: PackSlot | undefined; busy: boolean; run: RunPacks
 }) {
   const [manualLine, setManualLine] = useState<PackLine | ''>('')
   const label = `${entry.title} v${entry.pack_version}`
@@ -89,7 +90,7 @@ function packContents(stats: PackSlot['stats']): string {
 }
 
 function PackSettings({ slots, recent, busy, run }: {
-  slots: readonly PackSlot[]; recent: readonly RecentPack[]; busy: boolean; run: RunSupport
+  slots: readonly PackSlot[]; recent: readonly RecentPack[]; busy: boolean; run: RunPacks
 }) {
   const [removing, setRemoving] = useState<{ line: PackLine; path: string }>()
   const inUse = new Set(slots.filter(slot => slot.info && !slot.error).map(slot => pathKey(slot.path)))
@@ -97,7 +98,7 @@ function PackSettings({ slots, recent, busy, run }: {
   const unclassified = history.filter(entry => !lineForId(entry.pack_id))
   const removal = removing && slots.find(slot => slot.line === removing.line && slot.path === removing.path)
   return <>
-    <p className="settings-note">从本机 .tskb 文件加载资料。正式包可按产品线同时使用，演示包需单独加载。</p>
+    <p className="settings-note">从本机 .tskb 文件加载资料，所有技术支持项目共用。正式包可按产品线同时使用，演示包需单独加载。</p>
     <div className={styles.packList}>
       {lines.map(line => {
         const label = lineLabel(line)
@@ -151,41 +152,32 @@ function PackSettings({ slots, recent, busy, run }: {
         setRemoving(undefined)
         void run(api => api.removePack(removal.line))
       }}>
-      <p>只解除当前项目的资源包登记。本地文件保留，可在设置中重新加载。</p>
+      <p>所有技术支持项目都不再使用此资源包。本地文件保留，可重新加载。</p>
       <p className="settings-note">{removal.path}</p>
     </AlertDialog>}
   </>
 }
 
-export function SupportSettings({ scope, selection }: {
-  scope?: SupportScope | undefined
-  selection?: SupportProjects | undefined
-}) {
-  const [selectedId, setSelectedId] = useState(scope?.id ?? '')
-  const [tab, setTab] = useState<SupportTab>(scope?.initialTab ?? 'pack')
-  const [read, setRead] = useState<{ id: string | undefined; client: SupportClient; snapshot: SupportSnapshot }>()
+/** Read a store, run one operation at a time and read it again. Late answers of a replaced client are dropped. */
+function useStore<Client extends { read(): Promise<unknown> }>(client: Client | undefined, blocked: boolean) {
+  type Snapshot = Awaited<ReturnType<Client['read']>>
+  const [read, setRead] = useState<{ client: Client; snapshot: Snapshot }>()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const client = scope?.client
-  const scopeId = scope?.id
-  const snapshot = read && read.client === client && read.id === scopeId ? read.snapshot : undefined
   const version = useRef(0)
-  const busy = pending || !!scope?.busy || !!selection?.busy
-  useEffect(() => { setTab(scope?.initialTab ?? 'pack') }, [scope?.initialTab])
+  const busy = pending || blocked
   useEffect(() => {
     const current = ++version.current
     setRead(undefined)
     setError('')
-    setCopied(false)
     setPending(false)
     if (client) void client.read().then(value => {
-      if (current === version.current) setRead({ id: scopeId, client, snapshot: value })
+      if (current === version.current) setRead({ client, snapshot: value as Snapshot })
     }).catch(reason => { if (current === version.current) setError(String(reason)) })
     return () => { version.current++ }
-  }, [client, scopeId])
+  }, [client])
 
-  async function run(operation: (client: SupportClient) => Promise<void>) {
+  async function run(operation: (client: Client) => Promise<void>) {
     if (!client || busy) return
     const current = ++version.current
     setPending(true)
@@ -194,27 +186,71 @@ export function SupportSettings({ scope, selection }: {
       await operation(client)
       if (current !== version.current) return
       const result = await client.read()
-      if (current === version.current) setRead({ id: scopeId, client, snapshot: result })
+      if (current === version.current) setRead({ client, snapshot: result as Snapshot })
     } catch (reason) {
       if (current === version.current) setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
       if (current === version.current) setPending(false)
     }
   }
+  return { snapshot: read && read.client === client ? read.snapshot : undefined, error, setError, busy, run }
+}
+
+function StoreError({ error, busy, retry }: { error: string; busy: boolean; retry(): void }) {
+  return error ? <div className={styles.row} role="alert">
+    <span className="desktop-error">{error}</span>
+    <KitButton className="desktop-button" disabled={busy} onClick={retry}>重新读取</KitButton>
+  </div> : null
+}
+
+/** Packs belong to this computer. An open support project runs the operations itself so its page stays current. */
+export function PackLibrarySettings({ scope }: { scope?: SupportScope | undefined }) {
+  const standalone = !scope
+  const supported = !!window.hmiDesktop?.supportCall
+  const [library, setLibrary] = useState<PackClient>()
+  useEffect(() => {
+    if (!standalone || !supported) return
+    const opened = openPackLibrary()
+    setLibrary(opened)
+    return () => { setLibrary(undefined); opened.close() }
+  }, [standalone, supported])
+  const client: PackClient | undefined = scope ? scope.client : library
+  const { snapshot, error, busy, run } = useStore<PackClient>(client, !!scope?.busy)
+  const packs: PackSnapshot | undefined = snapshot
+  return <section id="settings-packs" className="settings-group" aria-labelledby="settings-packs-title">
+    <h2 id="settings-packs-title">资源包</h2>
+    <div className={'settings-card ' + styles.card}>
+      <StoreError error={error} busy={busy} retry={() => void run(async () => {})} />
+      {!supported ? <p className="settings-note">请在画面工坊桌面程序中加载资源包。</p>
+        : packs ? <PackSettings slots={packs.slots} recent={packs.recent} busy={busy} run={run} />
+          : !error && <p className="settings-note" role="status">正在读取资源包…</p>}
+    </div>
+  </section>
+}
+
+export function SupportSettings({ scope, selection }: {
+  scope?: SupportScope | undefined
+  selection?: SupportProjects | undefined
+}) {
+  const [selectedId, setSelectedId] = useState(scope?.id ?? '')
+  const initialTab = scope?.initialTab === 'data' ? 'data' : 'general'
+  const [tab, setTab] = useState<Exclude<SupportTab, 'pack'>>(initialTab)
+  const [copied, setCopied] = useState(false)
+  const client = scope?.client
+  const { snapshot, error, setError, busy, run } = useStore<SupportClient>(client, !!scope?.busy || !!selection?.busy)
+  useEffect(() => { setTab(initialTab) }, [initialTab])
+  useEffect(() => { setCopied(false) }, [client])
 
   const project = selection?.projects.find(entry => entry.id === selectedId)
   const active = scope && (!project || project.id === scope.id)
   const info = snapshot?.info
-  const noProject = selection
-    ? '请在工作区新建或登记技术支持项目，然后回到这里加载本机资源包。'
-    : '在工作台左下角打开设置，再选择技术支持项目加载资源包。'
+  if (!active && !selection?.projects.length) return null
   return <section id="settings-support" className="settings-group" aria-labelledby="settings-support-title">
     <div className={styles.title}>
       <h2 id="settings-support-title">技术支持</h2>
       {active && <span title={scope.name}>{scope.name}</span>}
     </div>
     <div className={'settings-card ' + styles.card}>
-      {!active && <h3 className={styles.packHeading}>资源包</h3>}
       {selection && selection.projects.length > 0 && <div className={styles.picker}>
         <label htmlFor="settings-support-project" className="settings-label">技术支持项目</label>
         <div className={styles.pickerRow}>
@@ -226,25 +262,17 @@ export function SupportSettings({ scope, selection }: {
             </option>)}
           </NativeSelect>
           {!active && <KitButton className="desktop-button desktop-primary" disabled={busy || !project?.available}
-            onClick={() => { if (project?.available) selection.openProject(project.id) }}>进入资源包设置</KitButton>}
+            onClick={() => { if (project?.available) selection.openProject(project.id) }}>进入项目设置</KitButton>}
         </div>
       </div>}
-      {!active ? <p className="settings-note">
-        {selection?.projects.length
-          ? '每个技术支持项目独立保存所选资源包的路径和最近打开记录。'
-          : noProject}
-      </p> : <>
+      {!active ? <p className="settings-note">每个项目单独保存界面偏好和工单数据。资源包在上面统一加载。</p> : <>
         <div className={styles.tabs} role="group" aria-label="技术支持设置">
           {tabs.map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id}
             onClick={() => setTab(id)}>{name}</button>)}
         </div>
-        {error && <div className={styles.row} role="alert">
-          <span className="desktop-error">{error}</span>
-          <KitButton className="desktop-button" disabled={busy} onClick={() => void run(async () => {})}>重新读取</KitButton>
-        </div>}
+        <StoreError error={error} busy={busy} retry={() => void run(async () => {})} />
         {!client ? <p className="settings-note">等待技术支持项目就绪。若项目不可用，请返回项目核对目录。</p>
           : !snapshot && !error && <p className="settings-note" role="status">正在读取项目设置…</p>}
-        {snapshot && tab === 'pack' && <PackSettings key={scope.id} slots={snapshot.slots} recent={snapshot.recent} busy={busy} run={run} />}
         {snapshot && tab === 'general' && <>
           {preferences.map(({ key, label, fallback, options }) => <div className={styles.row} key={key}>
             <label htmlFor={'support-' + key}>{label}</label>

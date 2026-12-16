@@ -257,18 +257,9 @@
 .kb-main .kb-ov-card { gap: 8px; padding: 14px 16px; }
 .kb-main .kb-ov-grid { grid-template-columns: repeat(auto-fill,minmax(min(225px,100%),1fr)); }
 .docs-studio-page { --studio-controls-bg: var(--c-panel); --studio-stage-bg: var(--c-table-head); }
-.docs-studio-header { padding: 8px 16px; border-bottom: 1px solid var(--c-line); }
-.docs-studio-header .use-current-ticket { font-size: 13px; height: 30px; color: var(--c-accent); }
-.docs-studio-toolbar { margin-left: auto; }
-.docs-workshops { background: transparent; gap: 5px; padding: 0; }
-.docs-workshops .studio-segment { padding: 5px 13px; min-height: 30px; font-size: 13px; border-radius: 6px; }
-.docs-workshops .studio-segment[aria-pressed=true] { color: var(--c-accent); background: var(--c-accent-soft); box-shadow: none; }
-.docs-studio-page .doc-studio { --studio-controls-width: clamp(300px, 34cqw, 500px); }
 .doc-studio .studio-controls { padding: 18px var(--support-pad); gap: 15px; }
 .doc-studio .studio-control-title { font-size: 15px; }
 .doc-studio .studio-field { font-size: 13px; gap: 6px; }
-.studio-stage .studio-stage-label { font-size: 13px; padding: 16px 24px 0; }
-.studio-stage .report-preview-scroll { padding: 14px 24px 28px; }
 .an-page { max-width: 1620px; padding: 20px var(--support-pad); }
 .an-page .an-head { min-height: 36px; margin-bottom: 18px; }
 .an-page .an-head .an-badge { display: none; }
@@ -322,7 +313,7 @@
   .ticket-queue-list { padding: 4px; }
   .ticket-queue .ticket-segment { padding-inline: 1px; font-size: 12px; }
   .sv-root.is-ticket-session > .is-ticket-artifact { max-width: 95%; }
-  .docs-studio-page .doc-studio { --studio-controls-width: 265px; }
+  .docs-studio-page .doc-studio { --studio-controls-width: 300px; }
 }
 @container workspace (max-width: 590px) {
   .site-directory { flex-basis: 152px; }

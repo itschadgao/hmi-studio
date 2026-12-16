@@ -141,19 +141,6 @@
 .sv-root.is-ticket-session > .is-ticket-artifact { max-width: 65%; background: var(--c-table-head); }
 .sv-root .is-ticket-artifact .session-side-head { min-height: 48px; height: 48px; }
 .ticket-artifact-title { color: var(--c-ink); font-size: var(--fs-item); font-weight: 600; }
-.session-tab-pane.side-report-pane > .ticket-document-links {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-2);
-  height: auto;
-  padding: var(--sp-2);
-  border-top: 1px solid var(--c-line-soft);
-}
-.ticket-document-links .btn { min-height: 28px; height: auto; padding: 2px var(--sp-2); font-size: var(--fs-meta); white-space: normal; }
-
 /* AI 文档流：依据卡片、只读查阅摘要与轻量安全提示。 */
 .ai-source-strip { margin-block: var(--sp-3); min-width: 0; }
 .ai-source-title { margin: 0 0 var(--sp-2); color: var(--c-text-3); font-size: var(--fs-meta); font-weight: 600; }
@@ -194,3 +181,8 @@
 .sv-root .ai-answer .ai-parameter-table { border: 0; background: transparent; }
 .sv-root .ai-answer .ai-parameter-table :is(th,td) { border: 0; border-bottom: 1px solid var(--c-line-soft); background: transparent; }
 .ai-param-note { margin: var(--sp-2) 0 0; color: var(--c-text-3); font-size: var(--fs-meta); }
+
+/* 工单只有一组「答复 / 案例 / 文档」入口：最近一次排查用顶部工具栏，早前的排查保留自己的菜单。 */
+.sv-root.is-ticket-session .sv-turns > .turn-item:last-child .record-output-menu { display: none; }
+.sv-ticket-toolbar > .action-menu { margin-inline-start: auto; }
+.sv-ticket-toolbar > .action-menu .action-menu-trigger { min-height: 28px; border-color: var(--c-border); color: var(--c-text); font-size: 13px; }

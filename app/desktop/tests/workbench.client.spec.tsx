@@ -74,7 +74,6 @@ describe('ui-workbench domain & React components', () => {
         onDuplicateControl={vi.fn()}
         onRemoveControl={vi.fn()}
         onLayerControl={vi.fn()}
-        onOpenVariables={vi.fn()}
         onSnapshot={vi.fn()}
       />,
     )

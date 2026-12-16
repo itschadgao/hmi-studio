@@ -210,7 +210,7 @@ export function createDevicePage(route: DeviceRoute, actions: {
     packInfo.textContent = pack ? packSummary(pack) : '尚无本机资料'
     packInfo.title = packInfo.textContent
     packInfo.classList.toggle('is-demo', !!pack?.demo)
-    status.textContent = pack ? '正在读取手册…' : '在系统设置 → 技术支持 → 资源包加载本机资料。仍可建单和查看历史工单，当前没有手册依据。'
+    status.textContent = pack ? '正在读取手册…' : '在系统设置 → 资源包加载本机资料。仍可建单和查看历史工单，当前没有手册依据。'
     results.replaceChildren()
     updateControls()
     if (!pack) return

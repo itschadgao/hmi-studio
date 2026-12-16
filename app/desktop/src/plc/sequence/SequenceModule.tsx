@@ -20,7 +20,9 @@ import styles from './Sequence.module.css'
 import { createSequenceApi, type SequenceSummary } from './sequenceApi.ts'
 import { DeleteSequenceDialog, SequenceVSimLinks } from './SequenceVSimLinks.tsx'
 import { SequenceChartEditor } from './SequenceChartEditor.tsx'
-import { InspectorResize, useSequenceLayout } from './SequenceLayout.tsx'
+import { InspectorResize, useSequenceLayout, type SequenceView } from './SequenceLayout.tsx'
+import { SequenceCode } from './SequenceCode.tsx'
+import { CodeView, isPlcSource } from '../CodeView.tsx'
 import { sequenceBindings, type ProjectInput } from './projectInputs.ts'
 import { changeStep, changeTransition, insertStepAfter, orderedSteps, reorderTransition, type EditSequence } from './sequenceEdits.ts'
 import type { InlineDraft, RegisterInline } from './SequenceInlineEditors.tsx'
@@ -44,6 +46,8 @@ type SaveState = 'saved' | 'dirty' | 'saving' | 'failed'
 type Edit = EditSequence
 type Tab = 'step' | 'variables' | 'check' | 'sim' | 'vsims'
 const historyLimit = 120
+const viewChoices: [SequenceView, string, string][] = [['chart', '流程图', '编辑步和转移'],
+  ['siemens_scl', 'SCL', '西门子博途代码，随流程图更新'], ['codesys_st', 'ST', 'CODESYS 等 IEC 平台代码，随流程图更新']]
 
 /** Step sequence editor with a chart and a context-sensitive inspector. */
 export function SequenceModule({ workspaceId, initial, onNavigate, registerLeave, ...entry }: PlcNavigation & PlcWorkfileEntry & {
@@ -288,7 +292,7 @@ export function SequenceModule({ workspaceId, initial, onNavigate, registerLeave
           </div> : <p className={`${plc.muted} ${cam.loading}`} role="status">正在读取…</p>}
       </div>}
     {creating && !locked && <NewSequenceDialog close={() => setCreating(false)} create={create} />}
-    {exportSource && <ExportDialog id={openId} seq={exportSource} locked={locked} close={() => setExportSource(null)} />}
+    {exportSource && <ExportDialog id={openId} seq={exportSource} initial={layout.view === 'chart' ? 'siemens_scl' : layout.view} locked={locked} close={() => setExportSource(null)} />}
     {removing && seq && <DeleteSequenceDialog sequenceId={openId} name={seq.name} locked={!!locked} remove={remove} close={() => setRemoving(false)} />}
     {prompt}
   </section>
@@ -423,6 +427,10 @@ function SequenceWorkspace({ seq, selected, setSelected, save, locked, items, op
         <div className={`${cam.narrowPicker} ${styles.sequencePicker}`}><Select label="选择步序" value={openId} onChange={onOpen}
           options={items.map(c => ({ value: c.id, label: c.name }))} /></div>
         <div className={plc.toolbar}>
+          <div className={plc.segmented} role="group" aria-label="步序视图">
+            {viewChoices.map(([key, label, title]) => <button key={key} type="button" aria-pressed={layout.view === key} title={title}
+              onClick={() => { if (finishInline()) layout.setView(key) }}>{label}</button>)}
+          </div>
           {!locked && <div className={styles.historyTools} role="group" aria-label="步序编辑历史">
             <KitButton className={plc.iconAction} aria-label="撤销" title="撤销（Ctrl+Z）" disabled={!canUndo} onClick={() => onHistory('undo')}><CanvasIcon name="undo" /></KitButton>
             <KitButton className={plc.iconAction} aria-label="重做" title="重做（Ctrl+Y 或 Ctrl+Shift+Z）" disabled={!canRedo} onClick={() => onHistory('redo')}><CanvasIcon name="redo" /></KitButton>
@@ -441,9 +449,10 @@ function SequenceWorkspace({ seq, selected, setSelected, save, locked, items, op
           {level === 'ok' ? <IconCheckCircleOutlineRegular size={14} /> : <IconWarningTriangleOutlineRegular size={14} />}
           {level === 'ok' ? '无问题' : errors ? `${errors} 个错误` : `${chk.issues.length} 个提醒`}</button></dd></div>
       </dl>
-      <SequenceChartEditor seq={seq} chk={chk} selected={selected} onSelect={choose} active={simulating ? sim.step : ''} fault={simulating && sim.fault}
+      {layout.view !== 'chart' ? <SequenceCode seq={seq} format={layout.view} step={simulating ? sim.step : selected}
+        onCheck={() => setTab('check')} onExport={onExport} /> : <SequenceChartEditor seq={seq} chk={chk} selected={selected} onSelect={choose} active={simulating ? sim.step : ''} fault={simulating && sim.fault}
         focusStep={focusStep} revealStep={revealStep} locked={!!locked} inherited={inherited.current} edit={edit}
-        onInsert={insert} onFirst={addFirst} onRemove={deleteFromChart} finishInline={finishInline} register={registerInline} />
+        onInsert={insert} onFirst={addFirst} onRemove={deleteFromChart} finishInline={finishInline} register={registerInline} />}
     </div>
     <InspectorResize width={layout.inspectorWidth} resize={layout.resize} />
     <aside className={cam.inspector + ' ' + styles.inspector} aria-label="步序属性">
@@ -899,9 +908,9 @@ function NewSequenceDialog({ close, create }: { close(): void; create(seq: Seque
   </Dialog>
 }
 
-function ExportDialog({ id, seq, locked, close }: { id: string; seq: Sequence; locked: string; close(): void }) {
+function ExportDialog({ id, seq, initial, locked, close }: { id: string; seq: Sequence; initial: ExportFormat; locked: string; close(): void }) {
   const sequenceApi = useProjectApi(createSequenceApi)
-  const [format, setFormat] = useState<ExportFormat>('siemens_scl')
+  const [format, setFormat] = useState<ExportFormat>(initial)
   const [result, setResult] = useState<{ file: string } | null>(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -917,7 +926,7 @@ function ExportDialog({ id, seq, locked, close }: { id: string; seq: Sequence; l
       <div className={cam.exportBody}>
         <p className={plc.mono}>{output.filename}</p>
         {output.help && <p className={cam.hint}>{output.help}</p>}
-        <pre className={`${plc.source} ${cam.preview}`} aria-label="导出预览">{output.content.replace(/\r\n/g, '\n')}</pre>
+        <CodeView className={cam.preview} label="导出预览" source={output.content} plain={!output.help || !isPlcSource(output.filename)} />
         {error && <p className={plc.error} role="alert">{error}</p>}
         {result && <p className={cam.savedTo} role="status"><IconCheckCircleOutlineRegular size={14} />已保存到 {result.file}</p>}
         {notice && <p className={cam.savedTo} role="status"><IconCheckCircleOutlineRegular size={14} />{notice}</p>}

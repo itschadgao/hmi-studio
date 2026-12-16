@@ -25,6 +25,8 @@ button, select, textarea { font: inherit; }
   display: flex;
   height: 100%;
   --desktop-page-padding: 12px;
+  /* One height for every view. Opening an editor must not move the sidebar or the content. */
+  --desktop-titlebar-height: 44px;
 }
 
 /* The application rail and the editor's project pane resize independently. */
@@ -43,7 +45,7 @@ button, select, textarea { font: inherit; }
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 56px;
+  height: var(--desktop-titlebar-height);
   flex: none;
   padding: 0 12px;
   box-sizing: border-box;
@@ -62,7 +64,6 @@ button, select, textarea { font: inherit; }
 .desktop-sidebar[data-collapsed] .desktop-sidebar-top {
   flex-direction: column; gap: 4px; height: auto; padding: 6px 0 4px;
 }
-.desktop-shell[data-editing] .desktop-sidebar:not([data-collapsed]) .desktop-sidebar-top { height: 48px; }
 .desktop-sidebar[data-collapsed] .desktop-brand-home { flex: none; justify-content: center; width: 40px; height: 36px; padding: 0; }
 .desktop-sidebar[data-collapsed] .desktop-wordmark { display: none; }
 
@@ -163,7 +164,7 @@ button, select, textarea { font: inherit; }
 .desktop-main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 
 .desktop-header {
-  height: 34px;
+  height: var(--desktop-titlebar-height);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -175,7 +176,6 @@ button, select, textarea { font: inherit; }
   line-height: 18px;
   user-select: none;
 }
-.desktop-shell[data-editing] .desktop-header { height: 48px; }
 .desktop-header-slot { display: contents; }
 .desktop-header .window-controls { order: 2; margin-inline-start: auto; }
 

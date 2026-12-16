@@ -353,7 +353,7 @@ class CaseLibraryController implements CaseLibraryHandle {
 
     if (!this.pack) {
       this.listEl.appendChild(
-        this.buildEmptyBlock("还没有打开资源包", "在系统设置 → 技术支持 → 资源包加载本机资料")
+        this.buildEmptyBlock("还没有打开资源包", "在系统设置 → 资源包加载本机资料")
       );
       return;
     }

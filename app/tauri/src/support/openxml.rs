@@ -3,7 +3,7 @@
 use std::fmt::Write;
 
 use crate::support::commands::{
-    PptExportRequest, REPORT_DEMO, REPORT_SAFETY, REPORT_SIGNATURES, ServiceReportExport,
+    PptExportRequest, REPORT_DEMO, REPORT_SAFETY, SIGN_LINE, ServiceReportExport,
 };
 
 const CONTENT_TYPES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -12,6 +12,7 @@ const CONTENT_TYPES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
   <Default Extension="xml" ContentType="application/xml"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
 </Types>"#;
 
 const ROOT_RELS: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -22,6 +23,7 @@ const ROOT_RELS: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 const DOCUMENT_RELS: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
 </Relationships>"#;
 
 const STYLES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -46,96 +48,155 @@ const STYLES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
     <w:pPr><w:shd w:val="clear" w:fill="FFF0D9"/><w:spacing w:before="120" w:after="120"/></w:pPr>
     <w:rPr><w:b/><w:color w:val="982819"/></w:rPr>
   </w:style>
+  <w:style w:type="paragraph" w:styleId="ReportMeta">
+    <w:name w:val="Report Meta"/><w:basedOn w:val="Normal"/>
+    <w:rPr><w:color w:val="5B6675"/><w:sz w:val="18"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="ReportCell">
+    <w:name w:val="Report Cell"/><w:basedOn w:val="Normal"/>
+    <w:pPr><w:spacing w:before="40" w:after="40" w:line="264" w:lineRule="auto"/></w:pPr>
+    <w:rPr><w:sz w:val="20"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="ReportLabel">
+    <w:name w:val="Report Label"/><w:basedOn w:val="ReportCell"/>
+    <w:rPr><w:b/><w:color w:val="203753"/></w:rPr>
+  </w:style>
 </w:styles>"#;
 
 /// ZIP32 超出容量时返回空字节串，由导出命令报告错误。
 pub(crate) fn build_report_docx(report: &ServiceReportExport) -> Vec<u8> {
     let document = render_document(report);
+    let footer = render_footer(report);
     store_zip(&[
         ("[Content_Types].xml", CONTENT_TYPES.as_bytes()),
         ("_rels/.rels", ROOT_RELS.as_bytes()),
         ("word/_rels/document.xml.rels", DOCUMENT_RELS.as_bytes()),
         ("word/document.xml", document.as_bytes()),
+        ("word/footer1.xml", footer.as_bytes()),
         ("word/styles.xml", STYLES.as_bytes()),
     ])
     .unwrap_or_default()
 }
 
+const PAGE_WIDTH: usize = 9866;
+const LABEL_FILL: &str = "EEF2F8";
+
 fn render_document(report: &ServiceReportExport) -> String {
     let mut xml = String::from(
         r#"<?xml version="1.0" encoding="UTF-8"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>"#,
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>"#,
     );
+    paragraph(&mut xml, &report.kicker(), Some("ReportMeta"));
     paragraph(&mut xml, report.title.trim(), Some("ReportTitle"));
-    paragraph(
-        &mut xml,
-        &format!(
-            "技术支持平台 · {} · {}",
-            report.template_name(),
-            report.report_date
-        ),
-        None,
-    );
     if report.is_demo {
         paragraph(&mut xml, REPORT_DEMO, Some("ReportNotice"));
     }
 
-    heading(&mut xml, "设备铭牌");
-    let equipment = report
-        .equipment()
-        .map(|(label, value)| format!("{label}：{value}"));
-    start_table(&mut xml, &[4920, 4920]);
-    table_row(&mut xml, &[&equipment[0], &equipment[1]], false);
-    table_row(&mut xml, &[&equipment[2], &equipment[3]], false);
-    xml.push_str("</w:tbl>");
-
-    heading(&mut xml, "故障现象");
-    paragraph(&mut xml, &report.symptom, None);
-    heading(&mut xml, "诊断结论");
-    paragraph(&mut xml, &report.root_cause, None);
-
-    if !report.checklist.is_empty() {
-        heading(&mut xml, "现场排查实测");
-        start_table(&mut xml, &[3600, 1320, 4920]);
-        table_row(&mut xml, &["步骤", "结果", "实测简注"], true);
-        for item in &report.checklist {
-            table_row(
-                &mut xml,
-                &[&item.text, item.status_label(), &item.note],
-                false,
-            );
+    if !report.info.is_empty() {
+        heading(&mut xml, "基本信息");
+        start_table(&mut xml, &[1500, 3433, 1500, 3433]);
+        for pair in report.info.chunks(2) {
+            xml.push_str("<w:tr><w:trPr><w:cantSplit/></w:trPr>");
+            for index in 0..2 {
+                let (label, value) = pair
+                    .get(index)
+                    .map_or(("", ""), |(label, value)| (label, value));
+                table_cell(&mut xml, label, true);
+                table_cell(&mut xml, value, false);
+            }
+            xml.push_str("</w:tr>");
         }
         xml.push_str("</w:tbl>");
     }
 
-    heading(&mut xml, "排查依据索引");
-    if report.basis_lines.is_empty() {
-        paragraph(&mut xml, "无可列出的排查依据。", None);
-    }
-    for (index, basis) in report.basis_lines.iter().enumerate() {
-        paragraph(&mut xml, &format!("{}. {basis}", index + 1), None);
+    for section in &report.sections {
+        heading(&mut xml, &section.title);
+        if !section.body.is_empty() {
+            paragraph(&mut xml, &section.body, None);
+        }
+        let Some(table) = &section.table else {
+            continue;
+        };
+        start_table(
+            &mut xml,
+            &column_widths(&table.columns, &table.rows, PAGE_WIDTH),
+        );
+        table_row(&mut xml, &table.columns, table.columns.len(), true);
+        for row in &table.rows {
+            table_row(&mut xml, row, table.columns.len(), false);
+        }
+        xml.push_str("</w:tbl>");
     }
 
-    heading(&mut xml, "处理措施");
-    paragraph(&mut xml, &report.resolution, None);
-    heading(&mut xml, "备注");
-    paragraph(&mut xml, &report.note, None);
+    if !report.basis_lines.is_empty() {
+        heading(&mut xml, "手册出处");
+        for (index, basis) in report.basis_lines.iter().enumerate() {
+            paragraph(&mut xml, &format!("{}. {basis}", index + 1), None);
+        }
+    }
     heading(&mut xml, "安全提示与核对");
     paragraph(&mut xml, REPORT_SAFETY, Some("ReportNotice"));
 
-    if report.include_sign {
-        heading(&mut xml, "双方签字确认");
-        start_table(&mut xml, &[4920, 4920]);
-        table_row(&mut xml, &REPORT_SIGNATURES, false);
+    if !report.signers.is_empty() {
+        heading(&mut xml, "签字确认");
+        start_table(
+            &mut xml,
+            &vec![PAGE_WIDTH / report.signers.len(); report.signers.len()],
+        );
+        let cells: Vec<_> = report
+            .signers
+            .iter()
+            .map(|signer| format!("{signer}：{SIGN_LINE}\n\n日期：{SIGN_LINE}"))
+            .collect();
+        table_row(&mut xml, &cells, cells.len(), false);
         xml.push_str("</w:tbl>");
     }
-    paragraph(&mut xml, &report.pack_line, None);
+    paragraph(&mut xml, &report.pack_line, Some("ReportMeta"));
     xml.push_str(
-        r#"<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>
-<w:pgMar w:top="1020" w:right="1020" w:bottom="1020" w:left="1020" w:header="720" w:footer="720" w:gutter="0"/>
+        r#"<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="11906" w:h="16838"/>
+<w:pgMar w:top="1020" w:right="1020" w:bottom="1020" w:left="1020" w:header="720" w:footer="560" w:gutter="0"/>
 </w:sectPr></w:body></w:document>"#,
     );
     xml
+}
+
+fn render_footer(report: &ServiceReportExport) -> String {
+    let mut xml = String::from(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:pStyle w:val="ReportMeta"/><w:tabs><w:tab w:val="right" w:pos="9866"/></w:tabs></w:pPr><w:r><w:t xml:space="preserve">"#,
+    );
+    push_escaped(&mut xml, report.title.trim());
+    xml.push_str(r#"</w:t></w:r><w:r><w:tab/><w:t xml:space="preserve">第 </w:t></w:r><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple><w:r><w:t xml:space="preserve"> / </w:t></w:r><w:fldSimple w:instr=" NUMPAGES "><w:r><w:t>1</w:t></w:r></w:fldSimple><w:r><w:t xml:space="preserve"> 页</w:t></w:r></w:p></w:ftr>"#);
+    xml
+}
+
+/// 文字的估算宽度，一个汉字记 1。
+fn units(text: &str) -> f32 {
+    text.chars()
+        .map(|c| if c.is_ascii() { 0.56 } else { 1.0 })
+        .sum()
+}
+
+/// 按内容长短分配列宽，窄列保留基本宽度。
+fn column_widths(columns: &[String], rows: &[Vec<String>], total: usize) -> Vec<usize> {
+    let weights: Vec<f32> = columns
+        .iter()
+        .enumerate()
+        .map(|(index, column)| {
+            rows.iter()
+                .filter_map(|row| row.get(index))
+                .chain([column])
+                .flat_map(|cell| cell.lines())
+                .map(units)
+                .fold(4.0, f32::max)
+                .min(20.0)
+        })
+        .collect();
+    let sum: f32 = weights.iter().sum();
+    weights
+        .iter()
+        .map(|weight| (total as f32 * weight / sum) as usize)
+        .collect()
 }
 
 fn heading(xml: &mut String, text: &str) {
@@ -179,8 +240,8 @@ fn push_escaped(xml: &mut String, text: &str) {
     }
 }
 
-fn start_table(xml: &mut String, widths: &[u32]) {
-    let width: u32 = widths.iter().sum();
+fn start_table(xml: &mut String, widths: &[usize]) {
+    let width: usize = widths.iter().sum();
     let _ = write!(
         xml,
         r#"<w:tbl><w:tblPr><w:tblW w:w="{width}" w:type="dxa"/><w:tblBorders>"#
@@ -191,22 +252,36 @@ fn start_table(xml: &mut String, widths: &[u32]) {
             r#"<w:{edge} w:val="single" w:sz="4" w:color="CCD5E0"/>"#
         );
     }
-    xml.push_str(r#"</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>"#);
+    xml.push_str(r#"</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>"#);
     for width in widths {
         let _ = write!(xml, r#"<w:gridCol w:w="{width}"/>"#);
     }
     xml.push_str("</w:tblGrid>");
 }
 
-fn table_row(xml: &mut String, cells: &[&str], header: bool) {
-    xml.push_str("<w:tr>");
-    if header {
-        xml.push_str("<w:trPr><w:tblHeader/></w:trPr>");
+fn table_cell(xml: &mut String, text: &str, label: bool) {
+    xml.push_str("<w:tc>");
+    xml.push_str("<w:tcPr>");
+    if label {
+        let _ = write!(
+            xml,
+            r#"<w:shd w:val="clear" w:color="auto" w:fill="{LABEL_FILL}"/>"#
+        );
     }
-    for cell in cells {
-        xml.push_str("<w:tc>");
-        paragraph(xml, cell, None);
-        xml.push_str("</w:tc>");
+    xml.push_str(r#"<w:vAlign w:val="center"/></w:tcPr>"#);
+    let style = if label { "ReportLabel" } else { "ReportCell" };
+    paragraph(xml, text, Some(style));
+    xml.push_str("</w:tc>");
+}
+
+fn table_row(xml: &mut String, cells: &[String], columns: usize, header: bool) {
+    xml.push_str("<w:tr><w:trPr><w:cantSplit/>");
+    if header {
+        xml.push_str("<w:tblHeader/>");
+    }
+    xml.push_str("</w:trPr>");
+    for index in 0..columns {
+        table_cell(xml, cells.get(index).map_or("", String::as_str), header);
     }
     xml.push_str("</w:tr>");
 }
@@ -484,9 +559,15 @@ pub(crate) fn build_slides_pptx(req: &PptExportRequest) -> Vec<u8> {
 struct SlideShapes {
     xml: String,
     next_id: u32,
+    /// 没有副标题时正文整体上移的距离。
+    lift: usize,
 }
 
 impl SlideShapes {
+    fn place(&self, [x, y, w, h]: [usize; 4]) -> [usize; 4] {
+        [x, y.saturating_sub(self.lift), w, h].map(|unit| unit * 12_700)
+    }
+
     fn text(
         &mut self,
         bounds: [usize; 4],
@@ -501,7 +582,7 @@ impl SlideShapes {
             return;
         }
         // 以 960×540 的排版网格标注位置，每个单元对应一点。
-        let [x, y, w, h] = bounds.map(|unit| unit * 12_700);
+        let [x, y, w, h] = self.place(bounds);
         let id = self.next_id;
         self.next_id += 1;
         let font_size = size_pt * 100;
@@ -544,6 +625,150 @@ impl SlideShapes {
         }
         self.xml.push_str("</p:txBody></p:sp>");
     }
+
+    fn rect(&mut self, bounds: [usize; 4], fill: &str) {
+        let [x, y, w, h] = self.place(bounds);
+        let id = self.next_id;
+        self.next_id += 1;
+        let _ = write!(
+            self.xml,
+            r#"<p:sp><p:nvSpPr><p:cNvPr id="{id}" name="形状 {id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="{fill}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="zh-CN"/></a:p></p:txBody></p:sp>"#,
+        );
+    }
+
+    /// PowerPoint 原生表格，首行作为表头。
+    fn table(&mut self, rows: &[Vec<String>], palette: &Palette) {
+        let Some(columns) = rows.iter().map(Vec::len).max() else {
+            return;
+        };
+        let mut header = rows[0].clone();
+        header.resize(columns, String::new());
+        let widths = column_widths(&header, &rows[1..], 856);
+        let height_at = |row: &[String], size: f32| {
+            let lines = row
+                .iter()
+                .zip(&widths)
+                .map(|(cell, &width)| (units(cell) * size / (width as f32 - 16.0)).ceil())
+                .fold(1.0, f32::max);
+            lines * size * 1.25 + 12.0
+        };
+        let size = [16.0, 14.0, 12.0, 10.5]
+            .into_iter()
+            .find(|&size| rows.iter().map(|row| height_at(row, size)).sum::<f32>() <= 306.0)
+            .unwrap_or(9.0);
+        let heights: Vec<_> = rows
+            .iter()
+            .map(|row| height_at(row, size) as usize)
+            .collect();
+        let id = self.next_id;
+        self.next_id += 1;
+        let _ = write!(
+            self.xml,
+            r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="{id}" name="表格 {id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="{}" y="{}"/><a:ext cx="{}" cy="{}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>"#,
+            52 * 12_700,
+            (184 - self.lift) * 12_700,
+            widths.iter().sum::<usize>() * 12_700,
+            heights.iter().sum::<usize>() * 12_700,
+        );
+        for width in &widths {
+            let _ = write!(self.xml, r#"<a:gridCol w="{}"/>"#, width * 12_700);
+        }
+        self.xml.push_str("</a:tblGrid>");
+        for (index, (row, height)) in rows.iter().zip(&heights).enumerate() {
+            let _ = write!(self.xml, r#"<a:tr h="{}">"#, height * 12_700);
+            let (fill, color, bold) = match index {
+                0 => (palette.accent, palette.background, 1),
+                n if n % 2 == 0 => (palette.surface, palette.ink, 0),
+                _ => (palette.background, palette.ink, 0),
+            };
+            for column in 0..columns {
+                let _ = write!(
+                    self.xml,
+                    r#"<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="zh-CN" sz="{}" b="{bold}"><a:solidFill><a:srgbClr val="{color}"/></a:solidFill><a:latin typeface="Arial"/><a:ea typeface="Microsoft YaHei"/></a:rPr><a:t>"#,
+                    (size * 100.0) as u32,
+                );
+                push_escaped(&mut self.xml, row.get(column).map_or("", String::as_str));
+                let _ = write!(
+                    self.xml,
+                    r#"</a:t></a:r></a:p></a:txBody><a:tcPr marL="101600" marR="101600" marT="76200" marB="76200" anchor="ctr">{NO_LINES}<a:solidFill><a:srgbClr val="{fill}"/></a:solidFill></a:tcPr></a:tc>"#
+                );
+            }
+            self.xml.push_str("</a:tr>");
+        }
+        self.xml
+            .push_str("</a:tbl></a:graphicData></a:graphic></p:graphicFrame>");
+    }
+}
+
+/// 表格靠底色区分行，不画框线。
+const NO_LINES: &str = r#"<a:lnL w="0"><a:noFill/></a:lnL><a:lnR w="0"><a:noFill/></a:lnR><a:lnT w="0"><a:noFill/></a:lnT><a:lnB w="0"><a:noFill/></a:lnB>"#;
+
+/// 正文过长时的四级字号。预览、HTML 和 PPTX 使用同一组比例。
+const FIT: [f32; 4] = [1.0, 0.85, 0.72, 0.6];
+
+fn fit_level(lines: &[&str], width: f32, height: f32, size: f32, gap: f32) -> usize {
+    FIT.iter()
+        .position(|scale| {
+            let size = size * scale;
+            let total: f32 = lines
+                .iter()
+                .map(|line| {
+                    let rows: f32 = line
+                        .split('\n')
+                        .map(|part| (units(part) * size / width).ceil().max(1.0))
+                        .sum();
+                    rows * size * 1.3 + gap
+                })
+                .sum();
+            total <= height
+        })
+        .unwrap_or(3)
+}
+
+/// 以竖线分列，中文竖线同样有效。
+fn cells(line: &str) -> Vec<String> {
+    line.split(['|', '｜'])
+        .map(|cell| cell.trim().to_owned())
+        .collect()
+}
+
+/// “名称 | 内容”，没有竖线时只有名称。
+fn pair(line: &str) -> (&str, &str) {
+    line.split_once(['|', '｜'])
+        .map_or((line.trim(), ""), |(left, right)| {
+            (left.trim(), right.trim())
+        })
+}
+
+fn chart_items(lines: &[String]) -> Vec<(&str, f32)> {
+    lines
+        .iter()
+        .filter_map(|line| {
+            let (label, value) = pair(line);
+            let value: f32 = value.parse().ok()?;
+            (value.is_finite() && value >= 0.0).then_some((label, value))
+        })
+        .take(12)
+        .collect()
+}
+
+/// 对比页用单独一行的 --- 分栏，没有分隔行时平分。
+fn compare_columns(lines: &[String]) -> [&[String]; 2] {
+    if let Some(at) = lines.iter().position(|line| line.trim() == "---") {
+        return [&lines[..at], &lines[at + 1..]];
+    }
+    let (left, right) = lines.split_at(lines.len().div_ceil(2));
+    [left, right]
+}
+
+/// 栏标题写成“# 标题”，只认第一行。
+fn column_heading(lines: &[String]) -> (Option<&str>, &[String]) {
+    match lines.split_first() {
+        Some((first, rest)) if first.trim_start().starts_with("# ") => {
+            (Some(first.trim_start()[2..].trim()), rest)
+        }
+        _ => (None, lines),
+    }
 }
 
 fn render_ppt_slide(
@@ -553,21 +778,27 @@ fn render_ppt_slide(
     palette: &Palette,
 ) -> String {
     let layout = slide.layout_name();
-    let cover = layout == "cover";
+    let cover = layout == "cover" || layout == "section";
     let mut shapes = SlideShapes {
         xml: format!(
             r#"{XML_DECL}<p:sld {PRESENTATION_NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="{}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>{GROUP_SHAPE}"#,
             palette.background,
         ),
         next_id: 2,
+        lift: 0,
     };
-    let title = if cover && slide.title.trim().is_empty() {
+    if cover {
+        shapes.rect([0, 0, 18, 540], palette.accent);
+    } else {
+        shapes.rect([52, 50, 44, 4], palette.accent);
+    }
+    let title = if layout == "cover" && slide.title.trim().is_empty() {
         req.title.trim()
     } else {
         &slide.title
     };
-    let (heading_y, title_height, title_pt) = if cover { (105, 110, 46) } else { (54, 78, 33) };
-    let kicker = if cover {
+    let (heading_y, title_height, title_pt) = if cover { (150, 110, 46) } else { (62, 66, 30) };
+    let kicker = if layout == "cover" {
         "技术支持平台"
     } else {
         req.title.trim()
@@ -601,15 +832,19 @@ fn render_ppt_slide(
         None,
         false,
     );
-    shapes.text(
-        [52, heading_y + title_height, 856, 53],
-        &[&slide.subtitle],
-        20,
-        palette.muted,
-        false,
-        None,
-        false,
-    );
+    if slide.subtitle.trim().is_empty() {
+        shapes.lift = if cover { 0 } else { 44 };
+    } else {
+        shapes.text(
+            [52, heading_y + title_height, 856, 53],
+            &[&slide.subtitle],
+            20,
+            palette.muted,
+            false,
+            None,
+            false,
+        );
+    }
 
     let items: Vec<_> = slide.bullets.iter().map(String::as_str).collect();
     match layout {
@@ -619,42 +854,106 @@ fn render_ppt_slide(
             let row_height = (307 / rows).max(1);
             let column_width = 858 / columns;
             for (i, item) in items.iter().enumerate() {
-                shapes.text(
-                    [
-                        52 + (i % columns) * column_width,
-                        187 + (i / columns) * row_height,
-                        column_width - 12,
-                        row_height.saturating_sub(10).max(1),
-                    ],
-                    &[item],
-                    23,
-                    palette.ink,
-                    true,
-                    Some(palette.surface),
-                    false,
-                );
+                let (label, value) = pair(item);
+                let [x, y, w, h] = [
+                    52 + (i % columns) * column_width,
+                    187 + (i / columns) * row_height,
+                    column_width - 12,
+                    row_height.saturating_sub(10).max(1),
+                ];
+                if value.is_empty() {
+                    let surface = Some(palette.surface);
+                    shapes.text([x, y, w, h], &[item], 23, palette.ink, true, surface, false);
+                    continue;
+                }
+                shapes.rect([x, y, w, h], palette.surface);
+                let x = x + 16;
+                let w = w.saturating_sub(32);
+                let top = y + h.saturating_sub(78) / 2;
+                let size = if units(value) > 8.0 { 22 } else { 36 };
+                let accent = palette.accent;
+                shapes.text([x, top, w, 48], &[value], size, accent, true, None, false);
+                let label_box = [x, top + 50, w, 28];
+                shapes.text(label_box, &[label], 16, palette.muted, false, None, false);
             }
         }
         "compare" => {
-            let (left, right) = items.split_at(items.len().div_ceil(2));
-            for (x, column) in [(52, left), (490, right)] {
-                shapes.text(
-                    [x, 187, 418, 300],
-                    column,
-                    21,
-                    palette.ink,
-                    false,
-                    Some(palette.surface),
-                    true,
-                );
+            for (x, column) in [52, 490].into_iter().zip(compare_columns(&slide.bullets)) {
+                if column.is_empty() {
+                    continue;
+                }
+                shapes.rect([x, 187, 418, 300], palette.surface);
+                let (heading, lines) = column_heading(column);
+                let mut top = 203;
+                if let Some(heading) = heading {
+                    let bounds = [x + 18, top, 382, 28];
+                    shapes.text(bounds, &[heading], 20, palette.accent, true, None, false);
+                    top += 38;
+                }
+                let lines: Vec<_> = lines.iter().map(String::as_str).collect();
+                let height = 475 - top;
+                let level = fit_level(&lines, 356.0, height as f32, 19.0, 8.0);
+                let size = (19.0 * FIT[level]) as u32;
+                let bounds = [x + 18, top, 382, height];
+                shapes.text(bounds, &lines, size, palette.ink, false, None, true);
+            }
+        }
+        "table" => {
+            let rows: Vec<_> = slide.bullets.iter().map(|line| cells(line)).collect();
+            shapes.table(&rows, palette);
+        }
+        "chart" => {
+            let bars = chart_items(&slide.bullets);
+            let peak = bars.iter().map(|(_, value)| *value).fold(0.0, f32::max);
+            let height = (300 / bars.len().max(1)).min(46);
+            let bar = height.saturating_sub(8).clamp(12, 24);
+            let size = if height > 30 { 17 } else { 14 };
+            for (i, (label, value)) in bars.iter().enumerate() {
+                let y = 190 + i * height;
+                let width = if peak > 0.0 { 520.0 * value / peak } else { 0.0 } as usize;
+                let ink = palette.ink;
+                shapes.text([52, y, 220, bar], &[label], size, ink, false, None, false);
+                shapes.rect([284, y, width.max(2), bar], palette.accent);
+                let value = value.to_string();
+                let bounds = [292 + width, y, 100, bar];
+                shapes.text(bounds, &[&value], size, ink, true, None, false);
+            }
+        }
+        "steps" => {
+            let height = (300 / items.len().max(1)).min(62);
+            let row = height.saturating_sub(8).max(1);
+            let size = if height >= 46 { 19 } else { 14 };
+            let line = size as usize + 8;
+            for (i, item) in items.iter().enumerate() {
+                let y = 187 + i * height;
+                let (name, detail) = pair(item);
+                shapes.rect([52, y, 856, row], palette.surface);
+                shapes.rect([52, y, 5, row], palette.accent);
+                let top = y + row.saturating_sub(line) / 2;
+                let number = (i + 1).to_string();
+                let accent = palette.accent;
+                shapes.text([72, top, 34, line], &[&number], size, accent, true, None, false);
+                let width = if detail.is_empty() { 784 } else { 236 };
+                let ink = palette.ink;
+                shapes.text([108, top, width, line], &[name], size, ink, true, None, false);
+                if detail.is_empty() {
+                    continue;
+                }
+                let level = fit_level(&[detail], 540.0, row as f32, size as f32, 0.0);
+                let size = size as f32 * FIT[level];
+                let rows = (units(detail) * size / 540.0).ceil().max(1.0);
+                let text = ((rows * size * 1.3) as usize + 2).min(row);
+                let bounds = [352, y + (row - text) / 2, 544, text];
+                shapes.text(bounds, &[detail], size as u32, ink, false, None, false);
             }
         }
         _ => {
-            let y = if cover { 288 } else { 186 };
+            let y = if cover { 330 } else { 186 };
+            let level = fit_level(&items, 830.0, (486 - y) as f32, 21.0, 8.0);
             shapes.text(
                 [52, y, 856, 486 - y],
                 &items,
-                21,
+                (21.0 * FIT[level]) as u32,
                 palette.ink,
                 false,
                 None,
@@ -662,6 +961,7 @@ fn render_ppt_slide(
             );
         }
     }
+    shapes.lift = 0;
     shapes.text(
         [52, 502, 740, 24],
         &[&slide.meta],
@@ -685,7 +985,7 @@ fn render_ppt_slide(
 }
 
 // 样式和脚本均为固定内容，修改后同步更新对应的 SHA-256 Base64 值。
-const HTML_STYLE_HASH: &str = "DPfaHHMRCdLS1dQz4P8kSB/cXMQJVS9BFrwsoxHWR7E=";
+const HTML_STYLE_HASH: &str = "MzPmm0jTsdP/cenR6djUI6QfcKjXFjjqRZtuOEPvZhw=";
 const HTML_STYLE: &str = r#":root{color-scheme:dark;background:#111827;font-family:"Microsoft YaHei",Arial,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;min-height:100dvh;display:grid;place-items:center}
@@ -711,7 +1011,31 @@ main{width:min(100vw,177.7778dvh);container-type:inline-size}
 .metrics li{display:flex;align-items:center;min-height:7cqw;background:var(--surface);padding:1.5cqw;font-weight:700}
 .metrics li+li{margin-top:0}
 .comparison{display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw}
-.comparison .points{background:var(--surface);min-width:0;padding:1.4cqw 1.4cqw 1.4cqw 3.8cqw}
+.comparison>div{background:var(--surface);min-width:0;padding:1.4cqw}
+.comparison h2{margin:0 0 .6cqw;font-size:2.1cqw;color:var(--accent)}
+.comparison .points{font-size:2cqw}
+.slide::before{content:"";position:absolute;left:5.4cqw;top:5.3cqw;width:4.6cqw;height:.42cqw;background:var(--accent)}
+.slide:is(.cover,.section)::before{inset:0 auto 0 0;width:1.9cqw;height:auto}
+.section .slide-head{margin-top:10cqw;max-height:22cqw}
+.section .slide-title{font-size:4.8cqw}
+.metrics li:has(strong){flex-direction:column;align-items:flex-start;justify-content:center;font-weight:400;font-size:1.7cqw;color:var(--muted)}
+.metrics strong{font-size:3.8cqw;line-height:1.15;color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:1.7cqw;line-height:1.3}
+th,td{padding:.7cqw 1cqw;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+th{background:var(--accent);color:var(--bg)}
+tr:nth-child(odd) td{background:var(--surface)}
+.chart{display:grid;grid-template-columns:22cqw 1fr;gap:.9cqw 1.2cqw;align-items:center;font-size:1.75cqw;margin:0}
+.chart dd{margin:0;position:relative;height:2.1cqw;line-height:2.1cqw;font-weight:700;color:var(--ink)}
+.chart svg{display:block;height:100%;width:100%;overflow:visible}
+.chart rect{fill:var(--accent)}
+.chart text{fill:currentColor;dominant-baseline:central}
+.steps{list-style:none;margin:.4cqw 0 0;padding:0;display:grid;gap:.75cqw;font-size:1.95cqw;counter-reset:step}
+.steps li{display:grid;grid-template-columns:2.6cqw 22cqw 1fr;align-items:center;gap:1cqw;background:var(--surface);border-left:.5cqw solid var(--accent);padding:.9cqw 1.4cqw;counter-increment:step}
+.steps li::before{content:counter(step);font-weight:700;color:var(--accent)}
+.steps strong:last-child{grid-column:2/-1}
+.fit-1 :is(.points,table,.steps){zoom:.85}
+.fit-2 :is(.points,table,.steps){zoom:.72}
+.fit-3 :is(.points,table,.steps){zoom:.6}
 @media print{body{display:block;background:white}main{width:100%}.slide,.slide[hidden]{display:grid!important;break-after:page;print-color-adjust:exact}}
 "#;
 
@@ -788,15 +1112,42 @@ pub(crate) fn render_slides_html(req: &PptExportRequest) -> String {
             push_escaped(&mut html, &slide.subtitle);
             html.push_str("</p>");
         }
-        html.push_str(r#"</div><div class="slide-body">"#);
+        let lines: Vec<_> = slide.bullets.iter().map(String::as_str).collect();
+        let fit = match layout {
+            "table" => usize::from(lines.len() > 9) + usize::from(lines.len() > 12),
+            "steps" => usize::from(lines.len() > 5) + usize::from(lines.len() > 7),
+            "compare" => compare_columns(&slide.bullets)
+                .map(|column| {
+                    let lines: Vec<_> = column.iter().map(String::as_str).collect();
+                    fit_level(&lines, 356.0, 272.0, 19.0, 8.0)
+                })
+                .into_iter()
+                .max()
+                .unwrap_or(0),
+            "bullets" => fit_level(&lines, 830.0, 300.0, 21.0, 8.0),
+            _ => 0,
+        };
+        let _ = write!(html, r#"</div><div class="slide-body fit-{fit}">"#);
         if layout == "compare" && !slide.bullets.is_empty() {
             html.push_str(r#"<div class="comparison">"#);
-            let (left, right) = slide.bullets.split_at(slide.bullets.len().div_ceil(2));
-            html_points(&mut html, left);
-            html_points(&mut html, right);
+            for column in compare_columns(&slide.bullets) {
+                html.push_str("<div>");
+                let (heading, lines) = column_heading(column);
+                if let Some(heading) = heading {
+                    html_element(&mut html, "h2", heading);
+                }
+                html_points(&mut html, lines);
+                html.push_str("</div>");
+            }
             html.push_str("</div>");
         } else {
-            html_points(&mut html, &slide.bullets);
+            match layout {
+                "metrics" => html_metrics(&mut html, &slide.bullets),
+                "table" => html_table(&mut html, &slide.bullets),
+                "chart" => html_chart(&mut html, &slide.bullets),
+                "steps" => html_steps(&mut html, &slide.bullets),
+                _ => html_points(&mut html, &slide.bullets),
+            }
         }
         html.push_str(r#"</div><footer><span class="meta">"#);
         push_escaped(&mut html, &slide.meta);
@@ -821,6 +1172,71 @@ fn html_points(html: &mut String, items: &[String]) {
         html.push_str("</li>");
     }
     html.push_str("</ul>");
+}
+
+fn html_element(html: &mut String, tag: &str, text: &str) {
+    let _ = write!(html, "<{tag}>");
+    push_escaped(html, text);
+    let _ = write!(html, "</{tag}>");
+}
+
+fn html_metrics(html: &mut String, items: &[String]) {
+    html.push_str(r#"<ul class="points">"#);
+    for item in items {
+        html.push_str("<li>");
+        let (label, value) = pair(item);
+        if value.is_empty() {
+            push_escaped(html, item);
+        } else {
+            html_element(html, "strong", value);
+            html_element(html, "span", label);
+        }
+        html.push_str("</li>");
+    }
+    html.push_str("</ul>");
+}
+
+fn html_table(html: &mut String, lines: &[String]) {
+    html.push_str("<table>");
+    for (index, line) in lines.iter().enumerate() {
+        html.push_str("<tr>");
+        for cell in cells(line) {
+            html_element(html, if index == 0 { "th" } else { "td" }, &cell);
+        }
+        html.push_str("</tr>");
+    }
+    html.push_str("</table>");
+}
+
+fn html_chart(html: &mut String, lines: &[String]) {
+    let bars = chart_items(lines);
+    let peak = bars.iter().map(|(_, value)| *value).fold(0.0, f32::max);
+    html.push_str(r#"<dl class="chart">"#);
+    for (label, value) in bars {
+        html_element(html, "dt", label);
+        // 内容安全策略不允许行内样式，条形长度用 SVG 属性表示。
+        let width = if peak > 0.0 { 86.0 * value / peak } else { 0.0 }.max(0.3);
+        let _ = write!(
+            html,
+            r#"<dd><svg><rect width="{width:.2}%" height="100%"/><text x="{:.2}%" y="50%">{value}</text></svg></dd>"#,
+            width + 1.5,
+        );
+    }
+    html.push_str("</dl>");
+}
+
+fn html_steps(html: &mut String, lines: &[String]) {
+    html.push_str(r#"<ol class="steps">"#);
+    for line in lines {
+        html.push_str("<li>");
+        let (name, detail) = pair(line);
+        html_element(html, "strong", name);
+        if !detail.is_empty() {
+            html_element(html, "span", detail);
+        }
+        html.push_str("</li>");
+    }
+    html.push_str("</ol>");
 }
 
 #[cfg(test)]
@@ -935,6 +1351,78 @@ mod ppt_tests {
     }
 
     #[test]
+    fn html_policy_matches_the_embedded_style_and_script() {
+        use sha2::{Digest, Sha256};
+        const CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let encode = |text: &str| {
+            let digest = Sha256::digest(text.as_bytes());
+            let mut encoded = String::new();
+            for part in digest.chunks(3) {
+                let mut word = [0_u8; 4];
+                word[1..=part.len()].copy_from_slice(part);
+                let word = u32::from_be_bytes(word);
+                for i in 0..4 {
+                    encoded.push(if i > part.len() {
+                        '='
+                    } else {
+                        CHARS[(word >> (18 - 6 * i)) as usize & 63] as char
+                    });
+                }
+            }
+            encoded
+        };
+        assert_eq!(encode(HTML_STYLE), HTML_STYLE_HASH);
+        assert_eq!(encode(HTML_SCRIPT), HTML_SCRIPT_HASH);
+    }
+
+    #[test]
+    fn rich_layouts_become_native_tables_bars_and_steps() {
+        let page = |layout: &str, bullets: &[&str]| PptSlideDto {
+            layout: layout.into(),
+            title: layout.into(),
+            bullets: bullets.iter().map(|line| line.to_string()).collect(),
+            ..Default::default()
+        };
+        let deck = PptExportRequest {
+            title: "演示".into(),
+            theme: "cobalt".into(),
+            is_demo: false,
+            slides: vec![
+                page("table", &["代码 | 次数", "OC1 <高> ｜ 4", "OV2"]),
+                page("chart", &["OC1 | 4", "OV2 | 2", "说明 | 无数值"]),
+                page("steps", &["断电 | 等待放电", "紧固端子"]),
+                page("metrics", &["排查记录 | 12"]),
+                page(
+                    "compare",
+                    &["# 处理前", "报警", "---", "# 处理后", "正常", "稳定"],
+                ),
+                page("section", &[]),
+            ],
+        };
+        let pptx = build_slides_pptx(&deck);
+        let parts = stored_parts(&pptx);
+        let table = parts["ppt/slides/slide1.xml"];
+        assert!(table.contains("<a:tbl>") && table.contains("OC1 &lt;高&gt;"));
+        assert_eq!(table.matches("<a:tr ").count(), 3);
+        assert_eq!(table.matches("<a:tc>").count(), 6);
+        let width = |label: &str, slide: &str| {
+            let rest = slide.split_once(label).unwrap().1;
+            let rest = rest.split_once("cx=\"").unwrap().1;
+            rest.split_once('"').unwrap().0.parse::<usize>().unwrap()
+        };
+        let chart = parts["ppt/slides/slide2.xml"];
+        assert_eq!(width(">OC1<", chart), 2 * width(">OV2<", chart));
+        assert!(!chart.contains("无数值"));
+        assert!(parts["ppt/slides/slide3.xml"].contains("等待放电"));
+        assert!(parts["ppt/slides/slide4.xml"].contains(r#"sz="3600""#));
+        let html = render_slides_html(&deck);
+        assert_eq!(html.matches("<tr>").count(), 3);
+        assert_eq!(html.matches("<rect width=").count(), 2);
+        assert!(html.contains("<h2>处理前</h2>") && !html.contains("<li>---"));
+        assert!(!html.contains("style=\""));
+    }
+
+    #[test]
     fn html_is_self_contained_and_escapes_each_slide_field() {
         let html = render_slides_html(&deck());
         assert!(html.contains("default-src 'none'; style-src 'sha256-"));
@@ -966,18 +1454,16 @@ mod tests {
     fn report() -> ServiceReportExport {
         let mut report: ServiceReportExport = serde_json::from_value(serde_json::json!({
             "title": "现场报告 < > & \" '",
-            "customer": "测试现场",
-            "model": "演示设备",
-            "fault_code": "",
-            "load_type": "",
-            "symptom": "第一行\r\n第二行\t实测\u{0000}",
+            "template": "troubleshoot",
+            "info": [["客户 / 现场", "测试现场"], ["设备型号", "演示设备"], ["故障代码", ""]],
+            "sections": [
+                {"title": "故障现象", "body": "第一行\r\n第二行\t实测\u{0000}"},
+                {"title": "现场实测", "table": {"columns": ["步骤", "结果", "说明"], "rows": [["检查记录", "异常", "读数 > 0"]]}}
+            ],
             "basis_lines": ["演示依据 < &"],
-            "root_cause": "演示诊断",
-            "resolution": "演示处理",
-            "note": "",
+            "signers": ["服务工程师", "客户代表"],
             "pack_line": "资源包来源：演示",
-            "is_demo": true,
-            "checklist": [{"text": "检查记录", "status": "abnormal", "note": "读数 > 0"}]
+            "is_demo": true
         }))
         .unwrap();
         report.report_date = "2026-11-28".to_owned();
@@ -1000,6 +1486,7 @@ mod tests {
             "_rels/.rels",
             "word/_rels/document.xml.rels",
             "word/document.xml",
+            "word/footer1.xml",
             "word/styles.xml",
         ];
         let eocd = bytes.len() - 22;
@@ -1035,8 +1522,8 @@ mod tests {
                 assert!(xml.contains("故障排查报告 · 2026-11-28"));
                 assert!(xml.contains("测试现场"));
                 assert!(xml.contains("读数 &gt; 0"));
-                assert!(xml.contains("工程师签名"));
-                assert!(xml.contains("客户签名"));
+                assert!(xml.contains("服务工程师："));
+                assert!(xml.contains("客户代表："));
                 assert!(xml.contains("资源包来源：演示"));
                 assert!(xml.contains(REPORT_DEMO));
                 assert!(xml.contains(r#"<w:pStyle w:val="ReportNotice"/>"#));
@@ -1049,12 +1536,12 @@ mod tests {
     #[test]
     fn optional_sections_are_omitted_when_disabled() {
         let mut report = report();
-        report.checklist.clear();
-        report.include_sign = false;
+        report.sections.truncate(1);
+        report.signers.clear();
         report.is_demo = false;
         let xml = render_document(&report);
-        assert!(!xml.contains("现场排查实测"));
-        assert!(!xml.contains("双方签字确认"));
+        assert!(!xml.contains("现场实测"));
+        assert!(!xml.contains("签字确认"));
         assert!(!xml.contains(REPORT_DEMO));
         assert!(xml.contains(REPORT_SAFETY));
     }

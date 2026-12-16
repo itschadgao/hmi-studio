@@ -10,6 +10,7 @@ import {
 import { errorText } from '../api.ts'
 import { usePlcWorkfiles, type PlcWorkfileEntry } from '../usePlcWorkfiles.ts'
 import { useOnReturn } from '../useOnReturn.ts'
+import { CodeView, isPlcSource } from '../CodeView.tsx'
 import plc from '../Plc.module.css'
 import cam from '../cam/Cam.module.css'
 import styles from './Pid.module.css'
@@ -619,7 +620,7 @@ function ExportDialog({ id, loop, locked, close }: { id: string; loop: PidLoop; 
       <div className={cam.exportBody}>
         <p className={plc.mono}>{output.filename}</p>
         {output.help && <p className={cam.hint}>{output.help}</p>}
-        <pre className={`${plc.source} ${cam.preview}`} aria-label="导出预览">{preview.replace(/\r\n/g, '\n')}</pre>
+        <CodeView className={cam.preview} label="导出预览" source={preview} plain={!isPlcSource(output.filename)} />
         {error && <p className={plc.error} role="alert">{error}</p>}
         {result && <p className={cam.savedTo} role="status"><IconCheckCircleOutlineRegular size={14} />已保存到 {result.file}</p>}
         {notice && <p className={cam.savedTo} role="status"><IconCheckCircleOutlineRegular size={14} />{notice}</p>}

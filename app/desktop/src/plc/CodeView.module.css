@@ -1,0 +1,47 @@
+/* Pin colours match the DI / DO / AO marks of the IO point table. */
+.code, .diagram, .pinMark {
+  --code-keyword: #0b57c4; --code-type: #0b7285; --code-comment: #66707c; --code-string: #b02a5b; --code-number: #7a5a00;
+  --pin-input: #1f7a4d; --pin-output: #a85600; --pin-inout: #7a3fb8;
+}
+:global(body[data-studio-dark-theme]) :is(.code, .diagram, .pinMark) {
+  --code-keyword: #6fb3ff; --code-type: #62cfe0; --code-comment: #98a2ae; --code-string: #f28bb2; --code-number: #e3c56b;
+  --pin-input: #5fd39a; --pin-output: #f0a54a; --pin-inout: #c49bf0;
+}
+.code {
+  position: relative; margin: 0; min-height: 0; overflow: auto; padding: 12px 0; border-radius: var(--studio-radius-lg);
+  background: var(--studio-alias-bg-layer-2); box-shadow: 0 0 0 .5px var(--studio-alias-border-l2);
+  color: var(--studio-alias-label-primary); font-family: var(--studio-font-mono); font-size: 12px; line-height: 18px; tab-size: 4; white-space: pre;
+}
+.code > code { display: block; width: max-content; min-width: 100%; font: inherit; }
+.line { display: block; padding-inline: 14px; min-height: 18px; }
+.line[data-focus] { background: var(--studio-specific-hmi-accent-soft); box-shadow: inset 2px 0 0 var(--studio-specific-hmi-accent); }
+.code [data-token=keyword] { color: var(--code-keyword); font-weight: 600; }
+.code [data-token=type] { color: var(--code-type); }
+.code [data-token=comment], .code [data-token=pragma] { color: var(--code-comment); }
+.code [data-token=string] { color: var(--code-string); }
+.code [data-token=number] { color: var(--code-number); }
+.code [data-token=input] { color: var(--pin-input); }
+.code [data-token=output] { color: var(--pin-output); }
+.code [data-token=inout] { color: var(--pin-inout); }
+
+[data-pin=input] { --pin: var(--pin-input); }
+[data-pin=output] { --pin: var(--pin-output); }
+[data-pin=inout] { --pin: var(--pin-inout); }
+.pinMark {
+  display: inline-block; padding: 1px 7px; border-radius: 4px; white-space: nowrap; font-family: var(--studio-font-sans, inherit);
+  font-size: var(--studio-text-caption); font-weight: 600; color: var(--pin); background: color-mix(in srgb, var(--pin) 12%, transparent);
+}
+
+.diagram { flex: none; margin: 0; padding: 14px 18px; border-radius: var(--studio-radius-md); background: var(--studio-alias-bg-layer-2); box-shadow: 0 0 0 .5px var(--studio-alias-border-l2); overflow: auto; }
+.block { width: fit-content; min-width: min(320px, 100%); margin: 0 auto; border: 1px solid var(--studio-alias-border-l3, var(--studio-alias-border-l2)); border-radius: 6px; background: var(--studio-alias-bg-layer-1); }
+.block figcaption { padding: 6px 12px; text-align: center; font: 600 12.5px/18px var(--studio-font-mono); border-bottom: 1px solid var(--studio-alias-border-l2); }
+.block figcaption small { margin-inline-end: 6px; color: var(--studio-alias-label-secondary); font-size: 11px; }
+.pins { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 28px; padding: 6px 0; }
+.pins ul { margin: 0; padding: 0; list-style: none; }
+.pins li { position: relative; display: flex; align-items: baseline; gap: 8px; padding: 2px 12px; font: 12px/20px var(--studio-font-mono); }
+.pins li::before { content: ''; position: absolute; left: -13px; top: 11px; width: 13px; height: 2px; background: var(--pin); }
+.pins [data-side=right] li { flex-direction: row-reverse; }
+.pins [data-side=right] li::before { left: auto; right: -13px; }
+.pins li[data-pin=inout]::before { height: 4px; top: 10px; }
+.pinName { color: var(--pin); font-weight: 600; }
+.pinType { color: var(--studio-alias-label-secondary); font-size: 11px; }

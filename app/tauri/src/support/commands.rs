@@ -10,12 +10,13 @@ use tskb_core::{
     UsageStats,
 };
 
+use super::pack_library::SharedLibrary;
 use super::pack_queries::{attach, sort_materials};
 pub use super::pack_queries::{
     chunk_context, document_chunks, document_outline, get_pack_case, list_documents,
     list_fault_codes, list_pack_cases, list_parameters, lookup_parameter, search_materials,
 };
-use super::packs::{Line, LoadedPack, PackMetaDto, aggregate_version};
+use super::packs::{LoadedPack, PackMetaDto, aggregate_version};
 pub use super::packs::{
     current_pack, install_pack, open_pack, pack_slots, pack_stats, remove_pack, restore_last_pack,
     restore_recent_pack, select_pack_line,
@@ -693,49 +694,38 @@ pub fn export_case(
 #[derive(Deserialize)]
 pub struct ServiceReportExport {
     pub(crate) title: String,
-    pub(crate) customer: String,
-    pub(crate) model: String,
-    pub(crate) fault_code: String,
-    pub(crate) load_type: String,
-    pub(crate) symptom: String,
+    pub(crate) template: String,
+    /// 基本信息，按“名称、内容”成对排列。
+    #[serde(default)]
+    pub(crate) info: Vec<(String, String)>,
+    #[serde(default)]
+    pub(crate) sections: Vec<ReportSection>,
+    #[serde(default)]
     pub(crate) basis_lines: Vec<String>,
-    pub(crate) root_cause: String,
-    pub(crate) resolution: String,
-    pub(crate) note: String,
+    /// 签字栏的身份名称，空列表表示不附签字栏。
+    #[serde(default)]
+    pub(crate) signers: Vec<String>,
+    #[serde(default)]
     pub(crate) pack_line: String,
+    #[serde(default)]
     pub(crate) is_demo: bool,
-    pub(crate) checklist: Vec<ReportChecklistItem>,
-    #[serde(default = "default_report_template")]
-    template: String,
-    #[serde(default = "default_include_sign")]
-    pub(crate) include_sign: bool,
     #[serde(skip)]
     pub(crate) report_date: String,
 }
 
-fn default_report_template() -> String {
-    "troubleshoot".into()
-}
-
-fn default_include_sign() -> bool {
-    true
+#[derive(Deserialize)]
+pub(crate) struct ReportSection {
+    pub(crate) title: String,
+    #[serde(default)]
+    pub(crate) body: String,
+    #[serde(default)]
+    pub(crate) table: Option<ReportTable>,
 }
 
 #[derive(Deserialize)]
-pub(crate) struct ReportChecklistItem {
-    pub(crate) text: String,
-    status: String,
-    pub(crate) note: String,
-}
-
-impl ReportChecklistItem {
-    pub(crate) fn status_label(&self) -> &'static str {
-        match self.status.as_str() {
-            "normal" => "正常",
-            "abnormal" => "异常",
-            _ => "未测",
-        }
-    }
+pub(crate) struct ReportTable {
+    pub(crate) columns: Vec<String>,
+    pub(crate) rows: Vec<Vec<String>>,
 }
 
 fn html_escape(text: &str) -> String {
@@ -763,35 +753,34 @@ fn md_escape(text: &str) -> String {
 pub(crate) const REPORT_SAFETY: &str =
     "请工程师逐项核对事实、参数和资料出处，按设备手册及现场安全规程操作。";
 pub(crate) const REPORT_DEMO: &str = "演示资源包记录，内容仅用于演示。";
-
-pub(crate) const REPORT_SIGNATURES: [&str; 2] = [
-    "工程师签名：________________　日期：________________",
-    "客户签名：________________　日期：________________",
-];
+pub(crate) const SIGN_LINE: &str = "________________";
 
 impl ServiceReportExport {
-    pub(crate) fn template_name(&self) -> &'static str {
-        match self.template.as_str() {
-            "debug" => "调试服务报告",
-            "inspect" => "巡检服务报告",
-            _ => "故障排查报告",
-        }
+    /// 不认识的模板返回 None，由导出命令拒绝。
+    pub(crate) fn template_name(&self) -> Option<&'static str> {
+        Some(match self.template.as_str() {
+            "troubleshoot" => "故障排查报告",
+            "debug" => "调试验收报告",
+            "inspect" => "巡检报告",
+            "maintain" => "维修与备件更换记录",
+            "training" => "技术培训记录",
+            "eightd" => "8D 报告",
+            _ => return None,
+        })
     }
 
-    pub(crate) fn equipment(&self) -> [(&'static str, &str); 4] {
-        [
-            ("客户 / 现场", &self.customer),
-            ("型号", &self.model),
-            ("故障代码", &self.fault_code),
-            ("负载类型", &self.load_type),
-        ]
+    pub(crate) fn kicker(&self) -> String {
+        format!(
+            "技术支持平台 · {} · {}",
+            self.template_name().unwrap_or("服务报告"),
+            self.report_date
+        )
     }
 
     fn render_html(&self) -> String {
         use std::fmt::Write;
         let title = html_escape(self.title.trim());
-        let template = self.template_name();
-        let date = html_escape(&self.report_date);
+        let kicker = html_escape(&self.kicker());
         let mut out = format!(
             r#"<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>{title}</title>
@@ -806,70 +795,82 @@ h2 {{ font-size: 13pt; margin: 1.2em 0 .4em; break-after: avoid; }}
 table {{ width: 100%; border-collapse: collapse; }}
 th, td {{ border: 1px solid #d6d9e1; padding: .35em .6em; text-align: left; vertical-align: top; white-space: pre-wrap; }}
 th {{ background: #f3f5fa; }}
+.info th {{ width: 8em; }}
 tr {{ break-inside: avoid; }}
 p, li {{ white-space: pre-wrap; }}
 .notice {{ background: #fbf3dc; border: 1px solid #eed9a0; padding: .5em .75em; }}
+.sign {{ display: flex; flex-wrap: wrap; gap: 1em 2.5em; break-inside: avoid; }}
 footer {{ margin-top: 1.5em; border-top: 1px solid #d6d9e1; padding-top: .5em; }}
 @media print {{ body {{ margin: 0; padding: 0; max-width: none; print-color-adjust: exact; }} }}
-</style></head><body><header><div>技术支持平台 · {template} · {date}</div><h1>{title}</h1></header>
-<h2>设备信息</h2><table>"#
+</style></head><body><header><div>{kicker}</div><h1>{title}</h1></header>"#
         );
-        for (label, value) in self.equipment() {
-            let _ = write!(
-                out,
-                "<tr><th scope=\"row\">{label}</th><td>{}</td></tr>",
-                html_escape(value)
-            );
+        if self.is_demo {
+            let _ = write!(out, "<p class=\"notice\">{REPORT_DEMO}</p>");
         }
-        let _ = write!(
-            out,
-            "</table><h2>故障现象</h2><p>{}</p>",
-            html_escape(&self.symptom)
-        );
-        if !self.checklist.is_empty() {
-            out.push_str("<h2>现场排查实测</h2><table><thead><tr><th scope=\"col\">步骤</th><th scope=\"col\">结果</th><th scope=\"col\">实测简注</th></tr></thead><tbody>");
-            for item in &self.checklist {
+        if !self.info.is_empty() {
+            out.push_str("<h2>基本信息</h2><table class=\"info\">");
+            for (label, value) in &self.info {
                 let _ = write!(
                     out,
-                    "<tr><td>{}</td><td>{}</td><td>{}</td></tr>",
-                    html_escape(&item.text),
-                    item.status_label(),
-                    html_escape(&item.note)
+                    "<tr><th scope=\"row\">{}</th><td>{}</td></tr>",
+                    html_escape(label),
+                    html_escape(value)
                 );
             }
-            out.push_str("</tbody></table>");
+            out.push_str("</table>");
         }
-        out.push_str("<h2>排查依据</h2>");
-        if self.basis_lines.is_empty() {
-            out.push_str("<p>无可列出的排查依据。</p>");
-        } else {
-            out.push_str("<ol>");
+        for section in &self.sections {
+            let _ = write!(out, "<h2>{}</h2>", html_escape(&section.title));
+            if !section.body.is_empty() {
+                let _ = write!(out, "<p>{}</p>", html_escape(&section.body));
+            }
+            if let Some(table) = &section.table {
+                out.push_str("<table><thead><tr>");
+                for column in &table.columns {
+                    let _ = write!(out, "<th scope=\"col\">{}</th>", html_escape(column));
+                }
+                out.push_str("</tr></thead><tbody>");
+                for row in &table.rows {
+                    out.push_str("<tr>");
+                    for index in 0..table.columns.len() {
+                        let cell = row.get(index).map_or("", String::as_str);
+                        let _ = write!(out, "<td>{}</td>", html_escape(cell));
+                    }
+                    out.push_str("</tr>");
+                }
+                out.push_str("</tbody></table>");
+            }
+        }
+        if !self.basis_lines.is_empty() {
+            out.push_str("<h2>手册出处</h2><ol>");
             for line in &self.basis_lines {
                 let _ = write!(out, "<li>{}</li>", html_escape(line));
             }
             out.push_str("</ol>");
         }
-        for (label, value) in [
-            ("原因分析", &self.root_cause),
-            ("处理措施", &self.resolution),
-            ("备注", &self.note),
-        ] {
-            let _ = write!(out, "<h2>{label}</h2><p>{}</p>", html_escape(value));
-        }
         let _ = write!(
             out,
             "<h2>安全提示与核对</h2><p class=\"notice\">{REPORT_SAFETY}</p>"
         );
-        if self.include_sign {
-            for signature in REPORT_SIGNATURES {
-                let _ = write!(out, "<p>{signature}</p>");
+        if !self.signers.is_empty() {
+            out.push_str("<h2>签字确认</h2><div class=\"sign\">");
+            for signer in &self.signers {
+                let _ = write!(
+                    out,
+                    "<p>{}：{SIGN_LINE}\n日期：{SIGN_LINE}</p>",
+                    html_escape(signer)
+                );
             }
+            out.push_str("</div>");
         }
-        let _ = write!(out, "<footer><p>{}</p>", html_escape(&self.pack_line));
-        if self.is_demo {
-            let _ = write!(out, "<p class=\"notice\">{REPORT_DEMO}</p>");
+        if !self.pack_line.is_empty() {
+            let _ = write!(
+                out,
+                "<footer><p>{}</p></footer>",
+                html_escape(&self.pack_line)
+            );
         }
-        out.push_str("</footer></body></html>");
+        out.push_str("</body></html>");
         out
     }
 
@@ -877,55 +878,61 @@ footer {{ margin-top: 1.5em; border-top: 1px solid #d6d9e1; padding-top: .5em; }
         use std::fmt::Write;
         let line = |text: &str| md_escape(&text.replace(['\r', '\n'], " "));
         let mut out = format!(
-            "# {}\n\n技术支持平台 · {} · {}\n\n## 设备信息\n\n",
+            "# {}\n\n{}\n",
             line(self.title.trim()),
-            self.template_name(),
-            line(&self.report_date),
+            line(&self.kicker())
         );
-        for (label, value) in self.equipment() {
-            let _ = writeln!(out, "- {label}：{}", line(value));
-        }
-        let _ = writeln!(
-            out,
-            "\n## 故障现象\n\n> {}",
-            md_escape(&self.symptom.replace('\r', "")).replace("\n    ", "\n> ")
-        );
-        if !self.checklist.is_empty() {
-            out.push_str("\n## 现场排查实测\n\n| 步骤 | 结果 | 实测简注 |\n| --- | --- | --- |\n");
-            for item in &self.checklist {
-                let _ = writeln!(
-                    out,
-                    "| {} | {} | {} |",
-                    line(&item.text),
-                    item.status_label(),
-                    line(&item.note)
-                );
-            }
-        }
-        out.push_str("\n## 排查依据\n\n");
-        if self.basis_lines.is_empty() {
-            out.push_str("无可列出的排查依据。\n");
-        }
-        for (index, basis) in self.basis_lines.iter().enumerate() {
-            let _ = writeln!(out, "{}. {}", index + 1, line(basis));
-        }
-        for (label, value) in [
-            ("原因分析", &self.root_cause),
-            ("处理措施", &self.resolution),
-            ("备注", &self.note),
-        ] {
-            let value = md_escape(&value.replace('\r', "")).replace("\n    ", "\n> ");
-            let _ = writeln!(out, "\n## {label}\n\n> {value}");
-        }
-        let _ = writeln!(out, "\n## 安全提示与核对\n\n{REPORT_SAFETY}");
-        if self.include_sign {
-            for signature in REPORT_SIGNATURES {
-                let _ = writeln!(out, "\n{}", line(signature));
-            }
-        }
-        let _ = writeln!(out, "\n{}", line(&self.pack_line));
         if self.is_demo {
             let _ = writeln!(out, "\n**{REPORT_DEMO}**");
+        }
+        if !self.info.is_empty() {
+            out.push_str("\n## 基本信息\n\n");
+            for (label, value) in &self.info {
+                let _ = writeln!(out, "- {}：{}", line(label), line(value));
+            }
+        }
+        for section in &self.sections {
+            let _ = writeln!(out, "\n## {}", line(&section.title));
+            if !section.body.is_empty() {
+                let body = md_escape(&section.body.replace('\r', "")).replace("\n    ", "\n> ");
+                let _ = writeln!(out, "\n> {body}");
+            }
+            if let Some(table) = &section.table {
+                let cells = |row: &[String]| {
+                    let cells: Vec<_> = (0..table.columns.len())
+                        .map(|index| line(row.get(index).map_or("", String::as_str)))
+                        .collect();
+                    format!("| {} |", cells.join(" | "))
+                };
+                let _ = writeln!(
+                    out,
+                    "\n{}\n|{}",
+                    cells(&table.columns),
+                    " --- |".repeat(table.columns.len())
+                );
+                for row in &table.rows {
+                    let _ = writeln!(out, "{}", cells(row));
+                }
+            }
+        }
+        if !self.basis_lines.is_empty() {
+            out.push_str("\n## 手册出处\n\n");
+            for (index, basis) in self.basis_lines.iter().enumerate() {
+                let _ = writeln!(out, "{}. {}", index + 1, line(basis));
+            }
+        }
+        let _ = writeln!(out, "\n## 安全提示与核对\n\n{REPORT_SAFETY}");
+        for signer in &self.signers {
+            let _ = writeln!(
+                out,
+                "\n{}：{}　日期：{}",
+                line(signer),
+                line(SIGN_LINE),
+                line(SIGN_LINE)
+            );
+        }
+        if !self.pack_line.is_empty() {
+            let _ = writeln!(out, "\n{}", line(&self.pack_line));
         }
         out
     }
@@ -936,49 +943,45 @@ mod report_tests {
     use super::*;
 
     #[test]
-    fn report_renderers_support_template_and_signature_options() {
-        let input = serde_json::json!({
-            "title": "现场报告",
-            "customer": "",
-            "model": "",
-            "fault_code": "",
-            "load_type": "",
-            "symptom": "",
-            "basis_lines": [],
-            "root_cause": "",
-            "resolution": "",
-            "note": "",
-            "pack_line": "",
-            "is_demo": false,
-            "checklist": []
-        });
-        let legacy: ServiceReportExport = serde_json::from_value(input.clone()).unwrap();
-        assert_eq!(legacy.template, "troubleshoot");
-        assert!(legacy.include_sign);
-        for output in [legacy.render_html(), legacy.render_markdown()] {
-            assert!(output.contains("故障排查报告"));
-            assert!(output.contains("工程师签名"));
-            assert!(output.contains("客户签名"));
-        }
-
-        for (template, name) in [("debug", "调试服务报告"), ("inspect", "巡检服务报告")]
-        {
-            let mut payload = input.clone();
-            payload["template"] = template.into();
-            payload["include_sign"] = false.into();
-            let mut report: ServiceReportExport = serde_json::from_value(payload).unwrap();
+    fn report_renderers_keep_every_section_and_escape_it() {
+        for (template, name) in [
+            ("troubleshoot", "故障排查报告"),
+            ("debug", "调试验收报告"),
+            ("inspect", "巡检报告"),
+            ("maintain", "维修与备件更换记录"),
+            ("training", "技术培训记录"),
+            ("eightd", "8D 报告"),
+        ] {
+            let mut report: ServiceReportExport = serde_json::from_value(serde_json::json!({
+                "title": "现场报告",
+                "template": template,
+                "info": [["客户 / 现场", "一号线"], ["软件版本", ""]],
+                "sections": [
+                    {"title": "处理措施", "body": "紧固端子"},
+                    {"title": "更换备件", "table": {"columns": ["名称", "数量"], "rows": [["风扇<b>", "2"], ["缺一格"]]}}
+                ],
+                "signers": ["服务工程师"]
+            }))
+            .unwrap();
             report.report_date = "2026-11-28".to_owned();
             let docx = crate::support::openxml::build_report_docx(&report);
-            assert!(
-                docx.windows(name.len())
-                    .any(|window| window == name.as_bytes())
-            );
-            for output in [report.render_html(), report.render_markdown()] {
-                assert!(output.contains(name));
-                assert!(!output.contains("工程师签名"));
-                assert!(!output.contains("客户签名"));
+            let docx = String::from_utf8_lossy(&docx);
+            for output in [&report.render_html(), &report.render_markdown(), &*docx] {
+                for text in [name, "2026", "一号线", "紧固端子", "更换备件", "缺一格", "服务工程师"] {
+                    assert!(output.contains(text), "{template} 缺少 {text}");
+                }
+                assert!(!output.contains("风扇<b>"));
             }
+            report.signers.clear();
+            assert!(!report.render_html().contains("签字确认"));
         }
+    }
+
+    #[test]
+    fn unknown_report_templates_have_no_name() {
+        let report: ServiceReportExport =
+            serde_json::from_value(serde_json::json!({"title": "x", "template": "other"})).unwrap();
+        assert!(report.template_name().is_none());
     }
 }
 
@@ -1069,10 +1072,7 @@ pub fn export_report(
     if !matches!(format.as_str(), "html" | "md" | "docx") {
         return Err("不支持的服务报告格式".into());
     }
-    if !matches!(
-        report.template.as_str(),
-        "troubleshoot" | "debug" | "inspect"
-    ) {
+    if report.template_name().is_none() {
         return Err("不支持的服务报告模板".into());
     }
     let date = export_date(&exported_at)?;
@@ -1624,7 +1624,8 @@ pub struct AppInfo {
     counts: AppCounts,
 }
 
-fn read_recent(db: &tskb_core::UserDb) -> Result<Vec<RecentPack>, String> {
+/// Recent packs a project saved before the library was shared.
+pub(super) fn read_recent(db: &tskb_core::UserDb) -> Result<Vec<RecentPack>, String> {
     match db.get_setting("pack.recent").map_err(|e| e.to_string())? {
         Some(value) => serde_json::from_str(&value).map_err(|e| format!("解析最近资源包失败: {e}")),
         None => Ok(Vec::new()),
@@ -1637,7 +1638,8 @@ pub(super) fn recent_for_restore(
     pack_id: &str,
     pack_version: &str,
 ) -> Result<RecentPack, String> {
-    read_recent(&state.userdb)?
+    SharedLibrary::read(&state.root)?
+        .recent
         .into_iter()
         .find(|item| {
             item.path.eq_ignore_ascii_case(path)
@@ -1648,6 +1650,30 @@ pub(super) fn recent_for_restore(
 }
 
 impl RecentPack {
+    pub(super) fn opened(path: &str, info: &PackMetaDto, sha256: &str) -> Self {
+        Self {
+            path: path.to_string(),
+            title: info.title.clone(),
+            pack_id: info.pack_id.clone(),
+            pack_version: info.pack_version.clone(),
+            sha256: Some(sha256.into()),
+            opened_at: now_utc(),
+            exists: true,
+        }
+    }
+
+    pub(super) fn same_path(&self, other: &Self) -> bool {
+        self.path.eq_ignore_ascii_case(&other.path)
+    }
+
+    pub(super) fn opened_at(&self) -> &str {
+        &self.opened_at
+    }
+
+    pub(super) fn pack_id(&self) -> &str {
+        &self.pack_id
+    }
+
     pub(super) fn verify(&self, pack: &tskb_core::PackMeta, sha256: &str) -> Result<(), String> {
         if self.pack_id != pack.pack_id
             || self.pack_version != pack.pack_version
@@ -1688,43 +1714,6 @@ fn now_utc() -> String {
         rem % 3600 / 60,
         rem % 60
     )
-}
-
-pub(super) fn remember_pack(
-    state: &AppState,
-    path: &str,
-    info: &PackMetaDto,
-    sha256: &str,
-) -> Result<(), String> {
-    let db = &state.userdb;
-    let mut recent = read_recent(db)?;
-    recent.retain(|item| !item.path.eq_ignore_ascii_case(path));
-    recent.insert(
-        0,
-        RecentPack {
-            path: path.to_string(),
-            title: info.title.clone(),
-            pack_id: info.pack_id.clone(),
-            pack_version: info.pack_version.clone(),
-            sha256: Some(sha256.into()),
-            opened_at: now_utc(),
-            exists: Path::new(path).is_file(),
-        },
-    );
-    recent.sort_by(|a, b| b.opened_at.cmp(&a.opened_at));
-    let mut line_counts = std::collections::BTreeMap::new();
-    recent.retain(|item| {
-        let count = line_counts
-            .entry(Line::for_pack(&item.pack_id))
-            .or_insert(0);
-        *count += 1;
-        *count <= 8
-    });
-    db.set_setting(
-        "pack.recent",
-        &serde_json::to_string(&recent).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())
 }
 
 pub fn get_settings(
@@ -1804,21 +1793,18 @@ pub fn app_info(state: &AppState) -> Result<AppInfo, String> {
     })
 }
 pub fn list_recent_packs(state: &AppState) -> Result<Vec<RecentPack>, String> {
-    let mut recent = read_recent(&state.userdb)?;
+    let mut recent = SharedLibrary::read(&state.root)?.recent;
     for item in &mut recent {
         item.exists = pack_path(Path::new(&item.path)).is_ok();
     }
     Ok(recent)
 }
 pub fn remove_recent_pack(state: &AppState, path: String) -> Result<(), String> {
-    let db = &state.userdb;
-    let mut recent = read_recent(db)?;
-    recent.retain(|item| !item.path.eq_ignore_ascii_case(&path));
-    db.set_setting(
-        "pack.recent",
-        &serde_json::to_string(&recent).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())
+    let mut shared = SharedLibrary::read(&state.root)?;
+    shared
+        .recent
+        .retain(|item| !item.path.eq_ignore_ascii_case(&path));
+    shared.write(&state.root)
 }
 pub fn open_data_dir(state: &AppState) -> Result<(), String> {
     let dir = &state.dir;
@@ -1844,6 +1830,10 @@ impl PptSlideDto {
             "cover" => "cover",
             "metrics" => "metrics",
             "compare" => "compare",
+            "section" => "section",
+            "table" => "table",
+            "chart" => "chart",
+            "steps" => "steps",
             _ => "bullets",
         }
     }

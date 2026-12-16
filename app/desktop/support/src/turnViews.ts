@@ -609,7 +609,7 @@ export function renderTroubleshootTurn(
   actionBar.appendChild(copyBtn);
   const outputs = [
     { label: "客户答复", open: actions.onStartReply },
-    { label: "服务报告", open: actions.onStartReport },
+    { label: "故障排查报告", open: actions.onStartReport },
     { label: "编写案例", open: actions.onStartCase },
   ].flatMap(({ label, open }) => open ? [{ label, run: () => open(rec.id) }] : []);
   if (outputs.length) {
@@ -747,7 +747,8 @@ export function renderLinkTurn(
     model: string | null;
     fault_code: string | null;
     symptom: string;
-  }
+  },
+  openReport: () => void
 ): HTMLElement {
   const container = document.createElement("div");
   container.className = "turn-item turn-link";
@@ -781,10 +782,19 @@ export function renderLinkTurn(
     card.appendChild(meta);
   }
 
-  const hint = document.createElement("div");
-  hint.className = "turn-link-hint";
-  hint.textContent = `在右侧面板编辑${kind === "report" ? "服务报告" : "案例草稿"}`;
-  card.appendChild(hint);
+  if (kind === "report") {
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "btn";
+    open.textContent = "在文档输出中编辑";
+    open.addEventListener("click", openReport);
+    card.appendChild(open);
+  } else {
+    const hint = document.createElement("div");
+    hint.className = "turn-link-hint";
+    hint.textContent = "在右侧面板编辑案例草稿";
+    card.appendChild(hint);
+  }
 
   container.appendChild(card);
   return container;

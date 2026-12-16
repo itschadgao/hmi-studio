@@ -5,8 +5,10 @@ const key = 'hmi-studio:sequence-editor-layout'
 export const MIN_INSPECTOR_WIDTH = 320
 const MAX_INSPECTOR_WIDTH = 560
 const clamp = (width: number) => Math.min(MAX_INSPECTOR_WIDTH, Math.max(MIN_INSPECTOR_WIDTH, width))
-type Preferences = { listShown: boolean; inspectorWidth: number; inheritActions: boolean }
-const defaults: Preferences = { listShown: true, inspectorWidth: MIN_INSPECTOR_WIDTH, inheritActions: true }
+export type SequenceView = 'chart' | 'siemens_scl' | 'codesys_st'
+const views: SequenceView[] = ['chart', 'siemens_scl', 'codesys_st']
+type Preferences = { listShown: boolean; inspectorWidth: number; inheritActions: boolean; view: SequenceView }
+const defaults: Preferences = { listShown: true, inspectorWidth: MIN_INSPECTOR_WIDTH, inheritActions: true, view: 'chart' }
 
 export function useSequenceLayout() {
   const [layout, setLayout] = useState<Preferences>(() => {
@@ -16,6 +18,7 @@ export function useSequenceLayout() {
         listShown: typeof value?.listShown === 'boolean' ? value.listShown : defaults.listShown,
         inspectorWidth: typeof value?.inspectorWidth === 'number' ? clamp(value.inspectorWidth) : defaults.inspectorWidth,
         inheritActions: typeof value?.inheritActions === 'boolean' ? value.inheritActions : defaults.inheritActions,
+        view: views.find(view => view === value?.view) ?? defaults.view,
       }
     } catch { return defaults }
   })
@@ -25,6 +28,7 @@ export function useSequenceLayout() {
   return { ...layout,
     toggleList: () => setLayout(current => ({ ...current, listShown: !current.listShown })),
     resize: (width: number) => setLayout(current => current.inspectorWidth === clamp(width) ? current : { ...current, inspectorWidth: clamp(width) }),
+    setView: (view: SequenceView) => setLayout(current => ({ ...current, view })),
     setInheritance: (inheritActions: boolean) => setLayout(current => ({ ...current, inheritActions })),
   }
 }

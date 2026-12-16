@@ -66,17 +66,8 @@ button.btn:hover:not(:disabled):not(.btn-primary):not(.btn-ghost):not(.btn-dange
 .session-side-head { background: var(--c-panel); gap: var(--sp-2); padding-inline: var(--sp-3); }
 .session-side-tabs { min-width: 0; gap: var(--sp-3); }
 .session-side-tab { white-space: nowrap; }
-.session-side-body, .session-tab-pane, .session-side-body :is(.docs-report-col, .docs-report-head, .docs-actions-bar) { background: var(--c-panel); }
-.docs-report-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-2);
-}
-.docs-report-head .docs-head-row { flex-wrap: wrap; }
+.session-side-body, .session-tab-pane { background: var(--c-panel); }
 .case-draft-editor-head-row { flex-wrap: wrap; }
-.docs-actions-bar .docs-btn { padding-inline: var(--sp-2); }
-.docs-actions-bar .docs-actions-hint { color: var(--c-text-3); }
 .ai-answer { border-radius: var(--r-card); }
 .ai-actions { gap: var(--sp-2); }
 

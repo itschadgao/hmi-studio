@@ -135,7 +135,14 @@ body select:not([multiple]):disabled, .react-aria-Select [data-disabled], button
   max-height: min(320px, 100dvh - 16px);
   backdrop-filter: none;
 }
+/* On touch-capable PCs react-aria hides a combo box list for 600 ms in case an on-screen keyboard opens.
+   Once placed, the list is ready to use, so show it at once. */
+.hmi-option-menu[data-trigger=ComboBox][data-placement] {
+  opacity: 1 !important; clip: auto !important; clip-path: none !important; mask-image: none !important;
+}
 .hmi-option-menu [role=listbox] { outline: none; }
+.hmi-option-section { padding: 7px 10px 3px; font-size: 12px; font-weight: 600; color: var(--pick-muted); }
+.hmi-option-empty { margin: 0; padding: 8px 10px; color: var(--pick-muted); line-height: 1.5; }
 .hmi-option-menu [role=option], body .ant-select-dropdown .ant-select-item.ant-select-item-option {
   position: relative; display: flex; align-items: center; box-sizing: border-box; text-align: center;
   padding: 5px 24px; min-height: 30px; font-weight: 400; line-height: 1.45;

@@ -5,6 +5,7 @@ export const kitText = {
   recent: '最近使用',
   cancel: '取消',
   confirm: '确定',
-  newVariable: '新建变量',
   moveItem: '拖动排序',
+  noMatch: '没有匹配的项目',
+  noOptions: '暂无可选项目',
 } as const

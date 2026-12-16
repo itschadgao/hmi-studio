@@ -25,6 +25,8 @@ export const editorViews = {
 } as const
 export type EditorKind = keyof typeof editorViews
 export type EngineeringKind = EditorKind | 'sim' | 'design'
+/** Order shared by every place that offers a new simulation or calculation file. */
+export const engineeringKinds = ['sim', 'pid', 'cam', 'motion', 'timing', 'sequence'] as const satisfies readonly EngineeringKind[]
 export type EngineeringTarget = { row: ProjectRow } | { name: string; parent: string }
 export function isEditor(kind: ItemKind): kind is EditorKind {
   return Object.hasOwn(editorViews, kind)

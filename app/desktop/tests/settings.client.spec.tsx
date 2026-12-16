@@ -29,7 +29,7 @@ describe('settings page', () => {
     expect(onAppearance).toHaveBeenCalledWith('dark')
     expect(options).toBeTruthy()
     expect(screen.getByRole('heading', { name: '资源包' })).toBeTruthy()
-    expect(screen.getByText(/在工作台左下角打开设置/)).toBeTruthy()
+    expect(screen.getByText(/请在画面工坊桌面程序中加载资源包/)).toBeTruthy()
     expect(screen.queryByText('添加本地版本…')).toBeNull()
     for (const name of ['外观', '软件更新', '更新说明', 'MCP 接入', '软件授权']) expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy()
     await waitFor(() => expect((screen.getByLabelText('MCP 服务配置') as HTMLTextAreaElement).value).toContain('hmi-studio'))
@@ -39,7 +39,7 @@ describe('settings page', () => {
   })
   it('uses the current support project for preferences and recent packs on the same HMI settings page', async () => {
     Object.defineProperty(window, 'hmiDesktop', {
-      configurable: true, value: { getMcpConfig: async () => ({ command: 'local', args: [] }) },
+      configurable: true, value: { getMcpConfig: async () => ({ command: 'local', args: [] }), supportCall: vi.fn(async () => null) },
     })
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ state: 'trial', machineId: 'HMIS-TEST' })))
     const back = vi.fn(), change = vi.fn(), choosePack = vi.fn(), removeRecent = vi.fn()
@@ -66,7 +66,6 @@ describe('settings page', () => {
     fireEvent.change(zoom, { target: { value: '1.25' } })
     expect(change).toHaveBeenCalledWith('ui.zoom', '1.25')
     await waitFor(() => expect(zoom.disabled).toBe(false))
-    fireEvent.click(screen.getByText('资源包'))
     expect(screen.getByText(/内容为虚构示例/)).toBeTruthy()
     expect(screen.getByText(/3 份资料.*2 份手册.*1 份常见问题.*225 段原文.*可查资料全文/)).toBeTruthy()
     fireEvent.click(screen.getByText('未分类的最近版本（1）'))
@@ -84,9 +83,9 @@ describe('settings page', () => {
     fireEvent.click(screen.getByText('返回技术支持'))
     expect(back).toHaveBeenCalledOnce()
   })
-  it('selects a registered project by identity from settings and keeps packs scoped to the opened project', async () => {
+  it('selects a registered project by identity and keeps the shared packs visible throughout', async () => {
     Object.defineProperty(window, 'hmiDesktop', {
-      configurable: true, value: { getMcpConfig: async () => ({ command: 'local', args: [] }) },
+      configurable: true, value: { getMcpConfig: async () => ({ command: 'local', args: [] }), supportCall: vi.fn(async () => null) },
     })
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ state: 'trial', machineId: 'HMIS-TEST' })))
     const openProject = vi.fn()
@@ -105,7 +104,7 @@ describe('settings page', () => {
       id: 'support:regional', name: '服务中心', client, initialTab: 'pack', busy: false, back: vi.fn(),
     }} />
     const { rerender } = render(<SettingsPage {...page} />)
-    const enter = screen.getByRole('button', { name: '进入资源包设置' }) as HTMLButtonElement
+    const enter = screen.getByRole('button', { name: '进入项目设置' }) as HTMLButtonElement
     expect(enter.disabled).toBe(true)
     expect((screen.getByRole('option', { name: /旧项目.*不可用/ }) as HTMLOptionElement).disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('技术支持项目'), { target: { value: 'support:regional' } })
@@ -120,11 +119,10 @@ describe('settings page', () => {
     const openPack = await screen.findByRole('button', { name: '变频器 添加本地版本…' })
     fireEvent.click(openPack)
     expect(client.choosePack).toHaveBeenCalledWith('vfd')
-    expect((screen.getByLabelText('技术支持项目') as HTMLSelectElement).disabled).toBe(true)
     await waitFor(() => expect((openPack as HTMLButtonElement).disabled).toBe(false))
     fireEvent.change(screen.getByLabelText('技术支持项目'), { target: { value: 'support:central' } })
-    expect(screen.queryByRole('button', { name: '变频器 添加本地版本…' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '进入资源包设置' }))
+    expect(screen.getByRole('button', { name: '变频器 添加本地版本…' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '进入项目设置' }))
     expect(openProject).toHaveBeenLastCalledWith('support:central')
     expect(client.choosePack).toHaveBeenCalledOnce()
   })
@@ -192,6 +190,30 @@ describe('settings page', () => {
     expect(vfd.getByText('在用')).toBeTruthy()
   })
 
+  it('loads packs without any support project and releases the library on leaving', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ state: 'trial', machineId: 'HMIS-TEST' })))
+    let slots: unknown[] = []
+    const supportCall = vi.fn(async (_id: string, command: string, args?: Record<string, unknown>) => {
+      if (command === 'pack_slots') return slots
+      if (command === 'list_recent_packs') return []
+      if (command === 'pick_pack') return 'D:/servo.tskb'
+      if (command === 'install_pack') slots = [{ line: args!.line, path: args!.path, sha256: 'x', error: null, stats: null,
+        info: { title: '英威腾伺服', demo: false, pack_id: 'invt-servo', pack_version: '1', format_version: 3, built_at: '2026-12-15', product_series: [] } }]
+      return null
+    })
+    Object.defineProperty(window, 'hmiDesktop', {
+      configurable: true, value: { getMcpConfig: async () => ({ command: 'local', args: [] }), supportCall },
+    })
+    const { unmount } = render(<SettingsPage appearance="system" onAppearance={vi.fn()} />)
+    expect(screen.queryByRole('heading', { level: 2, name: '技术支持' })).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: '伺服 添加本地版本…' }))
+    expect(await screen.findByText('英威腾伺服 · v1')).toBeTruthy()
+    expect(supportCall).toHaveBeenCalledWith('', 'install_pack', { line: 'servo', path: 'D:/servo.tskb' })
+    expect(supportCall.mock.calls.every(([id]) => id === '')).toBe(true)
+    unmount()
+    await waitFor(() => expect(supportCall).toHaveBeenLastCalledWith('', 'close_project'))
+  })
+
   it('ignores a delayed resource change after the settings binding switches projects', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ state: 'trial', machineId: 'HMIS-TEST' })))
     let finish = () => {}
@@ -206,8 +228,9 @@ describe('settings page', () => {
     fireEvent.click(await screen.findByRole('button', { name: '变频器 添加本地版本…' }))
     rerender(page('support:b', second))
     expect(await screen.findByText('D:/project-b.tskb')).toBeTruthy()
+    const reads = readFirst.mock.calls.length
     await act(async () => { finish(); await pending })
-    expect(readFirst).toHaveBeenCalledOnce()
+    expect(readFirst).toHaveBeenCalledTimes(reads)
     expect(screen.getByText('D:/project-b.tskb')).toBeTruthy()
   })
 })

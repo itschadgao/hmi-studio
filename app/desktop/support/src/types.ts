@@ -405,21 +405,29 @@ export interface ExtractedDraftFields {
   note: string;
 }
 
-export type ReportTemplate = "troubleshoot" | "debug" | "inspect";
+export type ReportTemplate = "troubleshoot" | "debug" | "inspect" | "maintain" | "training" | "eightd";
 
-export interface ServiceReportExport extends ExtractedDraftFields {
+export interface ReportSectionDto {
+  title: string;
+  body?: string;
+  table?: { columns: string[]; rows: string[][] };
+}
+
+/** 后端只负责排版：这里给出的栏目和顺序就是导出文件的内容。 */
+export interface ServiceReportExport {
+  title: string;
+  template: ReportTemplate;
+  info: Array<[label: string, value: string]>;
+  sections: ReportSectionDto[];
   basis_lines: string[];
+  signers: string[];
   pack_line: string;
   is_demo: boolean;
-  checklist: ChecklistItem[];
-  // 旧侧栏调用仍可省略，由后端应用默认模板和签字栏。
-  template?: ReportTemplate;
-  include_sign?: boolean;
 }
 
 export type ReportExportFormat = "html" | "md" | "docx";
-export type PptScenario = "monthly" | "8d" | "training";
-export type PptSlideLayout = "cover" | "metrics" | "bullets" | "compare";
+export type PptScenario = "monthly" | "site" | "8d" | "case" | "training";
+export type PptSlideLayout = "cover" | "section" | "bullets" | "metrics" | "table" | "chart" | "steps" | "compare";
 export type PptTheme = "cobalt" | "dark" | "paper";
 export type PptExportFormat = "pptx" | "html";
 

@@ -4,7 +4,7 @@ import { appearanceOptions, type Appearance } from './appearance.ts'
 import { LicenseSection } from './license/client/LicenseSection.tsx'
 import { ReleaseNotes } from './releaseNotes.tsx'
 import { SoftwareUpdateSettings } from './softwareUpdates.tsx'
-import { SupportSettings, type SupportProjects, type SupportScope } from './SupportSettings.tsx'
+import { PackLibrarySettings, SupportSettings, type SupportProjects, type SupportScope } from './SupportSettings.tsx'
 import { ProjectContext } from './ProjectManagement.tsx'
 import { useProjectToolsTheme } from './projectToolsTheme.ts'
 import materials from './SettingsMaterials.module.css'
@@ -133,6 +133,7 @@ export function SettingsPage({ appearance, onAppearance, focus, support, support
     {support ? <div className={styles.heading}><h1>设置</h1>
       <KitButton className="desktop-button" disabled={support.busy} onClick={support.back}>返回技术支持</KitButton>
     </div> : <h1>设置</h1>}
+    <PackLibrarySettings key={'packs:' + (support?.id ?? '')} scope={support} />
     <SupportSettings key={support?.id} scope={support} selection={supportProjects} />
     <MaterialsSettings focused={focus === 'resources'} />
     <section id="settings-appearance" className="settings-group" aria-labelledby="settings-appearance-title">

@@ -329,21 +329,25 @@
   display: block;
 }
 
-/* 章节目录浮层：宽 280px，最高 70vh，自己滚动，--shadow-md */
+/* 章节目录：原文右侧的固定一栏，自己滚动。窄窗口时两栏一起收窄，不遮住正文 */
+.kb-read-col.has-outline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(170px, 34%, 250px);
+  grid-template-rows: 44px minmax(0, 1fr);
+}
+
+.has-outline > .kb-read-bar { grid-area: 1 / 1 / 2 / 3; }
+.has-outline > .kb-read-scroll { grid-area: 2 / 1; min-height: 0; }
+
 .kb-outline-pop {
-  position: absolute;
-  top: 52px;
-  right: var(--sp-6);
-  z-index: 20;
-  width: 280px;
-  max-height: 70vh;
+  grid-area: 2 / 2;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  min-height: 0;
   box-sizing: border-box;
-  background: var(--c-panel);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-card);
-  box-shadow: var(--shadow-md);
+  background: var(--c-frame);
+  border-left: 1px solid var(--c-border);
   overflow: hidden;
 }
 
@@ -653,32 +657,6 @@
   cursor: pointer;
 }
 
-/* 故障代码表入口：和系列卡同样的边框，整行可点 */
-.kb-ov-codes {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 16px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-card);
-  background: var(--c-panel);
-  font-family: inherit;
-  font-size: var(--fs-item);
-  color: var(--c-text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.kb-ov-codes:hover {
-  background: var(--c-hover);
-}
-
-.kb-ov-codes svg {
-  flex: none;
-  color: var(--c-text-3);
-}
-
 /* ==========================================================================
    四、故障代码表（右栏的第二个面板）
    ========================================================================== */
@@ -984,66 +962,5 @@
 
   .kb-fc-detail {
     padding-left: 110px;
-  }
-}
-
-/* ==========================================================================
-   七、章节目录常驻（D29 F67）：窗口宽 ≥ 1200px 时，目录固定在阅读区右侧 240px，
-   不再显示"目录"按钮；窗口更窄时仍用上面的浮出面板。
-   ========================================================================== */
-
-@container workspace (min-width: 1230px) {
-  .kb-read-col {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 240px;
-    grid-template-rows: 44px minmax(0, 1fr);
-  }
-
-  .kb-read-col > .kb-read-bar {
-    grid-column: 1;
-    grid-row: 1;
-    border-right: none;
-  }
-
-  .kb-read-col > .kb-read-scroll {
-    grid-column: 1;
-    grid-row: 2;
-    min-height: 0;
-  }
-
-  .kb-outline-btn {
-    display: none;
-  }
-
-  /* 目录面板：右侧整列，顶部标题与工具条等高；覆盖浮出面板的定位与阴影 */
-  .kb-read-col > .kb-outline-pop,
-  .kb-read-col > .kb-outline-pop[hidden] {
-    display: flex;
-    grid-column: 2;
-    grid-row: 1 / 3;
-    position: static;
-    top: auto;
-    right: auto;
-    width: auto;
-    max-height: none;
-    min-height: 0;
-    border: none;
-    border-left: 1px solid var(--c-border);
-    border-radius: 0;
-    box-shadow: none;
-    background: var(--c-frame);
-  }
-
-  .kb-read-col > .kb-outline-pop::before {
-    content: "目录";
-    flex: none;
-    height: 44px;
-    box-sizing: border-box;
-    padding: 0 var(--sp-4);
-    line-height: 44px;
-    font-size: var(--fs-item);
-    font-weight: 600;
-    color: var(--c-text);
-    border-bottom: 1px solid var(--c-line-soft);
   }
 }

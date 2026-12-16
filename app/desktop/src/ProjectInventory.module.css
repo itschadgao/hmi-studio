@@ -96,6 +96,7 @@
 @container (max-width: 380px) {
   .workspace { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
-.actions { padding: 10px 12px; margin-top: 12px; gap: 6px; border-radius: 8px; background: var(--studio-alias-bg-layer-2); flex-wrap: wrap; border: 1px solid var(--studio-alias-border-l2); }
-.actions strong { overflow-wrap: anywhere; margin-right: 8px; max-width: 100%; }
+.add { display: grid; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--studio-alias-bg-layer-2); border: 1px solid var(--studio-alias-border-l2); }
+.actions { gap: 6px; flex-wrap: wrap; }
+.actions strong { overflow-wrap: anywhere; margin-right: 8px; min-width: 9em; max-width: 100%; }
 .actions button { gap: 6px; padding: 5px 8px; border: 1px solid var(--studio-alias-border-l2); background: var(--studio-alias-bg-layer-1); }

@@ -6,6 +6,7 @@ import { getCurrentPack, getUserDbStatus, listProjects, restoreLastPack, getSett
 import type { AnalyticsRange, PackFilter, PackInfoDto, PackLine, PackSource } from './types';
 import { createDevicePage } from './devicePage';
 import { createDocsPage } from './docsPage';
+import type { DocumentStudioContext, DocumentStudioMode } from './sidePanel';
 import type { ComposerSubmit } from './composer';
 import { createTicketDesk } from './ticketDesk';
 import { createTicketIntake, type TicketPrefill } from './ticketIntake';
@@ -311,9 +312,9 @@ const docs = createDocsPage(() => currentPack, () =>
   session.getCurrentKind() === 'troubleshoot' ? session.getCurrentSessionId() : null);
 shell.container('docs').append(docs.element);
 window.addEventListener('tss:open-document-studio', event => {
-  const context = (event as CustomEvent<{ mode: 'report' | 'ppt'; sessionId: number | null; recordId: number | null }>).detail;
-  if (context.mode === 'report') void docs.openReport(context.sessionId, context.recordId);
-  else void docs.openEightD(context.sessionId);
+  const { mode, sessionId, recordId } = (event as CustomEvent<{ mode: DocumentStudioMode } & DocumentStudioContext>).detail;
+  if (mode === 'ppt') void docs.openPpt('8d', { sessionId });
+  else void docs.openReport(mode === 'eightd' ? 'eightd' : 'troubleshoot', sessionId, recordId);
 });
 
 export async function openMonthlyPpt(range: AnalyticsRange): Promise<void> {

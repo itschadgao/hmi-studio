@@ -95,7 +95,7 @@ it('limits the Knowledge table to the global scope and transfers its empty searc
   const openText = vi.fn()
   const page = new KnowledgePageController(document.body, openText)
   await page.refresh()
-  fireEvent.click(screen.getByRole('button', { name: /故障代码表/ }))
+  await page.openFaultCode('')
   const group = within(screen.getByRole('group', { name: '故障代码表产品类型' }))
   expect(group.getAllByRole('button')).toHaveLength(1)
   expect(group.getByRole('button', { name: '伺服', pressed: true })).toBeTruthy()
@@ -113,7 +113,7 @@ it('limits the Knowledge table to the global scope and transfers its empty searc
 it('shows the same code in both Knowledge source packages and opens the selected source', async () => {
   const page = new KnowledgePageController(document.body)
   await page.refresh()
-  fireEvent.click(screen.getByRole('button', { name: /故障代码表/ }))
+  await page.openFaultCode('')
   const aRow = await screen.findByRole('button', { name: /变频器同号记录/ })
   expect(screen.getByRole('button', { name: /伺服同号记录/ })).toBeTruthy()
   fireEvent.click(aRow)

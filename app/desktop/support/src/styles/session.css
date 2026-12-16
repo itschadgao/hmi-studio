@@ -701,13 +701,11 @@
   line-height: 1.6;
 }
 
-/* 报告 / 案例面板布局与贴底操作条保证 */
-.side-report-pane,
+/* 案例面板布局与贴底操作条保证 */
 .side-case-pane {
   height: 100%;
 }
 
-.side-report-pane > *,
 .side-case-pane > * {
   flex: 1;
   min-height: 0;
@@ -717,24 +715,13 @@
   overflow: hidden;
 }
 
-.side-report-pane .docs-report-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.side-report-pane .docs-actions-bar {
-  flex-shrink: 0;
-}
-
 .side-case-pane .case-page-workspace {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
 }
 
-/* 报告 / 案例标签没有载入记录时的说明（面板自己给的，不是组件内部的空状态；F38） */
-.side-report-pane > .side-pane-empty,
+/* 案例标签没有载入记录时的说明（面板自己给的，不是组件内部的空状态；F38） */
 .side-case-pane > .side-pane-empty {
   flex: 1;
   min-height: 0;
@@ -751,7 +738,6 @@
 }
 
 /* 组件被隐藏时不能占位：上面 `> *` 的 display:flex 会盖掉 [hidden] 的浏览器默认样式 */
-.side-report-pane > *[hidden],
 .side-case-pane > *[hidden],
 .side-pane-empty[hidden] {
   display: none !important;

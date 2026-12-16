@@ -461,6 +461,8 @@ export function PropertyRow({ label, children }: { label: string; children: Reac
 import { TextSearchIndex } from '../ui/text-search.ts'
 import {
   ComboBox as AriaComboBox,
+  Header,
+  ListBoxSection,
   Disclosure as AriaDisclosure,
   DisclosurePanel,
   Tree as AriaTree,
@@ -469,75 +471,89 @@ import {
   useDragAndDrop,
 } from 'react-aria-components'
 
+export type ComboOption = Option & { section?: string | undefined }
+
 export function ComboBox({
   label,
   value,
   onChange,
   options,
   disabled,
-}: Common & { value: string; onChange: (value: string) => void; options: Option[] }) {
-  const [query, setQuery] = React.useState('')
+  emptyText,
+}: Common & { value: string; onChange: (value: string) => void; options: ComboOption[]; emptyText?: string | undefined }) {
+  // null means nobody is searching, so the field shows the current choice and the list stays complete.
+  const [query, setQuery] = React.useState<string | null>(null)
+  const current = options.find((o) => o.value === value)?.label ?? value
   const filtered = React.useMemo(
-    () => new TextSearchIndex(options, (o) => ({ fuzzy: [o.label, o.value] })).search(query),
+    () => query === null ? options : new TextSearchIndex(options, (o) => ({ fuzzy: [o.label, o.value] })).search(query),
     [options, query],
+  )
+  const sections = Array.from(new Set(filtered.map((o) => o.section ?? '')))
+  const row = (item: ComboOption) => (
+    <ListBoxItem key={item.value} id={item.value} textValue={item.label}>
+      <span>{item.label}</span>
+    </ListBoxItem>
   )
   return (
     <AriaComboBox
       aria-label={label}
-      selectedKey={value}
+      selectedKey={value || null}
       onSelectionChange={(key) => {
-        if (key != null) onChange(String(key))
+        setQuery(null)
+        if (key != null && key !== value) onChange(String(key))
       }}
-      inputValue={query}
-      onInputChange={setQuery}
+      inputValue={query ?? current}
+      onInputChange={(text) => setQuery(text === current ? null : text)}
+      onOpenChange={(open) => { if (!open) setQuery(null) }}
+      onBlur={() => setQuery(null)}
+      allowsEmptyCollection
       isDisabled={!!disabled}
     >
       <Input className="hmi-field" />
       <Button className="hmi-combo-toggle" aria-label={`${label}列表`}><span className="hmi-select-arrow" aria-hidden="true" /></Button>
       <Popover className="hmi-popover hmi-option-menu" placement="bottom start" offset={4} containerPadding={8}>
-        <ListBox items={filtered}>
-          {(item) => (
-            <ListBoxItem id={item.value} textValue={item.label}>
-              <span>{item.label}</span>
-            </ListBoxItem>
-          )}
+        <ListBox renderEmptyState={() => <p className="hmi-option-empty">{query ? kitText.noMatch : emptyText ?? kitText.noOptions}</p>}>
+          {sections.map((section) => {
+            const rows = filtered.filter((o) => (o.section ?? '') === section).map(row)
+            return section ? (
+              <ListBoxSection key={section} id={'section:' + section}>
+                <Header className="hmi-option-section">{section}</Header>
+                {rows}
+              </ListBoxSection>
+            ) : rows
+          })}
         </ListBox>
       </Popover>
     </AriaComboBox>
   )
 }
+
 export function VariablePicker({
   label,
   value,
   onChange,
   variables,
   type,
-  onCreate,
   disabled,
+  emptyText,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
-  variables: { id: string; name: string; type: string }[]
+  variables: readonly { id: string; name: string; type: string; section?: string | undefined }[]
   type?: string
-  onCreate?: () => void
   disabled?: boolean | undefined
+  emptyText?: string | undefined
 }) {
   return (
-    <div>
-      <ComboBox
-        label={label}
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-        options={variables.filter((v) => !type || v.type === type).map((v) => ({ value: v.id, label: v.name }))}
-      />
-      {onCreate && (
-        <Button isDisabled={!!disabled} onPress={onCreate}>
-          新建变量
-        </Button>
-      )}
-    </div>
+    <ComboBox
+      label={label}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      emptyText={emptyText}
+      options={variables.filter((v) => !type || v.type === type).map((v) => ({ value: v.id, label: v.name, section: v.section }))}
+    />
   )
 }
 export function Disclosure({

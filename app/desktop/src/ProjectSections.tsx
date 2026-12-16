@@ -9,6 +9,7 @@ import { deleteDesign, listDesigns, type DesignRow } from './plc/vsim/assembly/f
 import styles from './ProjectSections.module.css'
 import { CreateChoices, KindMark, ProjectInventory, GroupProjects } from './ProjectInventory.tsx'
 import { NextSteps } from './NextSteps.tsx'
+import type { EngineeringKind } from './projectTree.ts'
 import { EngineeringCreate } from './EngineeringCreate.tsx'
 import { useProjectToolsTheme } from './projectToolsTheme.ts'
 import { ProjectFiles } from './ProjectFiles.tsx'
@@ -271,6 +272,7 @@ export function ProjectSection({ hub, page, counts }: {
   const group = pageGroup(page)
   const [inspection, inspect] = useState(0)
   const [category, setCategory] = useState<'engineering' | 'support' | 'projects'>('projects')
+  const [startKind, setStartKind] = useState<EngineeringKind>('sim')
   const support = category === 'support'
   const engineering = category === 'engineering'
   const chooseSupport = (value: boolean) => setCategory(value ? 'support' : 'projects')
@@ -332,8 +334,8 @@ export function ProjectSection({ hub, page, counts }: {
         {!support && <p className={styles.muted}>选择已有项目的根目录。{hub.tree?.selected.path ? '登记后归入「' + hub.tree.selected.name + '」，文件保留原位。' : '登记后按项目所在目录归组。'}没有项目配置时可先生成规范化提示词。</p>}
       </>}
       {page === 'templates' && hub.tree && <CreateChoices hub={hub} support={support} choose={chooseSupport}
-        engineering={engineering} onEngineering={() => setCategory('engineering')} />}
-      {engineering && page === 'templates' ? <EngineeringCreate key={hub.tree.selected.id} hub={hub} />
+        engineering={engineering} onEngineering={kind => { setStartKind(kind ?? 'sim'); setCategory('engineering') }} />}
+      {engineering && page === 'templates' ? <EngineeringCreate key={hub.tree.selected.id + startKind} hub={hub} initial={startKind} />
       : support && (page === 'templates' || page === 'register') ? <SupportForm hub={hub} attach={page === 'register'} />
       : (page === 'loop' || page === 'variables') ? hmi && row.available && <Suspense fallback={<p>正在读取项目变量…</p>}>
         <VariableCenter key={row.id} workspaceId={row.id} />

@@ -108,6 +108,10 @@ it('targets the selected automation project and keeps standalone simulation sepa
   render(<ProjectContext.Provider value={hub}><ProjectHome workspaceName={active.name} projects={[]} loading={false}
     onOpen={() => {}} onDelete={() => {}} onRename={() => {}} onRevealProject={() => {}} onClone={() => {}} />
   </ProjectContext.Provider>)
+  const add = within(screen.getByRole('group', { name: '添加到「' + active.name + '」' }))
+  for (const label of ['3D 仿真', 'PID 调参', '凸轮曲线', '运动规划', '时序图', '步序']) expect(add.getByRole('button', { name: label })).toBeTruthy()
+  fireEvent.click(add.getByRole('button', { name: 'PID 调参' }))
+  expect(within(screen.getByRole('group', { name: '调试类型' })).getByRole('button', { name: 'PID 调参' }).getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(screen.getByRole('button', { name: '调试与仿真' }))
   const target = screen.getByRole('combobox', { name: '所属项目' }) as HTMLSelectElement
   expect(Array.from(target.options, o => o.value)).toEqual([active.id,'new'])

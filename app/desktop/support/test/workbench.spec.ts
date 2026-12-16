@@ -133,14 +133,22 @@ it('protects intake, unsent follow-ups and documents while keeping support MCP d
   click('.cmp-send')
   await waitFor(() => expect(dirty).toBe(false))
   expect(symptoms).toEqual(['调试目标：演示工单\n发生阶段：待确认　出现规律：待确认', '演示追加'])
+  expect(element('.nav-new-ticket').hidden).toBe(false)
+  const pick = (label: string) => fireEvent.click([...app.querySelectorAll('button')].find(node => node.querySelector('strong')?.textContent === label)!)
   click('[data-nav-view="docs"]')
-  for (const field of ['title', 'ppt-title']) {
-    if (field === 'ppt-title') click('.docs-workshops button:nth-child(2)')
+  expect(element('.nav-new-ticket').hidden).toBe(true)
+  await waitFor(() => expect(element('.docs-start-intro').textContent).toContain('#1'))
+  for (const [name, field] of [['故障排查报告', 'title'], ['故障复盘 8D', 'ppt-title']]) {
+    pick(name!)
+    await waitFor(() => expect(element('.docs-editor-name').textContent).toBe(name))
     type('input[name="' + field + '"]', '演示文稿标题')
     expect(dirty).toBe(true)
     click('.studio-actions:not([hidden]) button.btn-primary')
     await waitFor(() => expect(dirty).toBe(false))
+    click('.docs-back')
+    expect(element('.docs-start').hidden).toBe(false)
   }
+  expect(app.querySelectorAll('.docs-draft')).toHaveLength(2)
   expect(exports).toEqual(['export_report', 'export_ppt'])
   // Manually switching to a newer local pack with the same ID must invalidate the old index.
   for (packVersion of ['1', '2']) {

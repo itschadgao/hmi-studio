@@ -12,6 +12,7 @@ import {
   LIBRARY_ACCEPT, importStatusText, kindText, libraryApi, platformText, sectionText,
   type BlockDetail, type BlockKind, type BlockPlatform, type BlockSummary, type ExportResult, type ImportItem,
 } from './libraryApi.ts'
+import { BlockDiagram, CodeView, PinMark, pinKind, pinsOf } from './CodeView.tsx'
 import { usePlcLicence } from './PlcModule.tsx'
 import styles from './Plc.module.css'
 import { useOnReturn } from './useOnReturn.ts'
@@ -307,20 +308,21 @@ function BlockInspector({ name, categories, locked, changed }: {
       </div>
       {source?.warnings.length ? <ul className={styles.notes}>{source.warnings.map(w => <li key={w}>{w}</li>)}</ul> : null}
       {view === 'interface'
-        ? <div className={styles.memberCard}>
+        ? <><BlockDiagram name={block.name} kind={block.kind} members={members} returnType={block.return_type} />
+        <div className={styles.memberCard}>
           {members.length === 0 ? <p className={styles.muted}>没有接口成员。</p>
             : <table className={styles.table} aria-label="接口">
               <thead><tr><th>区</th><th>名称</th><th>类型</th><th>默认值</th><th>注释</th></tr></thead>
               <tbody>{members.map((m, i) => <tr key={i}>
-                <td className={styles.muted}>{sectionText[m.section] ?? m.section}</td>
+                <td className={styles.muted}>{pinKind(m.section) ? <PinMark kind={pinKind(m.section)!} /> : sectionText[m.section] ?? m.section}</td>
                 <td className={styles.mono}>{m.name}</td>
                 <td className={styles.mono}>{m.type}</td>
                 <td className={styles.mono}>{m.default}</td>
                 <td className={styles.description} title={m.comment}>{m.comment}</td>
               </tr>)}</tbody>
             </table>}
-        </div>
-        : <pre className={styles.source} aria-label={platformText[tab] + ' 源码'}>{block.sources[tab] ?? ''}</pre>}
+        </div></>
+        : <CodeView className={styles.sourceFull} label={platformText[tab] + ' 源码'} source={block.sources[tab] ?? ''} pins={pinsOf(members)} />}
       {source && <p className={styles.fileNote}><IconPaperclipOutlineRegular size={12} />{source.file}{source.declared_version ? ` · 源文件版本 ${source.declared_version}` : ''}</p>}
     </div>
     {exporting && <ExportDialog names={[block.name]} blocks={[]} platforms={Object.keys(block.platforms) as BlockPlatform[]}
