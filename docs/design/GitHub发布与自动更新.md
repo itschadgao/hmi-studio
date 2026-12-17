@@ -2,6 +2,16 @@
 
 2026-12-15 · T098、T099、T100、T101、T102。适用 Windows x64 安装版。专用[发行仓库](https://github.com/itschadgao/hmi-studio-releases)已公开，仅用来分发安装包、更新清单和签名，源码自 0.4.11 起经用户确认放在独立的公开仓库 [hmi-studio](https://github.com/itschadgao/hmi-studio)。任何人都可下载并解包查看随附的 Node、Python 脚本和运行资源。
 
+## 发布方式调整（T139，2026-12-17）
+
+以下约定取代本文后面与之不同的旧说法。
+
+- 安装包与源码放在同一个仓库 [hmi-studio](https://github.com/itschadgao/hmi-studio/releases)，仓库编号 1499005571。只发正式版，设置里不再有更新通道，旧设置中的「测试版」自动按正式版处理。
+- 0.4.14 及更早版本只认旧仓库 `hmi-studio-releases`。改用新仓库后的第一个版本，须在旧仓库再发一次同一个安装包，配 `releases/<版本>/legacy/` 下的过渡清单。此后只在新仓库发布，旧仓库保留，不删除。
+- 签名命令一次生成两份清单：`node .\scripts\sign-hmi-update.cjs sign stable "说明"`，再用 `verify stable` 复核。
+- 上传用 [publish-hmi-release.ps1](../../scripts/publish-hmi-release.ps1)，先建草稿，下载回来逐个核对后才公开。公开后自动删除更早版本的附件，只留发布条目里的更新说明和标签，以后不能再从 GitHub 下载旧安装包。过渡版本另加 `-Legacy` 运行一次。需要 GitHub CLI，并由发布负责人自己登录。签名密钥仍只在本机，不交给 GitHub。
+- `git push` 只能传源码和标签。发布页的附件走 GitHub 的发布接口，需要单独登录授权。
+
 ## 从旧版升级
 
 - [0.4.2 测试版](https://github.com/itschadgao/hmi-studio-releases/releases/tag/v0.4.2)已发布。该版要求私有仓库，切换为公开后需手动安装 0.4.3 或更新版本，配置旧令牌也不能解决。0.4.0、0.4.1 同样需要手动安装。

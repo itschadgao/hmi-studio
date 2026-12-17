@@ -1,4 +1,3 @@
-import { NativeSelect } from './ui-kit/NativeSelect.tsx'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Dialog, KitButton } from './ui-kit/index.tsx'
 import { ApiError, hmiFetch } from './workbench/api/hmiApi.ts'
@@ -134,7 +133,6 @@ const phases: Record<Phase, string> = {
   ready: '已下载并通过验证',
   error: '更新遇到问题',
 }
-const channelLabels: Record<Channel, string> = { stable: '稳定版', test: '测试版' }
 const checkTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
 const sizeFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 })
 const sizeText = (bytes: number) => sizeFormat.format(bytes / 1024 / 1024) + ' MB'
@@ -212,7 +210,7 @@ export function SoftwareUpdateCloseGuard({ onClose }: { onClose(): void }) {
 
 export function SoftwareUpdateSettings() {
   const updates = useContext(UpdatesContext)
-  const [draft, setDraft] = useState<Preferences>()
+  const [draft, setDraft] = useState<boolean>()
   if (!updates) return null
   const { status, pending, error, refresh, send, requestClose } = updates
   if (!status) return <div className="settings-card">
@@ -227,14 +225,13 @@ export function SoftwareUpdateSettings() {
     <p className="settings-note">当前版本 {status.current}。通过正式 Windows 安装包启动后可使用软件更新。预览和源码运行不会连接 GitHub。</p>
   </div>
 
-  const preferences = draft ?? status
+  const automatic = draft ?? status.automatic
   const working = status.installing === true || pending !== null || status.phase === 'checking' || status.phase === 'downloading'
   const ready = status.phase === 'ready'
   const { release } = status
   const cached = status.phase === 'available' && release?.cached === true
   const lastCheck = status.lastCheck ? new Date(status.lastCheck) : null
-  const preferencesChanged = preferences.channel !== status.channel || preferences.automatic !== status.automatic
-  const canSave = !working && !ready && (!status.configured || preferencesChanged)
+  const canSave = !working && !ready && (!status.configured || automatic !== status.automatic)
   const canCancel = !status.installing && !pending && (status.phase === 'downloading' || ready)
   const statusHeading = status.installing ? '正在安装新版…'
     : status.installedVersion ? '新版已安装' : !status.configured ? '请重新保存更新设置'
@@ -247,8 +244,7 @@ export function SoftwareUpdateSettings() {
 
   async function save() {
     if (!canSave) return
-    const { automatic, channel } = preferences
-    if (await send({ action: 'configure', automatic, channel })) setDraft(undefined)
+    if (await send({ action: 'configure', automatic, channel: status!.channel })) setDraft(undefined)
   }
 
   return <>
@@ -291,16 +287,9 @@ export function SoftwareUpdateSettings() {
     <div className="settings-card">
       <p className="settings-update-state">更新来源 <span className="settings-update-repository">{status.repository}</span></p>
       <p className="settings-note">无需登录 GitHub。自动检查每天运行一次，确认后才下载安装包。验签通过后，软件会在正常退出时安装新版。</p>
-      <label className="settings-update-field">
-        <span className="settings-label">更新通道</span>
-        <NativeSelect className="hmi-field" value={preferences.channel} disabled={working || ready}
-          onChange={event => setDraft({ automatic: preferences.automatic, channel: event.currentTarget.value as Channel })}>
-          {Object.entries(channelLabels).map(([channel, label]) => <option key={channel} value={channel}>{label}</option>)}
-        </NativeSelect>
-      </label>
       <label className="settings-update-checkbox">
-        <input type="checkbox" checked={preferences.automatic} disabled={working || ready}
-          onChange={event => setDraft({ automatic: event.currentTarget.checked, channel: preferences.channel })} />
+        <input type="checkbox" checked={automatic} disabled={working || ready}
+          onChange={event => setDraft(event.currentTarget.checked)} />
         自动检查更新
       </label>
       <div className="settings-update-actions">

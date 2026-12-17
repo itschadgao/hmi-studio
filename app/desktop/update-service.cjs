@@ -63,7 +63,8 @@ function createUpdateService({ current, supported, directory, github = createGit
     await ensureDirectory()
     const previous = await readSettings(settings)
     // Drop older encrypted credentials without ever decrypting them.
-    config = { automatic: previous?.automatic ?? true, channel: previous?.channel ?? defaultChannel,
+    // The channel follows the installed build: preview releases ended with 0.4.14.
+    config = { automatic: previous?.automatic ?? true, channel: defaultChannel,
       lastCheck: previous && !('cipher' in previous) ? previous.lastCheck : null }
     if (previous && Object.hasOwn(previous, 'cipher')) await persist(config)
     await recover()

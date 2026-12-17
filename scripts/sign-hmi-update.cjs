@@ -4,11 +4,13 @@ const { generateKeyPairSync, createPrivateKey, createPublicKey, sign, createHash
 const { promises: fs } = require('node:fs')
 const { join, resolve } = require('node:path')
 const { protect, unprotect } = require('../app/desktop/windows-protection.cjs')
-const { REPOSITORY, MANIFEST, SIGNATURE, fileName, loadKey, readManifest, checksum, verifyPackage } =
+const { REPOSITORY, LEGACY_REPOSITORY, MANIFEST, SIGNATURE, fileName, loadKey, readManifest, checksum, verifyPackage } =
   require('../app/desktop/update-signature.cjs')
 const root = resolve(__dirname, '..')
 const version = require('../app/desktop/package.json').version
 const directory = join(root, 'releases', version)
+// Clients up to 0.4.14 only trust the old repository. One release there carries this second manifest for the same EXE.
+const targets = [[REPOSITORY, directory], [LEGACY_REPOSITORY, join(directory, 'legacy')]]
 const publicFile = join(root, 'app', 'desktop', 'update-public.json')
 const exportPublic = key => key.export({ type: 'spki', format: 'der' })
 const fileExists = path => fs.lstat(path).then(() => true, error => {
@@ -18,11 +20,13 @@ const fileExists = path => fs.lstat(path).then(() => true, error => {
 async function main() {
   const [operation, channel, notes] = process.argv.slice(2)
   if (operation === 'verify') {
-    const bytes = await fs.readFile(join(directory, MANIFEST))
-    const signature = await fs.readFile(join(directory, SIGNATURE))
-    const data = readManifest(bytes, signature, { version, prerelease: channel === 'test' })
-    await verifyPackage(directory, data)
-    console.log('签名及安装包校验通过', data.version, data.channel, data.sha256)
+    for (const [repository, folder] of targets) {
+      const bytes = await fs.readFile(join(folder, MANIFEST))
+      const signature = await fs.readFile(join(folder, SIGNATURE))
+      const data = readManifest(bytes, signature, { version, prerelease: channel === 'test', repository })
+      await verifyPackage(directory, data)
+      console.log('签名及安装包校验通过', repository, data.version, data.channel, data.sha256)
+    }
     return
   }
   if (!process.env.LOCALAPPDATA || process.platform !== 'win32') throw new Error('请在 Windows 发布机上操作。')
@@ -54,18 +58,21 @@ async function main() {
   if (!(await fs.readFile(join(directory, file + '.sha256'), 'ascii')).trim().startsWith(summary.sha256 + '  ')) {
     throw new Error('安装包与构建生成的校验值不符。')
   }
-  const bytes = Buffer.from(JSON.stringify({ schema: 1, repository: REPOSITORY, platform: 'windows-x86_64',
-    version, channel, file, ...summary, notes }, null, 2) + '\n')
   const der = await unprotect(await fs.readFile(secret), 'publishing')
   try {
     const key = createPrivateKey({ key: der, type: 'pkcs8', format: 'der' })
     if (!exportPublic(createPublicKey(key)).equals(exportPublic(loadKey()))) throw new Error('发布密钥与客户端公钥不匹配。')
-    const signature = Buffer.from(sign(null, bytes, key).toString('base64') + '\n')
-    readManifest(bytes, signature, { version, prerelease: channel === 'test' })
-    for (const [name, value] of [[MANIFEST, bytes], [SIGNATURE, signature]]) {
-      const path = join(directory, name)
-      if (!await fileExists(path)) await fs.writeFile(path, value, { flag: 'wx' })
-      else if (!(await fs.readFile(path)).equals(value)) throw new Error('同版本发布资料已存在，不能改签。')
+    for (const [repository, folder] of targets) {
+      const bytes = Buffer.from(JSON.stringify({ schema: 1, repository, platform: 'windows-x86_64',
+        version, channel, file, ...summary, notes }, null, 2) + '\n')
+      const signature = Buffer.from(sign(null, bytes, key).toString('base64') + '\n')
+      readManifest(bytes, signature, { version, prerelease: channel === 'test', repository })
+      await fs.mkdir(folder, { recursive: true })
+      for (const [name, value] of [[MANIFEST, bytes], [SIGNATURE, signature]]) {
+        const path = join(folder, name)
+        if (!await fileExists(path)) await fs.writeFile(path, value, { flag: 'wx' })
+        else if (!(await fs.readFile(path)).equals(value)) throw new Error('同版本发布资料已存在，不能改签。')
+      }
     }
     console.log('已生成签名清单', version, channel, summary.sha256)
   } finally { der.fill(0) }

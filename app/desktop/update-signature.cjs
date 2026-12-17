@@ -3,7 +3,10 @@ const { createPublicKey, createHash, verify } = require('node:crypto')
 const { createReadStream, promises: fs } = require('node:fs')
 const { join } = require('node:path')
 
-const REPOSITORY = 'itschadgao/hmi-studio-releases'
+const REPOSITORY = 'itschadgao/hmi-studio'
+const REPOSITORY_ID = 1499005571
+// Clients up to 0.4.14 only read this one. It needs a manifest of its own, see sign-hmi-update.cjs.
+const LEGACY_REPOSITORY = 'itschadgao/hmi-studio-releases'
 const MANIFEST = 'HMIStudio-update.json'
 const SIGNATURE = MANIFEST + '.sig'
 const LIMIT = 256 * 1024 * 1024
@@ -28,7 +31,7 @@ function readManifest(bytes, signature, expected, publicKey = loadKey()) {
   if (!/^[a-zA-Z0-9+/]{86}==$/.test(encoded) || !verify(null, bytes, publicKey, Buffer.from(encoded, 'base64'))) throw fail()
   let data
   try { data = JSON.parse(bytes.toString('utf8')) } catch { throw fail() }
-  if (data?.schema !== 1 || data.repository !== REPOSITORY || data.platform !== 'windows-x86_64' ||
+  if (data?.schema !== 1 || data.repository !== (expected.repository ?? REPOSITORY) || data.platform !== 'windows-x86_64' ||
       data.version !== expected.version || !validVersion(data.version) || data.file !== fileName(data.version) ||
       !['stable', 'test'].includes(data.channel) || (data.channel === 'test') !== expected.prerelease ||
       !Number.isSafeInteger(data.size) || data.size < 1 || data.size > LIMIT ||
@@ -49,4 +52,4 @@ async function verifyPackage(directory, manifest) {
   if (size !== manifest.size || sha256 !== manifest.sha256) throw new Error('安装包完整性校验失败，已停止更新。')
   return file
 }
-module.exports = { REPOSITORY, MANIFEST, SIGNATURE, LIMIT, fileName, validVersion, newer, loadKey, readManifest, verifyPackage, checksum }
+module.exports = { REPOSITORY, REPOSITORY_ID, LEGACY_REPOSITORY, MANIFEST, SIGNATURE, LIMIT, fileName, validVersion, newer, loadKey, readManifest, verifyPackage, checksum }

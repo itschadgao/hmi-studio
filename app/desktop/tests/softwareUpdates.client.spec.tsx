@@ -9,8 +9,8 @@ vi.mock('../src/workbench/api/hmiApi.ts', { spy: true })
 const fetchStatus = vi.mocked(hmiFetch)
 const release = { version: '0.4.4', notes: '修复启动入口。', size: 2_000_000 }
 const initial = {
-  current: '0.4.3', repository: 'itschadgao/hmi-studio-releases', supported: true,
-  configured: true, automatic: false, channel: 'test', phase: 'idle', lastCheck: null, message: '',
+  current: '0.4.3', repository: 'itschadgao/hmi-studio', supported: true,
+  configured: true, automatic: false, channel: 'stable', phase: 'idle', lastCheck: null, message: '',
 }
 type State = typeof initial & { release?: typeof release & { cached?: boolean }; received?: number;
   installBlocked?: boolean; installing?: boolean; installedVersion?: string }
@@ -145,7 +145,7 @@ describe('software updates during normal window close', () => {
     await act(async () => {})
     expect(screen.getAllByText(installation)).toHaveLength(2)
     expect(screen.getByRole<HTMLButtonElement>('button', { name: '检查更新' }).disabled).toBe(true)
-    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: '更新通道' }).disabled).toBe(true)
+    expect(screen.queryByRole('combobox')).toBeNull()
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: '自动检查更新' }).disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: '稍后' }))
     setStatus({ installedVersion: '0.4.4', message: installed })

@@ -13,7 +13,7 @@ const { createGithubReleases } = createRequire(import.meta.url)('../github-relea
 }
 
 const token = 'mock-private-releases-token'
-const repository = { full_name: 'itschadgao/hmi-studio-releases', id: 1496267329, private: false, visibility: 'public' }
+const repository = { full_name: 'itschadgao/hmi-studio', id: 1499005571, private: false, visibility: 'public' }
 const repositoryApi = `https://api.github.com/repos/${repository.full_name}`
 const signedAssetUrl = 'https://release-assets.githubusercontent.com/github-production-release-asset/123/abc?sig=mock-secret'
 const manifest = { id: 23, name: 'latest.json', size: 15 }

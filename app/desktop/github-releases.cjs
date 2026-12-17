@@ -1,6 +1,6 @@
 'use strict'
 
-const { REPOSITORY, MANIFEST, SIGNATURE, validVersion, fileName } = require('./update-signature.cjs')
+const { REPOSITORY, REPOSITORY_ID, MANIFEST, SIGNATURE, validVersion, fileName } = require('./update-signature.cjs')
 const RELEASES = `https://github.com/${REPOSITORY}/releases`
 const REPOSITORY_API = `https://api.github.com/repos/${REPOSITORY}`
 const API_VERSION = '2026-03-10'
@@ -9,6 +9,7 @@ const ASSET_HOSTS = new Set([
   'objects.githubusercontent.com',
   'github-releases.githubusercontent.com',
 ])
+const FEED_ENTRY = `<id>tag:github.com,2008:Repository/${REPOSITORY_ID}/`
 const RELEASES_PER_PAGE = 100
 const MAX_RELEASE_PAGES = 10
 const CHECK_TIMEOUT_MS = 20_000
@@ -157,7 +158,7 @@ function createGithubReleases({ fetchImpl = globalThis.fetch } = {}) {
     const headers = apiHeaders('application/vnd.github+json')
     return withDeadline(signal, CHECK_TIMEOUT_MS, async requestSignal => {
       const repository = await readJson(await request(REPOSITORY_API, headers, requestSignal))
-      if (repository?.private !== false || repository.id !== 1496267329 || typeof repository.full_name !== 'string' ||
+      if (repository?.private !== false || repository.id !== REPOSITORY_ID || typeof repository.full_name !== 'string' ||
           repository.full_name.toLowerCase() !== REPOSITORY ||
           (repository.visibility !== undefined && repository.visibility !== 'public')) {
         throw new GithubReleaseError('github_repository', 'GitHub 发布仓库身份不符或未公开。')
@@ -219,10 +220,11 @@ function createGithubReleases({ fetchImpl = globalThis.fetch } = {}) {
       let best = current
       const entries = xml.split('<entry>').slice(1)
       for (const entry of entries) {
-        const version = /^\s*<id>tag:github\.com,2008:Repository\/1496267329\/v([0-9.]+)<\/id>/.exec(entry)?.[1]
+        const id = entry.trimStart()
+        const version = id.startsWith(FEED_ENTRY) ? /^v([0-9.]+)<\/id>/.exec(id.slice(FEED_ENTRY.length))?.[1] : undefined
         if (validVersion(version) && compareVersion(parseVersion(version), parseVersion(best)) > 0) best = version
       }
-      if (entries.length && !xml.includes('<id>tag:github.com,2008:Repository/1496267329/')) throw bad()
+      if (entries.length && !xml.includes(FEED_ENTRY)) throw bad()
       return best === current ? null : best
     })
   }

@@ -24,7 +24,7 @@ OutFile "${OUTPUT}"
 InstallDir "${TARGET}"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "HMI Studio"
-VIAddVersionKey "FileDescription" "HMI Studio 测试版安装程序"
+VIAddVersionKey "FileDescription" "HMI Studio 安装程序"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "HMI Studio"
 

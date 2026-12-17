@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url)
 const { createUpdateService } = require('../update-service.cjs')
 const { createGateway } = require('../gateway.cjs')
 const { apply } = require('../update-runner.cjs')
-const { REPOSITORY, MANIFEST, SIGNATURE, fileName, readManifest, newer } = require('../update-signature.cjs')
+const { REPOSITORY, LEGACY_REPOSITORY, MANIFEST, SIGNATURE, fileName, readManifest, newer } = require('../update-signature.cjs')
 const { publicKey, privateKey } = generateKeyPairSync('ed25519')
 const token = 'github_pat_' + 'T'.repeat(48)
 const configure = { action: 'configure', channel: 'stable', automatic: true }
@@ -86,7 +86,7 @@ it('limits status and all update actions to the authenticated renderer, never MC
 
 it('checks anonymously on first launch, leaving downloads and installation to the user', async () => {
   const { service, launch, directory, download, github } = await fixture()
-  expect(await service.status()).toMatchObject({ configured: true, automatic: true, channel: 'test', phase: 'checking' })
+  expect(await service.status()).toMatchObject({ configured: true, automatic: true, channel: 'stable', phase: 'checking' })
   await service.settled()
   const next = await service.status()
   expect(github.latest).toHaveBeenCalledTimes(1)
@@ -240,11 +240,11 @@ it('checks at most daily across sessions and respects disabling automatic checks
   })
 })
 
-it('drops legacy credentials without decrypting, retaining channel and opt-out', async () => {
+it('drops legacy credentials without decrypting, moving to formal releases and keeping the opt-out', async () => {
   const { service, make, vault, directory, github } = await fixture()
   await service.close(false)
   await writeFile(join(directory, 'settings.json'), JSON.stringify({
-    automatic: false, channel: 'stable', cipher: 'encrypted-old-credential', lastCheck: 123,
+    automatic: false, channel: 'test', cipher: 'encrypted-old-credential', lastCheck: 123,
   }))
   const upgraded = make()
   expect(await upgraded.status()).toMatchObject({ configured: true, channel: 'stable', automatic: false })
@@ -316,6 +316,14 @@ it('rejects wrong keys, channel changes, invalid versions and downgrades', async
     const signature = Buffer.from(sign(null, altered, privateKey).toString('base64'))
     expect(() => readManifest(altered, signature, release, publicKey)).toThrow()
   }
+})
+
+it('accepts the bridge manifest only where the old repository is asked for by name', async () => {
+  const { release, manifest } = await fixture()
+  const bytes = Buffer.from(JSON.stringify({ ...manifest, repository: LEGACY_REPOSITORY }))
+  const signature = Buffer.from(sign(null, bytes, privateKey).toString('base64'))
+  expect(() => readManifest(bytes, signature, release, publicKey)).toThrow()
+  expect(readManifest(bytes, signature, { ...release, repository: LEGACY_REPOSITORY }, publicKey).version).toBe(manifest.version)
 })
 
 it('redacts network exceptions and rejects all credentials', async () => {

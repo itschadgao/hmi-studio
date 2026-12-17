@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest'
 const require = createRequire(import.meta.url)
 const { createGateway } = require('../gateway.cjs')
 const { createGithubReleases } = require('../github-releases.cjs')
-const repo = 'https://github.com/itschadgao/hmi-studio-releases/releases'
+const repo = 'https://github.com/itschadgao/hmi-studio/releases'
 const rateLimit = () => new Response(null, { status: 403, headers: { 'X-RateLimit-Remaining': '0' } })
 const feed = (number: string) => new Response('<feed><id>tag:github.com,2008:' + repo + '</id>' +
   ['0.4.2', '0.4.12', '0.4.3'].map(v => '<entry><id>tag:github.com,2008:Repository/' +
@@ -15,7 +15,7 @@ const feed = (number: string) => new Response('<feed><id>tag:github.com,2008:' +
 
 it('checks signed asset names without API quotas and never follows arbitrary feed links', async () => {
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(rateLimit())
-    .mockResolvedValueOnce(feed('1496267329')).mockResolvedValueOnce(new Response('content'))
+    .mockResolvedValueOnce(feed('1499005571')).mockResolvedValueOnce(new Response('content'))
   const github = createGithubReleases({ fetchImpl })
   expect(await github.discover('test', '0.4.2')).toMatchObject({ version: '0.4.12', feed: true })
   const id = { version: '0.4.12', name: 'HMIStudio-update.json' }

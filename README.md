@@ -2,6 +2,8 @@
 
 面向工业自动化工程师的 Windows 工作台。一个工厂工作区可以管理多条产线，每个项目把 HMI 画面、PLC 点表、设备资料、3D 仿真和变量放在一起。
 
+**[下载安装包](https://github.com/itschadgao/hmi-studio/releases/latest)** · Windows 10/11 x64
+
 ## 快速使用
 
 1. 双击 [HMIStudio.exe](scripts/HMIStudio.exe)。在左侧「工作区」旁点加号，新建工作区或打开已有文件夹。
