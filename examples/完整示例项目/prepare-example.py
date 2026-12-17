@@ -59,6 +59,15 @@ def copy_workspace(destination, final, rules):
     return read_json(owned / 'workspace.json')
 
 
+def pack_folder():
+    """Return the local resource pack folder, or None where it is not available, as on installed copies."""
+    config = SOURCE / 'scripts' / 'library-paths.json'
+    if not config.is_file():
+        return None
+    folder = Path(read_json(config)['packs'])
+    return folder if folder.is_dir() else None
+
+
 def copy_support(data, final_data, workspace_id):
     project = read_json(TEMPLATES / 'support' / 'HMIStudio.support.json')
     folder = Path('support-projects') / SUPPORT
@@ -68,9 +77,9 @@ def copy_support(data, final_data, workspace_id):
     write_json(data / 'support-links' / f'{workspace_id}.json', {'workspaceId': workspace_id, 'supportId': project['id']})
     shutil.copyfile(TEMPLATES / 'support' / 'tickets.db', target / 'userdata.db')
     with closing(sqlite3.connect(target / 'userdata.db')) as store:
-        packs = SOURCE / '资料库' / '资源包'
+        packs = pack_folder()
         for key in ('pack.slots', 'pack.recent'):
-            if not packs.is_dir():
+            if packs is None:
                 # Installers carry no manuals. Leave the slots empty instead of pointing at missing files.
                 store.execute('DELETE FROM settings WHERE key = ?', (key,))
                 continue

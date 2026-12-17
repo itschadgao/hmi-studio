@@ -72,7 +72,7 @@ class OfficialPrototypeTests(unittest.TestCase):
         )
         self.assertEqual(root.findtext(".//" + q("Window")), target)
         self.assertEqual([x.text for x in root.findall(".//" + q("MainAddress"))], ["1", "0", "1"])
-        self.assertEqual([x.text for x in root.findall(".//" + q("RegisterId"))], ["257", "65792", "257"])
+        self.assertEqual([x.text for x in root.findall(".//" + q("RegisterId"))], ["254", "65791", "254"])
 
 
 if __name__ == "__main__":

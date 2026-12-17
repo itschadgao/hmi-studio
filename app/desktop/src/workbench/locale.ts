@@ -21,7 +21,7 @@ export const hmiText = {
     status: { queued: '排队中', running: '正在导出', succeeded: '已完成', failed: '失败' } },
   prerequisites: { title: '导出前置设置', close: '关闭', weintek: '请先启用威纶通组件', enable: '启用威纶通组件',
     flexem: '选择繁易官方模板 ZIP', license: '当前授权不允许导出此平台', retry: '重新检查并导出', activate: '激活授权' },
-  flexem: { title: '原厂兼容性验证', description: 'FStudio 3.0 · FE6370WE 系列。请在原厂软件中打开生成的源工程包完成兼容性验证。', submit: '生成原厂验收包' },
+  flexem: { title: '原厂兼容性验证', description: 'FStudio 3.0 · FE6370WE 系列。请解压后用原厂软件打开，工程文件夹的完整路径不能超过 90 个字符。', submit: '生成原厂验收包' },
   emptyOutput: '暂无导出任务',
   editorPageName: '画面名称',
   toolbar: '主工具栏',

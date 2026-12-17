@@ -1,5 +1,5 @@
 // Common low-voltage wiring. The drawing and the connection table come from the same list, so they
-// cannot disagree. Terminals follow the manuals in 资料库/英威腾; page numbers are PDF pages.
+// cannot disagree. Terminals follow the original manuals (folder in scripts/library-paths.json); page numbers are PDF pages.
 
 /** p24 / n0: supply rails. sig: signal. pe: shield and earth. */
 export type Net = 'p24' | 'n0' | 'sig' | 'pe'

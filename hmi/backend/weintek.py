@@ -15,9 +15,9 @@ from .runtime import worker_command, worker_environment
 from .storage import atomic_json, valid_id
 
 SUFFIXES = {'.emtp', '.cmtp'}
-WHEEL = 'emtp_toolkit-1.0.3-py3-none-any.whl'
-WHEEL_SHA256 = 'c0164ac3858917d5dccc826cef20a0370ef8937f80df21cfd11bd04010c33e91'
-WHEEL_URL = 'https://github.com/taozhejun/ebpro-hmi-toolkit/releases/download/v1.0.3/' + WHEEL
+WHEEL = 'emtp_toolkit-1.0.6-py3-none-any.whl'
+WHEEL_SHA256 = 'fbfb22cefa0c49605a050135a7da828710041d1bcc7717b30ea822aa5dff9436'
+WHEEL_URL = 'https://github.com/taozhejun/ebpro-hmi-toolkit/releases/download/v1.0.6/' + WHEEL
 MAX_PROJECT_BYTES = 128 * 1024**2
 GENERATED_TYPES = {'label', 'rectangle', 'line', 'button', 'numeric-display', 'numeric-input', 'status'}
 # Local HMI registers for generated projects. System registers start at LB-9000 / LW-9000.
@@ -31,8 +31,8 @@ def wheel_path(root):
 def component_status(root):
     path = wheel_path(root)
     ready = path.is_file() and sha256(path) == WHEEL_SHA256
-    return {'available': ready, 'version': '1.0.3',
-            'reason': '' if ready else '请先下载威纶通离线组件。首次下载需要联网。'}
+    return {'available': ready, 'version': '1.0.6',
+            'reason': '' if ready else '请先下载威纶通离线组件 1.0.6。首次使用或组件升级后需要联网下载一次。'}
 
 
 def install_component(root):

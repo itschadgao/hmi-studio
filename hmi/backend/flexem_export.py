@@ -155,7 +155,8 @@ def export_project(project, directory, component_root):
             for (table,) in c.execute("select name from sqlite_master where type='table'").fetchall():
                 if table not in SYSTEM_TABLES:
                     c.execute('DELETE FROM "' + table.replace('"', '""') + '"')
-            for index, page in enumerate(pages):
+            # FStudio numbers application windows from 1.
+            for index, page in enumerate(pages, 1):
                 guid = ids[page.id]
                 name = "B_" + str(index)
                 c.execute(
@@ -217,7 +218,7 @@ def export_project(project, directory, component_root):
             windows = database.execute(
                 "SELECT WindowId,OrderId FROM WindowsInfo WHERE WindowType='Basic' ORDER BY OrderId"
             ).fetchall()
-        if windows != [(ids[page.id], i) for i, page in enumerate(pages)]:
+        if windows != [(ids[page.id], i) for i, page in enumerate(pages, 1)]:
             raise ValueError("FStudio 原生画面索引不匹配")
         for (guid, index), page in zip(windows, pages):
             xml = read_page_xml(out.read(f"HMI/Frame/Basic/{guid}.wcfg"))

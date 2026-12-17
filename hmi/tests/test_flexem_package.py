@@ -6,6 +6,7 @@ from unittest import TestCase, skipUnless
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 from backend.flexem_export import export_project, install_template
+from backend.flexem_graphics import LB_REGISTER, LW_REGISTER
 from backend.models import Project
 
 import os
@@ -98,3 +99,46 @@ class FlexemPackageTests(TestCase):
                     self.assertGreater(count("SystemSetting"), 0)
                     self.assertGreater(count("FSTablesInfo"), 0)
                     self.assertEqual(count("DataSampleInfo"), 0)
+
+    @skipUnless(DEMO.exists(), "繁易官方 3.0 示例未装入验证环境")
+    def test_generated_xml_keeps_official_element_order(self):
+        """FStudio's DataContract reader silently drops elements that arrive out of order."""
+        def walk(element, path, visit):
+            here = path + (element.get("{http://www.w3.org/2001/XMLSchema-instance}type") or element.tag.split("}")[-1],)
+            visit(here[-2:], [child.tag.split("}")[-1] for child in element])
+            for child in element:
+                walk(child, here, visit)
+
+        official = set()
+        def learn(key, names):
+            official.update((key, a, b) for i, a in enumerate(names) for b in names[i + 1:] if a != b)
+        page_ids, registers = [], set()
+        with ZipFile(DEMO) as archive:
+            for name in archive.namelist():
+                if name.endswith(".wcfg"):
+                    root = ET.fromstring(archive.read(name))
+                    walk(root, (), learn)
+                    registers.update(e.text for e in root.iter("{http://schemas.flexem.com/fs/model/1}RegisterId"))
+                    if "/Basic/" in name:
+                        page_ids.append(int(root.findtext("{*}Id") or 0))
+        wrong = set()
+        def check(key, names):
+            wrong.update((key, a, b) for i, a in enumerate(names) for b in names[i + 1:]
+                         if (key, b, a) in official and (key, a, b) not in official)
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            install_template(DEMO, directory)
+            with ZipFile(export_project(sample(), directory / "output", directory)) as archive:
+                for name in archive.namelist():
+                    if name.startswith("HMI/Frame/Basic/"):
+                        root = ET.fromstring(archive.read(name))
+                        walk(root, (), check)
+                        self.assertGreater(int(root.findtext("{*}Id")), 0)
+                        for tag in ("RecipeId", "RecipeDataId"):
+                            self.assertEqual(root.findall(".//{*}" + tag), [])
+                        for tag in ("RecipeAddress", "RecipePath"):
+                            self.assertTrue(all(not e.text for e in root.iter("{http://schemas.flexem.com/fs/model/1}" + tag)))
+        self.assertEqual(wrong, set())
+        self.assertGreater(min(page_ids), 0)
+        # The ids we write for LB and LW are ones the vendor's own project uses.
+        self.assertLessEqual({str(LB_REGISTER), str(LW_REGISTER)}, registers)

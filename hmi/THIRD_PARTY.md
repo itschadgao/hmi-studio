@@ -25,7 +25,7 @@ Microsoft Access Runtime 不随包静默安装，应用仅检测组件并提供�
 
 ## EasyBuilder Pro 离线组件
 
-APP 首次启用威纶通时，从 EBPro HMI Toolkit v1.0.3 的 GitHub 发布页下载 emtp-toolkit wheel，并核对固定 SHA-256。wheel 存放于用户数据目录，由隔离 worker 加载。安装包中无该 wheel、原厂程序或模板。PyCryptodome 随冻结后端分发，其许可证见 licenses/mcp 中的清单。
+APP 首次启用威纶通时，从 EBPro HMI Toolkit v1.0.6 的 GitHub 发布页下载 emtp-toolkit wheel，并核对固定 SHA-256。wheel 存放于用户数据目录，由隔离 worker 加载。该组件自 v1.0.5 起采用 MIT 许可。安装包中无该 wheel、原厂程序或模板。PyCryptodome 随冻结后端分发，其许可证见 licenses/mcp 中的清单。
 
 ## IO 点表内核
 

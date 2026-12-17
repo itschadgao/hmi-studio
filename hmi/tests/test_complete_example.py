@@ -61,14 +61,17 @@ class CompleteExampleTests(unittest.TestCase):
 
     def test_support_tickets_follow_the_linked_workspace(self):
         manifest = json.loads((EXAMPLE / "templates/workspace/.hmi-studio/workspace.json").read_text(encoding="utf-8"))
-        self.example.copy_support(self.home, self.home, manifest["id"])
+        packs = self.home / "packs"
+        packs.mkdir()
+        with patch.object(self.example, "pack_folder", lambda: packs):
+            self.example.copy_support(self.home, self.home, manifest["id"])
         link = json.loads((self.home / "support-links" / (manifest["id"] + ".json")).read_text(encoding="utf-8"))
         with closing(sqlite3.connect(self.home / "support" / link["supportId"] / "userdata.db")) as store:
             slots = json.loads(store.execute("SELECT value FROM settings WHERE key = 'pack.slots'").fetchone()[0])
             tickets = store.execute("SELECT COUNT(*) FROM device_ticket_sources").fetchone()[0]
         self.assertEqual(4, tickets)
         for slot in slots["slots"].values():
-            self.assertTrue(slot["path"].startswith(str(ROOT)), slot)
+            self.assertTrue(slot["path"].startswith(str(packs)), slot)
 
     def test_installed_copy_does_not_register_missing_packs(self):
         with patch.object(self.example, "SOURCE", self.home / "installed"):

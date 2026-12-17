@@ -160,7 +160,7 @@ def check_edits(reopened, original, edits):
         raise ValueError('工程包含预期之外的变化，已停止导出')
 
 
-# EBPro numeric data formats and address-tag data types (emtp_toolkit 1.0.3 codes).
+# EBPro numeric data formats and address-tag data types (emtp_toolkit 1.0.6 codes).
 NUMERIC_FORMAT = {'int16': 7, 'float': 10}
 TAG_TYPE = {'bit': 0, 'int16': 3, 'float': 6}
 STATUS_TEXT = ('● 已停止', '● 运行中')

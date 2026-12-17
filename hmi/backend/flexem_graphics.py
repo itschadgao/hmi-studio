@@ -12,6 +12,12 @@ ET.register_namespace("", NS)
 ET.register_namespace("i", XSI)
 
 
+# LOCAL device register ids, as FStudio 3 writes them: LB (bit) and LW (word).
+# Their neighbours 256/257 are the SRW/SRB system registers: the demo's own clock
+# binding reads "LOCAL:SRW0" with id 65792, so those must never be used for project data.
+LB_REGISTER, LW_REGISTER = 254, 65791
+
+
 def q(name):
     return "{" + NS + "}" + name
 
@@ -19,6 +25,8 @@ def q(name):
 def load_prototypes(path):
     result = {}
     with zipfile.ZipFile(path) as archive:
+        connection = ET.fromstring(archive.read("HMI/System/ConnectInfo.cfg"))
+        result["LocalDeviceId"] = connection.findtext(q("DeviceId"))
         for name in archive.namelist():
             if not name.endswith(".wcfg"):
                 continue
@@ -104,10 +112,13 @@ def build_page_xml(page, page_guid, page_guids, prototypes, *, screen=None, vari
         _set(root, "Height", screen.height)
     graphics = root.find(q("Graphicses"))
     graphics.clear()
-    for field in ["Actions", "TimerList", "DataTransmissionListInfo"]:
+    # Drop the donor's entries but keep the empty lists FStudio always writes inside.
+    for field, container in (("Actions", None), ("TimerList", "Timers"), ("DataTransmissionListInfo", "DataTransmission")):
         node = root.find(q(field))
         if node is not None:
             node.clear()
+            if container:
+                ET.SubElement(node, q(container))
     for index, c in enumerate(page.controls):
 
         def fail(reason):
@@ -180,12 +191,24 @@ def _configure_dynamic(g, c, variables, page_guids, prototypes, fail):
             fail("仅支持本地字/位变量")
         if float(v.initial) != int(float(v.initial)) or not 0 <= float(v.initial) <= 65535:
             fail("本地 UInt16 初值超出范围")
-        source = prototypes["SetBitOn" if v.type == "switch" else "SetWord"].find(q("Address"))
+        if v.type == "switch":
+            source = prototypes["SetBitOn"].find(q("Address"))
+        elif "SetWord" in prototypes:
+            source = prototypes["SetWord"].find(q("Address"))
+        else:
+            source = prototypes["NumericInput"].find(q("NormalData") + "/" + q("ReadAddress"))
+        children = [copy.deepcopy(child) for child in source]
         node.clear()
-        for child in source:
-            node.append(copy.deepcopy(child))
+        for child in children:
+            # The donor may be bound to a demo recipe that the exported project does not contain.
+            if child.tag in (q("RecipeDataId"), q("RecipeId")):
+                continue
+            if child.tag in (q("RecipeAddress"), q("RecipePath")):
+                child.text = None
+            node.append(child)
+        _set(node, "Raw/DeviceId", prototypes["LocalDeviceId"])
         _set(node, "Raw/MainAddress", index)
-        _set(node, "Raw/RegisterId", 257 if v.type == "switch" else 65792)
+        _set(node, "Raw/RegisterId", LB_REGISTER if v.type == "switch" else LW_REGISTER)
 
     if c.kind in ("numeric-input", "numeric-display"):
         if c.decimals or c.unit:
@@ -204,6 +227,9 @@ def _configure_dynamic(g, c, variables, page_guids, prototypes, fail):
         for n in g.findall(".//" + q("NumericLimit")):
             _set(n, "MinLimit/Constant", int(c.minimum))
             _set(n, "MaxLimit/Constant", int(c.maximum))
+        # The donor shows four digits, which would cut off values from 10000 up.
+        for n in g.iter(q("IntegerValue")):
+            n.text = str(max(4, len(str(int(c.maximum)))))
         return
     # Remove sample visibility/interlocks, indicators and artwork before installing a single action.
     for parent in list(g):

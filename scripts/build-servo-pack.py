@@ -1,6 +1,6 @@
 """Build the servo resource pack with structured alarm tables (T119).
 
-Reads only the original manuals under 资料库/英威腾 and the released 2026.12.1 pack. Cells come from the
+Reads only the original manuals in the folder named by scripts/library-paths.json and the released 2026.12.1 pack. Cells come from the
 ruled table grid of the PDF, so a code, its name, cause and remedy are paired by geometry, never by line
 order. Nothing is filled in by hand: anything that cannot be paired stops the build.
 
@@ -22,8 +22,9 @@ from pathlib import Path
 import pymupdf
 
 ROOT = Path(__file__).resolve().parents[1]
-ORIGINALS = ROOT / "资料库" / "英威腾"
-PACKS = ROOT / "资料库" / "资源包"
+LIBRARY = json.loads((ROOT / "scripts" / "library-paths.json").read_text(encoding="utf-8"))
+ORIGINALS = Path(LIBRARY["manuals"])
+PACKS = Path(LIBRARY["packs"])
 BASE, VERSION = "2026.12.1", "2026.12.2"
 BASE_SHA = "A9752C627AF1C47C78475F02629B3C789743BE73ED4417D67BDC05BA576EDD67"
 CODE = re.compile(r"Er\d\d-[0-9a-f]")
