@@ -1,7 +1,7 @@
 """Resource/data separation and one executable for every frozen worker mode."""
 from pathlib import Path
 import os,sys
-VERSION='0.4.13'
+VERSION='0.4.14'
 FROZEN=bool(getattr(sys,'frozen',False))
 RESOURCE_ROOT=Path(os.environ.get('HMI_STUDIO_RESOURCES',getattr(sys,'_MEIPASS',Path(__file__).resolve().parents[1]))).resolve()
 DATA_ROOT=Path(os.environ.get('HMI_STUDIO_DATA',Path(os.environ.get('LOCALAPPDATA',Path.home()))/'HMIStudio' if FROZEN else RESOURCE_ROOT/'data')).resolve()
