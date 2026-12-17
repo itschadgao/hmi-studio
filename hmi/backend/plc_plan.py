@@ -260,6 +260,9 @@ def match_blocks(pid: str, workfile: str | None = None) -> dict[str, Any]:
             same_category = TYPE_CATEGORY.get(kind) == b["category"]
             if not covered and not same_category:
                 continue
+            # A filter or a controller has a value in and a value out like a valve has, but does not control one.
+            if not same_category and b["category"] in ("analog", "pid", "alarm"):
+                continue
             score = (len(covered) / len(wanted) if wanted else 0) * 0.8 + (0.2 if same_category else 0)
             candidates.append({
                 "block": b["name"], "kind": b["kind"], "version": b["version"], "category": b["category"],
@@ -269,7 +272,8 @@ def match_blocks(pid: str, workfile: str | None = None) -> dict[str, Any]:
                 "members": {FEATURES.get(f, "命令输出"): b["offers"][f] for f in sorted(covered)},
                 "notes": notes_for(kind, set(features), b), "_covered": covered,
             })
-        candidates.sort(key=lambda c: -c["score"])
+        # Filters and tables take the same signal as a scaling block, but a measurement needs its raw value scaled first.
+        candidates.sort(key=lambda c: (-c["score"], kind == "measurement" and not re.search(r"(?<!un)scale", c["block"], re.I)))
         best = candidates[0] if candidates and candidates[0]["score"] >= 0.6 else None
         # Which devices need a signal the best block does not take.
         short = []

@@ -123,7 +123,7 @@ type WorkspaceAction = ProjectAction | 'rename'
 
 function homeProject(summary: ProjectSummary, workspaceId: string): HomeProject {
   const platform = platformForProject(summary.nativeSource, summary.targetPlatform)
-  return { id: summary.id, workspaceId, name: summary.name, platform: platform.editor, platformMark: platform.mark,
+  return { id: summary.id, workspaceId, name: summary.name, exportable: summary.targetPlatform !== 'siemens', platform: platform.editor, platformMark: platform.mark,
     pageCount: summary.pages, modifiedAt: summary.updated }
 }
 
@@ -245,12 +245,6 @@ function WorkspaceEditor({
   useEffect(() => { setPlcOpen('') }, [workspace.id, homeVisit])
   const request = hub?.request
   const finish = hub?.setRequest
-  useEffect(() => {
-    if (request?.workspace !== workspace.id) return
-    setPlcOpen(request.kind === 'plc' ? request.id ?? '' : '')
-    setHomeKind(request.kind)
-    finish?.(undefined)
-  }, [request, workspace.id, finish])
   const native = hub?.native
   useEffect(() => {
     if (!native) return
@@ -262,6 +256,14 @@ function WorkspaceEditor({
     }
     return () => { native.current = null }
   })
+  // After the registration above, so a request that creates something finds its handler.
+  useEffect(() => {
+    if (request?.workspace !== workspace.id) return
+    setPlcOpen(request.kind === 'plc' ? request.id ?? '' : '')
+    setHomeKind(request.kind)
+    if (request.create) hub?.create(request.create)
+    finish?.(undefined)
+  }, [request, workspace.id, finish])
   const refreshInventory = hub?.inventory.refresh
   useEffect(() => { refreshInventory?.() }, [refreshInventory, hmi.projectList, plc.projects])
   const loadPreview = useMemo(() => (row: HomeProject) => api.getProject(row.id), [api])
@@ -520,6 +522,10 @@ function WorkspaceEditor({
       ...(hmi.project.targetPlatform ? { targetPlatform: hmi.project.targetPlatform } : {}),
       ...(hmi.project.nativeSource ? { nativeSource: hmi.project.nativeSource } : {}) }, workspace.id)
     : undefined
+  // One visible entry for every platform. Packages verified by the vendor tool use their own dialog.
+  const vendorPackage = hmi.project?.targetPlatform === 'flexem'
+  const exportLabel = vendorPackage ? hmiText.titlebar.flexemPackage : text.export
+  const runExport = () => void run(vendorPackage ? 'hmi.flexem-validate' : 'hmi.export')
   const placeTitlebar = (header: ReactElement) => placeInTitlebar(header, titlebarSlot)
   return (
     <div ref={workbenchRef} className={styles.root} data-testid="hmi-workbench-root"
@@ -553,6 +559,18 @@ function WorkspaceEditor({
         </div>}
         <span className={styles.toolbarSpacer} aria-hidden="true" />
         <div className={styles.editorActions}>
+          {hmi.project && (hmi.project.targetPlatform === 'siemens'
+            ? <div className={styles.portalLink} role="group" aria-label={hmiText.exportPane.title}>
+                <SiemensConnection api={api} project={hmi.project} pageId={hmi.pageId}
+                  onAdopt={(project, pageId) => { hmi.installProject(project); if (pageId) hmi.setPageId(pageId) }}
+                  flushDraft={hmi.save} onReceipt={result => portalResult(hmi.project!.id, result)} />
+              </div>
+            : <button type="button" className={styles.exportButton} aria-label={exportLabel}
+                title={exportLabel + ' · ' + hmiText.exportPane.target(hmi.platform.editor)}
+                disabled={exportBusy} onClick={runExport}>
+                <IconDownloadOutlineRegular size={16} />
+                <span>{exportLabel}</span>
+              </button>)}
           {!rightDocked && <button ref={inspectionToggle} type="button" className={styles.paneToggle} title={pane.toggleInspector}
             aria-label={pane.toggleInspector} aria-controls={tabsId + '-right-pane'} aria-expanded={inspectionVisible}
             onClick={() => activeDrawer === 'right' ? closeDrawer('right') : selectInspection('properties')}>
@@ -593,20 +611,21 @@ function WorkspaceEditor({
           back={() => { setPlcOpen(''); hub?.setPage('overview') }} changed={() => void plc.reload()}
           onOpenHmi={projectId => { setPlcOpen(''); void openProjectIn(workspace.id, projectId) }} />
         : <ProjectHome workspaceName={workspace.name} projects={homeRows} loading={hmi.loading}
-          kinds={{ active: homeKind, plcCount: plc.projects?.length ?? null, onChange: setHomeKind }}
+          kinds={{ active: homeKind, plcProjects: plc.projects ?? null, onOpenPlc: setPlcOpen, onChange: setHomeKind }}
           onOpen={openHomeRow} onDelete={setManagerTarget}
           onRename={row => { setRename(row.name); setRenameTarget(row); setModal('rename') }}
           onClone={row => { void api.copyProject(row.id).then(() => {
             void hmi.refreshProjects(); hmi.tell(shell.copied)
           }).catch(reportError) }}
           onRevealProject={row => { void api.revealProject(row.id).catch(reportError) }}
+          onExport={row => void openProjectIn(workspace.id, row.id).then(() => { void run('hmi.flexem-validate'); void run('hmi.export') })}
           onCreate={() => run('hmi.new')} onImport={() => run('hmi.import')}
           loadPreview={loadPreview}
         >
           {(query: string) => <PlcProjectList projects={plc.projects} error={plc.error} locked={plcLocked} query={query}
             onOpen={setPlcOpen} />}
         </ProjectHome>}
-        {plcCreating && <NewPlcProjectDialog workspaceId={workspace.id} workspaceName={workspace.name}
+        {plcCreating && <NewPlcProjectDialog workspaceId={workspace.id} workspaceName={workspace.id === 'local' ? '本机项目' : workspace.name}
           close={() => setPlcCreating(false)}
           created={project => { setPlcCreating(false); hub?.setPage('overview'); void plc.reload(); setHomeKind('plc'); setPlcOpen(project.id) }} />}
       </div> : <div className={styles.workArea} data-drawer-open={activeDrawer || undefined}>
@@ -644,20 +663,6 @@ function WorkspaceEditor({
               </ul> : <p className={styles.paneNote}>{pane.noLayers}</p>}
             </section>}
           </div>
-          {hmi.project && <div className={styles.exportFooter} aria-label={hmiText.exportPane.title} role="group">
-            <span className={styles.exportTarget}>{hmiText.exportPane.target(hmi.platform.editor)}</span>
-            {hmi.project.targetPlatform === 'siemens'
-              ? <SiemensConnection api={api} project={hmi.project} pageId={hmi.pageId}
-                  onAdopt={(project, pageId) => { hmi.installProject(project); if (pageId) hmi.setPageId(pageId) }}
-                  flushDraft={hmi.save} onReceipt={result => portalResult(hmi.project!.id, result)} />
-              : <button type="button" className={styles.exportButton}
-                  title={hmi.project.targetPlatform === 'flexem' ? hmiText.flexem.title : command('hmi.export') ? commandTitle(command('hmi.export')!) : text.export}
-                  aria-label={hmi.project.targetPlatform === 'flexem' ? hmiText.titlebar.flexemPackage : text.export}
-                  disabled={exportBusy} onClick={() => run(hmi.project?.targetPlatform === 'flexem' ? 'hmi.flexem-validate' : 'hmi.export')}>
-                  <IconDownloadOutlineRegular size={16} />
-                  <span>{hmi.project.targetPlatform === 'flexem' ? hmiText.titlebar.flexemPackage : text.export}</span>
-                </button>}
-          </div>}
         </aside>
         {leftDocked && projectVisible && <div className={styles.resizeRail} role="separator" aria-orientation="vertical"
           tabIndex={0} aria-label={shell.leftWidth} aria-valuemin={180} aria-valuemax={360} aria-valuenow={effectiveLeft}

@@ -13,7 +13,7 @@ const motor = {
 const udt = { ...motor, name: 'UDT_Motor', kind: 'UDT', category: 'types', description: '电机配置与状态', dependencies: [], search: 'FbTimeout' }
 const valve = { ...motor, name: 'FB_Valve', category: 'valve', description: '两位阀', platforms: ['tia'], dependencies: [], search: '' }
 const detail = {
-  ...motor, current: '1.1', version: '1.1', versions: ['1.0', '1.1'], return_type: '', instance_of: '', missing: [], used_by: ['FB_Line'],
+  ...motor, tags: ['来源:PLC库 1.0', '未编译'], current: '1.1', version: '1.1', versions: ['1.0', '1.1'], return_type: '', instance_of: '', missing: [], used_by: ['FB_Line'],
   platforms: {
     tia: { interface: [{ section: 'Input', name: 'AutoMode', type: 'Bool', default: '', comment: '1=自动' }], declared_version: '1.0', file: 'a.scl', imported_at: '', warnings: [] },
     codesys: { interface: [{ section: 'Input', name: 'AutoMode', type: 'BOOL', default: '', comment: '1=自动' }], declared_version: '', file: 'a.st', imported_at: '', warnings: ['接口有变化'] },
@@ -117,6 +117,7 @@ describe('function block library', () => {
     fireEvent.change(description, { target: { value: '电机' } })
     fireEvent.blur(description)
     await waitFor(() => expect(calls.find(c => c.url.endsWith('/meta'))?.body).toEqual({ description: '电机' }))
+    expect(screen.getByText('标签').closest('dl')!.textContent).toContain('未编译')
   })
 
   it('keeps blocks readable but locks changes without the PLC licence', async () => {

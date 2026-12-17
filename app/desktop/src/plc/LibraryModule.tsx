@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { Dialog, KitButton, Select, TextField } from '../ui-kit/index.tsx'
 import {
-  IconApiOutlineRegular, IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCheckCircleOutlineRegular, IconCodeOutlineRegular, IconDataOutlineRegular,
+  IconApiOutlineRegular, IconArchiveOutlineRegular, IconBranchOutlineRegular, IconChecklistOutlineRegular, IconCheckCircleOutlineRegular, IconCodeOutlineRegular, IconDataOutlineRegular,
   IconDatabaseOutlineRegular, IconDownloadOutlineRegular, IconEditOutlineRegular, IconFlatListOutlineRegular, IconFolderCloseRegular,
   IconGaugeOutlineRegular, IconGoalOutlineRegular, IconLayersOutlineRegular, IconLinkOutlineRegular, IconPaperclipOutlineRegular,
   IconRefreshOutlineRegular, IconRemoteConnectionOutlineRegular, IconSearchOutlineRegular, IconSlidersTwoOutlineRegular,
@@ -255,7 +255,7 @@ function BlockInspector({ name, categories, locked, changed }: {
   const members = source?.interface ?? []
   const viewingOld = block.version !== block.current
   const detail = [kindText[block.kind], block.return_type && `返回 ${block.return_type}`,
-    block.instance_of && `${block.instance_of} 的背景数据块`, block.builtin && '入门块'].filter(Boolean).join(' · ')
+    block.instance_of && `${block.instance_of} 的背景数据块`, block.builtin && '内置块'].filter(Boolean).join(' · ')
   return <>
     <header className={styles.inspectorHead}>
       <span className={styles.kind} data-kind={block.kind} data-large>{block.kind}</span>
@@ -287,6 +287,8 @@ function BlockInspector({ name, categories, locked, changed }: {
         <Term icon={IconEditOutlineRegular}>说明</Term>
         <dd><TextField label="说明" value={description} maxLength={500} disabled={!!locked} onChange={setDescription}
           onBlur={() => { if (description !== block.description) void save({ description }) }} /></dd>
+        {block.tags.length > 0 && <><Term icon={IconChecklistOutlineRegular}>标签</Term>
+          <dd><span>{block.tags.map((tag, i) => <span key={tag} className={tag === '未编译' ? styles.warn : undefined}>{i > 0 && ' · '}{tag}</span>)}</span></dd></>}
         <Term icon={IconBranchOutlineRegular}>依赖</Term>
         <dd className={styles.mono}>{block.dependencies.join('、') || <span className={styles.muted}>无</span>}</dd>
         <Term icon={IconLinkOutlineRegular}>被引用</Term>

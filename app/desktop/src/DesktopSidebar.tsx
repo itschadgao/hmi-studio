@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { ProjectContext } from './ProjectManagement.tsx'
-import { canDeleteItem, itemTypes, rowLabel, type Group, type Item } from './projectTree.ts'
+import { canAddEngineering, canDeleteItem, engineeringKinds, hasDeliverables, itemTypes, rowLabel, type AddKind, type Group, type Item } from './projectTree.ts'
 import { KindMark } from './ProjectInventory.tsx'
 import { SupportIcon } from './SupportProject.tsx'
 import type { ProjectPage, ProjectRow } from './projectCatalog.ts'
@@ -64,18 +64,25 @@ export function workspaceLabel(item: HmiWorkspace) {
 }
 
 const shortcuts = [
-  ['folders', '项目资料'], ['analysis', '文件分析'], ['git', 'Git 版本管理'], ['prompts', '提示词管理'],
+  ['analysis', '文件分析'], ['git', 'Git 版本管理'], ['prompts', '提示词管理'],
 ] as const
-type WorkspaceAction = 'assign' | 'open' | 'reveal' | 'detach' | 'pm' | 'handoffs' | 'collaboration' | typeof shortcuts[number][0]
+type WorkspaceAction = 'assign' | 'open' | 'reveal' | 'deliverables' | 'detach' | 'folders' | 'import' | 'copy'
+
+const addEntries: readonly MenuEntry[] = [
+  { id: 'add:hmi', label: '触摸屏工程' }, { id: 'add:plc', label: 'PLC 工程' }, { id: 'add:import', label: '导入原厂画面' },
+  { type: 'separator', id: 'add-separator' },
+  ...engineeringKinds.map(kind => ({ id: 'add:' + kind, label: itemTypes[kind] })),
+]
 
 export function DesktopSidebar({ sidebar, view, editing, workspaces, current, busy, dragWindow, goHome, selectModule, settings,
-  selectWorkspace, addWorkspace, workspaceAction, projectPage, activePage }: {
+  selectWorkspace, addWorkspace, workspaceAction, addToProject, projectPage, activePage }: {
   sidebar: ReturnType<typeof useDesktopSidebar>; view: DesktopView; editing: boolean; workspaces: readonly ProjectRow[]
   current: HmiWorkspace | undefined; busy: boolean; dragWindow(event: MouseEvent): void; goHome(): void
   selectModule(module: Module): void; settings(): void; selectWorkspace(workspace: ProjectRow): void
   activePage?: ProjectPage | null | undefined
   projectPage?(page: ProjectPage, group?: string): void
-  addWorkspace(action: 'new' | 'open' | 'group' | 'starter'): void; workspaceAction(action: WorkspaceAction, workspace: ProjectRow): void
+  addWorkspace(action: 'new' | 'open' | 'group' | 'starter'): void; workspaceAction(action: WorkspaceAction, workspace: ProjectRow, item?: Item): void
+  addToProject(kind: AddKind, workspace: ProjectRow): void
 }) {
   const { collapsed, canToggle, toggleLabel, toggle } = sidebar
   const hub = useContext(ProjectContext)
@@ -116,6 +123,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
   const [adding, setAdding] = useState(false)
   const [rowMenu, setRowMenu] = useState<{ workspace: ProjectRow; x: number; y: number } | null>(null)
   const [itemMenu, setItemMenu] = useState<{ row: ProjectRow; item: Item; x: number; y: number } | null>(null)
+  const pendingImports = rowMenu && rowMenu.workspace.id === current?.id ? hub?.inventory.pending?.length : 0
   const [groupMenu, setGroupMenu] = useState<{ group: Group; x: number; y: number } | null>(null)
   useEffect(() => { setWorkspaceMenu(false); setAdding(false); setRowMenu(null); setItemMenu(null); setGroupMenu(null) }, [collapsed, editing])
   const choose = (id: string) => {
@@ -126,6 +134,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
       if (group) hub.setRemoval({ kind: 'group', group })
       return
     }
+    if (id.startsWith('add:')) { if (hub?.row) addToProject(id.slice(4) as AddKind, hub.row); return }
     if (id === 'restore-local') { setFilter(''); hub?.tree.restoreLocal(); return }
     if (id.startsWith('item:')) {
       const child = hub?.inventory.items.find(x => id === 'item:' + x.kind + ':' + x.id)
@@ -168,8 +177,11 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
             disabled={busy} onClick={() => setWorkspaceMenu(open => !open)}><IconFolderCloseRegular size={16} /></button>
         </Tooltip>}
         items={[
-          ...(hub?.row?.supportId || hub?.tree.localInactive ? [] : shortcuts.slice(1).map(([id, label]) => ({ id, label }))),
+          ...(hub?.row?.supportId || hub?.tree.localInactive ? [] : shortcuts.map(([id, label]) => ({ id, label }))),
           { type: 'separator', id: 'tool-separator' },
+          ...(hub?.row && !hub.tree.browsing && canAddEngineering(hub.row) ? [
+            { id: 'add', label: '添加工程到「' + rowLabel(hub.row) + '」', submenu: addEntries },
+          ] : []),
           ...(!hub?.tree.browsing && hub ? hub.inventory.items.map(item => ({
             id: 'item:' + item.kind + ':' + item.id, label: itemTypes[item.kind] + ' · ' + item.name, disabled: !!item.missing,
           })) : []),
@@ -297,40 +309,43 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
     {itemMenu && hub && <Menu open portal contextual autoFocus anchor={null} anchorPoint={{ x: itemMenu.x, y: itemMenu.y }}
       onClose={() => setItemMenu(null)} items={[
         { id: 'open', label: '打开' },
+        ...(hasDeliverables(itemMenu.item) ? [{ id: 'deliverables', label: '打开工程文件夹' }] : []),
         ...(canDeleteItem(itemMenu.item) ? [{ type: 'separator' as const, id: 'item-separator' },
           { id: 'delete', label: '删除…', danger: true }] : []),
       ]} onSelect={action => {
         const { row, item } = itemMenu
         setItemMenu(null)
         if (action === 'open') hub.onItem(item)
+        if (action === 'deliverables') workspaceAction(action, row, item)
         if (action === 'delete') hub.setRemoval({ kind: 'item', row, item })
       }} />}
     {rowMenu && <Menu open portal contextual autoFocus anchor={null} anchorPoint={{ x: rowMenu.x, y: rowMenu.y }}
       onClose={() => setRowMenu(null)} items={[
         { id: 'open', label: '打开', disabled: !rowMenu.workspace.available },
         { id: 'reveal', label: '在资源管理器中显示', disabled: !rowMenu.workspace.available },
-        ...(rowMenu.workspace.id !== 'local' ? [{ id: 'assign', label: '调整所属工作区…' }] : []),
-        ...(rowMenu.workspace.supportId ? [] : [{ type: 'separator' as const, id: 'tools-separator' },
-          ...shortcuts.map(([id, label]) => ({ id, label, disabled: !rowMenu.workspace.available }))]),
-        ...(rowMenu.workspace.supportId ? [] : rowMenu.workspace.project ? [
-          { id: 'collaboration', label: '协作' }, { id: 'handoffs', label: '交接记录' },
-          ...(rowMenu.workspace.projectOnly ? [] : [{ id: 'pm', label: '更新调试摘要…', disabled: current?.id !== rowMenu.workspace.id }]),
-        ] : rowMenu.workspace.id === 'local' ? [] : [
-          { id: 'pm', label: '更新 PM 工程摘要…', disabled: current?.id !== rowMenu.workspace.id || !rowMenu.workspace.available },
+        ...(rowMenu.workspace.supportId ? [] : [
+          { id: 'deliverables', label: '打开工程文件夹', disabled: !canAddEngineering(rowMenu.workspace) },
+          { id: 'folders', label: '项目资料', disabled: !rowMenu.workspace.available },
+          { type: 'separator' as const, id: 'add-separator' },
+          { id: 'add', label: '添加工程', disabled: !canAddEngineering(rowMenu.workspace), submenu: addEntries },
         ]),
+        ...(rowMenu.workspace.supportId || rowMenu.workspace.id === 'local' ? [] : [
+          { id: 'import', label: '从本机导入' + (pendingImports ? ' (' + pendingImports + ')' : '') + '…', disabled: !canAddEngineering(rowMenu.workspace) },
+          { id: 'copy', label: '复制项目…', disabled: !canAddEngineering(rowMenu.workspace) },
+        ]),
+        ...(rowMenu.workspace.id !== 'local' ? [{ type: 'separator' as const, id: 'assign-separator' }, { id: 'assign', label: '调整所属工作区…' }] : []),
         { type: 'separator' as const, id: 'row-separator' },
         { id: 'detach', label: rowMenu.workspace.id === 'local' ? '隐藏本机工作区…' : '移除项目…' },
       ]} onSelect={action => {
         const { workspace } = rowMenu
         setRowMenu(null)
-        const shortcut = shortcuts.find(([id]) => id === action)
         const local = hub?.tree.groups.find(group => group.id === 'local')
         if (action === 'detach' && workspace.id === 'local') {
           if (local) hub!.setRemoval({ kind: 'group', group: local })
           return
         }
-        if (shortcut) workspaceAction(shortcut[0], workspace)
-        else if (action === 'assign' || action === 'open' || action === 'reveal' || action === 'detach' || action === 'pm' || action === 'handoffs' || action === 'collaboration') workspaceAction(action, workspace)
+        if (action.startsWith('add:')) addToProject(action.slice(4) as AddKind, workspace)
+        else if (action !== 'add') workspaceAction(action as WorkspaceAction, workspace)
       }} />}
   </aside>
 }

@@ -35,6 +35,7 @@ SAMPLE_WORKSPACES = {
     ("examples", "io监控草案", "workspaces", "一号泵站", ".hmi-studio"),
     ("examples", "产线仿真", "templates", "包装生产线", ".hmi-studio"),
     ("examples", "产线仿真", "templates", "刚体夹取线", ".hmi-studio"),
+    ("examples", "完整示例项目", "templates", "workspace", ".hmi-studio"),
 }
 VERIFICATION_LOGS = {
     ("docs", "验收", "sim-review", "visual", "cv_debug.log"),
@@ -69,6 +70,7 @@ def excluded(parts):
     name = folded[-1]
     return (
         folded[:2] == ("hmi", "data")
+        or folded[:3] == ("app", "tauri", "prerequisites")  # downloaded official installers
         or name in EXCLUDED_NAMES
         or name.endswith(EXCLUDED_SUFFIXES)
         or ".local." in name

@@ -94,6 +94,9 @@ export interface Job {
   status: 'queued' | 'running' | 'succeeded' | 'failed'
   error?: string
   download?: string
+  /** Copy in the project's 工程 folder. */
+  saved?: string
+  savedError?: string
   validation?: {
     native_controls?: number
     changed_controls?: number

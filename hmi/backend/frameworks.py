@@ -6,7 +6,7 @@ regions, global data blocks, data types and instances of library function blocks
 
   hmi/plc_defaults/templates/*.json   built-in templates (read only)
   <data>/plc/templates/<id>.json      the user's templates
-  <workspace>/plc-projects/<id>/frameworks/<time>-<template>/   generated frameworks of a PLC project
+  <project>/工程/PLC/<name>/程序/<time>-<template>/   generated frameworks of a PLC project
   <data>/plc/exports/frameworks/      frameworks generated without a PLC project (MCP dry runs never write)
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ from xml.sax.saxutils import escape, quoteattr
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from . import io_program, plc
+from . import engineering_folders, io_program, plc
 from .fblib.parse import Member as LibMember, parse_text
 from .fblib.plcopen import GLOBALVARS, NS, XHTML, _type_xml, _var_xml
 from .fblib.routes import library
@@ -966,14 +966,38 @@ def preview_route(tid: str, platform: PlatformName = "tia", values: str | None =
 
 
 def project_frameworks(pid: str) -> Path:
-    return plc.project_dir(pid) / "frameworks"
+    return plc.delivery_dir(pid) / engineering_folders.PROGRAM
+
+
+def framework_dir(pid: str, record: dict[str, Any]) -> Path | None:
+    """Where a generated framework is now. Records keep an absolute path, which a renamed, moved or copied
+    project outdates, so only the folder name counts. Output from before 工程 existed is still found."""
+    leaf = re.split(r"[\\/]", str(record.get("folder", "")))[-1]
+    if not leaf or leaf.endswith((".", " ")) or ":" in leaf:
+        raise ValueError("程序框架记录无效")
+    current = engineering_folders.existing(plc.store_root(), "PLC", pid)
+    for root in ([current / engineering_folders.PROGRAM] if current else []) + [plc.projects_dir() / pid / "frameworks"]:
+        if (root / leaf).is_dir():
+            return root / leaf
+    return None
+
+
+def frameworks_of(pid: str, data: dict[str, Any]) -> list[dict[str, Any]]:
+    found = []
+    for record in data.get("frameworks", []):
+        try:
+            folder = framework_dir(pid, record)
+        except ValueError:
+            continue
+        if folder:
+            found.append({**record, "folder": str(folder)})
+    return found
 
 
 @router.get("/projects/{pid}/frameworks")
 def list_frameworks(pid: str):
     data = plc.read_project(plc.project_dir(pid))
-    items = [f for f in data.get("frameworks", []) if Path(f.get("folder", "")).is_dir()]
-    return {"frameworks": items, "platform": data.get("platform", "tia")}
+    return {"frameworks": frameworks_of(pid, data), "platform": data.get("platform", "tia")}
 
 
 @router.get("/projects/{pid}/frameworks/preview")
@@ -1016,8 +1040,11 @@ def generate_route(pid: str, body: GenerateBody):
 def reveal_frameworks(pid: str, folder: str | None = None):
     root = project_frameworks(pid)
     if folder:
-        target = (root / Path(folder).name)
-        if target.parent != root or not target.is_dir():
+        try:
+            target = framework_dir(pid, {"folder": folder})
+        except ValueError:
+            target = None
+        if target is None:
             raise HTTPException(404, "生成的框架文件夹不存在")
         return plc.reveal(target)
     return plc.reveal(root)

@@ -107,7 +107,7 @@ export function NewPlcProjectDialog({ workspaceId, workspaceName, close, created
   return <Dialog open title="新建 PLC 工程" confirmLabel={busy ? '正在创建…' : '创建'} onOpenChange={value => { if (!value) close() }}
     {...(info.name.trim() && !busy ? { onConfirm: () => void run() } : {})}>
     <div className={styles.formDialog}>
-      <p className={styles.muted}>创建到：{workspaceName}。平台和 CPU 之后可以修改。</p>
+      <p className={styles.muted}>所属项目：{workspaceName}。平台和 CPU 之后可以修改。</p>
       <InfoFields value={info} onChange={setInfo} />
       {error && <p className={styles.error} role="alert">{error}</p>}
     </div>
@@ -220,7 +220,7 @@ export function PlcProjectPage({ workspaceId, workspaceName, projectId, back, ch
           content: <ProjectFramework workspaceId={workspaceId} projectId={projectId} platform={project.platform} locked={locked} changed={() => void load()} /> },
       ]}
       actions={<KitButton className={styles.button} onClick={() => void projectsApi.reveal(projectId).catch(reason => setError(errorText(reason)))}>
-        <IconFolderOpenOutlineRegular size={14} />打开文件夹
+        <IconFolderOpenOutlineRegular size={14} />打开工程文件夹
       </KitButton>}
       changed={() => { void load(); changed() }} />
     {removing && <Dialog open title={`删除“${project.name}”？`} confirmLabel="删除"
@@ -229,7 +229,7 @@ export function PlcProjectPage({ workspaceId, workspaceName, projectId, back, ch
         setRemoving(false)
         void projectsApi.remove(projectId).then(() => { changed(); back() }).catch(reason => setError(errorText(reason)))
       }}>
-      <p>工程和它的 {project.workfiles} 个点表会移到工作区的回收文件夹（plc-projects\.trash）。
+      <p>工程和它的 {project.workfiles} 个点表会移到回收文件夹。“工程”文件夹里已生成的程序、变量表和原厂工程会保留。
         {project.hmi_projects?.length ? ` ${project.hmi_projects.map(p => '“' + p.name + '”').join('、')} 已导入的变量会保留。` : ''}</p>
     </Dialog>}
   </PlcApiContext.Provider>

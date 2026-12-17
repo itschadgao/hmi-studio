@@ -20,7 +20,7 @@ import { WorkbenchContext } from './WorkbenchContext.tsx'
 import { observeNavigation, opened, type NavigationCommand, type NavigationControls, type NavigationOutcome } from './workbenchNavigation.ts'
 import { PmRequest, PmSummary } from './PmWorkspace.tsx'
 import { ProjectContext, useProjectManagement, type Removal } from './ProjectManagement.tsx'
-import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, type EngineeringKind, type EngineeringTarget, type Group, type Item } from './projectTree.ts'
+import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, revealDeliverables, type AddKind, type EngineeringKind, type Group, type Item } from './projectTree.ts'
 import { AssignProject, RemoveRegistration, folderRemoval, projectsInside } from './ProjectInventory.tsx'
 import { SupportWorkbench } from './SupportProject.tsx'
 import deviceStyles from './DeviceSupport.module.css'
@@ -37,7 +37,7 @@ import { SequenceModule } from './plc/sequence/SequenceModule.tsx'
 import { usePlcLeave, type PlcLink, type RegisterPlcLeave } from './plc/navigation.tsx'
 import { SizingModule } from './plc/sizing/SizingModule.tsx'
 import { PidModule } from './plc/pid/PidModule.tsx'
-import { MotionModule, type MotionTab } from './plc/motion/MotionModule.tsx'
+import { MotionModule } from './plc/motion/MotionModule.tsx'
 import './ui/design-platform.css'
 import './ui/scrollbar.css'
 import './desktop.css'
@@ -152,7 +152,7 @@ function DesktopApp() {
   const [view, setView] = useState<DesktopView>('projects')
   // Clicking a module's sidebar entry again returns it to its list page.
   const [moduleVisit, setModuleVisit] = useState(0)
-  type Entry = PlcLink | { to: 'workfile'; id?: string } | { to: 'motion'; tab: MotionTab }
+  type Entry = PlcLink | { to: 'workfile'; id?: string }
     | { to: 'servo' | 'axis'; id: string } | { to: 'part'; id: string; partId?: string }
   const [entry, setEntry] = useState<{ workspaceId: string; link: Entry }>()
   const leave = useRef<{ request: Parameters<RegisterPlcLeave>[0]; blocked: Parameters<RegisterPlcLeave>[1] } | null>(null)
@@ -185,7 +185,7 @@ function DesktopApp() {
   const plcLink = entry && entry.workspaceId === current?.id ? entry.link : undefined
   const [pendingProject, setPendingProject] = useState<{ target: WorkspaceTarget; row: ProjectRow }>()
   const management = useProjectManagement(workspaces, current, chooseProject, () => runtime.goodbye(), () => setSummary(true),
-    moduleVisit, openItem, refreshWorkspaces, openLinked, startEngineering, openMotion)
+    moduleVisit, openItem, refreshWorkspaces, openLinked, createProject, openMotion)
   const managementClose = management.handleClose
   const only = management.projectOnly
   const visibleWorkspaces = useMemo(() => management.tree.localHidden
@@ -272,41 +272,50 @@ function DesktopApp() {
       showView('plc-motion')
     })
   }
-  function startEngineering(kind: EngineeringKind, target: EngineeringTarget, motionTab?: MotionTab) {
+  function createProject(name: string, parent: string) {
     if (management.page !== 'templates' || management.draftOpen) return
-    afterLeaving(() => { void openEngineering(kind, target, motionTab) })
+    afterLeaving(() => { void openNewProject(name, parent) })
   }
 
-  async function openEngineering(kind: EngineeringKind, target: EngineeringTarget, motionTab?: MotionTab) {
+  async function openNewProject(name: string, parent: string) {
+    const group = management.tree.selected
     management.setBusy(true)
     setError('')
     try {
-      const group = management.tree.selected
-      let workspace: HmiWorkspace
-      if ('row' in target) {
-        const row = group.projects.find(p => p.id === target.row.id)
-        if (!row || !canAddEngineering(row)) throw new Error('所属项目已变化，请重新选择。')
-        if (row.project) {
-          const link = await verifyProject(row)
-          if (link.create || link.workspaceId !== row.id) throw new Error('请先在项目概览启用画面与 PLC。')
-          await enterProject(link)
-        }
-        const available = (await refreshWorkspaces()).find(w => w.id === row.id && w.available && w.path === row.path)
-        if (!available) throw new Error('项目已移除或目录不可用，请重新选择。')
-        workspace = { ...available, name: row.name }
-      } else {
-        workspace = await hmiFetch<HmiWorkspace>('/workspaces/new', 'POST', {
-          name: target.name, ...(target.parent ? { parent: target.parent } : {}),
-        })
-        await refreshWorkspaces()
-        if (group.id !== 'local') await management.tree.assign(workspace, group.id)
+      const workspace = await hmiFetch<HmiWorkspace>('/workspaces/new', 'POST', { name, ...(parent ? { parent } : {}) })
+      await refreshWorkspaces()
+      if (group.id !== 'local') await management.tree.assign(workspace, group.id)
+      if (!await enter(workspace)) return
+      localStorage.setItem(workspaceKey, workspace.id)
+      management.activate(null, 'overview')
+      showView('projects')
+    } catch (reason) {
+      setError(errorText(reason))
+    } finally {
+      management.setBusy(false)
+    }
+  }
+
+  /** Simulation and calculation files always belong to an existing project. */
+  async function openEngineering(kind: EngineeringKind, target: ProjectRow) {
+    management.setBusy(true)
+    setError('')
+    try {
+      const row = management.rows.find(p => p.id === target.id)
+      if (!row || !canAddEngineering(row)) throw new Error('所属项目已变化，请重新选择。')
+      if (row.project) {
+        const link = await verifyProject(row)
+        if (link.create || link.workspaceId !== row.id) throw new Error('请先在项目概览启用画面与 PLC。')
+        await enterProject(link)
       }
+      const available = (await refreshWorkspaces()).find(w => w.id === row.id && w.available && w.path === row.path)
+      if (!available) throw new Error('项目已移除或目录不可用，请重新选择。')
+      const workspace = { ...available, name: row.name }
       if (workspace.id !== runtime.route.getSnapshot()?.workspace.id && !await enter(workspace)) return
       if (workspace.id !== runtime.route.getSnapshot()?.workspace.id) return
       localStorage.setItem(workspaceKey, workspace.id)
       management.activate(null, isEditor(kind) ? 'overview' : 'simulation')
-      if (kind === 'motion' && motionTab && motionTab !== 'point') showView('plc-motion', { to: 'motion', tab: motionTab }, workspace.id)
-      else if (isEditor(kind)) showView(editorViews[kind], { to: 'workfile' }, workspace.id)
+      if (isEditor(kind)) showView(editorViews[kind], { to: 'workfile' }, workspace.id)
       else showView('plc-vsim', kind === 'design' ? { to: 'vsim', startTab: 'design' }
         : { to: 'vsim', newSimulation: true }, workspace.id)
     } catch (reason) {
@@ -455,7 +464,7 @@ function DesktopApp() {
 
   // The same selection owns engineering data and project administration. Project-only
   // entries never silently fall through to the last customer's HMI workspace.
-  function chooseProject(row: ProjectRow, page: ProjectPage | null = 'overview') {
+  function chooseProject(row: ProjectRow, page: ProjectPage | null = 'overview', ready?: () => void) {
     if (busy || management.busy || !row.available) return
     if (deviceVisit && row.id === current?.id && page === 'overview') { backToDevice(); return }
     if (!deviceVisit && support?.id === row.id) { setView('projects'); return }
@@ -470,7 +479,7 @@ function DesktopApp() {
           return
         }
         if (!row.project) {
-          if (await showWorkspace(row)) management.setPage(page ?? 'overview')
+          if (await showWorkspace(row)) { management.setPage(page ?? 'overview'); ready?.() }
           return
         }
         const catalogOnly = () => {
@@ -488,7 +497,7 @@ function DesktopApp() {
         const list = await refreshWorkspaces()
         const selected = list.find(w => w.id === attached.id && w.available)
         if (!selected) throw new Error('工作区已变化，请重新选择。')
-        if (await showWorkspace({ ...selected, name: row.name })) management.setPage(page ?? 'overview')
+        if (await showWorkspace({ ...selected, name: row.name })) { management.setPage(page ?? 'overview'); ready?.() }
       } catch (reason) {
         if (row.project) { management.activate(row, page && globalPage(page) ? page : 'overview'); showView('projects') }
         setError(errorText(reason))
@@ -496,6 +505,15 @@ function DesktopApp() {
     }
     if (runtime.editing.getSnapshot()) leaveEditor(keep => void proceed(keep))
     else leavePlc(() => void proceed(true))
+  }
+
+  /** Menu actions on any listed project. It becomes the current project before something is added to it. */
+  function addToProject(kind: AddKind, row: ProjectRow) {
+    if (busy || management.busy || !canAddEngineering(row)) return
+    if (kind === 'hmi' || kind === 'plc' || kind === 'import') {
+      chooseProject(row, 'overview', () => management.setRequest({ kind: kind === 'plc' ? 'plc' : 'hmi', workspace: row.id, create: kind }))
+    } else if (management.draftOpen) setError('当前项目还有未保存的内容。请先保存或取消编辑，再添加工程。')
+    else afterLeaving(() => { void openEngineering(kind, row) })
   }
 
   async function createCustomerWorkspace() {
@@ -564,10 +582,10 @@ function DesktopApp() {
     else leavePlc(() => void proceed(true))
   }
 
-  async function workspaceAction(action: string, workspace: ProjectRow) {
+  async function workspaceAction(action: string, workspace: ProjectRow, item?: Item) {
     setError('')
     try {
-      if (action === 'pm' && workspace.id === current?.id) setSummary(true)
+      if (action === 'deliverables') { await revealDeliverables(workspace, item); return }
       if (action === 'reveal' && workspace.supportId) {
         await hmiFetch(supportRoot + '/' + workspace.supportId + '/reveal', 'POST')
         return
@@ -848,12 +866,14 @@ function DesktopApp() {
         else if (action === 'starter') void addStarter()
         else void openFolder()
       })}
-      workspaceAction={(action, workspace) => {
+      workspaceAction={(action, workspace, item) => {
         if (action === 'open') chooseProject(workspace, 'overview')
         else if (action === 'assign') management.setAssigning(workspace)
-        else if (action === 'reveal' || action === 'detach' || action === 'pm') void workspaceAction(action, workspace)
-        else chooseProject(workspace, action)
-      }} />
+        else if (action === 'reveal' || action === 'detach' || action === 'deliverables') void workspaceAction(action, workspace, item)
+        else if (action === 'import' || action === 'copy') {
+          chooseProject(workspace, 'overview', () => management.setPicker({ kind: action, row: workspace.id }))
+        } else chooseProject(workspace, action)
+      }} addToProject={addToProject} />
     <div className="desktop-main">
       <header className="desktop-header" onMouseDown={dragWindow}>
         <div ref={setTitlebarSlot} className="desktop-header-slot" />
@@ -911,7 +931,7 @@ function DesktopApp() {
       {view === 'plc-pid' && !editing && <main className="desktop-plc"><PidModule {...fileEntry} key={String(current?.id) + ':' + moduleVisit} /></main>}
       {view === 'plc-motion' && !editing && <main className="desktop-plc">
         {simulationWorkspace
-          ? <MotionModule {...fileEntry} key={simulationWorkspace.id + ':' + moduleVisit} initial={plcLink?.to === 'motion' ? plcLink.tab : undefined} />
+          ? <MotionModule {...fileEntry} key={simulationWorkspace.id + ':' + moduleVisit} />
           : <div className="desktop-loading" role="status">当前项目不可用，请返回工程主页重新选择。
             <KitButton className="desktop-button" onClick={goHome}>返回工程主页</KitButton></div>}
       </main>}

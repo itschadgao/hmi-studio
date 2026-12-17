@@ -96,6 +96,10 @@ export function createExportWorkflow(workbench: HmiWorkbenchService) {
   return {
     tasks, prerequisites, busy, begin, dismiss, enableWeintek, installFlexem, portalResult,
     retry: (id: string) => workspaces.get(activeWorkspace)?.tracker.retry(id),
+    reveal: (job: Job): void => {
+      void createHmiApi(activeWorkspace || 'local').revealProject(job.projectId).catch(error =>
+        internal.getSnapshot().setError(error instanceof Error ? error.message : String(error)))
+    },
     downloadUrl: (job: Job) => createHmiApi(activeWorkspace || 'local').exportDownloadUrl(job),
     dispose() {
       disposed = true

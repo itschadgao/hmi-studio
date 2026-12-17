@@ -24,15 +24,15 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 function fixture(workspaces = [localWorkspace, second], current = localWorkspace) {
-  const workspaceAction = vi.fn(), projectPage = vi.fn()
+  const workspaceAction = vi.fn(), projectPage = vi.fn(), addToProject = vi.fn()
   const selectModule = vi.fn(), goHome = vi.fn(), addWorkspace = vi.fn(), selectWorkspace = vi.fn()
   function Sidebar({ editing = false, activePage }: { editing?: boolean; activePage?: ProjectPage }) {
     return <DesktopSidebar sidebar={useDesktopSidebar()} view={editing ? 'projects' : 'tools'} editing={editing}
       workspaces={workspaces} current={current} activePage={activePage} busy={false} dragWindow={vi.fn()}
       goHome={goHome} selectModule={selectModule} settings={vi.fn()} selectWorkspace={selectWorkspace}
-      addWorkspace={addWorkspace} workspaceAction={workspaceAction} projectPage={projectPage} />
+      addWorkspace={addWorkspace} workspaceAction={workspaceAction} addToProject={addToProject} projectPage={projectPage} />
   }
-  return { Sidebar, goHome, selectModule, addWorkspace, selectWorkspace, workspaceAction, projectPage }
+  return { Sidebar, goHome, selectModule, addWorkspace, selectWorkspace, workspaceAction, projectPage, addToProject }
 }
 
 it('keeps the workspace, project, and first engineering item selectable with long names', () => {
@@ -138,10 +138,10 @@ it('preserves the project tree and manual folding across editor navigation', asy
   expect(within(screen.getByRole('navigation', { name: '功能' })).queryByRole('button', { name: '虚拟调试' })).toBeNull()
 })
 
-it('finds a workspace by path and sends the selected row to file analysis or Git', async () => {
+it('finds a workspace by path and adds engineering to the selected row from its menu', async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   resize(1440)
-  const { Sidebar, workspaceAction, projectPage } = fixture()
+  const { Sidebar, workspaceAction, projectPage, addToProject } = fixture()
   render(<Sidebar />)
   const search = screen.getByRole('searchbox', { name: '搜索工作区' })
   fireEvent.change(search, { target: { value: 'SITE' } })
@@ -149,11 +149,20 @@ it('finds a workspace by path and sends the selected row to file analysis or Git
   expect(screen.queryByRole('button', { name: '本机工作区' })).toBeNull()
   fireEvent.keyDown(search, { key: 'Escape' })
   expect(button('本机工作区')).toBeTruthy()
-  for (const [name, id] of [['文件分析', 'analysis'], ['Git 版本管理','git'], ['提示词管理','prompts']]) {
+  for (const [name, id] of [['打开工程文件夹', 'deliverables'], ['项目资料', 'folders'], ['从本机导入…', 'import'], ['复制项目…', 'copy'], ['移除项目…', 'detach']]) {
     fireEvent.click(button('灌装工位 更多操作'))
-    fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name }))
+    const menu = within(await screen.findByRole('menu'))
+    for (const old of [/文件分析/, /Git/, /提示词/, /协作/, /交接记录/, /摘要/]) expect(menu.queryByRole('menuitem', { name: old })).toBeNull()
+    fireEvent.click(menu.getByRole('menuitem', { name }))
     expect(workspaceAction).toHaveBeenLastCalledWith(id, second)
   }
+  for (const [name, kind] of [['触摸屏工程', 'hmi'], ['PLC 工程', 'plc'], ['导入原厂画面', 'import'], ['PID 调参', 'pid'], ['3D 装配', 'design']]) {
+    fireEvent.click(button('灌装工位 更多操作'))
+    fireEvent.click(await screen.findByRole('menuitem', { name: '添加工程' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name }))
+    expect(addToProject).toHaveBeenLastCalledWith(kind, second)
+  }
+  expect(workspaceAction).toHaveBeenCalledTimes(5)
   resize(940)
   fireEvent.click(button('工作区列表'))
   expect(within(await screen.findByRole('menu')).queryByRole('menuitem', { name: /软件模板|新建项目/ })).toBeNull()
@@ -161,4 +170,21 @@ it('finds a workspace by path and sends the selected row to file analysis or Git
   fireEvent.click(button('添加工作区'))
   fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '新建项目…' }))
   expect(projectPage).toHaveBeenCalledWith('templates')
+})
+
+it('adds engineering to the current project from the icon rail', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  resize(940)
+  const { Sidebar, addToProject } = fixture([second], second)
+  const group = { id: 'local', name: '本机工作区', path: '', projects: [second] }
+  const hub = { row: second, tree: { groups: [group], selected: group }, inventory: { items: [] } } as unknown as Management
+  const view = render(<ProjectContext.Provider value={hub}><Sidebar /></ProjectContext.Provider>)
+  fireEvent.click(button('工作区列表'))
+  fireEvent.click(await screen.findByRole('menuitem', { name: '添加工程到「灌装工位」' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: '步序' }))
+  expect(addToProject).toHaveBeenCalledWith('sequence', second)
+  view.rerender(<ProjectContext.Provider value={{ ...hub, tree: { ...hub.tree, browsing: true } } as Management}><Sidebar /></ProjectContext.Provider>)
+  fireEvent.click(button('工作区列表'))
+  await screen.findByRole('menu')
+  expect(screen.queryByRole('menuitem', { name: /添加工程/ })).toBeNull()
 })

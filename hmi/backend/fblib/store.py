@@ -33,6 +33,8 @@ _GUESS = [
     ("analog", r"analog|scale|ana|ai_|ao_|norm"), ("pid", r"pid|ctrl|loop|regul"), ("alarm", r"alarm|alm|interlock|ilk|fault"),
     ("comm", r"comm|modbus|tcp|send|recv|rcv|mqtt|opc"),
 ]
+# Built-in blocks of the versions that did not record what they had imported.
+STARTERS = ["UDT_Motor", "FB_MotorDol", "FB_Valve2Pos", "FC_AnalogScale", "FB_AlarmLatch", "FB_Totalizer"]
 EXTENSIONS = {"tia": {"UDT": ".udt", "DB": ".db"}, "codesys": {}}
 
 
@@ -340,7 +342,7 @@ class Library:
         meta.update({"current": item.version, "updated_at": now()})
         meta.setdefault("category", catalog.get("category") or guess_category(key, block.kind))
         meta.setdefault("description", catalog.get("description") or block.title)
-        meta.setdefault("tags", [])
+        meta.setdefault("tags", list(catalog.get("tags", [])))
         if builtin:
             meta["builtin"] = True
         index["blocks"][key] = meta
@@ -472,17 +474,28 @@ class Library:
     # ------------------------------------------------------------ starter blocks
 
     def seed(self, defaults: Path) -> None:
-        """Import the starter blocks the first time the library is opened."""
-        if self.exists() or not defaults.is_dir():
+        """Import the built-in blocks: all of them on first use, later only those added by an update.
+
+        Blocks offered before are never offered again, so a deleted one stays deleted. A block of the user's own
+        that has the same name is left as it is.
+        """
+        if not defaults.is_dir():
             return
-        catalog_path = defaults / "catalog.json"
-        catalog = json.loads(catalog_path.read_text(encoding="utf-8")).get("blocks", {}) if catalog_path.is_file() else {}
-        files = [{"name": f.name, "text": f.read_text(encoding="utf-8"), "platform": f.parent.name}
-                 for sub in ("tia", "codesys") if (defaults / sub).is_dir() for f in sorted((defaults / sub).iterdir())]
-        staged = self.stage(files)
-        self.commit(staged["import_id"], [], builtin=True, catalog=catalog)
-        if not self.exists():
-            self.save_index({"blocks": {}})
+        fresh, index = not self.exists(), self.load_index()
+        offered = {n.lower() for n in index.get("seeded", [] if fresh else STARTERS)}
+        known = offered | {n.lower() for n in index["blocks"]}
+        files = [{"name": f.name, "text": f.read_text(encoding="utf-8-sig"), "platform": f.parent.name}
+                 for sub in ("tia", "codesys") if (defaults / sub).is_dir() for f in sorted((defaults / sub).iterdir())
+                 if f.stem.lower() not in known]
+        if files:
+            catalog_path = defaults / "catalog.json"
+            catalog = json.loads(catalog_path.read_text(encoding="utf-8")).get("blocks", {}) if catalog_path.is_file() else {}
+            self.commit(self.stage(files)["import_id"], [], builtin=True, catalog=catalog)
+            index = self.load_index()
+        names = {f.stem for sub in ("tia", "codesys") if (defaults / sub).is_dir() for f in (defaults / sub).iterdir()}
+        seeded = sorted(names | {n for n in index.get("seeded", []) if n not in names})
+        if fresh or index.get("seeded") != seeded:
+            self.save_index({**index, "seeded": seeded})
 
 
 __all__ = ["Library", "LibraryError", "CATEGORIES", "Failure"]

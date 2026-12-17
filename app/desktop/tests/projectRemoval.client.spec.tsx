@@ -195,8 +195,8 @@ it('removes a listed project from its workspace card, even when the folder is of
   fireEvent.click(screen.getByRole('button', { name: '移除项目 装配线' }))
   expect(hub.setRemoval).toHaveBeenCalledWith({ kind: 'project', row: expect.objectContaining({ id: plain.id }) })
   view.rerender(<ProjectInventory hub={hub} />)
-  fireEvent.click(screen.getByRole('button', { name: '移除项目' }))
-  expect(hub.setRemoval).toHaveBeenCalledWith({ kind: 'project', row: combined })
+  // The overview lists engineering only. Project commands live in the project menu.
+  for (const name of ['添加工程', /从本机导入/, '复制项目', '移除项目']) expect(screen.queryByRole('button', { name })).toBeNull()
   view.rerender(<RemoveRegistration target={{ kind: 'project', row: combined }} cancel={cancel} confirm={confirm} />)
   expect(screen.getByText(customer.path)).toBeTruthy()
   expect(screen.getByText(/全部保留/)).toBeTruthy()

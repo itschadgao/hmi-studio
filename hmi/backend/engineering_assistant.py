@@ -10,7 +10,7 @@ import re
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import ValidationError
 
-from . import assemblies, assistant_checks, device_registry, engineering_links, plc, plc_insight, pm_link
+from . import assemblies, assistant_checks, device_registry, engineering_links, frameworks, plc, plc_insight, pm_link
 from .assistant_checks import evidence_lines, finding, target
 from .engineering_links import KEY, KINDS, digest
 from .storage import valid_id
@@ -274,13 +274,11 @@ def inspect_program(graph, findings, pid, data):
         if latest.get("platform") and latest["platform"] != data.get("platform", "tia"):
             problems.append("生成时的平台与当前 PLC 平台不一致")
         # A project copy can retain the original absolute path. Inspect only the local output folder.
-        leaf = Path(latest.get("folder", "")).name
-        if not leaf or leaf.endswith((".", " ")) or ":" in leaf:
-            raise ValueError
-        folder = pm_link._plain(plc.projects_dir() / pid / "frameworks" / leaf)
-        if not folder.is_dir():
-            problems.append("项目内缺少生成目录 · " + leaf)
+        folder = frameworks.framework_dir(pid, latest)
+        if folder is None:
+            problems.append("项目内缺少生成目录 · " + Path(latest["folder"]).name)
         else:
+            pm_link._plain(folder)
             files = sorted(p.name for p in folder.iterdir() if pm_link._plain(p).is_file())
             graph.program_files[pid] = files
             if len(files) < latest.get("files", 0):

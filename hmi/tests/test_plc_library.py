@@ -206,7 +206,8 @@ class LibraryTests(unittest.TestCase):
 
     def test_seed_imports_starter_blocks_once(self):
         names = {b['name']: b for b in self.lib.list()}
-        self.assertEqual(set(names), {'UDT_Motor', 'FB_MotorDol', 'FB_Valve2Pos', 'FC_AnalogScale', 'FB_AlarmLatch', 'FB_Totalizer'})
+        self.assertLessEqual({'UDT_Motor', 'FB_MotorDol', 'FB_Valve2Pos', 'FC_AnalogScale', 'FB_AlarmLatch', 'FB_Totalizer'}, set(names))
+        self.assertEqual(len(names), 21)
         self.assertTrue(all(b['platforms'] == ['codesys', 'tia'] and b['builtin'] for b in names.values()))
         self.assertEqual(names['FB_MotorDol']['dependencies'], ['UDT_Motor'])
         self.assertEqual(names['FB_MotorDol']['category'], 'motor')
@@ -289,9 +290,44 @@ class LibraryRouteTests(unittest.TestCase):
                 os.environ[key] = value
         self.temp.cleanup()
 
+    def test_update_adds_new_builtin_blocks_once(self):
+        blocks = {b['name']: b for b in self.client.get('/api/plc/library/blocks').json()['blocks']}
+        self.assertEqual(sorted(blocks['FB_PID']['platforms']), ['codesys', 'tia'])
+        self.assertIn('未编译', blocks['FB_PID']['tags'])
+        self.assertTrue(all(b['builtin'] and b['description'] and b['title'] or b['kind'] == 'UDT' for b in blocks.values()))
+        library = routes.library()
+        # A library from before: six starters, one of them deleted, and an own block named like a new one.
+        index = library.load_index()
+        own = {**index['blocks']['FB_PID'], 'builtin': False, 'description': '自己的 PID'}
+        old = {n: index['blocks'][n] for n in ('UDT_Motor', 'FB_MotorDol', 'FB_Valve2Pos', 'FC_AnalogScale', 'FB_AlarmLatch')}
+        library.save_index({'blocks': {**old, 'FB_PID': own}})
+        library.seed(routes.DEFAULTS)
+        after = library.load_index()
+        self.assertEqual(after['blocks']['FB_PID'], own)
+        self.assertNotIn('FB_Totalizer', after['blocks'])
+        self.assertEqual(len(after['blocks']), 20)
+        library.delete('FB_PWM')
+        library.seed(routes.DEFAULTS)
+        self.assertNotIn('FB_PWM', library.load_index()['blocks'])
+
+    def test_builtin_codesys_export_keeps_every_declaration(self):
+        names = [b['name'] for b in self.client.get('/api/plc/library/blocks').json()['blocks']]
+        exported = self.client.post('/api/plc/library/exports', json={'names': names, 'platform': 'codesys'}).json()
+        from backend.fblib.plcopen import parse_plcopen
+        back = {}
+        for path in exported['files']:
+            if path.endswith('.xml'):
+                found, failures = parse_plcopen(Path(path).read_text(encoding='utf-8'))
+                self.assertEqual(failures, [])
+                back.update({b.name: b for b in found})
+        for name in names:
+            before = parse_text(routes.library().get(name)['sources']['codesys'], 'codesys')[0][0]
+            self.assertEqual([(m.section, m.name, m.type.upper().replace(' ', ''), m.default) for m in back[name].interface],
+                             [(m.section, m.name, m.type.upper().replace(' ', ''), m.default) for m in before.interface], name)
+
     def test_routes(self):
         listing = self.client.get('/api/plc/library/blocks').json()
-        self.assertEqual(len(listing['blocks']), 6)
+        self.assertEqual(len(listing['blocks']), 21)
         self.assertEqual(listing['categories']['motor'], '电机控制')
         self.assertEqual(self.client.get('/api/plc/library/blocks/nope').status_code, 404)
         preview = self.client.post('/api/plc/library/imports', json={'files': [{'name': 'lib.xml', 'text': CODESYS_XML}]}).json()

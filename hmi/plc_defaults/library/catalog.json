@@ -1,11 +1,26 @@
 {
-  "note": "入门块：首次打开功能块库时导入。两个平台的源码逻辑相同，须在博途 V20 和 CODESYS 3.5.18 上编译验证后再用于工程。",
+  "note": "内置块：首次打开功能块库时导入，升级后新增的会自动补充。两个平台的源码逻辑相同，须在博途 V20 和 CODESYS 3.5.18 上编译验证后再用于工程。",
   "blocks": {
-    "UDT_Motor": { "category": "types", "description": "电机配置与状态：反馈超时、自动、运行、故障、启动次数。FB_MotorDol 的输入输出参数。" },
-    "FB_MotorDol": { "category": "motor", "description": "直接启动电机：手自动切换、手动启停保持、运行反馈超时与跳闸故障锁存、启动计数。" },
-    "FB_Valve2Pos": { "category": "valve", "description": "带开关限位的两位阀：手自动、动作超时与限位冲突故障，故障时关阀。" },
-    "FC_AnalogScale": { "category": "analog", "description": "把模拟量原始值线性换算成工程量，量程无效或超出测量范围时报坏值。" },
-    "FB_AlarmLatch": { "category": "alarm", "description": "报警延时、锁存、确认与复位：条件消失且已确认后才能复位。" },
-    "FB_Totalizer": { "category": "utils", "description": "按固定调用周期把瞬时流量累计成总量，可暂停和清零。" }
+    "UDT_Motor": {"category": "types", "description": "电机配置与状态：反馈超时、自动、运行、故障、启动次数。FB_MotorDol 的输入输出参数。"},
+    "FB_MotorDol": {"category": "motor", "description": "直接启动电机：手自动切换、手动启停保持、运行反馈超时与跳闸故障锁存、启动计数。"},
+    "FB_Valve2Pos": {"category": "valve", "description": "带开关限位的两位阀：手自动、动作超时与限位冲突故障，故障时关阀。"},
+    "FC_AnalogScale": {"category": "analog", "description": "把模拟量原始值线性换算成工程量，量程无效或超出测量范围时报坏值。"},
+    "FB_AlarmLatch": {"category": "alarm", "description": "报警延时、锁存、确认与复位：条件消失且已确认后才能复位。"},
+    "FB_Totalizer": {"category": "utils", "description": "按固定调用周期把瞬时流量累计成总量，可暂停和清零。"},
+    "FB_PID": {"category": "pid", "description": "位置式 PID：微分先行、抗积分饱和、手自动无扰切换、死区与正反作用。须在固定周期任务中调用，CycleTime 等于任务周期。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "PID", "温度", "压力"]},
+    "FB_Ramp": {"category": "pid", "description": "斜坡与速率限制：升降速率分开设置，可保持和预置。须在固定周期任务中调用，CycleTime 等于任务周期。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "斜坡", "给定"]},
+    "FB_LowPass": {"category": "analog", "description": "一阶低通滤波，抑制高频噪声，首次使能时输出直接等于输入。须在固定周期任务中调用，CycleTime 等于任务周期。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "滤波"]},
+    "FB_MovingAvg": {"category": "analog", "description": "滑动平均滤波，窗口 1~32 个采样，每次调用采样一次。修改窗口长度会清空缓冲区。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "滤波", "平均值"]},
+    "FB_Median": {"category": "analog", "description": "中值滤波，窗口 1~15 个采样，剔除偶发尖峰，每次调用采样一次。修改窗口长度会清空缓冲区。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "滤波", "尖峰"]},
+    "FB_Scale": {"category": "analog", "description": "模拟量输入换算为工程量，带断线与超量程判断，故障时保持最后有效值或输出替代值。默认按西门子 4~20 mA 通道。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "量程换算", "断线"]},
+    "FB_Unscale": {"category": "analog", "description": "工程量换算为模拟量输出码值，并限制在原始值范围内。默认按西门子 0~27648 满量程。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "量程换算", "模拟量输出"]},
+    "FB_LimitAlarm": {"category": "alarm", "description": "高高、高、低、低低四级报警，带回差和延时，每级可单独启用。条件恢复后自动消除，不锁存。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "高限", "低限", "回差"]},
+    "FB_Interpolate": {"category": "analog", "description": "按折线表插值，最多 20 点，用于传感器校正和液位换算容积。XTable 须严格递增，超出范围时输出端点值。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "线性化", "液位容积"]},
+    "FB_Debounce": {"category": "utils", "description": "数字量去抖，接通和断开的确认时间分开设置，用于按钮、限位和液位开关。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "防抖", "按钮"]},
+    "FB_RunTime": {"category": "utils", "description": "累计设备运行时间和启动次数，可清零和预置小时数。须在固定周期任务中调用，断电保持需在背景数据块中设置。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "运行时间", "启动次数"]},
+    "FB_DutyStandby": {"category": "motor", "description": "两台泵或风机一用一备：停机轮换、定时轮换、故障切换，也可两台同时运行。没有反馈超时判断，故障信号由外部给出。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "泵", "风机", "轮换"]},
+    "FB_PWM": {"category": "pid", "description": "把 0~100% 输出变成慢速开关量，驱动固态继电器加热或电磁阀，带最小脉宽。须在固定周期任务中调用。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "固态继电器", "加热"]},
+    "FB_SplitRange": {"category": "pid", "description": "把一个 0~100% 控制输出分成 A、B 两段，可各自反向，用于冷热分程。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "分程", "冷热控制"]},
+    "FB_FlowTotalizer": {"category": "utils", "description": "梯形积分累计流量，可按小时、分钟、秒单位换算，带小流量切除。须在固定周期任务中调用，断电保持需另行设置。原库名 FB_Totalizer。", "tags": ["来源:PLC库 1.0", "许可:用户自有", "适用:博途 V15 / CODESYS V3.5", "未编译", "流量", "累计"]}
   }
 }

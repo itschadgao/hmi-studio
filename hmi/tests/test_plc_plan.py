@@ -72,7 +72,7 @@ class PlanTests(unittest.TestCase):
         by_type = {c['type']: c for c in data['classes']}
         self.assertEqual(by_type['valve_onoff']['candidates'][0]['block'], 'FB_Valve2Pos')
         self.assertEqual(by_type['valve_onoff']['verdict'], '可用 FB_Valve2Pos')
-        self.assertEqual(by_type['measurement']['candidates'][0]['block'], 'FC_AnalogScale')
+        self.assertEqual([c['block'] for c in by_type['measurement']['candidates'][:2]], ['FB_Scale', 'FC_AnalogScale'])
         vfd = by_type['motor_vfd']
         self.assertEqual(vfd['candidates'][0]['block'], 'FB_MotorDol')
         self.assertIn('速度 / 频率给定', vfd['candidates'][0]['missing'])

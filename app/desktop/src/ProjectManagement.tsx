@@ -1,11 +1,10 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Target } from './assistantApi.ts'
-import { useGroups, useInventory, type Group, type Item, type CreateKind, type TreeAction, type EngineeringKind, type EngineeringTarget } from './projectTree.ts'
+import { useGroups, useInventory, type Group, type Item, type CreateKind, type TreeAction } from './projectTree.ts'
 import { Dialog } from './ui-kit/index.tsx'
 import { hmiFetch, type HmiWorkspace } from './workbench/api/hmiApi.ts'
 import { supportRoot, supportRow } from './projectCatalog.ts'
 import type { SupportVisit } from './deviceSupport.ts'
-import type { MotionTab } from './plc/motion/MotionModule.tsx'
 import { globalPage, projectCall, projectRows, projectSelection, workspaceKey, pathKey, type Catalog, type ProjectPage, type ProjectRow } from './projectCatalog.ts'
 
 export type Removal = { kind: 'group'; group: Group } | { kind: 'project'; row: ProjectRow }
@@ -15,7 +14,7 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
     onSelect: (row: ProjectRow, page: ProjectPage | null) => void, goodbye: () => Promise<void>, publish: () => void,
     visit: number, onItem: (item: Item) => void,
     refreshWorkspaces: () => Promise<HmiWorkspace[]>, openLinked: (workspace: string, kind: string, id: string, focus?: string) => void,
-    startEngineering: (kind: EngineeringKind, target: EngineeringTarget, motionTab?: MotionTab) => void,
+    createProject: (name: string, parent: string) => void,
     openMotion: () => void) {
   const [data, setData] = useState<Catalog>()
   const [error, setError] = useState('')
@@ -29,6 +28,7 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
   const native = useRef<((kind: CreateKind) => void) | null>(null)
   const [activeItem, setActiveItem] = useState<Pick<Item, 'kind' | 'id'>>()
   const [assigning, setAssigning] = useState<ProjectRow>()
+  const [picker, setPicker] = useState<{ kind: 'import' | 'copy'; row: string }>()
   const [removal, setRemoval] = useState<Removal>()
   const [only, setOnly] = useState(() => {
     const value = localStorage.getItem(workspaceKey)
@@ -171,8 +171,8 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
     {blocked && <Dialog open title="项目操作尚未结束" cancelLabel="知道了" onOpenChange={() => setBlocked(false)}>
       请等待项目读写完成后再关闭工作台。</Dialog>}
   </>
-  return { tree, startEngineering, openMotion, openFinding, openLinked, openConnection, openDevice, openLine, lineTarget, crossRef: crossRef?.workspaceId === row?.id ? crossRef : undefined, refreshWorkspaces, assignRegistered, inventory, visit, native, create, onItem, activeItem, setActiveItem, request, setRequest, directory,
-    assigning, setAssigning, removal, setRemoval, draftOpen, data, error: error || supportError,
+  return { tree, createProject, openMotion, openFinding, openLinked, openConnection, openDevice, openLine, lineTarget, crossRef: crossRef?.workspaceId === row?.id ? crossRef : undefined, refreshWorkspaces, assignRegistered, inventory, visit, native, create, onItem, activeItem, setActiveItem, request, setRequest, directory,
+    assigning, setAssigning, picker, setPicker, removal, setRemoval, draftOpen, data, error: error || supportError,
     setError: (value: string) => { setError(value); if (!value) setSupportError('') },
     refreshKey, rows, row, project, projectOnly, page, setPage, activate, navigate, deviceVisit, setDeviceVisit,
     busy, setBusy: writeBusy, setDraft, deviceEditing: page === 'devices' && !deviceVisit && draftOpen, reload, registerSupport, handleClose, confirmation, publish, onSelect }

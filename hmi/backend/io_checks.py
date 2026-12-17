@@ -192,12 +192,12 @@ def save_checks(pid: str, body: ChecksBody):
 
 @router.post("/projects/{pid}/checks/export")
 def export_checks(pid: str, body: ExportBody):
-    path = plc.workfile_path(pid, body.workfile)
+    plc.workfile_path(pid, body.workfile)
     project = plc.read_project(plc.project_dir(pid))
     data = read(pid)
     items = rows(pid, body.workfile, data)
     stem = body.workfile[: -len(plc.SUFFIX)]
-    folder = path.parent / stem
+    folder = plc.tables_dir(pid, body.workfile)
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"{stem}-IO打点记录-{datetime.now().strftime('%Y%m%d-%H%M')}.xlsx"
     workbook(project, stem, data["tester"], items).save(target)

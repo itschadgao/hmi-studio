@@ -19,6 +19,7 @@ function stubStorage() {
 beforeEach(stubStorage)
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
+const assembly: Item = { kind: 'design', id: 'd1', name: '装配', detail: '', location: '' }
 /** File, collaboration and simulation tools start collapsed unless the project already uses them. */
 const openGroup = (name: string) => fireEvent.click(screen.getByRole('button', { name, expanded: false }))
 
@@ -36,7 +37,7 @@ function Example({ name, only = false, simulations, workspaceId = 'workspace', o
     data: { projects: [project] }, busy: false, refreshKey: 1, reload: vi.fn() } as unknown as Management
   return <ProjectContext.Provider value={hub}>
     <ProjectHome workspaceName="hmi" loading={false} projects={[]}
-      kinds={{ active: kind, onChange: setKind, plcCount: 2 }}
+      kinds={{ active: kind, onChange: setKind, plcProjects: [{ id: 'p1', name: '主控' }, { id: 'p2', name: '辅机' }], onOpenPlc: () => {} }}
       onDelete={() => {}} onRename={() => {}} onOpen={() => {}} onRevealProject={() => {}} onClone={() => {}}>
       <span>当前工作区的两份点表</span>
     </ProjectHome>
@@ -104,15 +105,14 @@ it('shows the empty project entry and ignores late assemblies from the previousl
     expect(url.endsWith(second)).toBe(true)
     return Promise.resolve(Response.json({ items: [] }))
   }))
-  const view = render(<Example name="包装线" simulations={[]} workspaceId={first} />)
-  openGroup('运动与仿真')
+  const view = render(<Example name="包装线" simulations={[assembly]} workspaceId={first} />)
   fireEvent.click(screen.getByRole('button', { name: /虚拟调试\s*0/ }))
   expect(resolveFirst).toBeDefined()
-  view.rerender(<Example name="灌装线" simulations={[]} workspaceId={second} />)
+  view.rerender(<Example name="灌装线" simulations={[assembly]} workspaceId={second} />)
   expect(await screen.findByText('当前项目暂无已保存装配。')).toBeTruthy()
   await act(async () => resolveFirst?.(Response.json({ items: [{ id: 'old', name: '旧项目装配', count: 1, revision: 1 }] })))
   expect(screen.queryByText('旧项目装配')).toBeNull()
-  expect(screen.getByText(/新建项目 → 调试与仿真/)).toBeTruthy()
+  expect(screen.getByText(/添加工程 → 3D 仿真/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: '新建仿真' })).toBeNull()
 })
 
@@ -136,8 +136,7 @@ it('confirms a scoped assembly deletion and refreshes a stale revision before re
     return Response.json({deleted:id})
   })
   vi.stubGlobal('fetch',request)
-  render(<Example name="包装线" simulations={[]} workspaceId={workspaceId} />)
-  openGroup('运动与仿真')
+  render(<Example name="包装线" simulations={[assembly]} workspaceId={workspaceId} />)
   fireEvent.click(screen.getByRole('button',{name:/虚拟调试\s*0/}))
   const remove=()=>screen.findByRole('button',{name:'删除场景 '+name})
   fireEvent.click(await remove())

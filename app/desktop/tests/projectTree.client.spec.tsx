@@ -82,7 +82,7 @@ it('opens real project entries from the overview even when IDs overlap between t
   }
 })
 
-it('has one creation page with native actions and passes the group folder to the project wizard', async () => {
+it('creates projects only and passes the group folder to the project wizard', async () => {
   const hub = fixture()
   render(<ProjectContext.Provider value={hub}><ProjectHome workspaceName={active.name} projects={[]} loading={false}
     onOpen={() => {}} onDelete={() => {}} onRename={() => {}} onRevealProject={() => {}} onClone={() => {}} />
@@ -90,81 +90,46 @@ it('has one creation page with native actions and passes the group folder to the
   expect(await screen.findByText('项目保存到 E:/工厂')).toBeTruthy()
   expect(screen.queryByText('软件模板')).toBeNull()
   expect(screen.queryByText('工程模板')).toBeNull()
-  for (const [name, kind] of [['触摸屏工程', 'hmi'], ['PLC 工程', 'plc']]) {
-    fireEvent.click(screen.getByRole('button', { name, exact: true }))
-    expect(hub.create).toHaveBeenCalledWith(kind)
+  for (const name of ['触摸屏工程', 'PLC 工程', '导入原厂画面', '调试与仿真', '3D 仿真', 'PID 调参', '运动规划']) {
+    expect(screen.queryByRole('button', { name })).toBeNull()
   }
-  expect(screen.queryByRole('button', { name: '仿真工程' })).toBeNull()
 })
 
-it('targets the selected automation project and keeps standalone simulation separate from support and folder projects', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ valid: true, products: ['plc'] })))
+it('creates a blank project in the chosen workspace after a name is given', () => {
   const hub = fixture()
-  hub.startEngineering = vi.fn()
-  hub.tree.selected = { ...tree[1]!, projects: [
-    active, { ...plain('S','S'), supportId:'S', projectOnly:true }, { ...plain('P','P'), projectOnly:true },
-    { ...plain('D','D'), available:false },
-  ] }
+  hub.createProject = vi.fn()
   render(<ProjectContext.Provider value={hub}><ProjectHome workspaceName={active.name} projects={[]} loading={false}
     onOpen={() => {}} onDelete={() => {}} onRename={() => {}} onRevealProject={() => {}} onClone={() => {}} />
   </ProjectContext.Provider>)
-  const add = within(screen.getByRole('group', { name: '添加到「' + active.name + '」' }))
-  for (const label of ['3D 仿真', 'PID 调参', '凸轮曲线', '运动规划', '时序图', '步序']) expect(add.getByRole('button', { name: label })).toBeTruthy()
-  fireEvent.click(add.getByRole('button', { name: 'PID 调参' }))
-  expect(within(screen.getByRole('group', { name: '调试类型' })).getByRole('button', { name: 'PID 调参' }).getAttribute('aria-pressed')).toBe('true')
-  fireEvent.click(screen.getByRole('button', { name: '调试与仿真' }))
-  const target = screen.getByRole('combobox', { name: '所属项目' }) as HTMLSelectElement
-  expect(Array.from(target.options, o => o.value)).toEqual([active.id,'new'])
-  await waitFor(() => expect((screen.getByRole('button', { name: '新建 3D 仿真' }) as HTMLButtonElement).disabled).toBe(false))
-  for (const [label, kind] of [['3D 仿真','sim'], ['PID 调参','pid'], ['步序','sequence'], ['时序图','timing'], ['运动规划','motion'], ['凸轮曲线','cam']] as const) {
-    const pick = within(screen.getByRole('group', { name: '调试类型' }))
-    fireEvent.click(pick.getByRole('button',{ name: label, exact: true }))
-    fireEvent.click(screen.getByRole('button',{name: new RegExp('^新建 *' + label + '$')}))
-    expect(hub.startEngineering).toHaveBeenLastCalledWith(kind, { row: active }, kind === 'motion' ? 'point' : undefined)
-  }
-  fireEvent.click(screen.getByRole('button',{ name:/^3D 仿真/ }))
-  fireEvent.click(screen.getByRole('radio', { name: '从空白装配开始' }))
-  fireEvent.click(screen.getByRole('button', { name: '开始 3D 搭建' }))
-  expect(hub.startEngineering).toHaveBeenLastCalledWith('design', { row: active }, undefined)
-  fireEvent.change(target,{ target:{ value:'new' } })
-  const next = screen.getByRole('button',{ name:'创建项目并继续' }) as HTMLButtonElement
-  expect(next.disabled).toBe(true)
-  fireEvent.change(screen.getByRole('textbox', { name: '独立项目名称' }), { target:{ value:' 测试线 ' } })
-  fireEvent.click(next)
-  expect(hub.startEngineering).toHaveBeenLastCalledWith('design', { name:'测试线',parent:'E:/工厂' }, undefined)
+  fireEvent.click(screen.getByRole('button', { name: '空白项目' }))
+  const submit = screen.getByRole('button', { name: '创建并打开' })
+  fireEvent.click(submit)
+  expect(screen.getByRole('alert').textContent).toBe('请填写项目名称。')
+  expect(hub.createProject).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByRole('textbox', { name: '空白项目名称' }), { target: { value: ' 测试线 ' } })
+  fireEvent.click(submit)
+  expect(hub.createProject).toHaveBeenCalledWith('测试线', 'E:/工厂')
 })
 
-it('offers direct project motion with an empty inventory and opens both non-file starts from the wizard', async () => {
+it('shows motion and simulation pages once the project has such files', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ valid: true, products: ['hmi'] })))
   const hub = fixture()
   hub.inventory = { ...hub.inventory, items: [] }
   hub.openMotion = vi.fn()
-  hub.startEngineering = vi.fn()
   const projectHome = (page: 'overview' | 'templates') => <ProjectContext.Provider value={{ ...hub, page }}>
     <ProjectHome workspaceName={active.name} projects={[]} loading={false}
     onOpen={() => {}} onDelete={() => {}} onRename={() => {}} onRevealProject={() => {}} onClone={() => {}} />
   </ProjectContext.Provider>
   const view = render(projectHome('overview'))
-  fireEvent.click(screen.getByRole('button', { name: '运动与仿真', expanded: false }))
+  expect(screen.queryByRole('button', { name: '运动与仿真' })).toBeNull()
+  hub.inventory = { ...hub.inventory, items: [{ kind: 'sim', id: 's', name: '工站', detail: '', location: '' }] }
+  view.rerender(projectHome('overview'))
+  expect(screen.getByRole('button', { name: /虚拟调试/ })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '运动规划' })).toBeNull()
+  hub.inventory = { ...hub.inventory, items: [{ kind: 'motion', id: 'm', name: '取放', detail: '', location: '' }] }
+  view.rerender(projectHome('overview'))
+  expect(screen.queryByRole('button', { name: /虚拟调试/ })).toBeNull()
   const projectTools = within(screen.getByRole('list', { name: '运动与仿真' }))
   fireEvent.click(projectTools.getByRole('button', { name: '运动规划' }))
   expect(hub.openMotion).toHaveBeenCalledOnce()
-
-  view.rerender(projectHome('templates'))
-  fireEvent.click(screen.getByRole('button', { name: '调试与仿真' }))
-  const choices = within(screen.getByRole('group', { name: '调试类型' }))
-  fireEvent.click(choices.getByRole('button', { name: '运动规划' }))
-  const starts = within(screen.getByRole('group', { name: '运动规划起点' }))
-  expect((starts.getByRole('radio', { name: '点到点' }) as HTMLInputElement).checked).toBe(true)
-  expect((screen.getByRole('button', { name: '新建运动规划' }) as HTMLButtonElement).disabled).toBe(true)
-  fireEvent.click(starts.getByRole('radio', { name: '平面轨迹' }))
-  fireEvent.click(screen.getByRole('button', { name: '打开平面轨迹' }))
-  expect(hub.startEngineering).toHaveBeenLastCalledWith('motion', { row: active }, 'path')
-
-  fireEvent.change(screen.getByRole('combobox', { name: '所属项目' }), { target: { value: 'new' } })
-  fireEvent.change(screen.getByRole('textbox', { name: '独立项目名称' }), { target: { value: ' 协同项目 ' } })
-  fireEvent.click(starts.getByRole('radio', { name: '多轴协同' }))
-  fireEvent.click(screen.getByRole('button', { name: '创建项目并继续' }))
-  expect(hub.startEngineering).toHaveBeenLastCalledWith('motion', { name: '协同项目', parent: 'E:/工厂' }, 'axes')
-  await screen.findByRole('radio', { name: '多轴协同', checked: true })
 })

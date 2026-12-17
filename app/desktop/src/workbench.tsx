@@ -113,7 +113,7 @@ export function createDesktopWorkbench(onSettings: () => void, onAgentSetup: () 
       const previous = zoom.getSnapshot()
       if (previous.percent !== percent || previous.fit !== fit) zoom.set({ percent, fit })
     },
-    exportTasks: exports.tasks, downloadUrl: exports.downloadUrl, retryExport: exports.retry,
+    exportTasks: exports.tasks, downloadUrl: exports.downloadUrl, retryExport: exports.retry, revealExport: exports.reveal,
   }))
   const variables = bindHooks(variableViewBindings(workbench))
   const disposers = [

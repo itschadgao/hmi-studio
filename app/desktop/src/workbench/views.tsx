@@ -35,6 +35,7 @@ interface ViewResources {
   readonly exportTasks: Observable<readonly ExportTask[]>
   readonly downloadUrl: (job: Job) => string
   readonly retryExport: (jobId: string) => void
+  readonly revealExport: (job: Job) => void
 }
 interface BuiltinInjected {
   readonly hooks: {
@@ -54,6 +55,7 @@ interface BuiltinInjected {
   readonly publishZoom: ViewResources['publishZoom']
   readonly downloadUrl: ViewResources['downloadUrl']
   readonly retryExport: ViewResources['retryExport']
+  readonly revealExport: ViewResources['revealExport']
 }
 type Injected = HookProps<BuiltinInjected>
 
@@ -114,10 +116,10 @@ export function Problems({ usePublicWorkbench, locate }: Injected) {
   </li>)}</ul>
 }
 
-export function Output({ useExportTasks, downloadUrl, retryExport }: Injected) {
+export function Output({ useExportTasks, downloadUrl, retryExport, revealExport }: Injected) {
   const tasks = useExportTasks(value => value)
   if (!tasks.length) return <p className={styles.panelEmpty}>{hmiText.emptyOutput}</p>
-  return <ExportOutput tasks={tasks} downloadUrl={downloadUrl} labels={hmiText.exportOutput} onRetry={retryExport} />
+  return <ExportOutput tasks={tasks} downloadUrl={downloadUrl} labels={hmiText.exportOutput} onRetry={retryExport} onReveal={revealExport} />
 }
 export function ConnectionStatus({ useControllerState }: Injected) {
   const { project, liveConnected } = useControllerState(value => value)
@@ -141,6 +143,6 @@ export function builtinViewBindings(workbench: HmiWorkbenchService,
     hooks: { controllerState: internal, publicWorkbench: workbench, icons: stage.icons, exportTasks: stage.exportTasks },
     run: workbench.runCommand, registerCommand, select: workbench.select, setPage: workbench.setPage, locate: workbench.locate,
     commandAccess: stage.commandAccess, fallback: stage.fallback, warnMissing: stage.warnMissing, downloadUrl: stage.downloadUrl, publishZoom: stage.publishZoom,
-    retryExport: stage.retryExport,
+    retryExport: stage.retryExport, revealExport: stage.revealExport,
   }
 }

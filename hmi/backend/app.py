@@ -24,7 +24,7 @@ from .events import project_events
 from .live_sync import LiveSync
 from .bridge import NativeFailure
 from .runtime import RESOURCE_ROOT,DATA_ROOT,PORT,VERSION
-from . import mcgs_import, weintek, flexem_export
+from . import engineering_folders, mcgs_import, weintek, flexem_export
 from . import siemens
 from .ai_edits import create_router as ai_edit_router
 from .editor_context import create_router as editor_context_router
@@ -241,7 +241,9 @@ def list_projects():return active_store().list()
 def create_project(project:Project):
     if project.nativeSource or project.platform_id == 'weintek':
         raise HTTPException(422,'请通过对应的原生工程导入入口创建此类工程')
-    return active_store().save(project,create=True)
+    saved = active_store().save(project,create=True)
+    engineering_folders.attempt(active_store().root, "HMI", saved.id, saved.name)
+    return saved
 
 @app.get("/api/projects/{ident}")
 def load_project(ident:str):
@@ -264,6 +266,8 @@ def save_project(ident:str,project:Project):
                 adapter.change_spec(adapter.import_folder(active_store().root, ident), project)
             saved = active_store().save(project)
             siemens.connections.on_saved(active_store(), saved)
+            if saved.name != previous.name:
+                engineering_folders.attempt(active_store().root, "HMI", saved.id, saved.name)
             return saved
         except Conflict as e:raise HTTPException(409,str(e))
         except (FileNotFoundError, ValueError) as e:raise HTTPException(422,str(e))
@@ -379,6 +383,12 @@ def run_export(ident, project, root=None):
         else:
             receipt = offline.export(project, target)
         meta.update(status="succeeded",validation=receipt,download=f"/api/exports/{ident}/download")
+        try:
+            meta["saved"] = str(engineering_folders.publish(root, project.id, project.name,
+                                                            target / ("project" + receipt.get("extension", ".mcp"))))
+        except (OSError, ValueError) as error:
+            # The export itself is fine and can still be downloaded.
+            meta["savedError"] = "未能放入工程文件夹：" + str(error)
     except Exception as e:meta.update(status="failed",error=str(e))
     meta["logs"].append(meta["status"])
     meta["finished"]=datetime.now(timezone.utc).isoformat()
@@ -569,6 +579,7 @@ def delete_project(ident: str):
                     if link.busy or link.state in ('connected', 'syncing'):
                         raise ValueError('工程正在连接博途，请先断开后再删除')
             dispose_project(target_store, ident)
+            engineering_folders.forget(target_store.root, "HMI", ident)
             return {'ok': True}
         except (OSError, ValueError) as error:
             raise HTTPException(409, '无法删除工程：' + str(error)) from error
@@ -579,7 +590,9 @@ def copy_project(ident: str):
         project = load_project(ident).model_copy(deep=True)
         from .project_delete import clone_project
         try:
-            return clone_project(active_store(), project)
+            copy = clone_project(active_store(), project)
+            engineering_folders.attempt(active_store().root, "HMI", copy.id, copy.name)
+            return copy
         except (OSError, ValueError) as error:
             raise HTTPException(422, str(error)) from error
 
@@ -595,7 +608,27 @@ def reveal_directory(path):
 @app.post('/api/projects/{ident}/reveal')
 def reveal_project(ident: str):
     project = load_project(ident)
-    return reveal_directory(active_store().path_for(ident, project.nativeSource).parent)
+    try:
+        return reveal_directory(engineering_folders.ensure(active_store().root, "HMI", ident, project.name))
+    except (OSError, ValueError) as error:
+        raise HTTPException(409, '无法打开工程文件夹：' + str(error)) from error
+
+
+@app.post('/api/engineering-folders/reveal')
+def reveal_engineering():
+    """Every PLC and HMI project gets its folder first, so older projects show up complete."""
+    target = active_store()
+    try:
+        for row in target.list():
+            engineering_folders.ensure(target.root, "HMI", row["id"], row["name"])
+        for meta in (target.root / plc_module.PROJECTS).glob("*/project.json"):
+            data = plc_module.read_project(meta.parent)
+            engineering_folders.ensure(target.root, "PLC", data["id"], data["name"])
+        folder = engineering_folders.root_of(target.root)
+        folder.mkdir(exist_ok=True)
+    except (OSError, ValueError, KeyError) as error:
+        raise HTTPException(409, '无法准备工程文件夹：' + str(error)) from error
+    return reveal_directory(folder)
 
 
 @app.post('/api/workspaces/{identity}/reveal')

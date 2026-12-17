@@ -25,9 +25,8 @@ export const editorViews = {
 } as const
 export type EditorKind = keyof typeof editorViews
 export type EngineeringKind = EditorKind | 'sim' | 'design'
-/** Order shared by every place that offers a new simulation or calculation file. */
-export const engineeringKinds = ['sim', 'pid', 'cam', 'motion', 'timing', 'sequence'] as const satisfies readonly EngineeringKind[]
-export type EngineeringTarget = { row: ProjectRow } | { name: string; parent: string }
+/** Order of the simulation and calculation files in the project menu. */
+export const engineeringKinds = ['sim', 'design', 'pid', 'cam', 'motion', 'timing', 'sequence'] as const satisfies readonly EngineeringKind[]
 export function isEditor(kind: ItemKind): kind is EditorKind {
   return Object.hasOwn(editorViews, kind)
 }
@@ -41,7 +40,8 @@ export const itemTypes = {
 export type ItemKind = keyof typeof itemTypes
 export type Item = { kind: ItemKind; id: string; name: string; detail: string; location: string; directory?: string; missing?: boolean }
 export type CreateKind = 'hmi' | 'plc' | 'import'
-export type TreeAction = { kind: 'hmi' | 'plc'; id?: string; workspace: string }
+export type AddKind = CreateKind | EngineeringKind
+export type TreeAction = { kind: 'hmi' | 'plc'; id?: string; workspace: string; create?: CreateKind }
 
 export const projectKey = (row: ProjectRow) => row.project ? projectSelection(row.project) : row.id
 export const rowLabel = (row: ProjectRow) => row.id === 'local' ? '本机项目' : row.name
@@ -107,6 +107,13 @@ export function useGroups(rows: ProjectRow[], row: ProjectRow | undefined, setEr
 export type Groups = ReturnType<typeof useGroups>
 
 /** Folders from the project configuration are source files. Only engineering data can be deleted here. */
+/** PLC and HMI projects have a folder under 工程 that can go to the customer. Simulations stay internal. */
+export const hasDeliverables = (item: Item) => canDeleteItem(item) && (item.kind === 'hmi' || item.kind === 'plc')
+
+export const revealDeliverables = (row: ProjectRow, item?: Item): Promise<unknown> =>
+  !item ? hmiFetch('/engineering-folders/reveal?workspaceId=' + encodeURIComponent(row.id), 'POST')
+    : item.kind === 'plc' ? createPlcProjectsApi(row.id).reveal(item.id) : createHmiApi(row.id).revealProject(item.id)
+
 export const canDeleteItem = (item: Item) => !item.directory && !item.missing
 
 const itemApis = {

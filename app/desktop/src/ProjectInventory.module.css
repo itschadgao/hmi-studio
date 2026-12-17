@@ -1,5 +1,5 @@
 .box { border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-lg); margin-bottom: 16px; overflow: hidden; }
-.top, .filters, .row, .actions, .actions button { display: flex; align-items: center; gap: 10px; }
+.top, .filters, .row { display: flex; align-items: center; gap: 10px; }
 .top { flex-wrap: wrap; min-height: 32px; }
 .box .top { padding: 10px 14px 4px; }
 .top strong { font-size: var(--studio-text-title3); }
@@ -7,13 +7,13 @@
 .top small { min-width: 0; flex: 1; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 .top > button:first-of-type, .top input { margin-left: auto; }
 .filters { flex-wrap: wrap; padding: 6px 12px 12px; gap: 5px; }
-.filters button, .actions button, .row {
+.filters button, .row {
   font: inherit; color: inherit; padding: 6px 9px; border: 0; border-radius: var(--studio-radius-md);
   background: transparent; cursor: pointer; text-align: left; min-width: 0;
 }
 .filters button { font-size: var(--studio-text-footnote); }
 .filters span { font-variant-numeric: tabular-nums; margin-left: 3px; opacity: .75; }
-.filters button:hover, .actions button:hover, .row:enabled:hover { background: var(--studio-alias-interactive-bg-hover); }
+.filters button:hover, .row:enabled:hover { background: var(--studio-alias-interactive-bg-hover); }
 .filters [aria-pressed=true] { color: var(--studio-specific-hmi-accent); background: var(--studio-specific-hmi-accent-soft); font-weight: 600; }
 .list { min-width: 0; }
 .line { display: flex; align-items: center; border-top: 1px solid var(--studio-alias-border-l2); }
@@ -96,7 +96,3 @@
 @container (max-width: 380px) {
   .workspace { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
-.add { display: grid; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--studio-alias-bg-layer-2); border: 1px solid var(--studio-alias-border-l2); }
-.actions { gap: 6px; flex-wrap: wrap; }
-.actions strong { overflow-wrap: anywhere; margin-right: 8px; min-width: 9em; max-width: 100%; }
-.actions button { gap: 6px; padding: 5px 8px; border: 1px solid var(--studio-alias-border-l2); background: var(--studio-alias-bg-layer-1); }

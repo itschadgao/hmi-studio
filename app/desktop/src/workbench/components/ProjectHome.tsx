@@ -5,7 +5,7 @@ import { globalPage, directoryPage, type ProjectPage } from '../../projectCatalo
 import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { GridList, GridListItem } from 'react-aria-components'
 import {
-  IconChecklistOutlineRegular, IconEllipsisOutlineRegular, IconLayersOutlineRegular, IconPlusOutlineRegular, IconSearchOutlineRegular, Menu,
+  IconChecklistOutlineRegular, IconChevronRightOutlineRegular, IconEllipsisOutlineRegular, IconLayersOutlineRegular, IconPlusOutlineRegular, IconSearchOutlineRegular, Menu,
 } from '../../ui-primitives.ts'
 import { TextSearchIndex } from '../../ui/text-search.ts'
 import { DataTable, KitButton, TextField } from '../../ui-kit/index.tsx'
@@ -16,7 +16,7 @@ import { hmiText } from '../locale.ts'
 import { TemplateThumbnail } from './TemplateThumbnail.tsx'
 import styles from './ProjectHome.module.css'
 
-export interface HomeProject { id: string; workspaceId: string; name: string; platform: string; pageCount: number; modifiedAt: number; platformMark?: string }
+export interface HomeProject { id: string; workspaceId: string; name: string; platform: string; pageCount: number; modifiedAt: number; platformMark?: string; exportable?: boolean }
 export interface ProjectHomeProps {
   workspaceName: string
   projects: readonly HomeProject[]
@@ -26,6 +26,8 @@ export interface ProjectHomeProps {
   onRename(project: HomeProject): void
   onClone(project: HomeProject): void
   onRevealProject(project: HomeProject): void
+  /** Opens the project and starts its export; omitted hides the menu item. */
+  onExport?(project: HomeProject): void
   /** Starts the new-project flow; omitted hides the header action. */
   onCreate?(): void
   /** Starts the vendor import flow; omitted hides the header action. */
@@ -33,7 +35,8 @@ export interface ProjectHomeProps {
   /** Loads a full project for its first-screen thumbnail; omitted shows the platform mark instead. */
   loadPreview?(project: HomeProject): Promise<Project>
   /** Adds PLC projects to the source list; omitted shows HMI projects only. */
-  kinds?: { active: HomeKind; plcCount: number | null; onChange(kind: HomeKind): void }
+  kinds?: { active: HomeKind; plcProjects: readonly { id: string; name: string }[] | null
+    onOpenPlc(id: string): void; onChange(kind: HomeKind): void }
   /** Header actions while PLC projects are shown. */
   plcToolbar?: ReactNode
   /** PLC project list, shown in place of the HMI projects; a function receives the search text. */
@@ -88,7 +91,6 @@ export function ProjectHome(props: ProjectHomeProps) {
     : global || project || directoryPage(hub.page) || hub.page === 'assistant' || hub.page === 'devices' || hub.page === 'connections' || hub.page === 'overview' || hub.page === 'prompts')
     ? hub.page : hub?.projectOnly ? 'overview' : null
   const [query, setQuery] = useState('')
-  const [platform, setPlatform] = useState('')
   const [view, setView] = useState<HomeView>(readView)
   const [sort, setSort] = useState<{ column: string | number; direction: 'ascending' | 'descending' }>()
   const [menu, setMenu] = useState<{ project: HomeProject; x: number; y: number } | null>(null)
@@ -102,16 +104,6 @@ export function ProjectHome(props: ProjectHomeProps) {
     }
     return matches.map<Row>(project => ({ id: project.workspaceId + ':' + project.id, name: project.name, project }))
   }, [props.projects, query, sort, view])
-  // Platforms present in this workspace, each with its project count and mark.
-  const platforms = useMemo(() => {
-    const found = new Map<string, { count: number; mark: string }>()
-    for (const project of props.projects) {
-      const entry = found.get(project.platform)
-      if (entry) entry.count++
-      else found.set(project.platform, { count: 1, mark: markOf(project) })
-    }
-    return [...found].sort((a, b) => a[0].localeCompare(b[0]))
-  }, [props.projects])
 
   function chooseView(next: HomeView) {
     setView(next)
@@ -131,25 +123,47 @@ export function ProjectHome(props: ProjectHomeProps) {
     </KitButton>
 
   const plcShown = props.kinds?.active === 'plc'
-  const shownPlatform = platforms.some(([name]) => name === platform) ? platform : ''
-  const visible = shownPlatform ? rows.filter(row => row.project.platform === shownPlatform) : rows
   const hmiTotal = props.loading ? null : props.projects.length
-  const plcTotal = props.kinds ? props.kinds.plcCount : null
+  const plcTotal = props.kinds?.plcProjects?.length ?? null
   const simTotal = simulation && hub?.inventory && !hub.inventory.loading && !hub.inventory.simulationError
     ? hub.inventory.items.filter(item => item.kind === 'sim').length : null
-  const choose = (kind: HomeKind, nextPlatform = '') => {
+  const choose = (kind: HomeKind) => {
     if (hub?.busy) return
     hub?.setPage(null)
-    setPlatform(nextPlatform)
     if (props.kinds && kind !== props.kinds.active) props.kinds.onChange(kind)
   }
   const navItem = (key: string, label: string, count: number | null, current: boolean, onPress: () => void, icon: ReactNode) =>
     <li key={key}><button type="button" aria-current={current || undefined} disabled={hub?.busy} onClick={onPress}>
       {icon}<span>{label}</span>{count !== null && <small>{count}</small>}
     </button></li>
-  const paneTitle = plcShown ? 'PLC 工程' : shownPlatform || '画面工程'
-  const paneCount = plcShown ? plcTotal
-    : hmiTotal === null ? null : shownPlatform ? platforms.find(([name]) => name === shownPlatform)![1].count : hmiTotal
+  // Every project of a kind sits under its "all" entry. The tree row and this one share the same guarded opening.
+  const openChild = (kind: HomeKind, id: string, fallback: () => void) => {
+    const item = hub?.inventory?.items.find(item => item.kind === kind && item.id === id)
+    if (item) hub!.onItem(item)
+    else fallback()
+  }
+  const projectGroup = (kind: HomeKind, label: string, count: number | null, icon: ReactNode,
+    children: readonly { id: string; name: string; hint?: string; open(): void }[]) => {
+    const open = groups.isOpen(kind)
+    const current = !page && (kind === 'plc') === plcShown
+    return <li key={kind}>
+      <div className={styles.navParent}>
+        <button type="button" aria-current={current || undefined} disabled={hub?.busy} onClick={() => choose(kind)}>
+          {icon}<span>{label}</span>{count !== null && <small>{count}</small>}
+        </button>
+        {children.length > 0 && <button type="button" className={styles.navToggle} aria-expanded={open}
+          aria-label={(open ? '收起' : '展开') + (kind === 'plc' ? ' PLC ' : '画面') + '列表'} onClick={() => groups.toggle(kind)}>
+          <IconChevronRightOutlineRegular size={14} aria-hidden="true" />
+        </button>}
+      </div>
+      {children.length > 0 && <ul className={styles.navChildren} aria-label={label + '列表'} hidden={!open}>
+        {children.map(child => <li key={child.id}><button type="button" title={[child.name, child.hint].filter(Boolean).join(' · ')}
+          disabled={hub?.busy} onClick={() => openChild(kind, child.id, child.open)}><span>{child.name}</span></button></li>)}
+      </ul>}
+    </li>
+  }
+  const paneTitle = plcShown ? 'PLC 工程' : '画面工程'
+  const paneCount = plcShown ? plcTotal : hmiTotal
   const summary = [
     hmiTotal === null ? '' : `${hmiTotal} 个画面工程`,
     plcTotal === null ? '' : `${plcTotal} 个 PLC 工程`,
@@ -162,11 +176,15 @@ export function ProjectHome(props: ProjectHomeProps) {
     () => hub?.setPage(name), <SectionIcon page={name} />)
   const sharedItem = (group: typeof pageGroups[keyof typeof pageGroups]) => navItem(group.label, group.label, null, pageGroup(page) === group,
     () => hub?.setPage(group.pages[0]!), <SectionIcon page={group.pages[0]!} />)
-  const motionKinds = ['sim', 'design', 'pid', 'timing', 'sequence', 'cam', 'motion']
+  // A simulation page appears once the project holds something for it. Read errors keep it reachable.
+  const inventory = hub?.inventory
+  const has = (...kinds: string[]) => !!inventory?.items.some(item => kinds.includes(item.kind))
+  const motionShown = has('motion')
+  const simulationShown = page === 'simulation' || has('sim', 'design') || !!inventory?.pending?.length || !!inventory?.simulationError
   // File and collaboration tools are the main content of software and document projects only.
   const automation = !hub?.projectOnly
   const groups = useNavGroups(automation ? 'automation' : 'software', page, {
-    motion: !!hub?.inventory?.items.some(item => motionKinds.includes(item.kind)), files: !automation, team: !automation,
+    hmi: true, plc: true, motion: true, files: !automation, team: !automation,
   })
   const fullPage = global || hub?.tree?.localInactive
   const heading = hub?.row ? rowLabel(hub.row) : props.workspaceName
@@ -180,20 +198,19 @@ export function ProjectHome(props: ProjectHomeProps) {
         </>}</ul>}
         {!hub?.projectOnly && <>
         <ul aria-label="画面工程">
-          {navItem('all', '全部画面工程', hmiTotal, !page && !plcShown && !shownPlatform, () => choose('hmi'), <IconLayersOutlineRegular size={16} />)}
-          {platforms.length > 1 && platforms.map(([name, { count, mark }]) =>
-            navItem(name, name, count, !page && !plcShown && shownPlatform === name, () => choose('hmi', name),
-              <span className={styles.navMark} aria-hidden="true">{mark}</span>))}
+          {projectGroup('hmi', '全部画面工程', hmiTotal, <IconLayersOutlineRegular size={16} />,
+            props.projects.map(item => ({ id: item.id, name: item.name, hint: item.platform, open: () => props.onOpen(item) })))}
         </ul>
         {props.kinds && <>
           <ul aria-label="PLC 工程">
-            {navItem('plc', '全部 PLC 工程', plcTotal, !page && plcShown, () => choose('plc'), <IconChecklistOutlineRegular size={16} />)}
+            {projectGroup('plc', '全部 PLC 工程', plcTotal, <IconChecklistOutlineRegular size={16} />,
+              (props.kinds.plcProjects ?? []).map(item => ({ id: item.id, name: item.name, open: () => props.kinds!.onOpenPlc(item.id) })))}
           </ul>
         </>}
-        {simulation && <>
+        {simulation && (motionShown || simulationShown) && <>
           <NavGroup id="motion" label="运动与仿真" groups={groups}>
-            {navItem('motion', '运动规划', null, false, () => hub?.openMotion(), <IconMotionPath />)}
-            {navItem('simulation', sectionNames.simulation, simTotal, page === 'simulation',
+            {motionShown && navItem('motion', '运动规划', null, false, () => hub?.openMotion(), <IconMotionPath />)}
+            {simulationShown && navItem('simulation', sectionNames.simulation, simTotal, page === 'simulation',
               () => hub?.setPage('simulation'), <SectionIcon page="simulation" />)}
           </NavGroup>
         </>}
@@ -236,12 +253,12 @@ export function ProjectHome(props: ProjectHomeProps) {
             {(['grid', 'list'] as const).map(id => <button key={id} type="button" role="radio" aria-checked={view === id}
               onClick={() => chooseView(id)}>{id === 'grid' ? '网格' : '列表'}</button>)}
           </div>}
-          {!plcShown && query.trim() && paneCount !== null && <span className={styles.shown}>{visible.length} / {paneCount}</span>}
+          {!plcShown && query.trim() && paneCount !== null && <span className={styles.shown}>{rows.length} / {paneCount}</span>}
         </div>
         <div className={styles.detailScroll} data-flush={plcShown || view === 'list' || undefined}>
           {plcShown ? (typeof props.children === 'function' ? props.children(query) : props.children)
             : props.loading ? <p className={styles.status} role="status">{t.loading}</p>
-            : !visible.length ? (query.trim() ? <p className={styles.status} role="status">{t.noResults}</p>
+            : !rows.length ? (query.trim() ? <p className={styles.status} role="status">{t.noResults}</p>
               : <div className={styles.empty}>
                 <div className={styles.emptyArt} aria-hidden="true"><span /></div>
                 <strong>{t.empty}</strong><p>{t.hint}</p>
@@ -249,7 +266,7 @@ export function ProjectHome(props: ProjectHomeProps) {
                   <IconPlusOutlineRegular size={14} />{t.create}
                 </KitButton>}
               </div>)
-            : view === 'grid' ? <GridList aria-label={t.name} layout="grid" items={visible} className={styles.gallery ?? ''}
+            : view === 'grid' ? <GridList aria-label={t.name} layout="grid" items={rows} className={styles.gallery ?? ''}
                 onAction={key => withProject(String(key), props.onOpen)}>
                 {row => <GridListItem id={row.id} textValue={row.name} className={styles.card ?? ''}>
                   <ProjectPreview project={row.project} load={props.loadPreview} />
@@ -261,7 +278,7 @@ export function ProjectHome(props: ProjectHomeProps) {
                   {moreButton(row.project, styles.cardMore)}
                 </GridListItem>}
               </GridList>
-            : <DataTable ariaLabel={t.name} rows={visible} onRowAction={key => withProject(key, props.onOpen)}
+            : <DataTable ariaLabel={t.name} rows={rows} onRowAction={key => withProject(key, props.onOpen)}
                 {...(sort ? { sortDescriptor: sort } : {})} onSortChange={setSort} columns={[
                   { key: 'name', label: t.name, allowsSorting: true, render: ({ project }) => <span className={styles.projectName}>
                     <span className={styles.platformMark} aria-hidden="true">{markOf(project)}</span>
@@ -283,12 +300,14 @@ export function ProjectHome(props: ProjectHomeProps) {
         { id: 'open', label: t.open },
         { type: 'separator', id: 'open-separator' },
         { id: 'rename', label: t.rename }, { id: 'clone', label: t.clone }, { id: 'reveal', label: t.reveal },
+        ...(props.onExport && menu.project.exportable ? [{ id: 'export', label: '导出…' }] : []),
         { type: 'separator', id: 'danger-separator' },
         { id: 'delete', label: hmiText.shell.deleteProject, danger: true },
       ]} onSelect={action => {
         const { project } = menu
         setMenu(null)
         if (action === 'open') props.onOpen(project)
+        if (action === 'export') props.onExport?.(project)
         if (action === 'rename') props.onRename(project)
         if (action === 'clone') props.onClone(project)
         if (action === 'reveal') props.onRevealProject(project)

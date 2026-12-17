@@ -14,6 +14,7 @@
 - [隔离预览](启动-Tauri预览.cmd)使用测试目录和测试端口。
 - [hmi-mcp.cmd](hmi-mcp.cmd)可从本机命令行启动 MCP。Agent 客户端可以复制窗口「MCP 接入」的配置。 [接入手册](../docs/manuals/MCP接入.md)
 - 离线授权见 [内核运维](../hmi/README.md#客户离线授权签发)。原厂资源维护工具在 [hmi/scripts/](../hmi/scripts/)。
+- [check-fb-translation.py](check-fb-translation.py) 核对第三方功能块译稿：代码未改动、中文注释齐全、两个平台接口一致。[翻译规范](../docs/design/第三方功能块翻译规范.md)
 - [build-setup.ps1](build-setup.ps1) 用已有 NSIS 生成 Windows x64 单文件安装程序。安装包内含 [setup-prerequisites.json](setup-prerequisites.json) 列出的 Node.js 和 Python 官方安装程序，目标机缺少时才运行。[安装版说明](../docs/manuals/安装版使用说明.md)
 - [sign-hmi-update.cjs](sign-hmi-update.cjs) 用发布电脑的独立密钥签署新安装包的更新清单，也可核验本地交付文件。[签名与发布步骤](../docs/design/GitHub发布与自动更新.md#发布电脑的操作)
 - [build-portable.ps1](build-portable.ps1)生成免安装包到 `releases/<版本>/`。 [说明](../app/README.md#免安装包)

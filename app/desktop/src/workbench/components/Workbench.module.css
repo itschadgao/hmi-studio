@@ -1106,14 +1106,6 @@
 .canvasRegion > .stage2Toolbar .simulateToggle[aria-pressed=true] {
   color: var(--studio-specific-hmi-on-accent); background: var(--studio-specific-hmi-danger);
 }
-.exportFooter {
-  display: grid; flex: none; gap: 8px; padding: 12px; margin-top: auto;
-  border-top: .5px solid var(--hmi-stroke);
-}
-.exportTarget { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
-.exportFooter .exportButton {
-  width: 100%; height: var(--studio-control-height); gap: 6px; border: 0; border-radius: var(--studio-control-radius);
-  font: inherit; font-weight: 500; cursor: pointer;
-}
-.exportFooter > :not(span):not(.exportButton) { min-width: 0; }
+.portalLink { min-width: 0; max-width: 260px; }
+.portalLink > button { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .bar .projectMeta { gap: 6px; }

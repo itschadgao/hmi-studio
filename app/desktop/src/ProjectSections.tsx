@@ -9,11 +9,9 @@ import { deleteDesign, listDesigns, type DesignRow } from './plc/vsim/assembly/f
 import styles from './ProjectSections.module.css'
 import { CreateChoices, KindMark, ProjectInventory, GroupProjects } from './ProjectInventory.tsx'
 import { NextSteps } from './NextSteps.tsx'
-import type { EngineeringKind } from './projectTree.ts'
-import { EngineeringCreate } from './EngineeringCreate.tsx'
 import { useProjectToolsTheme } from './projectToolsTheme.ts'
 import { ProjectFiles } from './ProjectFiles.tsx'
-import { ProjectCategory, SupportForm } from './SupportProject.tsx'
+import { ProjectCategory, BlankProject, SupportForm } from './SupportProject.tsx'
 
 import { VariableContext } from './projectVariables/useVariables.ts'
 import { SourceContext } from './linkscope/source.ts'
@@ -224,7 +222,7 @@ function ProjectSimulation({ hub, workspaceId, refresh }: { hub: Management; wor
     {locked && <p className={styles.muted} role="status">{locked}。可打开已有仿真与装配。新建、保存和删除需要 IO 点表授权。</p>}
     {(inventory.pending?.length ?? 0) > 0 && <div className={styles.simLegacy}>
       <span>{inventory.pending.length} 个旧版关联的仿真尚未导入当前项目。</span>
-      <KitButton className="desktop-button" disabled={hub.busy} onClick={() => hub.setPage('overview')}>前往工程清单导入</KitButton>
+      <KitButton className="desktop-button" disabled={hub.busy} onClick={() => { hub.setPage('overview'); hub.setPicker({ kind: 'import', row: workspaceId }) }}>从本机导入</KitButton>
     </div>}
     <div className={styles.simLists}>
       <section aria-label="已保存仿真" className={styles.simGroup}>
@@ -234,7 +232,7 @@ function ProjectSimulation({ hub, workspaceId, refresh }: { hub: Management; wor
           : visibleSimulations.length ? <ul>{visibleSimulations.map(item => <li key={item.id}>
             {entry(item.name, item.detail, () => hub.onItem(item))}
           </li>)}</ul>
-          : <p className={styles.muted}>{term ? '没有匹配的仿真。' : '从左侧「＋ → 新建项目 → 调试与仿真」添加 3D 仿真。'}</p>}
+          : <p className={styles.muted}>{term ? '没有匹配的仿真。' : '在左侧项目上点右键，选择「添加工程 → 3D 仿真」。'}</p>}
       </section>
       <section aria-label="已保存装配" className={styles.simGroup}>
         <div className={styles.simGroupTitle}><h4>已保存装配</h4>{designs && <small>{designs.length} 个</small>}</div>
@@ -271,16 +269,17 @@ export function ProjectSection({ hub, page, counts }: {
   const title = line?'产线仿真':sectionNames[page]
   const group = pageGroup(page)
   const [inspection, inspect] = useState(0)
-  const [category, setCategory] = useState<'engineering' | 'support' | 'projects'>('projects')
-  const [startKind, setStartKind] = useState<EngineeringKind>('sim')
+  const [category, setCategory] = useState<'blank' | 'support' | 'projects'>('projects')
   const support = category === 'support'
-  const engineering = category === 'engineering'
+  const blank = category === 'blank'
   const chooseSupport = (value: boolean) => setCategory(value ? 'support' : 'projects')
   const hmi = !hub.projectOnly && row && !row.projectOnly
   const controls = page === 'overview'
   const source = useContext(SourceContext)
   const variables = useContext(VariableContext)
   const latest = project?.latest_handoff
+  // The summary feeds the handoff. Workspaces without a project file have no handoff page.
+  const summaryPage = page === (project ? 'handoffs' : 'folders')
   if (page === 'group') return <GroupProjects key={hub.tree.selected.id} hub={hub} />
   return <section className={styles.section} aria-label={title}>
     <div className={styles.head}>
@@ -295,6 +294,8 @@ export function ProjectSection({ hub, page, counts }: {
       {needsFolder && path && <KitButton className="desktop-button" disabled={hub.busy}
         onClick={() => hub.setPage(page === 'folders' ? 'analysis' : 'folders')}>
         {page === 'folders' ? '文件分析' : '浏览资料'}</KitButton>}
+      {summaryPage && hmi && row.id !== 'local' && <KitButton className="desktop-button" disabled={hub.busy} onClick={hub.publish}>
+        {project ? '更新调试摘要…' : '更新 PM 工程摘要…'}</KitButton>}
       {page !== 'templates' && page !== 'register' && <KitButton className="desktop-button" disabled={hub.busy} onClick={() => {
         if ((page === 'variables' || page === 'trends') && variables?.workspaceId===row?.id) void variables?.actions.refresh()
         if (page === 'sources' || page === 'trends' || page === 'variables') { if(source?.workspaceId===row?.id)void source?.actions.refresh(); return }
@@ -334,8 +335,8 @@ export function ProjectSection({ hub, page, counts }: {
         {!support && <p className={styles.muted}>选择已有项目的根目录。{hub.tree?.selected.path ? '登记后归入「' + hub.tree.selected.name + '」，文件保留原位。' : '登记后按项目所在目录归组。'}没有项目配置时可先生成规范化提示词。</p>}
       </>}
       {page === 'templates' && hub.tree && <CreateChoices hub={hub} support={support} choose={chooseSupport}
-        engineering={engineering} onEngineering={kind => { setStartKind(kind ?? 'sim'); setCategory('engineering') }} />}
-      {engineering && page === 'templates' ? <EngineeringCreate key={hub.tree.selected.id + startKind} hub={hub} initial={startKind} />
+        blank={blank} onBlank={() => setCategory('blank')} />}
+      {blank && page === 'templates' ? <BlankProject key={hub.tree.selected.id} hub={hub} />
       : support && (page === 'templates' || page === 'register') ? <SupportForm hub={hub} attach={page === 'register'} />
       : (page === 'loop' || page === 'variables') ? hmi && row.available && <Suspense fallback={<p>正在读取项目变量…</p>}>
         <VariableCenter key={row.id} workspaceId={row.id} />

@@ -106,7 +106,7 @@ export function ProjectFramework({ workspaceId, projectId, platform, locked, cha
         {preview && <StructureList preview={preview} selected={selected} onSelect={setSelected} />}
         <section className={styles.history} aria-labelledby="plc-framework-history">
           <h3 id="plc-framework-history">已生成{history?.length ? `（${history.length}）` : ''}</h3>
-          {!history?.length ? <p className={plc.muted}>还没有生成过。生成后文件在工程文件夹的 frameworks 下，每次一个子文件夹，附“导入说明.txt”。</p>
+          {!history?.length ? <p className={plc.muted}>还没有生成过。生成后文件在工程文件夹的“程序”下，每次一个子文件夹，附“导入说明.txt”。</p>
             : <table className={plc.table} aria-label="已生成的程序框架">
               <thead><tr><th>时间</th><th>模板</th><th>参数</th><th className={plc.num}>块</th><th aria-label="操作" /></tr></thead>
               <tbody>{history.map(h => <tr key={h.folder}>

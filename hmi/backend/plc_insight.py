@@ -17,7 +17,7 @@ from typing import Any, Iterable
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from . import plc
+from . import frameworks as frameworks_module, plc
 
 SIGNALS = ("DI", "DO", "AI", "AO")
 # The area a signal type normally sits in, and whether it is a bit or a word.
@@ -245,7 +245,7 @@ def overview(pid: str):
             continue
         workfiles.append(workfile_summary(name, wf, role_keys(wf)))
     frameworks = [{k: f.get(k) for k in ("template", "template_name", "platform", "values", "folder", "files", "blocks", "created_at")}
-                  for f in data.get("frameworks", []) if Path(f.get("folder", "")).is_dir()]
+                  for f in frameworks_module.frameworks_of(pid, data)]
     totals = {s: sum(w["signals"][s]["total"] for w in workfiles) for s in SIGNALS}
     return {
         "project": {k: data.get(k, "") for k in ("id", "name", "platform", "platform_version", "cpu", "address", "station",

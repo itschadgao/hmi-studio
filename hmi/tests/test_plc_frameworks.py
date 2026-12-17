@@ -131,7 +131,7 @@ class FrameworkTests(unittest.TestCase):
         made = self.client.post(f'/api/plc/projects/{pid}/frameworks', json={'template': 'standard', 'values': {'motors': 1, 'valves': 0}})
         self.assertEqual(made.status_code, 200, made.text)
         folder = Path(made.json()['folder'])
-        self.assertTrue(folder.is_relative_to(plc.store_root() / 'plc-projects' / pid / 'frameworks'))
+        self.assertTrue(folder.is_relative_to(plc.delivery_dir(pid) / '程序'))
         self.assertTrue((folder / '01_UDT_Motor.udt').read_bytes().startswith(b'\xef\xbb\xbf'))
         self.assertTrue((folder / '导入说明.txt').is_file())
         listed = self.client.get(f'/api/plc/projects/{pid}/frameworks').json()

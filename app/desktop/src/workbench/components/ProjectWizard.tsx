@@ -84,7 +84,7 @@ export function ProjectWizard({ workspace, api, weintekAvailable, onEnableWeinte
   return (
     <Dialog bare open title="新建工程" onOpenChange={open => { if (!open && !pending.current) onClose() }}>
       <form onSubmit={advance}>
-        <header><h2 id="hmi-wizard-title">新建工程</h2><span>创建到：{workspace.name}</span></header>
+        <header><h2 id="hmi-wizard-title">新建工程</h2><span>所属项目：{workspace.id === 'local' ? '本机项目' : workspace.name}</span></header>
         <ol className={styles.steps} aria-label="创建步骤">
           {labels.map((label, index) => <li key={label} aria-current={step === index ? 'step' : undefined}><i aria-hidden="true">{index + 1}</i>{label}</li>)}
         </ol>

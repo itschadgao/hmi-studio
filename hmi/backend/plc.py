@@ -4,7 +4,7 @@ A workspace holds PLC projects next to its HMI projects:
   <workspace data>/plc-projects/<id>/project.json        name, platform, CPU, address
   <workspace data>/plc-projects/<id>/work/*.points.json  point workfiles
   <workspace data>/plc-projects/<id>/work/sources/       uploaded Excel / CSV point tables
-  <workspace data>/plc-projects/<id>/work/<stem>/        exports of one workfile
+  <project>/工程/PLC/<name>/变量表/<stem>/                exports of one workfile (see engineering_folders)
   <workspace data>/plc-projects/.trash/                  deleted projects
 
 Knowledge shared by every project stays in the app data directory (<data>/plc):
@@ -31,6 +31,7 @@ from typing import Any, Callable, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from . import engineering_folders
 from .runtime import DATA_ROOT
 
 PLC_ROOT = DATA_ROOT / "plc"
@@ -149,6 +150,19 @@ def project_dir(pid: str) -> Path:
     return folder
 
 
+def delivery_dir(pid: str) -> Path:
+    """The visible folder of a project: what the engineer hands to the customer."""
+    data = read_project(project_dir(pid))
+    try:
+        return engineering_folders.ensure(store_root(), "PLC", pid, data["name"])
+    except (OSError, ValueError) as error:
+        raise HTTPException(409, f"无法准备工程文件夹：{error}") from error
+
+
+def tables_dir(pid: str, name: str) -> Path:
+    return delivery_dir(pid) / engineering_folders.TABLES / name[: -len(SUFFIX)]
+
+
 def read_project(folder: Path) -> dict[str, Any]:
     return json.loads((folder / "project.json").read_text(encoding="utf-8"))
 
@@ -187,6 +201,7 @@ def new_project(values: dict[str, Any]) -> Path:
     folder = projects_dir() / pid
     write_project(folder, {"id": pid, **values, "created_at": now(), "updated_at": now()})
     (folder / "work").mkdir(parents=True, exist_ok=True)
+    engineering_folders.attempt(store_root(), "PLC", pid, values["name"])
     return folder
 
 
@@ -320,6 +335,7 @@ def update_project(pid: str, body: ProjectPatch):
         data.update({k: v.strip() if isinstance(v, str) else v for k, v in body.model_dump(exclude_none=True).items()})
         data["updated_at"] = now()
         write_project(folder, data)
+        engineering_folders.attempt(store_root(), "PLC", pid, data["name"])
     return get_project(pid)
 
 
@@ -330,12 +346,13 @@ def delete_project(pid: str):
     with lock:
         trash.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(folder), str(trash))
+        engineering_folders.forget(store_root(), "PLC", pid)
     return {"deleted": pid, "trash": str(trash)}
 
 
 @router.post("/projects/{pid}/reveal")
 def reveal_project(pid: str):
-    return reveal(project_dir(pid))
+    return reveal(delivery_dir(pid))
 
 
 @router.get("/projects/{pid}/workfiles")
@@ -499,7 +516,7 @@ def add_terms(pid: str, name: str, body: TermsBody):
 def export(pid: str, name: str, body: ExportBody):
     path = workfile_path(pid, name)
     stem = name[: -len(SUFFIX)]
-    folder = path.parent / stem
+    folder = tables_dir(pid, name)
     files: list[str] = []
     with scoped(path.parent):
         for kind in dict.fromkeys(body.formats):
@@ -518,8 +535,8 @@ def export(pid: str, name: str, body: ExportBody):
 
 @router.post("/projects/{pid}/workfiles/{name}/reveal")
 def reveal_exports(pid: str, name: str):
-    path = workfile_path(pid, name)
-    return reveal(path.parent / name[: -len(SUFFIX)])
+    workfile_path(pid, name)
+    return reveal(tables_dir(pid, name))
 
 
 @router.get("/rules")

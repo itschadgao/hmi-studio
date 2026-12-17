@@ -1,7 +1,7 @@
 import { NativeSelect } from './ui-kit/NativeSelect.tsx'
 import { useEffect, useState } from 'react'
 import { AlertDialog, Dialog, KitButton } from './ui-kit/index.tsx'
-import { canAddEngineering, canDeleteItem, engineeringKinds, rowLabel, itemTypes, type EngineeringKind, type ItemKind } from './projectTree.ts'
+import { canDeleteItem, rowLabel, itemTypes, type ItemKind } from './projectTree.ts'
 import type { Management, Removal } from './ProjectManagement.tsx'
 import { componentName, inspectRemoval, pathKey, projectFolder, projectRemoval, type FolderContents, type FolderRemoval, type ProjectRow } from './projectCatalog.ts'
 import { ImportLocal, CopyProject } from './ProjectData.tsx'
@@ -43,8 +43,8 @@ export function AssignProject({ hub, row }: { hub: Management; row: ProjectRow }
 
 const recycled = '移到当前项目的回收文件夹（.trash）。'
 const disposal: Partial<Record<ItemKind, string>> = {
-  hmi: '画面工程及其导入副本、导出记录会移到 Windows 回收站。',
-  plc: '工程和它的点表会' + recycled,
+  hmi: '画面工程及其导入副本、导出记录会移到 Windows 回收站。“工程”文件夹里已导出的文件会保留。',
+  plc: '工程和它的点表会' + recycled + '“工程”文件夹里已生成的程序、变量表和原厂工程会保留。',
   sim: '仿真配置、3D 场景和最近的报告会' + recycled + '步序会保留。',
   design: '装配会' + recycled + 'GLB 模型文件会保留。',
   sequence: '步序会' + recycled + '使用它的仿真需要重新选择步序。',
@@ -173,8 +173,8 @@ export function GroupProjects({ hub }: { hub: Management }) {
 
 export function ProjectInventory({ hub }: { hub: Management }) {
   const inventory = hub.inventory
-  const [picker, setPicker] = useState<'import' | 'copy'>()
   const target = !hub.projectOnly && hub.row?.available && hub.row.id !== 'local' ? hub.row : undefined
+  const picker = target && !inventory?.loading && hub.picker?.row === target.id ? hub.picker.kind : undefined
   const [filter, setFilter] = useState<ItemKind>()
   if (!inventory) return null
   const items = inventory.items
@@ -183,15 +183,6 @@ export function ProjectInventory({ hub }: { hub: Management }) {
     <div className={styles.top}>
       <strong>工程清单</strong>
       <small>{inventory.loading ? '读取中…' : items.length + ' 项'}</small>
-      {hub.row && canAddEngineering(hub.row) && <KitButton className="desktop-button desktop-primary" disabled={hub.busy} onClick={() => hub.setPage('templates')}>添加工程</KitButton>}
-      {target && <>
-        <KitButton className="desktop-button" disabled={inventory.loading || hub.busy} onClick={() => setPicker('import')}>
-          从本机导入{inventory.pending?.length ? ' (' + inventory.pending.length + ')' : ''}
-        </KitButton>
-        <KitButton className="desktop-button" disabled={inventory.loading || hub.busy} onClick={() => setPicker('copy')}>复制项目</KitButton>
-      </>}
-      {hub.row && hub.row.id !== 'local' && <KitButton className="desktop-button" disabled={hub.busy}
-        onClick={() => hub.setRemoval({ kind: 'project', row: hub.row! })}>移除项目</KitButton>}
     </div>
     <div className={styles.filters} role="group" aria-label="按工程类型筛选">
       <button aria-pressed={!filter} onClick={() => setFilter(undefined)}>全部</button>
@@ -200,7 +191,7 @@ export function ProjectInventory({ hub }: { hub: Management }) {
       </button>)}
     </div>
     {inventory.errors.map((error, i) => <p role="alert" key={i}>{error}</p>)}
-    {!inventory.loading && !matches.length && <p className={styles.note}>暂无{filter ? itemTypes[filter] : '工程'}，点「添加工程」选择画面、PLC、PID、凸轮、运动规划等类型。{target && !!inventory.pending?.length && '旧版关联的仿真可从本机导入。'}</p>}
+    {!inventory.loading && !matches.length && <p className={styles.note}>暂无{filter ? itemTypes[filter] : '工程'}。在左侧项目上点右键，选择「添加工程」。{target && !!inventory.pending?.length && '旧版关联的仿真可用同一菜单的「从本机导入」找回。'}</p>}
     <div className={styles.list}>
       {matches.map(item => <div key={item.kind + item.id} className={styles.line}>
         <button className={styles.row} disabled={item.missing || hub.busy} title={item.detail} onClick={() => hub.onItem(item)}>
@@ -214,21 +205,18 @@ export function ProjectInventory({ hub }: { hub: Management }) {
           onClick={() => hub.setRemoval({ kind: 'item', row: hub.row!, item })}><IconTrashOutlineRegular size={16} /></KitButton>}
       </div>)}
     </div>
-    {target && picker === 'import' && <ImportLocal key={target.id} hub={hub} row={target} close={() => setPicker(undefined)} />}
-    {target && picker === 'copy' && <CopyProject key={target.id} hub={hub} row={target} close={() => setPicker(undefined)} />}
+    {target && picker === 'import' && <ImportLocal key={target.id} hub={hub} row={target} close={() => hub.setPicker(undefined)} />}
+    {target && picker === 'copy' && <CopyProject key={target.id} hub={hub} row={target} close={() => hub.setPicker(undefined)} />}
   </div>
 }
 
-export function CreateChoices({ hub, support, choose, engineering, onEngineering }: {
-  hub: Management; support: boolean; choose(value: boolean): void; engineering: boolean; onEngineering(kind?: EngineeringKind): void
+export function CreateChoices({ hub, support, choose, blank, onBlank }: {
+  hub: Management; support: boolean; choose(value: boolean): void; blank: boolean; onBlank(): void
 }) {
   const group = hub.tree.selected
-  const row = hub.row
-  const target = row && !hub.tree.browsing && hub.tree.owner.id === group.id && !hub.projectOnly ? row : undefined
-  const disabled = hub.busy || hub.draftOpen
   return <div className={styles.create}>
     <div className={styles.top}>
-      <ProjectCategory selected={support} choose={choose} engineering={engineering} onEngineering={() => onEngineering()} disabled={hub.busy || hub.draftOpen} />
+      <ProjectCategory selected={support} choose={choose} blank={blank} onBlank={onBlank} disabled={hub.busy || hub.draftOpen} />
       <label className={styles.workspace}>
         <span>所属工作区</span>
         <NativeSelect aria-label="新项目所属工作区" title={group.path || group.name} disabled={hub.busy || hub.draftOpen}
@@ -238,20 +226,5 @@ export function CreateChoices({ hub, support, choose, engineering, onEngineering
         </NativeSelect>
       </label>
     </div>
-    {!engineering && !support && <div className={styles.add} role="group" aria-label={target ? '添加到「' + rowLabel(target) + '」' : '新建调试与仿真'}>
-      {target && <div className={styles.actions}>
-        <strong>添加到「{rowLabel(target)}」</strong>
-        {(['hmi', 'plc'] as const).map(kind => <button key={kind} disabled={disabled} onClick={() => hub.create(kind)}>
-          <KindMark kind={kind} />{kind === 'hmi' ? '触摸屏工程' : itemTypes[kind]}
-        </button>)}
-        <button disabled={disabled} onClick={() => hub.create('import')}>导入原厂画面</button>
-      </div>}
-      {(!target || canAddEngineering(target)) && <div className={styles.actions}>
-        <strong>调试与仿真</strong>
-        {engineeringKinds.map(kind => <button key={kind} disabled={disabled} onClick={() => onEngineering(kind)}>
-          <KindMark kind={kind} />{itemTypes[kind]}
-        </button>)}
-      </div>}
-    </div>}
   </div>
 }
