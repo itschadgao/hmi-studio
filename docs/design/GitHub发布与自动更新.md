@@ -9,7 +9,7 @@
 - 安装包与源码放在同一个仓库 [hmi-studio](https://github.com/itschadgao/hmi-studio/releases)，仓库编号 1499005571。只发正式版，设置里不再有更新通道，旧设置中的「测试版」自动按正式版处理。
 - 0.4.14 及更早版本只认旧仓库 `hmi-studio-releases`。改用新仓库后的第一个版本，须在旧仓库再发一次同一个安装包，配 `releases/<版本>/legacy/` 下的过渡清单。此后只在新仓库发布，旧仓库保留，不删除。
 - 签名命令一次生成两份清单：`node .\scripts\sign-hmi-update.cjs sign stable "说明"`，再用 `verify stable` 复核。
-- 上传用 [publish-hmi-release.ps1](../../scripts/publish-hmi-release.ps1)，先建草稿，下载回来逐个核对后才公开。公开后自动删除更早版本的附件，只留发布条目里的更新说明和标签，以后不能再从 GitHub 下载旧安装包。过渡版本另加 `-Legacy` 运行一次。需要 GitHub CLI，并由发布负责人自己登录。签名密钥仍只在本机，不交给 GitHub。
+- 上传用 [publish-hmi-release.ps1](../../scripts/publish-hmi-release.ps1)，先建草稿，下载回来逐个核对后才公开。公开后自动删除更早版本的附件，只留发布条目里的更新说明和标签，以后不能再从 GitHub 下载旧安装包。过渡版 0.4.16 已用 `-Legacy` 发到旧仓库，其附件须一直保留，以后不要再用 `-Legacy`。清理中断时用 `-CleanupOnly` 补做。需要 GitHub CLI，并由发布负责人自己登录。签名密钥仍只在本机，不交给 GitHub。
 - `git push` 只能传源码和标签。发布页的附件走 GitHub 的发布接口，需要单独登录授权。
 
 ## 从旧版升级
