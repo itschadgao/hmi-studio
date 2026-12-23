@@ -39,7 +39,7 @@ export function validateSlots(setup:Setup,variables:Variable[]) {
     if(!/^[a-zA-Z_][a-zA-Z0-9_]{0,95}$/.test(s.port))return '端口名须以英文字母或下划线开头，只能包含英文字母、数字、下划线。'
     if(ids.has(s.id)||seen.has(s.port.toLowerCase()))return '同一变量或端口只能绑定一次，请检查 '+s.port+'。'
     if(s.direction==='command')commands++
-    else if(!setup.vsimId && !['manual','simulation'].includes(v.source))return '独立交换的反馈仅接受手动值和内部仿真，需模型反馈时请选择仿真工程。'
+    else if(!setup.vsimId && !['manual','simulation'].includes(v.source))return '独立交换的反馈仅接受手动值和内部仿真，需模型反馈时请选择工站。'
     ids.add(s.id);seen.add(s.port.toLowerCase())
   }
   return commands>1000||setup.signals.length-commands>1000?'单方向最多 1000 点。':''

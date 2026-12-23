@@ -70,7 +70,7 @@ def create_router(catalog=None):
         nonlocal current, updated, received
         assemblies.window(request)
         if body.layout and (body.module != "plc-vsim" or body.tab != "assembly"):
-            raise HTTPException(422, "装配快照只能来自 3D 搭建页")
+            raise HTTPException(422, "装配快照只能来自 3D 场景编辑页")
         with lock:
             current = body
             received = time.monotonic()
@@ -100,7 +100,7 @@ def create_router(catalog=None):
         }.get(frame.module, [])
         if frame.module == "projects" and frame.projectPage == "simulation":
             tools[:0] = ["plc_list_vsims", "plc_list_assemblies"]
-            context["note"] = "当前在项目的虚拟调试清单。用当前 workspaceId 查询仿真和装配，不能按名称跨项目匹配。"
+            context["note"] = "当前在项目的工站清单。界面的工站对应 vsim，3D 场景对应 assembly。用当前 workspaceId 查询，不能按名称跨项目匹配。"
         if frame.projectPage == "assistant":
             tools[:0] = ["hmi_review_project", "hmi_project_devices", "hmi_trace_connections"]
             context["note"] = "请使用当前项目的 workspaceId 核对已保存工程。复制提示中的 revision 已过期时，先刷新检查。"
@@ -162,7 +162,7 @@ def create_router(catalog=None):
             vsim = vsim or frame.vsimId
             basis = {"source": "window", "observedAt": stamp, "dirty": frame.dirty, "selectedPartId": frame.selectedPartId}
         else:
-            raise HTTPException(404, "没有有效的搭建页快照。请打开 3D 搭建，或从 plc_list_assemblies 选择已保存装配。")
+            raise HTTPException(404, "没有有效的场景编辑页快照。请在工站的「3D 场景」点「编辑场景」，或从 plc_list_assemblies 选择已保存装配。")
         if part and not any(p.id == part for p in doc.parts):
             raise HTTPException(404, "装配中没有该部件，请按部件 id 查询")
         if part and offset:
@@ -186,7 +186,7 @@ def create_router(catalog=None):
     def inspect_simulation(frame, stamp, vsim, step):
         vid = vsim or (frame.vsimId if frame else "")
         if not vid:
-            raise HTTPException(404, "没有当前仿真，请从 plc_list_vsims 选择仿真 id")
+            raise HTTPException(404, "没有当前工站，请从 plc_list_vsims 选择工站 id")
         config = vsims.get_vsim(vid)
         sequence = vsims._sequence(config["sequenceId"])
         report = vsims.read_report(vid)
@@ -206,6 +206,10 @@ def create_router(catalog=None):
         from .pm_review import create_router as review_router
         router.include_router(review_router(catalog, snapshot))
     from .mcp_navigation import create_router as navigation_router
-    router.include_router(navigation_router(catalog, snapshot))
+    navigation = navigation_router(catalog, snapshot)
+    router.include_router(navigation)
+    router.agent_wrote = navigation.agent_wrote
+    from .mcp_linkage import create_router as linkage_router
+    router.include_router(linkage_router(snapshot))
     router.agent_focus = snapshot
     return router

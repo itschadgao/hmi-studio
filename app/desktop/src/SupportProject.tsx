@@ -43,7 +43,7 @@ export function BlankProject({ hub }: { hub: Management }) {
     else setError('请填写项目名称。')
   }}>
     <h3>新建空白项目</h3>
-    <p>项目有自己的变量中心和设备台账。建好后右键该项目，从「添加工程」加入触摸屏、PLC 和仿真工程。</p>
+    <p>项目有自己的变量中心和设备台账。建好后右键该项目，从「添加工程」加入触摸屏、PLC 和工站。</p>
     <div className={styles.field}>
       <strong>项目名称</strong>
       <TextField label="空白项目名称" autoFocus maxLength={64} value={name} onChange={setName} placeholder="例如 包装线调试" />

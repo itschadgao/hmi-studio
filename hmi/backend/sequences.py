@@ -183,18 +183,25 @@ def check_saved(sid: str):
 
 @router.post("/{sid}")
 def save_sequence(sid: str, seq: Sequence):
+    from . import line
     with plc.lock:
         created = _read(_path(sid)).get("created_at")
-        return _write(sid, seq, created)
+        with line.follow(sequence=sid):
+            return _write(sid, seq, created)
+
+
+def discard(sid: str) -> None:
+    """Move a sequence to the recovery folder. The caller holds plc.lock."""
+    path = _path(sid)
+    trash = plc.automation_file(sequences_dir() / ".trash")
+    trash.mkdir(exist_ok=True)
+    shutil.move(str(path), trash / f"{sid}-{datetime.now():%Y%m%d-%H%M%S}.json")
 
 
 @router.delete("/{sid}")
 def delete_sequence(sid: str):
     with plc.lock:
-        path = _path(sid)
-        trash = plc.automation_file(sequences_dir() / ".trash")
-        trash.mkdir(exist_ok=True)
-        shutil.move(str(path), trash / f"{sid}-{datetime.now():%Y%m%d-%H%M%S}.json")
+        discard(sid)
     return {"deleted": sid}
 
 

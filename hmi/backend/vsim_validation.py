@@ -12,6 +12,14 @@ from .spatial import SpatialScene, Spec
 from .cams import CamProfile
 
 Scalar = Annotated[float, Field(allow_inf_nan=False)]
+# Units travel with configSchema, so agents that author a config see them on every field.
+Ms = Annotated[float, Field(allow_inf_nan=False, description="毫秒 ms，1 秒填 1000")]
+Mm = Annotated[float, Field(allow_inf_nan=False, description="毫米 mm")]
+MmPerS = Annotated[float, Field(allow_inf_nan=False, description="毫米每秒 mm/s")]
+MmPerS2 = Annotated[float, Field(allow_inf_nan=False, description="毫米每二次方秒 mm/s²")]
+MmPerS3 = Annotated[float, Field(allow_inf_nan=False, description="毫米每三次方秒 mm/s³，0 表示不限")]
+# Below these a value is almost certainly in seconds or metres.
+SHORT_MS, SLOW_MM_S = 10, 1
 Reference = Annotated[str, Field(max_length=64)]
 Expression = Annotated[str, Field(max_length=1000)]
 ROWS = 128
@@ -26,21 +34,21 @@ class DeviceBase(BaseModel):
 
 class ConveyorSite(BaseModel):
     conveyor: Reference
-    at: Scalar
-    tolerance: Scalar
+    at: Mm
+    tolerance: Mm
 
 
 class CutSite(BaseModel):
     strip: Reference
     carriage: Reference | None = None
-    at: Scalar
+    at: Mm
 
 
 class CylinderParams(BaseModel):
     solenoid: Literal["single", "double"]
-    tExtend: Scalar
-    tRetract: Scalar
-    stroke: Scalar
+    tExtend: Ms
+    tRetract: Ms
+    stroke: Mm
     sensorBand: Scalar = 0.02
     reject: ConveyorSite | None = None
     cut: CutSite | None = None
@@ -57,17 +65,17 @@ class Cylinder(DeviceBase):
 
 class Site(BaseModel):
     device: Reference
-    at: Scalar
+    at: Mm
 
 
 class Pickup(Site):
-    tolerance: Scalar
+    tolerance: Mm
 
 
 class GripperParams(BaseModel):
     kind: Literal["jaw", "vacuum"]
-    tClose: Scalar
-    tOpen: Scalar
+    tClose: Ms
+    tOpen: Ms
     releaseAt: Scalar | None = None
     pickFrom: Pickup | None = None
     dropTo: Site | None = None
@@ -85,20 +93,20 @@ class Gripper(DeviceBase):
 
 class Photoeye(BaseModel):
     id: Reference
-    at: Scalar
+    at: Mm
     input: Reference
     when: Expression | None = None
 
 
 class Defect(BaseModel):
     attr: Reference
-    rate: Scalar
+    rate: Annotated[float, Field(allow_inf_nan=False, description="不良率 0–1。属性为假表示不良，为真的比例是 1 - rate")]
 
 
 class Spawn(BaseModel):
     mode: None = None
-    interval: Scalar
-    jitter: Scalar = 0
+    interval: Ms
+    jitter: Ms = 0
     maxParts: int
     defects: list[Defect] | None = None
 
@@ -109,9 +117,9 @@ class StripSpawn(BaseModel):
 
 
 class BeltParams(BaseModel):
-    speed: Scalar
-    length: Scalar
-    partLength: Scalar = 50
+    speed: MmPerS
+    length: Mm
+    partLength: Mm = 50
     sensors: list[Photoeye] = Field(default_factory=list, max_length=ROWS)
     spawn: StripSpawn | Spawn | None = None
     exit: Literal["remove", "stop"]
@@ -125,12 +133,12 @@ class Conveyor(DeviceBase):
 
 
 class AxisParams(BaseModel):
-    v: Scalar
-    a: Scalar
-    d: Scalar
-    j: Scalar
-    min: Scalar
-    max: Scalar
+    v: MmPerS
+    a: MmPerS2
+    d: MmPerS2
+    j: MmPerS3
+    min: Mm
+    max: Mm
 
 
 class Axis(DeviceBase):
@@ -150,7 +158,7 @@ class ConveyorMaster(BaseModel):
 
 
 class VirtualMasterSpeed(BaseModel):
-    speed: Scalar
+    speed: MmPerS
 
 
 class VirtualMaster(BaseModel):
@@ -182,18 +190,18 @@ class GearCoupling(BaseModel):
 
 class CamCoupling(BaseModel):
     mode: Literal["cam"]
-    masterCycle: Scalar
+    masterCycle: Mm
     cam: CamSnapshot | None = None
 
 
 class FollowerParams(BaseModel):
     master: ConveyorMaster | VirtualMaster
     coupling: Annotated[GearCoupling | CamCoupling, Field(discriminator="mode")]
-    min: Scalar
-    max: Scalar
+    min: Mm
+    max: Mm
     syncTol: Scalar
-    v: Scalar
-    a: Scalar
+    v: MmPerS
+    a: MmPerS2
 
 
 class Follower(DeviceBase):
@@ -211,15 +219,15 @@ class Manual(BaseModel):
 
 class Pulse(BaseModel):
     mode: Literal["pulse"]
-    at: Scalar
-    width: Scalar
-    every: Scalar = 0
+    at: Ms
+    width: Ms
+    every: Ms = 0
 
 
 class Follow(BaseModel):
     mode: Literal["follow"]
     expr: Expression
-    delay: Scalar = 0
+    delay: Ms = 0
 
 
 class Signal(DeviceBase):
@@ -493,6 +501,30 @@ def device_ports(d: Device):
     return ports
 
 
+def port_types(field: str) -> tuple[str, ...]:
+    return ("Real", "Int") if field == "target" else ("Real",) if field in {"actual", "amount"} else ("Bool",)
+
+
+def missing_signals(config: VSim, seq: dict, names: set[str] | None = None) -> list[dict]:
+    """Step variables for named device and probe ports that the sequence does not have yet."""
+    known = {_key(v["name"]) for v in seq.get("variables", [])}
+    rows = []
+
+    def add(name: str | None, direction: str, kind: str, comment: str) -> None:
+        key = _key(name)
+        if key and key not in known and (names is None or key in names):
+            known.add(key)
+            rows.append({"name": name.strip(), "type": kind, "dir": direction, "comment": comment, "address": ""})
+
+    for device in config.devices:
+        for field, name, direction, _ in device_ports(device):
+            add(name, "output" if direction == "read" else "input", port_types(field)[0], device.name)
+    for probe in config.scene.spatial.probes if config.scene.spatial else []:
+        add(probe.input, "input", "Bool", "")
+        add(probe.analog, "input", "Real", "")
+    return rows
+
+
 def probe_input_issues(ident: str, p: Spec, variables: dict | None, writers, spatial_inputs: set):
     """Match checkProbeInputs. Only check the variable type when a sequence is available."""
     for field, expected in (("input", "Bool"), ("analog", "Real")):
@@ -535,7 +567,7 @@ def check(config: VSim, seq: dict | None) -> dict:
         if not ok:
             add("parameter", path, text)
 
-    valid(bool(config.name.strip()), "name", "仿真名称须为 1–64 个字符")
+    valid(bool(config.name.strip()), "name", "工站名称须为 1–64 个字符")
     valid(1 <= config.scanMs <= 1000, "scanMs", "扫描周期须为 1–1000 ms 的整数")
     valid(0 <= config.seed <= 0xffffffff, "seed", "种子须为 0–4294967295 的整数")
     if not ID.fullmatch(config.sequenceId) or seq is None:
@@ -584,7 +616,7 @@ def check(config: VSim, seq: dict | None) -> dict:
             if not key and optional:
                 continue
             v = variables.get(key)
-            types = ("Real", "Int") if field == "target" else ("Real",) if field in {"actual", "amount"} else ("Bool",)
+            types = port_types(field)
             if not v:
                 add("reference", path + "." + field, f"步序中没有变量“{name}”" if name else "请选择步序变量")
             elif (v["dir"] == "input") != (direction == "write") or v["type"] not in types:
@@ -598,12 +630,21 @@ def check(config: VSim, seq: dict | None) -> dict:
         def param(ok: bool, field: str, text: str) -> None:
             valid(ok, path + ".params." + field, text)
 
+        def unit(value: float, floor: float, field: str, text: str) -> None:
+            if 0 < value < floor:
+                issues.append({"kind": "parameter", "level": "warn", "path": path + ".params." + field, "text": text})
+
+        def short(value: float, field: str, label: str) -> None:
+            unit(value, SHORT_MS, field, label + "不足 10 ms。时间按毫秒填写，请确认是否误按秒填写")
+
         p = d.params
         if isinstance(d, Cylinder):
             if p.solenoid == "double" and d.extend and _key(d.extend) == _key(d.retract):
                 add("reference", path + ".retract", "双电控的伸出和缩回输出须不同")
             param(p.tExtend > 0, "tExtend", "伸出时间须大于 0")
             param(p.tRetract > 0, "tRetract", "缩回时间须大于 0")
+            short(p.tExtend, "tExtend", "伸出时间")
+            short(p.tRetract, "tRetract", "缩回时间")
             param(p.stroke > 0, "stroke", "行程须大于 0")
             param(0 <= p.sensorBand <= 0.499999, "sensorBand", "到位开关端区须在 0 至 0.5 之间，不含 0.5")
             if p.reject:
@@ -623,6 +664,8 @@ def check(config: VSim, seq: dict | None) -> dict:
                 add("reference", path + ".open", "夹紧和张开输出须不同")
             param(p.tClose > 0, "tClose", "闭合时间须大于 0")
             param(p.tOpen > 0, "tOpen", "张开时间须大于 0")
+            short(p.tClose, "tClose", "闭合时间")
+            short(p.tOpen, "tOpen", "张开时间")
             param(p.releaseAt is None or 0 <= p.releaseAt < 1, "releaseAt", "放料张开比例须在 0 至 1 之间，不含 1")
             for field, place in (("pickFrom", p.pickFrom), ("dropTo", p.dropTo)):
                 if place:
@@ -635,6 +678,7 @@ def check(config: VSim, seq: dict | None) -> dict:
                 param(p.pickFrom.tolerance >= 0, "pickFrom.tolerance", "拾取公差不得为负数")
         elif isinstance(d, Conveyor):
             param(p.speed > 0, "speed", "带速须大于 0")
+            unit(p.speed, SLOW_MM_S, "speed", "带速不足 1 mm/s。速度按毫米每秒填写，请确认是否误按米每秒填写")
             param(p.length > 0, "length", "带长须大于 0")
             param(p.partLength > 0, "partLength", "工件长度须大于 0")
             ids = set()
@@ -649,6 +693,7 @@ def check(config: VSim, seq: dict | None) -> dict:
                     add("reference", path + ".params.spawn.outfeed", "请选择成品输送带")
             if isinstance(p.spawn, Spawn):
                 param(p.spawn.interval > 0, "spawn.interval", "来料间隔须大于 0")
+                short(p.spawn.interval, "spawn.interval", "来料间隔")
                 param(0 <= p.spawn.jitter < p.spawn.interval, "spawn.jitter", "抖动须小于来料间隔")
                 param(1 <= p.spawn.maxParts <= 1000, "spawn.maxParts", "带上工件数量上限须为 1–1000 的整数")
                 attrs = set()
@@ -706,6 +751,7 @@ def check(config: VSim, seq: dict | None) -> dict:
         elif isinstance(d, Signal) and isinstance(p, Pulse):
             param(p.at >= 0, "at", "开始时间不得为负数")
             param(p.width > 0, "width", "脉宽须大于 0")
+            short(p.width, "width", "脉宽")
             param(p.every == 0 or p.every >= p.width, "every", "周期应为 0（仅一次）或不小于脉宽")
         elif isinstance(d, Signal) and isinstance(p, Follow):
             param(p.delay >= 0, "delay", "跟随延时不得为负数")

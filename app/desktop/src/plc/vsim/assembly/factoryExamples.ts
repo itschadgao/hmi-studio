@@ -1,4 +1,4 @@
-import { createPart, empty, instrumentProbe, type Layout, type Part, type Vec } from './engine.ts'
+import { createPart, empty, instrumentProbe, sixAxisRobot, type Layout, type Part, type Vec } from './engine.ts'
 
 // Coordinates are in mm. The moving vacuum head is attached to the gantry carriage.
 // Its minimum height is set against the lid. The box stays on the roller bed.
@@ -57,5 +57,47 @@ export function wrappingCell():Layout {
     createPart('fence',[70,0,-329],{scale:.88}),
     createPart('encoder',[-358,0,176],{name:'转盘角度',rotation:[0,23,0],
       probe:{...instrumentProbe('encoder'),target:deck.id}}),
+  ]}
+}
+
+// J1 turns from the infeed to the machine after the door opens. J2 and J3 cancel out, so the wrist stays level.
+export function tendingCell():Layout {
+  const robot=sixAxisRobot()
+  const strokes=[90,20,-20,0,0,90], delays=[1.2,3,3,3,3,2]
+  robot.forEach((p,i)=>Object.assign(p,{stroke:strokes[i],delay:delays[i],duration:1.8}))
+  return {...empty('六轴机器人机床上下料'),parts:[
+    ...robot,
+    createPart('gripper',[132,0,0],{name:'工件夹爪',rotation:[0,0,90],parent:robot[5]!.id,delay:4.8,duration:.5}),
+    createPart('cnc',[180,0,-1650],{duration:1.2}),
+    createPart('roller',[960,0,0],{name:'上料辊道',scale:2}),
+    createPart('tote',[1100,365,0],{name:'毛坯料箱',scale:.6,rotation:[0,90,0]}),
+    createPart('cabinet',[-1250,0,-1600]),
+    createPart('panel',[-1250,560,-1400],{scale:.9}),
+    createPart('fence',[-860,0,557],{rotation:[0,90,0]}),createPart('fence',[-860,0,-488],{rotation:[0,90,0]}),
+    createPart('fence',[-337,0,1080]),
+    createPart('safetydoor',[726,0,1080],{delay:5.4,duration:1}),
+    createPart('lightcurtain',[1690,0,0],{rotation:[0,90,0]}),
+  ]}
+}
+
+// Every flange face meets the next one. The process line starts at the tank outlet and is 170 mm above the floor.
+export function pumpingSkid():Layout {
+  const leg=(i:number)=>{
+    const a=Math.PI/6+i*2*Math.PI/3
+    return createPart('round',[Math.round(300*Math.cos(a)),0,-Math.round(300*Math.sin(a))],{name:'储罐支墩 '+(i+1),size:[150,269,150],color:'#7f8d98'})
+  }
+  return {...empty('储罐与离心泵管路'),parts:[
+    createPart('tank',[0,269,0]),leg(0),leg(1),leg(2),
+    createPart('leveltx',[-190,1761,0],{scale:.5}),
+    createPart('elbow',[0,70,0],{name:'罐底弯头'}),
+    createPart('butterfly',[239,50,0],{name:'进口蝶阀',duration:1.5}),
+    createPart('pipeline',[575,70,0],{name:'吸入管'}),
+    createPart('pump',[1154,0,0],{rotation:[0,180,0],delay:1.5,duration:4,stroke:2880}),
+    createPart('pipeline',[1094,689,62],{name:'出口立管',rotation:[0,0,90]}),
+    createPart('elbow',[994,1303,62],{name:'出口弯头',rotation:[180,0,0]}),
+    createPart('controlvalve',[1358,1093,62],{delay:2.5,duration:1.5}),
+    createPart('flowmeter',[1668,1093,62]),
+    createPart('box',[1812,0,62],{name:'管架',size:[50,1103,50],color:'#52697a'}),
+    createPart('cabinet',[1500,0,-620]),
   ]}
 }

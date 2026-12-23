@@ -14,9 +14,27 @@
 | 批量画面编辑 | `hmi_get_project` 读取修订。`hmi_edit_objects` 按 ID 一次编辑 1 至 500 项，`hmi_commit_project` 可提交完整工程。用 `hmi_get_editor_context` 获取当前控件。需人工审阅时沿用 `hmi_propose_project`。 |
 | 项目变量 | `hmi_project_data_schema` 查字段。`hmi_project_variables` 与 `hmi_project_variable_targets` 读定义和候选绑定，`hmi_save_project_variables` 保存。操作静态配置，禁止把现场采样回写初始值。 |
 | 项目设备 | `hmi_get_project_devices` 与 `hmi_project_device_sources` 查台账和来源，`hmi_save_project_device` 校验并保存，`hmi_trace_connections` 核对连接。 |
-| 3D 与虚拟调试 | `plc_list_assembly_models`、`plc_get_scene_schema` 和 `plc_read_assembly` 读取可用模型、结构、装配。`plc_create_assembly` 新建或另存装配。`plc_create_vsim_with_scene` 从同项目已有带场景方案另存，不继承旧报告。新装配首次生成 GLB 和「应用到仿真」仍在桌面操作。 |
-| 整线 | `hmi_line_stations`、`hmi_get_line_plan`、`hmi_save_line_plan` 核对工位和端口再改配置。`hmi_line_reports` 按页或编号读取真实运行报告。 |
+| 3D 与虚拟调试 | `plc_list_assembly_models`、`plc_get_scene_schema` 和 `plc_read_assembly` 读取可用模型、结构、装配。`plc_create_assembly` 新建或另存装配。`plc_create_vsim_with_scene` 从同项目已有带场景方案另存，不继承旧报告。新装配用 `hmi_apply_assembly` 设为工站的场景。名称对应和推荐顺序见[工站的操作顺序](#工站的操作顺序)。 |
+| 整线 | `hmi_line_stations`、`hmi_get_line_plan`、`hmi_save_line_plan` 核对工位和端口再改配置。命令必须全部绑定，反馈可省略。`inLine: false` 的工站只单独运行。`hmi_line_reports` 按页或编号读取真实运行报告。 |
 | 恢复 | `hmi_agent_history` 用当前工作区和对象坐标列出副本，传 entry 取内容，大副本依序读取 part。`hmi_restore_project` 恢复画面。`hmi_restore_project_data` 恢复变量、设备或整线。恢复前再次存档，恢复会产生新修订。 |
+
+### 工站的操作顺序
+
+界面层级为 **项目 → 工站 → 3D 场景和步序**，与左侧项目树一致。工具名称沿用原来的叫法。
+
+| 界面 | 工具中的名称 | 查询 |
+| --- | --- | --- |
+| 工站 | `vsim`，联动工具中为 `station_id` | `plc_list_vsims`，返回所用步序 `sequenceId` 和场景 `assemblyId` |
+| 3D 场景 | `assembly` | `plc_list_assemblies`，返回使用它的工站 `stations`。为空时，场景在项目树的「未归入工站」下 |
+| 步序 | `sequence` | `plc_list_sequences` |
+
+1. 用 `plc_list_vsims` 查重。同一台设备只建一个工站，内部步序和外部程序都运行它。已有重复时用 `plc_merge_vsims` 合并。
+2. 用 `plc_save_vsim` 新建工站。传 `create_signals=true` 可省略步序，软件会同时新建空步序并生成信号。
+3. 用 `plc_create_assembly` 保存 3D 场景，再用 `hmi_apply_assembly` 交给工站。后一步需要仿真联动授权，未授权时可由用户在工站的「3D 场景」点「使用」。
+4. 由内部步序控制时，用户在窗口的「运行」中启动。由外部程序控制时，用 `hmi_save_line_plan` 保存绑定，再用 `hmi_start_line` 传 `station_id` 启动。只有一个工站也按此操作。
+5. 两个以上工站需要连成产线时，才省略 `station_id`。
+
+Agent 保存后，项目树和已打开的工站会自动更新。工站中有未保存的修改时不会替换，窗口会提示用户选择保留或载入。
 
 ### 用现成设备搭建工位
 
@@ -43,7 +61,7 @@
 ```
 
 4. 先传 `dry_run=true`。示例的前两条应得到轴端坐标 `[251,141,0]` 和 `[271,141,0]`。第三条要求已在 `parts` 中添加 `id=workpiece` 的工件，底面目标为 `[-148,164.875,0]`。检查 `placementReport` 后，用相同参数和 `dry_run=false` 创建，再用 `plc_read_assembly` 回读。检查已有装配或窗口草稿可用 `plc_get_assembly`。
-5. `surface` 表示输送承载面，`movingTop` 表示活动件外形顶面，`probe` 表示检测原点。面中心按模型自身方向命名，翻转安装后请重新选择对应面。自制 GLB 没有自动测量的外形，可用模型原点配合已知偏移。检查结果针对零位，包围盒交叠可能来自预期嵌合或倾斜件，最终应在 3D 搭建中检查全行程。
+5. `surface` 表示输送承载面，`movingTop` 表示活动件外形顶面，`probe` 表示检测原点。面中心按模型自身方向命名，翻转安装后请重新选择对应面。自制 GLB 没有自动测量的外形，可用模型原点配合已知偏移。检查结果针对零位，包围盒交叠可能来自预期嵌合或倾斜件，最终应在 3D 场景中检查全行程。
 
 ### 示例
 
@@ -51,7 +69,40 @@
 
 新增编辑工具使用 `dry_run=true` 预检，执行传 `false`。直接写入要求当前项目匹配，工作台空闲且没有未保存编辑。仅在读到最新修订后操作，遇到 409 请重新读取并合并。切换项目时先查询导航结果，12 秒内未执行的命令会过期，不能重复消费。画面编辑器、PLC 详情和部分独立工具页可能要求先手动返回工程主页。
 
-画面、变量、设备、整线的已有记录在覆盖前存入项目数据中的 `plc/agent-history/`，与开发工程的稳定版备份分开。历史坐标分别为 `hmi/工程ID`、`project-variables/definitions`、`device-registry/registry`、`line/plan`。若恢复会移除当前对象，需先人工合并或在窗口确认。历史机制只覆盖上述新增写入路径。原有 PLC、算法工具仍按各工具的保存和版本规则执行。删除、现场写入、凭据、授权和安装操作均不在本次 MCP 开放范围。
+画面、变量、设备、整线的已有记录在覆盖前存入项目数据中的 `plc/agent-history/`，与开发工程的稳定版备份分开。历史坐标分别为 `hmi/工程ID`、`project-variables/definitions`、`device-registry/registry`、`line/plan`。若恢复会移除当前对象，需先人工合并或在窗口确认。历史机制只覆盖上述新增写入路径。原有 PLC、算法工具仍按各工具的保存和版本规则执行。删除、现场写入、凭据、授权和安装操作均不在本次 MCP 开放范围。仿真联动需单独授权，见下节。
+
+## 与 LinkScope 联动仿真
+
+授权一次后，Agent 可以自己共享变量、连接 LinkScope、启停整线仿真和注入故障，不用逐项确认。
+
+### 准备
+
+1. 在画面工坊打开「设置 → MCP 接入 → 允许 Agent 控制仿真联动」。默认关闭，设置保存在本机，只能由用户在窗口中更改。
+2. 打开 LinkScope 3.0.4 或更新版本，并启用它的 MCP。两个软件须由同一个 Windows 用户运行。
+3. 在 Agent 客户端中同时配置 `hmi-studio` 和 `linkscope`。
+
+LinkScope 流程若连接了真实设备，共享变量的变化可能写入设备。做仿真时请先确认流程中没有现场连接。
+
+### 调用顺序
+
+| 步骤 | 工具 |
+| --- | --- |
+| 打开项目的变量页面 | `hmi_navigate_workbench`，`target` 为 `variables`，等到状态为 opened |
+| 查看状态和缺少的步骤 | `hmi_linkage_status`，`include_values=true` 时附变量当前值 |
+| 共享变量并连接 LinkScope | `hmi_share_variables`，不指定 `variable_ids` 时共享全部 |
+| 打开 LinkScope 项目并开启 Modbus TCP 服务 | LinkScope 的 `cdt_desktop_action`（`workspaceOpen`）和 `cdt_start_gateway`，返回值中有地址表 |
+| 把装配设为工站的 3D 场景 | `hmi_apply_assembly`，传工站和装配编号。只保存装配时，工站的 3D 画面是空白。设备端口没有变化时，变量绑定继续有效 |
+| 新建工站并生成信号 | `plc_save_vsim`，`create_signals=true`。可省略 `sequenceId`，会同时新建空步序，返回 `createdSignals` |
+| 合并重复的工站 | `plc_merge_vsims`，先用 `dry_run=true` 预览，再带返回的 `revision` 保存 |
+| 启动整线仿真 | `hmi_start_line`，使用已保存的变量绑定。传 `station_id` 只运行该工站，省略时运行参加整线的全部工站。单个工站在它的「运行」页显示，多个工站在「产线仿真」显示 |
+| 注入和解除故障 | `hmi_control_line` 的 `inject_fault`、`clear_fault`。可用故障见 `line.stations[].availableFaults` |
+| 暂停、单步、强制、断点 | `hmi_control_line` 的其他动作。只能强制已绑定到仿真的变量，其他变量用 LinkScope 的 `hmiWrite` 写入 |
+| 保存诊断报告 | `hmi_save_line_report`，全文用 `hmi_line_reports` 读取 |
+| 结束 | `hmi_stop_line`、`hmi_stop_sharing` |
+
+连接码由画面工坊直接交给本机 LinkScope，不会返回给 Agent，也不写入日志。窗口须停在目标项目，且没有未保存的变量或整线修改。HTTP 422 表示当前条件不满足，按提示处理后再试。403 表示用户未授权。
+
+关闭开关后，由 Agent 开启的共享和仿真立即停止，用户自己开启的不受影响。
 
 ## 其他已有工具
 
@@ -126,15 +177,15 @@ T070 起，调用时序图、步序、仿真、装配、伺服选型、PID 回�
 
 普通工具省略项目时沿用本机项目 `local`。未指定对象编号时，`plc_get_assembly` 和 `plc_review_vsim` 可从有效窗口快照定位项目。如同时指定项目且与窗口不同，联查会停止。共用凸轮库、功能块与模板的接口保持原样。项目复制、本机导入和工艺参数保存仅在桌面窗口开放。
 
-## 检查 3D 搭建与虚拟调试
+## 检查 3D 场景与工站
 
-已配置过的客户端可以沿用原配置，重新连接 `hmi-studio` 以刷新工具列表。打开「虚拟调试 → 3D 搭建」并选中部件。可在设置里复制检查提示，或使用客户端的 `plc_commissioning_review` 提示词。也可以直接描述问题。
+已配置过的客户端可以沿用原配置，重新连接 `hmi-studio` 以刷新工具列表。在工站的「3D 场景」点「编辑场景」并选中部件。可在设置里复制检查提示，或使用客户端的 `plc_commissioning_review` 提示词。也可以直接描述问题。
 
 > 检查选中的直线模组为什么跟着伺服翻转。分别列出安装链与传动链，按转角和导程核对直线行程。再查光电、测距和编码器反馈到了哪些步序输入，最近报告是否适用于当前配置。只读检查。
 
 1. 先读 `hmi_get_workbench_context`。窗口按变更合并上报，每 15 秒刷新，45 秒无更新则失效。快照仅在本机内存中保留。若 `bound=false`，请通过列表选取已保存对象。运行期间以 `observedAt` 为采样时间。
-2. 在「3D 搭建」中调用 `plc_get_assembly()` 可读取未保存稿。将 `selectedPartId` 传给 `part` 可查看安装链、传动链、驱动转角或行程、倍率与单位。若旋转源也是直线模组的安装上级，底座会随之旋转。仅需直线运动时，保留传动来源，将安装位置改为固定机架或世界坐标。
-3. 用 `plc_list_assemblies` 取得装配 ID，传给 `assembly` 只检查保存版。可再传 `vsim` 对照设备和步序，未关联时查看 `deviceCheck` 和 `sequenceCheck`。列表默认每页 24 件，按 `nextOffset` 继续。装配版本可能晚于应用到仿真的场景，仿真运行以保存的场景绑定为准。
+2. 在场景编辑页中调用 `plc_get_assembly()` 可读取未保存稿。将 `selectedPartId` 传给 `part` 可查看安装链、传动链、驱动转角或行程、倍率与单位。若旋转源也是直线模组的安装上级，底座会随之旋转。仅需直线运动时，保留传动来源，将安装位置改为固定机架或世界坐标。
+3. 用 `plc_list_assemblies` 取得装配 ID，传给 `assembly` 只检查保存版。可再传 `vsim` 对照设备和步序，未关联时查看 `deviceCheck` 和 `sequenceCheck`。列表默认每页 24 件，按 `nextOffset` 继续。装配版本可能晚于用于仿真的场景，仿真运行以保存的场景绑定为准。
 4. `plc_review_vsim()` 检查已保存的配置、步序与最近报告。可指定 `vsim` 和步 ID `step`，查看各转移条件及输入来源。报告的 `state` 为 `current` 时版本吻合，`stale` 表示版本已变化，`missing` 表示尚无报告，`unknown` 表示缺少核对依据。版本吻合也不代表结果通过。故障扫描可能按预期报警，请结合 `passed`、`outcome`、`issues` 和 `waiting` 阅读。摘要最多展示五个故障，完整结果用 `plc_get_vsim_report` 读取。
 
 以上检查不会改动装配、导入 GLB、启动仿真或写入报告。检查未保存的装配时，设备和步序依据仍取保存版。

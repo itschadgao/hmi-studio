@@ -17,7 +17,7 @@ VAR_OUTPUT
 	Fault : BOOL; // 动作超时或限位冲突（锁存）
 END_VAR
 VAR
-	manOpen : BOOL; // 手动开阀保持
+	manHold : BOOL; // 手动开阀保持
 	openEdge : R_TRIG;
 	closeEdge : R_TRIG;
 	travelTimer : TON; // 动作超时
@@ -26,9 +26,9 @@ END_VAR
 openEdge(CLK := ManOpen);
 closeEdge(CLK := ManClose);
 IF closeEdge.Q OR AutoMode THEN
-	manOpen := FALSE;
+	manHold := FALSE;
 ELSIF openEdge.Q THEN
-	manOpen := TRUE;
+	manHold := TRUE;
 END_IF
 
 // 命令方向上的限位在规定时间内没有到达即为故障
@@ -39,7 +39,7 @@ ELSIF Reset THEN
 	Fault := FALSE;
 END_IF
 
-OpenCmd := NOT Fault AND ((AutoMode AND AutoOpen) OR (NOT AutoMode AND manOpen));
+OpenCmd := NOT Fault AND ((AutoMode AND AutoOpen) OR (NOT AutoMode AND manHold));
 Opened := OpenLs AND NOT ClosedLs;
 Closed := ClosedLs AND NOT OpenLs;
 END_FUNCTION_BLOCK

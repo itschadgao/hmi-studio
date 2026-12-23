@@ -17,7 +17,9 @@ import { VariableContext } from './projectVariables/useVariables.ts'
 import { createVariables } from './projectVariables/store.ts'
 import { SourceContext, createSource } from './linkscope/source.ts'
 import { WorkbenchContext } from './WorkbenchContext.tsx'
-import { observeNavigation, opened, type NavigationCommand, type NavigationControls, type NavigationOutcome } from './workbenchNavigation.ts'
+import { createLinkage } from './linkageControl.ts'
+import { LineBanner } from './line/LineBanner.tsx'
+import { observeNavigation, onAgentWrite, opened, type NavigationCommand, type NavigationControls, type NavigationOutcome } from './workbenchNavigation.ts'
 import { PmRequest, PmSummary } from './PmWorkspace.tsx'
 import { ProjectContext, useProjectManagement, type Removal } from './ProjectManagement.tsx'
 import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, revealDeliverables, type AddKind, type EngineeringKind, type Group, type Item } from './projectTree.ts'
@@ -749,6 +751,29 @@ function DesktopApp() {
     management.row?.id === sourceId ? rowLabel(management.row) : simulationWorkspace?.name ?? ''), [sourceId,source])
   const loop = useMemo(() => createLoop(sourceId,variables,source),[sourceId,variables,source])
   const line = useMemo(() => createLine(sourceId,variables,source),[sourceId,variables,source])
+  const hasDraft = useRef<() => boolean>(() => false)
+  hasDraft.current = () => management.draftOpen || runtime.hasDraft() || leave.current?.blocked() === 'dirty'
+  // What an agent does shows up in the window: the running line, or the scene it just built.
+  /** One station runs on its own page. Several stations share the line page. */
+  function showLine() {
+    const models = line.snapshot().models
+    if (models.length === 1 && simulationWorkspace) showView('plc-vsim', { to: 'vsim', vsimId: models[0]!.config.id, tab: 'run', external: true })
+    else { management.openLine(); showView('projects') }
+  }
+  const reveal = useRef<{ lineStarted(): void; sceneApplied(vsimId: string): void }>(null!)
+  reveal.current = {
+    lineStarted: () => showLine(),
+    sceneApplied: vsimId => {
+      management.inventory.refresh()
+      if (simulationWorkspace) showView('plc-vsim', { to: 'vsim', vsimId, tab: '3d' })
+    },
+  }
+  // The project tree is the only way to a station, so it must list what an agent just saved.
+  const refreshInventory = management.inventory.refresh
+  useEffect(() => onAgentWrite(refreshInventory), [refreshInventory])
+  const linkage = useMemo(() => createLinkage(variables, line, () => hasDraft.current(), undefined, {
+    lineStarted: () => reveal.current.lineStarted(), sceneApplied: id => reveal.current.sceneApplied(id),
+  }), [variables, line])
   const lineRunning = () => line.snapshot().active || line.snapshot().busy
   const loopRunning = () => ['starting', 'running', 'stopping', 'halted'].includes(loop.snapshot().phase)
   const replaying = () => !!variables.snapshot().history || !!source.snapshot().replay
@@ -849,7 +874,7 @@ function DesktopApp() {
     customerProjectId={/^[a-zA-Z0-9_-]{1,64}$/.test(customerId) ? customerId : ''}
     managementOpen={view === 'projects' && !editing && (only || !!management.page)}
     navigationVisit={moduleVisit} busy={navigationBusy} dirty={management.draftOpen}
-    running={activeLine || activeLoop || variableReplay || sourceReplay} navigate={navigateWorkbench}>
+    running={activeLine || activeLoop || variableReplay || sourceReplay} navigate={navigateWorkbench} linkage={linkage}>
   <SourceContext.Provider value={source}>
   <VariableContext.Provider value={variables}>
   <LoopContext.Provider value={loop}>
@@ -860,6 +885,7 @@ function DesktopApp() {
       dragWindow={dragWindow} goHome={goHome} selectModule={selectModule} settings={() => openSettings()}
       selectWorkspace={workspace => chooseProject(workspace, 'overview')}
       activePage={homePage ? management.page : null} projectPage={openHomePage}
+      openLine={() => afterLeaving(() => { management.openLine(); showView('projects') })}
       addWorkspace={action => afterLeaving(() => {
         if (action === 'new') setCreating(true)
         else if (action === 'group') void chooseGroupFolder()
@@ -881,6 +907,7 @@ function DesktopApp() {
       </header>
       <SoftwareUpdateNotice hidden={view !== 'projects' || editing || management.draftOpen || settingsDialog}
         onOpen={() => openSettings('updates')} />
+      <LineBanner line={line} byAgent={linkage.startedByAgent} open={() => afterLeaving(showLine)} />
       {error && <div className="desktop-banner" role="alert"><span>{error}</span>
         <KitButton className="desktop-button" onClick={() => setError('')}>关闭</KitButton></div>}
       {management.error && <div className="desktop-banner" role="alert">{management.error}
@@ -914,7 +941,7 @@ function DesktopApp() {
           initial={plcLink?.to === 'sequence' ? plcLink : undefined} onNavigate={navigatePlc} registerLeave={registerPlcLeave} />
       </main>}
       {view === 'plc-vsim' && !editing && <main className="desktop-plc">
-        {simulationWorkspace && (plcLink?.to === 'vsim' || plcLink?.to === 'part') ? <Suspense fallback={<p role="status">正在打开虚拟调试…</p>}>
+        {simulationWorkspace && (plcLink?.to === 'vsim' || plcLink?.to === 'part') ? <Suspense fallback={<p role="status">正在打开工站…</p>}>
           <VSimModule designId={plcLink.to === 'part' ? plcLink.id : undefined} partId={plcLink.to === 'part' ? plcLink.partId : undefined}
             key={simulationWorkspace.id + ':' + moduleVisit} workspaceId={simulationWorkspace.id}
             projectName={management.row ? rowLabel(management.row) : simulationWorkspace.name} onProjectHome={() => openHomePage('simulation')} onSources={() => openHomePage('sources')}

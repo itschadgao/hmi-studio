@@ -10,11 +10,12 @@ import { sensorStation } from './sensorExample.ts'
 import { initialPosition } from './placement.ts'
 import { frictionStation, liftStation } from './physicsExample.ts'
 import { earth } from '../kernel/rigid.ts'
-import type { StoredVSim } from '../vsimApi.ts'
+import { createVSimApi, type StoredVSim, type VSimSummary } from '../vsimApi.ts'
+import { autoBind, hasTarget, syncDesign } from './apply.ts'
+import { useLine } from '../../../line/controller.ts'
 import type { Device } from '../kernel/model.ts'
-import { checkProbeInputs } from '../kernel/config.ts'
-import { packagingCell, checkingCell, wrappingCell } from './factoryExamples.ts'
-import { branch, builtins, checkLayout, compatible, conveyorTrack, createPart, instrumentProbe, drive, duplicate, empty, library, removeBranch, robot, showroom, splitNode, station,
+import { packagingCell, checkingCell, wrappingCell, tendingCell, pumpingSkid } from './factoryExamples.ts'
+import { branch, builtins, checkLayout, createPart, instrumentProbe, duplicate, empty, kits, library, removeBranch, robot, showroom, splitNode, station,
   totalTime, type Kind, type Layout, type NodeInfo, type Part, type Vec } from './engine.ts'
 import { deleteDesign, listDesigns, readDesign, saveDesign, storeModel, type DesignRow } from './files.ts'
 import { Assets, exportGLB } from './geometry.ts'
@@ -27,16 +28,25 @@ import s from './Assembly.module.css'
 const noDevices: Device[] = []
 const xyz: Vec = [0,0,0]
 type Props = { onInventoryChange?: (() => void) | undefined; onDesign?: ((id: string) => void) | undefined; backToProject?: (() => void) | undefined; newDesign?: boolean; projectName?: string | undefined; designId?: string | undefined; partId?: string | undefined; config: StoredVSim | null; registerLeave: RegisterPlcLeave | undefined; locked: boolean
-  apply(path: string, assemblyId: string): Promise<void>; close(applied: boolean): void }
+  /** Stations whose scene was just rebuilt. */
+  applied(configs: StoredVSim[]): void; close(applied: boolean, vsimId?: string, message?: string): void }
 type History = { past: Layout[]; doc: Layout; next: Layout[] }
+function mutedProbes(parts: Part[]) {
+  const quiet=parts.filter(p=>p.probe&&!hasTarget(parts,p))
+  return {parts:quiet.length?parts.map(p=>quiet.includes(p)?{...p,probe:null}:p):parts,skipped:quiet.length}
+}
 const start = (doc: Layout): History => ({past:[],doc,next:[]})
 
-export default function AssemblyEditor({onInventoryChange,onDesign,designId,partId,projectName,newDesign,backToProject,config,registerLeave,locked,apply,close}: Props) {
+export default function AssemblyEditor({onInventoryChange,onDesign,designId,partId,projectName,newDesign,backToProject,config,registerLeave,locked,applied,close}: Props) {
   const workspaceId = useWorkspaceId()
   const sequenceApi = useProjectApi(createSequenceApi)
   const origin=designId || config?.scene.spatial?.origin || config?.sceneInfo?.assemblyId
+  const line=useLine(workspaceId).state
+  // The design the station shows. A station without a scene adopts the first one saved here.
+  const shown=useRef(origin??'')
+  const adopts=(design:string)=>!!config&&(!config.scene.file||!!design&&shown.current===design)
   const linked=!!origin&&origin!=='photo-stop'&&origin!=='rigid-lift'
-  const [history,setHistory] = useState(()=>start(origin==='photo-stop'?sensorStation():origin==='rigid-lift'?liftStation():linked||newDesign?empty():showroom()))
+  const [history,setHistory] = useState(()=>start(origin==='photo-stop'?sensorStation():origin==='rigid-lift'?liftStation():linked||newDesign||config&&!config.scene.file?empty():showroom()))
   const {doc,past,next} = history
   const parts = doc.parts
   useEffect(() => onDesign?.(doc.id), [doc.id, onDesign])
@@ -60,6 +70,9 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
   const [playing,play] = useState(false)
   const [speed,setSpeed] = useState(1)
   const pending = useRef<Promise<void>|null>(null)
+  // Opened from the project there is no simulation yet, so the operator picks one when applying.
+  const [targets,setTargets] = useState<VSimSummary[]|null>(null)
+  const [target,setTarget] = useState('')
   const assets = useMemo(()=>new Assets(workspaceId),[workspaceId])
   const devices = config?.devices ?? noDevices
   const [sequence, setSequence] = useState<StoredSequence|null>(null)
@@ -83,7 +96,8 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
   function fit(view:CameraView='all') {setCamera({view})}
   const refresh = async()=>{const result=await listDesigns(workspaceId);setRows(result.items)}
   useEffect(()=>{
-    if(!origin||!linked)return
+    // Saving a new scene links it. The editor already holds that document.
+    if(!origin||!linked||origin===doc.id)return
     let active=true
     void readDesign(origin,workspaceId).then(value=>{
       if(!active)return
@@ -96,7 +110,7 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
         return
       }
       pick(value.parts.find(p=>p.rigid?.mode==='dynamic')?.id??value.parts.find(p=>p.probe)?.id??value.parts[0]?.id??'')
-      notify(designId ? '已打开装配保存版。应用到仿真时，请先选择对应的仿真。' : '已打开关联场景的最新保存版本。再次应用后更新仿真。')
+      notify(designId ? '' : '已打开此工站的 3D 场景，保存后立即生效。')
     }).catch(e=>{if(active)fail('无法打开关联场景，请从“新建 / 打开”中选择。'+errorText(e))})
       .finally(()=>{if(active)setBusy(false)})
     return ()=>{active=false}
@@ -151,8 +165,9 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
     changes.current++
     setMode('view'); notify('');fail('')
   }
-  async function persist(copy=false, savedId?:(id:string)=>void) {
+  async function persist(copy=false) {
     if (locked) throw new Error('保存需要 IO 点表授权。')
+    if (!copy&&(line.active||line.busy)) throw new Error('仿真正在运行。请先停止仿真，再保存 3D 场景。')
     checkLayout(parts)
     if (!doc.name.trim()) throw new Error('请填写场景名称。')
     const data=await saveDesign(copy?{...doc,id:'',revision:'',name:doc.name.slice(0,60)+' 副本'}:doc,workspaceId)
@@ -160,9 +175,22 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
     const retain=(value: Layout)=>({...value,id:data.id,revision:data.revision})
     setHistory({doc:data,past:past.map(retain),next:next.map(retain)})
     setSaved(data);notify('已保存 · '+data.name)
-    onInventoryChange?.()
-    savedId?.(data.id)
     await refresh().catch(e=>fail(errorText(e)))
+    try{
+      if(!copy&&!parts.length)notify('已保存 · '+data.name+'。添加部件后再保存，工站才会显示。')
+      else if(!copy)await use(data.id,adopts(data.id)?config!.id:'')
+    } finally{onInventoryChange?.()}
+    return data.id
+  }
+  /** Rebuilds the scene of every station that shows this design. */
+  async function use(design:string,into='') {
+    const result=await syncDesign(workspaceId,design,into).catch(e=>{throw new Error('场景已保存，工站未更新。'+errorText(e))})
+    const started=!config||!!into&&shown.current!==design
+    if(result.configs.length)applied(result.configs)
+    if(into&&result.configs.some(v=>v.id===into))shown.current=design
+    if(result.done.length)notify(into&&started&&result.note?'已保存。'+result.note:'已保存，并更新工站：'+result.done.join('、')+'。')
+    if(result.failed.length)throw new Error('场景已保存。工站'+result.failed.join('；'))
+    return result
   }
   function rename() {
     const name=draftName.replace(/[\r\n]+/g,' ').trim()
@@ -178,12 +206,12 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
       onInventoryChange?.()
       activate(empty())
       setRows(list=>list.filter(item=>item.id!==doc.id))
-      notify('已将「'+doc.name+'」移至装配回收目录。')
+      notify('已将「'+doc.name+'」移至回收目录。')
       await refresh().catch(e=>fail(errorText(e)))
     })
   }
   const {requestLeave,prompt}=usePlcLeave(registerLeave,{
-    hasDraft:()=>dirty,saving:()=>pending.current,save:()=>request(()=>persist()),
+    hasDraft:()=>dirty,saving:()=>pending.current,save:()=>request(async()=>{await persist()}),
   })
   function choose(value:string) {
     if (!value) return
@@ -194,6 +222,8 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
       else if (value==='packaging') activate(packagingCell())
       else if (value==='checking') activate(checkingCell())
       else if (value==='wrapping') activate(wrappingCell())
+      else if (value==='tending') activate(tendingCell())
+      else if (value==='pumping') activate(pumpingSkid())
       else if (value==='station') activate(station())
       else if (value==='robot') activate(robot())
       else if (value==='sensors') { activate(sensorStation()); pick('eye') }
@@ -202,7 +232,17 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
       else perform(async()=>activate(await readDesign(value,workspaceId)))
     })
   }
+  function addKit(kitId:string, position?:Vec) {
+    const kit=kits.find(item=>item.id===kitId)
+    if (!kit) return
+    const members=kit.make(), root=members[0]!
+    root.position=initialPosition(parts,root,position)
+    commit({...doc,parts:[...parts,...members]},root.id)
+    setMode('translate')
+    if (!position) changes.current++
+  }
   function add(kind:Kind, position?:Vec, custom?:Partial<Part>) {
+    if (kits.some(item=>item.id===kind)) { addKit(kind,position); return }
     if (!builtins.includes(kind) && !['custom','box','round','profile'].includes(kind)) return
     const count=parts.filter(p=>p.kind===kind).length
     const detection=library[kind].detection
@@ -230,49 +270,43 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
     add('custom',undefined,custom)
     notify(result.warnings.join(' ') || '模型已添加，原文件保持不变。')
   })
-  const publish=(link:boolean)=>perform(async()=>{
-    setDialog(null);setTime(0)
+  const exportModel=()=>perform(async()=>{
+    setTime(0)
     if (locked) throw new Error('导出需要 IO 点表授权。')
     if(!physical&&parts.some(p=>p.rigid))throw new Error('物理场景至少需要一个动态工件。')
-    if(link) {
-      const assigned=new Set<string>()
-      for(const grip of parts.filter(p=>p.rigid?.mode==='grip')) {
-        const device=devices.find(d=>d.id===grip.device)
-        if(device?.kind!=='gripper'||assigned.has(grip.device))throw new Error(grip.name+' 须绑定一个独立的夹爪设备。')
-        if(device.params.pickFrom||device.params.dropTo)throw new Error(grip.name+' 使用空间夹持，请取消设备的输送带拾取和放料点。')
-        assigned.add(grip.device)
-      }
-    }
-    const missing=parts.find(p=>p.probe&&!parts.some(t=>!t.probe&&(t.id===p.probe!.target||p.probe!.target==='*')))
-    if(missing)throw new Error('请为“'+missing.name+'”选择检测目标。')
-    const invalid=parts.find(p=>p.device && !devices.some(d=>p.device===d.id && compatible(p,d)))
-    if (invalid) throw new Error(invalid.name+' 的设备绑定已失效，请重新选择。')
-    const probes=parts.flatMap(p=>p.probe?[{...p.probe,id:p.id,name:p.name}]:[])
-    if(link&&probes.length) {
-      if(!sequence)throw new Error('请先加载当前仿真的关联步序。')
-      const issue=checkProbeInputs(probes,sequence,devices).issues[0]
-      if(issue)throw new Error(issue.text+'，请检查空间传感器的步序输入。')
-      for(const sensor of probes) {
-        const target=parts.find(t=>t.id===sensor.target)
-        if(sensor.kind==='encoder'&&(!target||target.joint==='fixed'||!drive(parts,target).driver.device||!drive(parts,target).amount))
-          throw new Error(sensor.name+' 须选择已绑定设备的运动轴。')
-        if(sensor.items&&(!target||!conveyorTrack(target)||target.source||target.joint==='fixed'||!target.stroke||
-          !devices.some(d=>d.kind==='conveyor'&&d.id===target.device)))
-          throw new Error(sensor.name+' 须选择已绑定的输送机。')
-      }
-    }
-    let design=doc.id
-    if (link && (!doc.id || dirty)) await persist(false,id=>{design=id})
-    const result=await storeModel(workspaceId,await exportGLB(parts,assets,devices,link?design:undefined,doc.physics),doc.name.trim()||'装配')
-    if (link && config) {await apply(result.file,design);close(true)}
-    else notify('已导出 '+result.file+' '+result.warnings.join(' '))
+    const {parts:ready,skipped}=mutedProbes(parts)
+    const result=await storeModel(workspaceId,await exportGLB(ready,assets,devices,undefined,doc.physics),doc.name.trim()||'3D 场景')
+    notify(['已导出 '+result.file,skipped?skipped+' 个传感器未选检测目标，仅导出外形。':'',...result.warnings].filter(Boolean).join(' '))
   })
+  /** Makes this scene the one a chosen station shows, replacing what it had. */
+  const replace=()=>perform(async()=>{
+    setDialog(null);setTime(0)
+    const into=config?.id??target
+    if(!into)throw new Error('请选择要使用此场景的工站。')
+    if(line.active||line.busy)throw new Error('仿真正在运行。请先停止仿真，再更换 3D 场景。')
+    const design=!doc.id||dirty?await persist():doc.id
+    const result=await use(design,into)
+    if(!config&&result.configs.some(v=>v.id===into))close(true,into,result.note||'已使用 3D 场景「'+doc.name+'」。')
+  })
+  const save=()=>{
+    if(config&&!adopts(doc.id))setDialog('apply')
+    else perform(async()=>{await persist()})
+  }
+  const askTarget=()=>{
+    perform(async()=>{
+      const {vsims}=await createVSimApi(workspaceId).list()
+      if(!vsims.length)throw new Error('当前项目还没有工站。请先保存场景，再新建工站并在「3D 场景」选择它。')
+      setTargets(vsims)
+      setTarget((vsims.find(v=>!v.hasScene)??vsims[0]!).id)
+      setDialog('apply')
+    })
+  }
   const action=(e:React.KeyboardEvent<HTMLElement>)=>{
     if (busy||dialog||prompt||/INPUT|SELECT|TEXTAREA/.test((e.target as HTMLElement).tagName)) return
     const key=e.key.toLowerCase()
     if (e.ctrlKey && ['z','y','d','s'].includes(key)) {
       e.preventDefault();e.stopPropagation()
-      if(key==='s'&&!locked) perform(()=>persist())
+      if(key==='s'&&!locked) save()
       else if(key==='d') copy(1,[200,0,0])
       else if(key!=='s') undo(key==='y'||e.shiftKey)
     }
@@ -280,11 +314,12 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
     if (key==='escape') {setTime(0);setMode('view')}
   }
   const updateNames=(v:Map<string,NodeInfo[]>)=>{setNames(v);if (changes.current){changes.current=0;fit()}}
-  const unbound=driven.filter(p=>!p.device)
+  const quiet=mutedProbes(parts).skipped
+  const unmatched=config?autoBind(parts,devices).parts.filter(p=>p.joint!=='fixed'&&!p.source&&!p.device).length:0
   return <section className={plc.page+' '+s.editor} aria-label="3D 搭建" onKeyDown={action}>
     <header className={s.header}>
       <div className={plc.toolbar}>
-        <KitButton className={plc.button} disabled={busy} onClick={backToProject ?? (()=>requestLeave(()=>close(false)))}>‹ 虚拟调试</KitButton>
+        <KitButton className={plc.button} disabled={busy} onClick={backToProject ?? (()=>requestLeave(()=>close(false)))}>‹ {backToProject?'返回项目':'返回工站'}</KitButton>
         <h1>3D 搭建</h1>
         <NativeSelect aria-label="新建或打开场景" value="" disabled={busy} onChange={e=>choose(e.target.value)}>
           <option value="">新建 / 打开</option>
@@ -292,6 +327,8 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
           <option value="packaging">包装输送与龙门定位</option>
           <option value="checking">称重与视觉检测</option>
           <option value="wrapping">托盘码垛与缠膜转台</option>
+          <option value="tending">六轴机器人机床上下料</option>
+          <option value="pumping">储罐与离心泵管路</option>
           <option value="robot">四轴水平关节机械手</option>
           <option value="sensors">光电定位工站</option>
           <option value="rigid">夹取落料工站</option>
@@ -303,18 +340,18 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
         <span>{busy?'处理中…':dirty?'未保存':doc.id?'已保存':'新场景'}</span>
       </div>
       <div className={plc.toolbar}>
-        <KitButton className={plc.button} disabled={busy||locked} onClick={()=>perform(()=>persist())}>保存场景</KitButton>
-        {doc.id&&<KitButton className={plc.button} disabled={busy||locked} onClick={()=>perform(()=>persist(true))}>另存副本</KitButton>}
+        {!config&&<KitButton className={plc.button} disabled={busy||locked||!parts.length} onClick={askTarget}>用于工站…</KitButton>}
+        {doc.id&&<KitButton className={plc.button} disabled={busy||locked} onClick={()=>perform(async()=>{await persist(true)})}>另存副本</KitButton>}
         {doc.id&&<KitButton className={plc.button} disabled={busy||locked||dirty}
           title={dirty?'请先处理未保存的修改':'删除已保存的场景'} onClick={()=>setDialog('delete-scene')}>删除场景</KitButton>}
-        <KitButton className={plc.button} disabled={busy||locked||!parts.length} onClick={()=>publish(false)}>导出 GLB</KitButton>
-        <KitButton className={plc.primary} disabled={busy||locked||!parts.length||!config} onClick={()=>setDialog('apply')}>应用到仿真</KitButton>
+        <KitButton className={plc.button} disabled={busy||locked||!parts.length} onClick={exportModel}>导出 GLB</KitButton>
+        <KitButton className={plc.primary} disabled={busy||locked} onClick={save}>保存场景</KitButton>
       </div>
     </header>
     {(error||message||locked)&&<div className={s.notice} role={error?'alert':'status'}>{error||message||'可试用搭建，保存、导入与导出需要 IO 点表授权。'}
       {(error||message)&&<button onClick={()=>{fail('');notify('')}}>关闭</button>}</div>}
     <div className={s.body}>
-      <Shelf parts={parts} add={add} load={upload} selected={id} pick={pick} focus={()=>fit('focus')} busy={busy} locked={locked}/>
+      <Shelf parts={parts} add={add} addKit={addKit} load={upload} selected={id} pick={pick} focus={()=>fit('focus')} busy={busy} locked={locked}/>
       <main className={s.stage}>
         <div className={s.tools}>
           <div className={s.mode} role="group" aria-label="编辑方式">
@@ -349,7 +386,7 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
             {[.25,.5,1,2].map(v=><option key={v} value={v}>{v}×</option>)}
           </NativeSelect>
         </div>
-        <div className={s.foot}><span title={projectName}>{projectName && projectName+' / '}{config?config.name:'独立搭建 · 在仿真中打开可绑定设备'}</span><span>Y 向上 · 网格 50 mm</span></div>
+        <div className={s.foot}><span title={projectName}>{projectName && projectName+' / '}{config?config.name:'保存后，使用此场景的工站会一起更新'}</span><span>Y 向上 · 网格 50 mm</span></div>
       </main>
       <aside className={s.inspector}>
         {selected?<fieldset disabled={busy}>
@@ -373,9 +410,9 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
         }}/>
       {nameError&&<p role="alert">{nameError}</p>}
     </Dialog>}
-    {dialog==='delete-scene'&&<AlertDialog open title="删除已保存的装配？" confirmLabel="删除场景"
+    {dialog==='delete-scene'&&<AlertDialog open title="删除 3D 场景？" confirmLabel="删除场景"
       onConfirm={removeDesign} onOpenChange={o=>{if(!o)setDialog(null)}}>
-      <p className={s.confirmName}>「{doc.name}」将移至当前项目的装配回收目录，GLB 模型文件会保留。请确认删除此场景。</p>
+      <p className={s.confirmName}>「{doc.name}」将移至当前项目的回收目录，GLB 模型文件会保留。请确认删除此场景。</p>
     </AlertDialog>}
     {dialog==='array'&&selected&&<Dialog open title="直线阵列" confirmLabel="生成阵列" onConfirm={()=>copy(copies,step)} onOpenChange={o=>{if(!o)setDialog(null)}}>
       <div className={s.array}><label>新增份数<Numeric label="新增份数" value={copies} set={v=>setCopies(Math.round(v))} min={1} max={32}/></label>
@@ -386,11 +423,14 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
       onConfirm={()=>{commit({...doc,parts:removeBranch(parts,id)},'');setDialog(null)}}>
       <p>本次移除含下级在内的 {branch(parts,id).length} 个部件。可撤销。</p>
     </Dialog>}
-    {dialog==='apply'&&config&&<Dialog open title={'应用到“'+config.name+'”？'} confirmLabel="保存并应用" onConfirm={()=>publish(true)} onOpenChange={o=>{if(!o)setDialog(null)}}>
-      <p>保存搭建场景，导出零位 GLB。{config.scene.file?'将替换当前仿真的三维场景、绑定、空间传感器和干涉区域，重置视角。':'将为当前仿真生成三维场景。'}步序与设备配置保留。</p>
-      {parts.some(p=>p.probe)&&<p>{parts.filter(p=>p.probe).length} 个空间传感器随场景应用。未映射的通道仅显示读数。</p>}
-      {physical&&<p>已启用刚体物理，包含 {parts.filter(p=>p.rigid?.mode==='dynamic').length} 个动态工件。碰撞面沿设备轨迹运动。</p>}
-      {!!unbound.length&&<p>{unbound.length} 个独立关节未绑定，进入仿真后将保持零位。</p>}
+    {dialog==='apply'&&(config||targets)&&<Dialog open title={config?'更换“'+config.name+'”的 3D 场景？':'用于哪个工站？'} confirmLabel="保存并使用" onConfirm={replace} onOpenChange={o=>{if(!o)setDialog(null)}}>
+      {!config&&targets&&<label className={s.target}>工站
+        <NativeSelect aria-label="使用此场景的工站" value={target} onChange={e=>setTarget(e.target.value)}>
+          {targets.map(v=><option key={v.id} value={v.id}>{v.name}{v.hasScene?'（替换现有场景）':''}</option>)}
+        </NativeSelect></label>}
+      <p>{config||targets?.find(v=>v.id===target)?.hasScene?'将替换工站现有的 3D 场景、绑定和视角。':''}步序与设备配置保留。编号或名称与设备相同的部件会自动绑定。</p>
+      {!!quiet&&<p>{quiet} 个传感器未选检测目标，仅显示外形。</p>}
+      {!!unmatched&&<p>{unmatched} 个独立关节没有对应设备，运行时保持不动。</p>}
     </Dialog>}
     {prompt}
   </section>

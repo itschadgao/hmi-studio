@@ -167,7 +167,7 @@ export function ProjectHome(props: ProjectHomeProps) {
   const summary = [
     hmiTotal === null ? '' : `${hmiTotal} 个画面工程`,
     plcTotal === null ? '' : `${plcTotal} 个 PLC 工程`,
-    simTotal === null ? '' : `${simTotal} 个仿真`,
+    simTotal === null ? '' : `${simTotal} 个工站`,
   ]
     .filter(Boolean).join(' · ')
 

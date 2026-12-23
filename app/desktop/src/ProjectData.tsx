@@ -6,7 +6,7 @@ import { rowLabel } from './projectTree.ts'
 import type { Management } from './ProjectManagement.tsx'
 import styles from './ProjectInventory.module.css'
 
-const kinds = { cams: '凸轮曲线', vsims: '仿真', sequences: '步序', assemblies: '3D 装配', motions: '运动规划',
+const kinds = { cams: '凸轮曲线', vsims: '工站', sequences: '步序', assemblies: '3D 场景', motions: '运动规划',
   timings: '时序图', sizings: '伺服选型', 'pid-loops': 'PID 回路' }
 type Entry = { id: string; name: string; kind: keyof typeof kinds; exists?: boolean; copy?: boolean }
 type Review = { review: string; items: Entry[]; files: number; size: number; notes: string[] }

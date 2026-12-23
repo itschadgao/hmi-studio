@@ -176,8 +176,8 @@ function setup(p: Part, parts: Part[], original: Group, devices: Device[]) {
         for (const i of [0, 1]) {
           const path = new Group()
           path.name = p.id + '_path_00' + i
-          const cubes=parts.some(item=>item.probe?.items)
-          path.position.set((i ? .5 : -.5)*track.span,track.surface+(cubes ? .02 : 0),0)
+          // Half the height of the workpiece template, which rides on the belt.
+          path.position.set((i ? .5 : -.5)*track.span,track.surface+.02,0)
           tag(path, id, 'path')
           base.add(path)
         }
@@ -243,14 +243,13 @@ export async function exportGLB(parts: Part[], assets: Assets, devices: Device[]
   try {
     // Preserve the design reference even when the station has no probes or rigid bodies.
     if (origin && /^[a-f0-9]{12}$/.test(origin)) drawing.scene.userData.studioAssembly = origin
-    if(drawing.spatial) {
-      drawing.scene.userData.studioSpatial={...drawing.spatial,origin}
-      if(drawing.spatial.probes.some(p=>p.items)) {
-        template=new Mesh(new BoxGeometry(.04,.04,.04),new MeshStandardMaterial({color:'#dc9942'}))
-        template.name='Studio_Workpiece'
-        template.userData={hmi_role:'part_template',hmi_hidden:true}
-        drawing.scene.add(template)
-      }
+    if(drawing.spatial) drawing.scene.userData.studioSpatial={...drawing.spatial,origin}
+    // Without a template the viewer has nothing to draw for the workpieces on a belt.
+    if(parts.some(p=>conveyorTrack(p)&&devices.some(d=>d.kind==='conveyor'&&d.id===p.device))) {
+      template=new Mesh(new BoxGeometry(.04,.04,.04),new MeshStandardMaterial({color:'#dc9942'}))
+      template.name='Studio_Workpiece'
+      template.userData={hmi_role:'part_template',hmi_hidden:true}
+      drawing.scene.add(template)
     }
     const bytes = await new GLTFExporter().parseAsync(drawing.scene, { binary: true, onlyVisible: false, trs: true, maxTextureSize: 2048 })
     if (!(bytes instanceof ArrayBuffer)) throw new Error('GLB 生成失败。')

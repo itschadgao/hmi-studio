@@ -4,7 +4,7 @@ import { errorText } from './api.ts'
 
 export type VSimTab = 'config' | 'run' | '3d' | 'source' | 'timing' | 'report'
 export type SequenceLink = { to: 'sequence'; sequenceId: string; stepId?: string; from?: { vsimId: string; name: string } }
-export type VSimLink = { to: 'vsim'; vsimId: string; tab?: VSimTab } | { to: 'vsim'; createForSequence: string }
+export type VSimLink = { to: 'vsim'; vsimId: string; tab?: VSimTab; external?: boolean } | { to: 'vsim'; createForSequence: string }
   | { to: 'vsim'; newSimulation: true } | { to: 'vsim'; startTab: 'design' }
 export type PlcLink = SequenceLink | VSimLink
 

@@ -6,11 +6,11 @@ import {createVSimApi} from '../plc/vsim/vsimApi.ts'
 import {createSequenceApi} from '../plc/sequence/sequenceApi.ts'
 import {hmiFetch} from '../workbench/api/hmiApi.ts'
 import {validateLine} from './validate.ts'
-import {pathFor,type LineDoc,type LineControl,type LiveView,type Model,type Values,type Plan} from './types.ts'
+import {pathFor,runningPlan,warningsFor,type LineDoc,type LineControl,type LiveView,type Model,type Values,type Plan} from './types.ts'
 
 type Result={workspaceId:string;live:LiveView;handle?:string}
-type State={plan:Plan|null;models:Model[];live:LiveView|null;active:boolean;busy:boolean;error:string}
-const empty:State={plan:null,models:[],live:null,active:false,busy:false,error:''}
+type State={plan:Plan|null;models:Model[];live:LiveView|null;active:boolean;busy:boolean;error:string;watched:number}
+const empty:State={plan:null,models:[],live:null,active:false,busy:false,error:'',watched:0}
 const describe=(e:unknown)=>(e instanceof Error?e.message:'产线已断开。').replace(/LS[234]-[a-f0-9]{32}/gi,'[已隐藏]').slice(0,350)
 
 export function createLine(workspaceId:string,vars:VariableStore,source:SourceStore,request:typeof hmiFetch=hmiFetch){
@@ -69,16 +69,16 @@ export function createLine(workspaceId:string,vars:VariableStore,source:SourceSt
       return true
     }catch(e){if(stamp===epoch)update({error:describe(e)});return false}
   }
-  async function start(doc:LineDoc){
+  async function start(doc:LineDoc,station=''){
     if(state.busy||state.active||doc.workspaceId!==workspaceId||vars.workspaceId!==workspaceId||source.workspaceId!==workspaceId)return false
-    const raw=source.snapshot(),plan=doc.plan
-    if(!plan||doc.warnings.length){update({error:'请先保存并核对设备绑定。'});return false}
+    const raw=source.snapshot(),plan=doc.plan&&runningPlan(doc.plan,station)
+    if(!plan?.stations.length||warningsFor(doc,plan.stations.map(s=>s.vsimId)).length){update({error:'请先保存并核对设备绑定。'});return false}
     if(raw.replay||raw.busy||!canShareSource(raw.status)||vars.snapshot().history){
       update({error:'请先结束只读接收或退出回放。'});return false
     }
     const stamp=++epoch
     const ac=loading=new AbortController()
-    update({...empty,busy:true})
+    update({...empty,watched:state.watched,busy:true})
     try{
       const api=createVSimApi(workspaceId),seq=createSequenceApi(workspaceId)
       const models=await Promise.all(plan.stations.map(async station=>{
@@ -90,7 +90,7 @@ export function createLine(workspaceId:string,vars:VariableStore,source:SourceSt
       const ids=validateLine(plan,models,current.variables)
       const values:Values=Object.fromEntries(ids.map(id=>[id,current.currentFrame?.values[id]??{value:null,q:'bad',timeMs:Date.now()}]))
       vars.actions.beginLine(plan,write)
-      const result=await post('start',{revision:doc.revision,variablesRevision:current.revision,values})
+      const result=await post('start',{revision:doc.revision,variablesRevision:current.revision,values,station})
       if(stamp!==epoch){if(result.handle)void post('stop',{handle:result.handle}).catch(()=>{});return false}
       if(!result.handle)throw Error('运行会话未建立。')
       handle=result.handle
@@ -125,7 +125,12 @@ export function createLine(workspaceId:string,vars:VariableStore,source:SourceSt
       end()
     }catch(e){if(stamp===epoch)end(describe(e))}
   }
-  return {workspaceId,actions:{start,stop,control},snapshot:()=>state,
+  /** A page showing the run registers here, so the window does not repeat it in a banner. */
+  function watch(){
+    update({watched:state.watched+1})
+    return ()=>update({watched:Math.max(0,state.watched-1)})
+  }
+  return {workspaceId,actions:{start,stop,control,watch},snapshot:()=>state,
     subscribe:(fn:()=>void)=>{listeners.add(fn);return ()=>{listeners.delete(fn)}},
     dispose:()=>{release();state=empty},
   }

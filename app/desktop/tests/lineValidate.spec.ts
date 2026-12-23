@@ -30,7 +30,9 @@ describe('line scene identity and type validation',()=>{
     expect(()=>validateLine(plan,[m],add)).toThrow(/重新核对/)
     m.config.updatedAt='date'
     signals.pop()
-    expect(()=>validateLine(plan,[m],add)).toThrow(/全部模型端口/)
+    expect(validateLine(plan,[m],add)).toEqual([add[0]!.id])
+    signals.pop()
+    expect(()=>validateLine(plan,[m],add)).toThrow(/全部命令端口/)
   })
   it('rejects mismatched variable identity, unit, role and port',()=>{
     for(const patch of [{id:'f'.repeat(12)},{unit:'kg'},{type:'int'},{direction:'feedback'},{name:'new'},{port:'Other'}]) {

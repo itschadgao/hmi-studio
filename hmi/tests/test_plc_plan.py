@@ -80,6 +80,8 @@ class PlanTests(unittest.TestCase):
         self.assertTrue(any('RunCmd' in note for note in vfd['candidates'][0]['notes']))
         self.assertIn('没有合适的块', by_type['valve_control']['verdict'])
         self.assertNotIn('operator', by_type)
+        self.assertNotIn('algo', {c['category'] for t in data['classes'] for c in t['candidates']})
+        self.assertNotIn('FB_PumpRotate', {t['candidates'][0]['block'] for t in data['classes'] if t['candidates']})
 
     def test_framework_suggestion_uses_device_counts(self):
         data = self.get('/devices/framework')

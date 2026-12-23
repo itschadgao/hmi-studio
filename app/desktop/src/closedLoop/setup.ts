@@ -33,7 +33,7 @@ export function propose(ports:PlantPort[],variables:Variable[],current:Slot[]) {
 export function checkSetup(setup:Setup,model:Model|null,variables:Variable[]) {
   const problem=validateSlots(setup,variables)
   if(problem||!setup.vsimId)return problem
-  if(!model || model.config.id!==setup.vsimId)return '仿真工程尚未加载。'
+  if(!model || model.config.id!==setup.vsimId)return '工站尚未加载。'
   const meta=metadata(model.config,model.sequence)
   if((Object.keys(meta) as (keyof typeof meta)[]).some(k=>meta[k]!==setup[k]))return '仿真或步序有变化，请点击「重新核对」并检查映射。'
   const info=portsFor(model)

@@ -47,7 +47,7 @@ export default function Reports({workspaceId,live,plan,models,locked,error}:{
   return <>
     <div className={styles.toolbar}>
       <strong>已存报告 · {list.length}</strong>
-      <span className={styles.badge}>保存当前读数、工位节拍和近期事件</span>
+      <span className={styles.badge}>保存当前读数、工站节拍和近期事件</span>
       <span className={styles.rest}/>
       <KitButton className="desktop-button" disabled={locked||busy||!live||!plan} onClick={()=>void save()}>保存诊断报告</KitButton>
     </div>

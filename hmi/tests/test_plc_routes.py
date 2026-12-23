@@ -46,6 +46,27 @@ class PlcRouteTests(unittest.TestCase):
         self.assertEqual(reply.status_code, 200, reply.text)
         return reply.json()
 
+    def test_replaced_and_damaged_tables_can_be_told_apart_and_deleted(self):
+        source = self.upload('sample-B-*.xlsx')
+        body = {'source': source['source'], 'mapping': source['mapping']}
+        name = self.client.post(self.base + '/workfiles', json=body).json()['workfile']
+        replaced = self.client.post(self.base + '/workfiles', json={**body, 'replace': name})
+        self.assertEqual(replaced.status_code, 200, replaced.text)
+        name = replaced.json()['workfile']
+        work = plc.work_dir(self.pid)
+        self.assertEqual(len(list((work / 'history').glob('*.points.json'))), 1)
+        (work / 'bad.points.json').write_text('{', encoding='utf-8')
+        listed = self.client.get(self.base + '/workfiles').json()
+        self.assertEqual([f['filename'] for f in listed['workfiles']], [name])
+        self.assertEqual([f['filename'] for f in listed['corrupted']], ['bad.points.json'])
+        self.assertEqual(self.client.get('/api/plc/projects').json()['projects'][0]['points'], 64)
+        for target in ('bad.points.json', name):
+            self.assertEqual(self.client.delete(self.base + '/workfiles/' + target).status_code, 200)
+        listed = self.client.get(self.base + '/workfiles').json()
+        self.assertEqual((listed['workfiles'], listed['corrupted']), ([], []))
+        # The archived version is kept.
+        self.assertEqual(len(list((work / 'history').glob('*.points.json'))), 1)
+
     def test_pipeline_names_terms_and_exports(self):
         self.assertEqual(self.client.get(self.base + '/workfiles').json()['workfiles'], [])
         self.assertTrue((plc.PLC_ROOT / 'rules' / 'naming.md').is_file())

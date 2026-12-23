@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend import closed_loop, line, plc, project_variables as pv, sequences, vsims
+from backend import closed_loop, line, plc, project_variables as pv, sequences, station_merge, vsims
 
 
 class LineTest(unittest.TestCase):
@@ -21,7 +21,8 @@ class LineTest(unittest.TestCase):
         self.enterContext(plc.automation_scope(self.root))
         self.enterContext(patch.object(plc, 'store_root', return_value=self.root))
         app = FastAPI()
-        app.include_router(line.router)
+        for module in (line, station_merge, vsims, sequences):
+            app.include_router(module.router)
         self.client = self.enterContext(TestClient(app, headers={'x-hmistudio-window': '1'}))
         self.url = '/api/plc/line?workspaceId=local'
         self.reports_url = '/api/plc/line/reports?workspaceId=local'
@@ -65,7 +66,7 @@ class LineTest(unittest.TestCase):
 
     def test_save_validate_revisions_and_clear_preserves_other_files(self):
         original = self.client.get(self.url).json()
-        self.assertEqual(original, dict(workspaceId='local', revision=original['revision'], plan=None, warnings=[]))
+        self.assertEqual(original, dict(workspaceId='local', revision=original['revision'], plan=None, warnings=[], stationWarnings={}))
         self.assertFalse(pv.data_path(line.LINE_FILE).exists())
         old_path = pv.data_path('closed-loop.json')
         old_path.write_bytes(b'{"version":1,"nonce":"000000000000000000000000","setup":null}')
@@ -84,6 +85,102 @@ class LineTest(unittest.TestCase):
         self.assertIsNone(self.save(None).json()['plan'])
         self.assertEqual(var_path.read_bytes(), contents)
         self.assertEqual(old_path.read_bytes(), old_contents)
+
+    def second(self):
+        rows = [self.variable('二号' + v['name'], index + 11) for index, v in enumerate(self.variables[:3])]
+        self.variables += rows
+        self.write_variables(2)
+        return self.create_station('c' * 12, 'd' * 12, rows)
+
+    def test_edits_that_keep_the_ports_keep_the_bindings(self):
+        self.assertEqual(self.save(self.plan).status_code, 200)
+        url = '/api/plc/vsims/' + self.station['vsimId']
+        config = self.client.get(url).json()
+        config['devices'][0]['params']['tExtend'] = 900
+        config.pop('sceneFile', None)
+        self.assertEqual(self.client.post(url, json=config).status_code, 200)
+        sequence = self.client.get('/api/plc/sequences/' + self.station['sequenceId']).json()
+        sequence['steps'].append(dict(id='s2', no=20))
+        self.assertEqual(self.client.post('/api/plc/sequences/' + sequence['id'], json=sequence).status_code, 200)
+        doc = self.client.get(self.url).json()
+        self.assertEqual(doc['warnings'], [])
+        self.assertEqual(doc['plan']['stations'][0]['signals'], self.station['signals'])
+        # A new command port needs a decision, so the bindings stay marked as outdated.
+        config['devices'].append(dict(id='Lamp', name='挡停', kind='cylinder', extend='LampOn', params=dict(solenoid='single', stroke=50, tExtend=300, tRetract=300, sensorBand=0)))
+        saved = self.client.post(url, json={**config, 'createSignals': True})
+        self.assertEqual(saved.status_code, 200, saved.text)
+        doc = self.client.get(self.url).json()
+        self.assertEqual(list(doc['stationWarnings']), [self.station['vsimId']])
+
+    def test_station_outside_the_line_and_optional_feedback(self):
+        other = self.second()
+        plan = dict(periodMs=20, stations=[self.station, {**other, 'inLine': False, 'signals': other['signals'][:1]}])
+        saved = self.save(plan)
+        self.assertEqual(saved.status_code, 200, saved.text)
+        self.assertEqual(saved.json()['plan'], plan)
+        # Both stations may write one variable when they never run together.
+        shared = deepcopy(plan)
+        shared['stations'][1]['signals'] = other['signals'][:1] + [{**self.station['signals'][1], 'port': 'Home'}]
+        self.assertEqual(self.save(shared).status_code, 200)
+        shared['stations'][1].pop('inLine')
+        self.assertEqual(self.save(shared).status_code, 422)
+        # An outdated station does not block another one.
+        self.variables[-3]['name'] = '改名'
+        self.write_variables(3)
+        doc = self.client.get(self.url).json()
+        self.assertEqual(list(doc['stationWarnings']), [other['vsimId']])
+        edited = deepcopy(doc['plan'])
+        edited['stations'][0]['signals'].pop()
+        self.assertEqual(self.save(edited).status_code, 200)
+
+    def merge(self, **body):
+        return self.client.post(f"/api/plc/vsims/{self.station['vsimId']}/merge", json=dict(source='c' * 12, **body))
+
+    def test_merge_joins_two_stations_of_one_machine(self):
+        other = self.second()
+        url = '/api/plc/vsims/' + other['vsimId']
+        config = self.client.get(url).json()
+        config['devices'][0]['params']['tExtend'] = 800
+        config['devices'][0]['extended'] = 'Done'
+        config['devices'].append(dict(id='Fan', name='风机', kind='cylinder', extend='FanOn', params=dict(solenoid='single', stroke=50, tExtend=300, tRetract=300, sensorBand=0)))
+        self.assertEqual(self.client.post(url, json={**config, 'createSignals': True}).status_code, 200)
+        self.assertEqual(self.save(dict(periodMs=20, stations=[other])).status_code, 422)
+        stamped = {**other, 'configUpdatedAt': self.client.get(url).json()['updatedAt'],
+                   'sequenceUpdatedAt': self.client.get('/api/plc/sequences/' + 'd' * 12).json()['updated_at']}
+        fan = self.variable('风机', 30)
+        self.variables.append(fan)
+        self.write_variables(4)
+        stamped['signals'] = [*other['signals'][:2], {**other['signals'][2], 'port': 'Done'},
+                              dict(id=fan['id'], name='风机', port='FanOn', unit='', type='bool', direction='command')]
+        saved = self.save(dict(periodMs=20, stations=[stamped]))
+        self.assertEqual(saved.status_code, 200, saved.text)
+        before = pv.data_path(line.LINE_FILE).read_bytes()
+        preview = self.merge(parameters='source').json()
+        self.assertEqual(pv.data_path(line.LINE_FILE).read_bytes(), before)
+        self.assertEqual(preview['check']['errors'], 0)
+        self.assertEqual(preview['addedDevices'], ['风机'])
+        self.assertEqual(preview['addedSignals'], ['FanOn'])
+        self.assertEqual(preview['renamed'], [{'from': 'Done', 'to': 'AtEnd'}])
+        self.assertEqual(preview['binding'], {'count': 4, 'missing': []})
+        self.assertEqual([(d['target'], d['source']) for d in preview['matched'][0]['differences']], [(2500, 800)])
+        self.assertEqual(self.merge(parameters='source', dryRun=False, revision='old').status_code, 409)
+        done = self.merge(parameters='source', dryRun=False, revision=preview['revision'])
+        self.assertEqual(done.status_code, 200, done.text)
+        doc = self.client.get(self.url).json()
+        self.assertEqual(doc['warnings'], [])
+        self.assertEqual([s['port'] for s in doc['plan']['stations'][0]['signals']], ['FeedBox', 'Home', 'AtEnd', 'FanOn'])
+        kept = self.client.get('/api/plc/vsims/' + self.station['vsimId']).json()
+        self.assertEqual(kept['devices'][0]['params']['tExtend'], 800)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual([s['id'] for s in self.client.get('/api/plc/sequences').json()['sequences']], ['b' * 12])
+
+    def test_failed_merge_restores_both_stations(self):
+        self.second()
+        preview = self.merge().json()
+        with patch.object(station_merge.shutil, 'move', side_effect=OSError('locked')):
+            self.assertEqual(self.merge(dryRun=False, revision=preview['revision']).status_code, 422)
+        self.assertEqual(len(self.client.get('/api/plc/vsims').json()['vsims']), 2)
+        self.assertEqual(self.merge().json()['revision'], preview['revision'])
 
     def test_stale_variable_and_sequence_preserve_bindings(self):
         response = self.save(self.plan)

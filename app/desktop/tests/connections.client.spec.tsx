@@ -32,7 +32,7 @@ it('traces saved references, searches by usage and opens the owning engineering 
   click(/X_Ready ›/)
   expect(screen.getByText(/10 等待到位/)).toBeTruthy()
   click(/移载缸 ›/)
-  click(/打开虚拟调试/)
+  click(/打开工站/)
   expect(management.openLinked).toHaveBeenCalledWith(wid, 'sim', 'simulation')
   click(/上一对象/)
   click(/打开步序/)

@@ -1,7 +1,7 @@
 FUNCTION_BLOCK "FB_Valve2Pos"
 TITLE = 带限位的开关阀
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.0
+VERSION : 1.1
    VAR_INPUT
       AutoMode : Bool;   // 1=自动，0=手动
       AutoOpen : Bool;   // 自动开阀命令
@@ -21,7 +21,7 @@ VERSION : 1.0
    END_VAR
 
    VAR
-      manOpen : Bool;   // 手动开阀保持
+      manHold : Bool;   // 手动开阀保持
       openEdge : R_TRIG;
       closeEdge : R_TRIG;
       travelTimer : TON_TIME;   // 动作超时
@@ -32,9 +32,9 @@ BEGIN
 	#openEdge(CLK := #ManOpen);
 	#closeEdge(CLK := #ManClose);
 	IF #closeEdge.Q OR #AutoMode THEN
-	    #manOpen := FALSE;
+	    #manHold := FALSE;
 	ELSIF #openEdge.Q THEN
-	    #manOpen := TRUE;
+	    #manHold := TRUE;
 	END_IF;
 
 	// 命令方向上的限位在规定时间内没有到达即为故障
@@ -46,7 +46,7 @@ BEGIN
 	    #Fault := FALSE;
 	END_IF;
 
-	#OpenCmd := NOT #Fault AND ((#AutoMode AND #AutoOpen) OR (NOT #AutoMode AND #manOpen));
+	#OpenCmd := NOT #Fault AND ((#AutoMode AND #AutoOpen) OR (NOT #AutoMode AND #manHold));
 	#Opened := #OpenLs AND NOT #ClosedLs;
 	#Closed := #ClosedLs AND NOT #OpenLs;
 END_FUNCTION_BLOCK

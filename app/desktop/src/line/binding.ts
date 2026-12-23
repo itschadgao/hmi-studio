@@ -22,9 +22,11 @@ export function sceneStamp(model: Model) {
   return metadata(model.config, model.sequence)
 }
 
-export function sameScene(saved: ReturnType<typeof sceneStamp>, model: Model) {
-  const current = sceneStamp(model)
-  return (Object.keys(current) as (keyof typeof current)[]).every(key => current[key] === saved[key])
+export const sameScene = (saved: ReturnType<typeof sceneStamp>, model: Model) => sameStamp(saved, sceneStamp(model))
+
+/** `current` may also be a whole saved station. */
+export function sameStamp(saved: ReturnType<typeof sceneStamp>, current: ReturnType<typeof sceneStamp>) {
+  return (['vsimId', 'sceneRevision', 'configUpdatedAt', 'sequenceId', 'sequenceUpdatedAt'] as const).every(key => current[key] === saved[key])
 }
 
 export const portKey = (port: string) => port.toLowerCase()
@@ -37,6 +39,15 @@ export function stationChoices(station?: Station): Choices {
 export function plannedStation(model: Model, signals: Slot[]): Station {
   return { ...sceneStamp(model), signals }
 }
+
+/** Saved feedback ports may stay unbound on purpose, so they are not suggested again. */
+export function savedChoices(choices: Choices, ports: PlantPort[]): Choices {
+  const skipped = ports.filter(port => port.direction === 'feedback' && !choices.has(portKey(port.port)))
+  return skipped.length ? new Map([...choices, ...skipped.map(port => [portKey(port.port), null] as const)]) : choices
+}
+
+export const unboundCommands = (ports: PlantPort[], signals: Slot[] = []) =>
+  ports.filter(port => port.direction === 'command' && !signals.some(slot => portKey(slot.port) === portKey(port.port)))
 
 export function sameSignals(a: Slot[], b: Slot[]) {
   if (a.length !== b.length) return false
@@ -101,9 +112,10 @@ export function findLineBindings(stations: StationPorts[], variables: Variable[]
       const key = portKey(port.port)
       const repeated = seenPorts.has(key)
       seenPorts.add(key)
-      if (row.bound.has(key) || !create && row.choices.has(key)) continue
+      // A button bound by accident would hold the variable of the operator panel at off.
+      if (row.bound.has(key) || port.manual || !create && row.choices.has(key)) continue
       const base = port.port
-      const prefix = Array.from(row.name.trim()).slice(0, 24).join('') || `工位 ${index + 1}`
+      const prefix = Array.from(row.name.trim()).slice(0, 24).join('') || `工站 ${index + 1}`
       const qualified = `${prefix} ${port.port}`.slice(0, 64)
       const suggestions = rows.length === 1 ? [base] : repeated ? [qualified] : [base, qualified]
       const matches = (name: string) => (byName.get(portKey(name)) ?? []).filter(item => sameKind(port, item))

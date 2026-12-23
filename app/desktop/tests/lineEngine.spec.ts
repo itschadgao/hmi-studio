@@ -17,7 +17,7 @@ function cylinder(id = '123456789abc'): Model {
     { name: 'Home', type: 'Bool', dir: 'input' },
     { name: 'AtEnd', type: 'Bool', dir: 'input' },
   ] }), id, created_at: 'date', updated_at: 'date' }
-  const config = { ...emptyVSim(id), id, updatedAt: 'date', name: '送料工位' }
+  const config = { ...emptyVSim(id), id, updatedAt: 'date', name: '送料工站' }
   config.devices.push({ kind: 'cylinder', id: 'Slide', name: '滑台', extend: 'Extend', retracted: 'Home', extended: 'AtEnd',
     params: { solenoid: 'single', stroke: 100, tExtend: 80, tRetract: 80, sensorBand: 0 } })
   return { sequence, config }
@@ -68,7 +68,7 @@ describe('line engine', () => {
     line.tick({})
     const returned = line.tick({})
     expect(returned).toMatchObject({ ticks: 10, timeMs: 200, stations: [{ cycles: 1, frame: { cycles: 1 } }] })
-    expect(returned.events).toContainEqual({ at: 200, text: '送料工位 · 完成第 1 次往返。' })
+    expect(returned.events).toContainEqual({ at: 200, text: '送料工站 · 完成第 1 次往返。' })
     expect(line.tick({}).stations[0]!.cycles).toBe(1)
   })
 
@@ -128,13 +128,13 @@ describe('line engine', () => {
 
 function connected(reverse = false) {
   const upstream = cylinder()
-  upstream.config.name = '检重工位'
+  upstream.config.name = '检重工站'
   const downstream = cylinder('222222222222')
-  downstream.config.name = '光电定位工位'
+  downstream.config.name = '光电定位工站'
   downstream.sequence.variables[0]!.name = 'Push'
   downstream.sequence.variables[2]!.name = 'AtMark'
   const slide = downstream.config.devices[0]!
-  if (slide.kind !== 'cylinder') throw new Error('测试工位缺少气缸。')
+  if (slide.kind !== 'cylinder') throw new Error('测试工站缺少气缸。')
   slide.extend = 'Push'
   slide.extended = 'AtMark'
   const source = fixture(upstream), destination = fixture(downstream)
@@ -167,7 +167,7 @@ describe('multiple line stations', () => {
     const followed = line.tick({})
     expect(followed.stations.find(station => station.id === downstream)?.frame.values.push).toBe(true)
     expect(followed.line?.links).toEqual([{ id: handshake, from: upstream, to: downstream, changes: 1, at: 100 }])
-    expect(followed.events).toContainEqual({ at: 100, text: '检重工位 → 光电定位工位 · 握手「AtEnd」开' })
+    expect(followed.events).toContainEqual({ at: 100, text: '检重工站 → 光电定位工站 · 握手「AtEnd」开' })
   })
 
   it('waits for the last counting station and calculates model-time cycle statistics', () => {
@@ -195,7 +195,7 @@ describe('multiple line stations', () => {
     const { line, handshake } = connected()
     const blocked = line.tick({ [handshake]: { q: 'stale', value: null, timeMs: sampleTime } })
     expect(blocked).toMatchObject({ paused: true, ticks: 0,
-      reason: expect.stringContaining('检重工位 → 光电定位工位'), stations: [{ frame: { t: 0 } }, { frame: { t: 0 } }] })
+      reason: expect.stringContaining('检重工站 → 光电定位工站'), stations: [{ frame: { t: 0 } }, { frame: { t: 0 } }] })
     expect(line.control({ op: 'resume' })).toEqual(blocked)
     expect(line.tick({ [handshake]: good(true) })).toMatchObject({ paused: true, ticks: 0 })
     expect(line.control({ op: 'resume' })).toMatchObject({ paused: false, ticks: 0 })
@@ -207,7 +207,7 @@ describe('multiple line stations', () => {
     model.sequence.variables[1]!.name = 'Retracted'
     model.sequence.variables[2]!.name = 'Extended'
     const slide = model.config.devices[0]!
-    if (slide.kind !== 'cylinder') throw new Error('测试工位缺少气缸。')
+    if (slide.kind !== 'cylinder') throw new Error('测试工站缺少气缸。')
     slide.retracted = 'Retracted'
     slide.extended = 'Extended'
     const { engine, id } = fixture(model)
@@ -353,13 +353,13 @@ describe('runtime controls', () => {
       values: { [b.id('AtEnd')]: { value: true } } })
     const active = line.tick({})
     expect(active.stations[0]!.frame.states.Slide).toMatchObject({ pos: .4375, moving: false })
-    expect(active.events).toContainEqual({ at: 35, text: '送料工位 · 故障「卡滞」已生效。' })
+    expect(active.events).toContainEqual({ at: 35, text: '送料工站 · 故障「卡滞」已生效。' })
     line.control({ op: 'pause' })
     expect(inject(destination, '')).toMatchObject({ ticks: 2, paused: true, values: { [b.id('AtEnd')]: { value: false } },
       faults: { [source.config.id]: 'jam' } })
     const cleared = inject(source, '')
     expect(cleared.faults).toEqual({})
-    expect(cleared.events).toContainEqual({ at: 40, text: '送料工位 · 已解除故障「卡滞」。' })
+    expect(cleared.events).toContainEqual({ at: 40, text: '送料工站 · 已解除故障「卡滞」。' })
     expect(line.control({ op: 'step' }).stations[0]!.frame.states.Slide).toMatchObject({ pos: .6875, moving: true })
   })
 

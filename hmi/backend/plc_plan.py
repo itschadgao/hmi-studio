@@ -260,8 +260,8 @@ def match_blocks(pid: str, workfile: str | None = None) -> dict[str, Any]:
             same_category = TYPE_CATEGORY.get(kind) == b["category"]
             if not covered and not same_category:
                 continue
-            # A filter or a controller has a value in and a value out like a valve has, but does not control one.
-            if not same_category and b["category"] in ("analog", "pid", "alarm"):
+            # A filter, a controller or a queue has a value in and a value out like a valve has, but does not control one.
+            if not same_category and b["category"] in ("analog", "pid", "alarm", "algo"):
                 continue
             score = (len(covered) / len(wanted) if wanted else 0) * 0.8 + (0.2 if same_category else 0)
             candidates.append({

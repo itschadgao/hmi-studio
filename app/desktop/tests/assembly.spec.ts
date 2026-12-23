@@ -7,7 +7,7 @@ import {
   builtins, checkLayout, createPart, drive, duplicate, instrumentProbe, matchInstrument, pose, progress, removeBranch, reparent, showroom,
   robot, splitNode, station, totalTime,
 } from '../src/plc/vsim/assembly/engine.ts'
-import { checkingCell, packagingCell, wrappingCell } from '../src/plc/vsim/assembly/factoryExamples.ts'
+import { checkingCell, packagingCell, pumpingSkid, tendingCell, wrappingCell } from '../src/plc/vsim/assembly/factoryExamples.ts'
 import { checkingConfig, checkingSequence } from '../src/plc/vsim/assembly/checkingExample.ts'
 import { simulate } from '../src/plc/vsim/kernel/simulation.ts'
 import type { Conveyor, Cylinder } from '../src/plc/vsim/kernel/model.ts'
@@ -108,7 +108,7 @@ describe('assembly meshes',()=>{
     const stand=showroom()
     expect(stand.parts).toHaveLength(12)
     const parts=[...stand.parts,...builtins.filter(k=>!stand.parts.some(p=>p.kind===k)).map(k=>createPart(k))]
-    expect(parts).toHaveLength(36)
+    expect(parts).toHaveLength(101)
     expect(parts.map(p=>p.kind).sort()).toEqual([...builtins].sort())
     const view=await assemble(parts,bank,[])
     const names=new Set<string>()
@@ -128,6 +128,32 @@ describe('assembly meshes',()=>{
       expect(xyz.distanceTo(new Vector3().setFromMatrixPosition(pose(parts,p,1)))).toBeLessThan(1e-6)
     }
     view.dispose()
+  })
+  it('keeps the robot wrist level while it reaches into the machine',()=>{
+    const {parts}=tendingCell()
+    checkLayout(parts)
+    const flange=parts.find(p=>p.kind==='robotflange')!
+    const at=(seconds:number)=>new Vector3().setFromMatrixPosition(pose(parts,flange,seconds))
+    const facing=(seconds:number)=>new Vector3(1,0,0).transformDirection(pose(parts,flange,seconds))
+    // Infeed side first, then the machine door, then a horizontal 205 mm reach.
+    expect(at(0).toArray().map(v=>Math.round(v)||0)).toEqual([835,1060,0])
+    expect(at(3).toArray().map(v=>Math.round(v)||0)).toEqual([0,1060,-835])
+    expect(at(5).toArray().map(v=>Math.round(v)||0)).toEqual([0,1024,-1040])
+    expect(facing(5).z).toBeCloseTo(-1,6)
+  })
+  it('meets every pipe flange on the pumping skid',()=>{
+    const {parts}=pumpingSkid()
+    checkLayout(parts)
+    const point=(name:string,local:[number,number,number])=>{
+      const part=parts.find(p=>p.name===name)!
+      return new Vector3(...local).applyMatrix4(pose(parts,{...part,joint:'fixed'}))
+    }
+    for(const [a,p,b,q] of [
+      ['立式储罐',[0,109.5,0],'罐底弯头',[0,309,0]],['罐底弯头',[209,100,0],'进口蝶阀',[-30,120,0]],
+      ['进口蝶阀',[30,120,0],'吸入管',[-305.5,100,0]],['吸入管',[305.5,100,0],'离心泵',[272.5,170,0]],
+      ['离心泵',[160,382.5,-62],'出口立管',[-305.5,100,0]],['出口立管',[305.5,100,0],'出口弯头',[0,309,0]],
+      ['出口弯头',[209,100,0],'气动调节阀',[-154.5,110,0]],['气动调节阀',[154.5,110,0],'电磁流量计',[-154,110,0]],
+    ] as const) expect(point(a,[...p]).distanceTo(point(b,[...q])),`${a} → ${b}`).toBeLessThan(2.5)
   })
   it('loads the roller path and exports the same conveyor geometry to workpiece sensing',async()=>{
     const roller=createPart('roller',undefined,{device:'Feed',scale:1.5})

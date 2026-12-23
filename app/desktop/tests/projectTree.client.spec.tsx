@@ -74,9 +74,9 @@ it('opens real project entries from the overview even when IDs overlap between t
   const hub = fixture()
   render(<ProjectInventory hub={hub} />)
   const filters = within(screen.getByRole('group', { name: '按工程类型筛选' }))
-  for (const name of ['HMI 工程', 'PLC 工程', '3D 仿真', '软件工程', '脚本工程']) {
+  for (const name of ['HMI 工程', 'PLC 工程', '工站', '软件工程', '脚本工程']) {
     fireEvent.click(filters.getByRole('button', { name: new RegExp(name) }))
-    const item = items[['HMI 工程', 'PLC 工程', '3D 仿真', '软件工程', '脚本工程'].indexOf(name)]!
+    const item = items[['HMI 工程', 'PLC 工程', '工站', '软件工程', '脚本工程'].indexOf(name)]!
     fireEvent.click(screen.getByText(item.name))
     expect(hub.onItem).toHaveBeenLastCalledWith(item)
   }
@@ -90,7 +90,7 @@ it('creates projects only and passes the group folder to the project wizard', as
   expect(await screen.findByText('项目保存到 E:/工厂')).toBeTruthy()
   expect(screen.queryByText('软件模板')).toBeNull()
   expect(screen.queryByText('工程模板')).toBeNull()
-  for (const name of ['触摸屏工程', 'PLC 工程', '导入原厂画面', '调试与仿真', '3D 仿真', 'PID 调参', '运动规划']) {
+  for (const name of ['触摸屏工程', 'PLC 工程', '导入原厂画面', '调试与仿真', '工站', 'PID 调参', '运动规划']) {
     expect(screen.queryByRole('button', { name })).toBeNull()
   }
 })
@@ -122,13 +122,13 @@ it('shows motion and simulation pages once the project has such files', async ()
   </ProjectContext.Provider>
   const view = render(projectHome('overview'))
   expect(screen.queryByRole('button', { name: '运动与仿真' })).toBeNull()
-  hub.inventory = { ...hub.inventory, items: [{ kind: 'sim', id: 's', name: '工站', detail: '', location: '' }] }
+  hub.inventory = { ...hub.inventory, items: [{ kind: 'sim', id: 's', name: '检测台', detail: '', location: '' }] }
   view.rerender(projectHome('overview'))
-  expect(screen.getByRole('button', { name: /虚拟调试/ })).toBeTruthy()
+  expect(within(screen.getByRole('navigation', { name: '工作区内容' })).getByRole('button', { name: /^工站/ })).toBeTruthy()
   expect(screen.queryByRole('button', { name: '运动规划' })).toBeNull()
   hub.inventory = { ...hub.inventory, items: [{ kind: 'motion', id: 'm', name: '取放', detail: '', location: '' }] }
   view.rerender(projectHome('overview'))
-  expect(screen.queryByRole('button', { name: /虚拟调试/ })).toBeNull()
+  expect(within(screen.getByRole('navigation', { name: '工作区内容' })).queryByRole('button', { name: /^工站/ })).toBeNull()
   const projectTools = within(screen.getByRole('list', { name: '运动与仿真' }))
   fireEvent.click(projectTools.getByRole('button', { name: '运动规划' }))
   expect(hub.openMotion).toHaveBeenCalledOnce()

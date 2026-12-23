@@ -432,8 +432,14 @@ def build(name, make, dest):
         pieces[0].name=key+'Shell'
     bpy.ops.object.select_all(action='DESELECT')
     bpy.context.view_layer.update()
+    meshes=[obj for obj in bpy.context.scene.objects if obj.type=='MESH']
+    print(name,'triangles',sum(len(face.vertices)-2 for obj in meshes for face in obj.data.polygons))
     bpy.ops.export_scene.gltf(filepath=str(dest/(name+'.glb')),export_format='GLB',export_yup=True,export_animations=False,
         export_tangents=False,export_materials='EXPORT',export_cameras=False,export_lights=False)
+    render_thumbnail(dest/(name+'.png'))
+
+
+def render_thumbnail(target):
     scene=bpy.context.scene
     scene.world=bpy.data.worlds.new('Studio')
     scene.world.use_nodes=True
@@ -451,7 +457,11 @@ def build(name, make, dest):
     bpy.ops.object.camera_add()
     cam=scene.camera=bpy.context.object
     cam.data.type='ORTHO'
-    cam.location=(1.28,-1.98,1.12)
+    corners=[obj.matrix_world @ Vector(corner) for obj in scene.objects if obj.type=='MESH' for corner in obj.bound_box]
+    # Large machines move the camera and lights outward. Small parts keep the original studio.
+    reach=max(1,max(abs(value) for corner in corners for value in corner)/1.21)
+    cam.location=(1.28*reach,-1.98*reach,1.12*reach)
+    cam.data.clip_end=100*reach
     cam.rotation_euler=(-cam.location).to_track_quat('-Z','Y').to_euler()
     bpy.context.view_layer.update()
     points=[cam.matrix_world.inverted() @ obj.matrix_world @ vertex.co for obj in scene.objects if obj.type=='MESH' for vertex in obj.data.vertices]
@@ -460,14 +470,14 @@ def build(name, make, dest):
     cam.data.ortho_scale=1.12*max(maxima[0]-minima[0], (maxima[1]-minima[1])*216/168)
     cam.location+=cam.rotation_euler.to_matrix() @ Vector([(maxima[0]+minima[0])/2,(maxima[1]+minima[1])/2,0])
     for loc,power,size in [((1,-1,2),85,2),((-1,-.5,.7),28,1),((0,1,1.3),100,1.8)]:
-        bpy.ops.object.light_add(type='AREA',location=loc)
+        bpy.ops.object.light_add(type='AREA',location=[value*reach for value in loc])
         light=bpy.context.object
         light.rotation_euler=(-light.location).to_track_quat('-Z','Y').to_euler()
-        light.data.energy=power
+        light.data.energy=power*reach**2
         light.data.shape='DISK'
-        light.data.size=size
+        light.data.size=size*reach
     scene.view_settings.view_transform='AgX'
-    scene.render.filepath=str(dest/(name+'.png'))
+    scene.render.filepath=str(target)
     bpy.ops.render.render(write_still=True)
 
 

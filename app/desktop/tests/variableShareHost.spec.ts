@@ -29,7 +29,7 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close()
 })
 
-async function fixture(options: { leaseMs?: number; renderer?: boolean } = {}) {
+async function fixture(options: { leaseMs?: number; renderer?: boolean; pair?: (code: string) => Promise<void> } = {}) {
   let licensed = true
   let reportedWorkspace = ''
   const definitions = [real, flag, omitted, integer]
@@ -80,7 +80,7 @@ async function fixture(options: { leaseMs?: number; renderer?: boolean } = {}) {
   const gateway = createGateway({ port: randomInt(22000, 45000), instance: 'test-instance', proxyToken: 'test-proxy-token',
     rendererToken: options.renderer === false ? undefined : headers['x-hmistudio-renderer'],
     license: { assertFeature() { if (!licensed) throw Error('private license error') } },
-    variableShareOptions: { simulate, createPublisher, leaseMs: options.leaseMs } })
+    variableShareOptions: { simulate, createPublisher, leaseMs: options.leaseMs, ...(options.pair ? { pair: options.pair } : {}) } })
   gateway.setBackendPort(address.port)
   await gateway.listen()
   let closed = false
@@ -252,4 +252,22 @@ it('stops sharing without a license and revokes sessions after denial, idle time
   expect(last.handle).not.toBe(expired.handle)
   shortLease.close()
   expect(shortLease.publishers[1].close).toHaveBeenCalledOnce()
+})
+
+it('hands the code to LinkScope only for the live session and hides unexpected failures', async () => {
+  const pair = vi.fn<(code: string) => Promise<void>>().mockResolvedValueOnce()
+    .mockRejectedValueOnce(Object.assign(Error('未找到 LinkScope。'), { linkScope: true }))
+    .mockRejectedValueOnce(Error('private detail'))
+  const { start, post } = await fixture({ pair })
+  const { handle } = await start()
+  const good = await post('pair', { handle })
+  expect(good.status).toBe(200)
+  expect(await good.json()).not.toHaveProperty('code')
+  expect(pair).toHaveBeenCalledWith('LS4-' + 'a'.repeat(32))
+  const missing = await post('pair', { handle })
+  expect([missing.status, await missing.json()]).toEqual([409, { detail: '未找到 LinkScope。' }])
+  expect(JSON.stringify(await (await post('pair', { handle })).json())).not.toContain('private')
+  expect((await post('pair', { handle: 'f'.repeat(48) })).status).toBe(404)
+  expect((await post('read', { handle })).status).toBe(200)
+  expect(pair).toHaveBeenCalledTimes(3)
 })

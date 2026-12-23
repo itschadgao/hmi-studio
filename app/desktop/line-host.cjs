@@ -7,7 +7,7 @@ const {validateSample}=require('./variable-publisher.cjs')
 const ensure=(ok,msg,status=422)=>{if(!ok)throw Object.assign(Error(msg),{status})}
 const object=x=>x&&typeof x==='object'&&!Array.isArray(x)
 const exact=(o,keys)=>object(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k))
-const operations={start:['revision','variablesRevision','values'],read:['handle'],write:['handle','values'],control:['handle','control'],stop:['handle']}
+const operations={start:['revision','variablesRevision','values','station'],read:['handle'],write:['handle','values'],control:['handle','control'],stop:['handle']}
 const clean=message=>String(message||'产线工作线程已停止。').replace(/LS[234]-[a-f0-9]{32}/ig,'[已隐藏]').slice(0,350)
 async function payload(req,op){
   ensure(Object.hasOwn(operations,op),'未知产线操作。',404)
@@ -25,6 +25,7 @@ async function payload(req,op){
   ensure(exact(body,operations[op]),'产线请求字段不匹配。')
   if(op==='start'){
     ensure([body.revision,body.variablesRevision].every(v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v)),'请读取已保存的配置。')
+    ensure(body.station===''||typeof body.station==='string'&&/^[a-f0-9]{12}$/.test(body.station),'工位来源无效。')
   }else ensure(typeof body.handle==='string'&&/^[a-f0-9]{48}$/.test(body.handle),'运行标识无效。')
   return body
 }
@@ -71,9 +72,13 @@ function createLineHost({port,proxyToken,license,share,canStart,buildRoot=proces
   }
   async function load(s,b){
     const [doc,vars]=await Promise.all([read(s,'line'),read(s,'project-variables')])
-    ensure(doc.workspaceId===s.id&&vars.workspaceId===s.id&&doc.plan&&doc.revision===b.revision&&vars.revision===b.variablesRevision
-      &&!doc.warnings?.length,'仿真绑定或变量表已变化，请刷新后检查。',409)
-    const plan=doc.plan
+    ensure(doc.workspaceId===s.id&&vars.workspaceId===s.id&&doc.plan&&doc.revision===b.revision&&vars.revision===b.variablesRevision,'仿真绑定或变量表已变化，请刷新后检查。',409)
+    // Match runningPlan and warningsFor in src/line/types.ts.
+    const own=!b.station&&doc.plan.stations.length===1?doc.plan.stations[0].vsimId:b.station
+    const plan={...doc.plan,stations:doc.plan.stations.filter(s=>own?s.vsimId===own:s.inLine!==false)}
+    const ids=plan.stations.map(s=>s.vsimId)
+    const others=new Set(Object.entries(doc.stationWarnings??{}).filter(([id])=>!ids.includes(id)).flatMap(([,rows])=>rows))
+    ensure(!(doc.warnings??[]).some(text=>!others.has(text)),'仿真绑定或变量表已变化，请刷新后检查。',409)
     ensure(plan.stations.length>=1&&plan.stations.length<=8,'工位数量无效。')
     const models=await Promise.all(plan.stations.map(async station=>{
       ensure([station.vsimId,station.sequenceId].every(id=>typeof id==='string'&&/^[a-f0-9]{12}$/.test(id)),'工位来源无效。')

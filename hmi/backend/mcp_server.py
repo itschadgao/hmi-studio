@@ -5,7 +5,7 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import quote, urlencode
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -73,6 +73,8 @@ INSTRUCTIONS=(
     'interference zones): plc_list_timings, plc_get_timing and plc_save_timing (dry_run first). '
     'Step sequences (SFC steps with N/S/R/P actions, transitions with ST conditions, timeouts): plc_list_sequences, '
     'plc_get_sequence and plc_save_sequence (dry_run first); generating the CASE state machine stays in the APP. '
+    'In the APP a station is a vsim, and its 3D scene is an assembly. The project tree shows project, station, then the 3D scene and the step sequence that station uses; '
+    'scenes and sequences no station uses are listed apart. Keep one station per machine: its own sequence and an external program both run that same station. '
     'For a 3D assembly use plc_get_assembly without an ID for the live editor or plc_list_assemblies for saved layouts. '
     'Before building a 3D assembly, search plc_list_assembly_models for each requested device or purpose. '
     'Prefer its built-in partTemplate for a matching machine, and use primitives for simple structures or custom GLB for user-specified geometry. '
@@ -82,7 +84,12 @@ INSTRUCTIONS=(
     'Correct unexpected placements before saving and read back the saved assembly. '
     'Use plc_review_vsim for saved commissioning, step inputs and report freshness. Never treat a draft or stale report as an applied result. '
     'Virtual commissioning (offline sequence, devices, dosing and part quality): plc_list_vsims, plc_get_vsim with static checks, '
-    'plc_get_vsim_report for the latest completed report, plc_save_vsim (dry_run first). GLB import and bindings, running, report writing and Excel export stay in the APP. '
+    'plc_get_vsim_report for the latest completed report, plc_save_vsim (dry_run first, create_signals for new device signals), plc_merge_vsims to join two stations of one machine. GLB import and bindings, running the step sequence of a station, its report and Excel export stay in the APP. '
+    'A saved assembly is not visible in a simulation until hmi_apply_assembly makes it the 3D scene; use the same id for a part and its device so they bind. '
+    'To let an external program (a PLC runtime or LinkScope) control a station, bind its ports to project variables with hmi_save_line_plan, also for a single station, then hmi_start_line with station_id. '
+    'Without station_id every station of the line runs. '
+    'Live linkage: hmi_linkage_status, hmi_share_variables (pairs the running LinkScope without showing the code), hmi_start_line, '
+    'hmi_control_line (pause, force, fault injection, breakpoint), hmi_save_line_report, hmi_stop_line and hmi_stop_sharing act on the open window once the user allowed it in the settings. '
     'Servo sizing (mechanism, motion cycle, candidate motors → inertia, peak / RMS torque, speed, regeneration and motor checks): '
     'plc_list_sizings, plc_get_sizing and plc_save_sizing (dry_run first). '
     'PID loop tuning (process model + PID + test scenario → closed-loop simulation metrics and tuning-rule suggestions): '
@@ -440,12 +447,7 @@ def build_server(client):
         """IO 体检（只读）：按 DI/DO/AI/AO 统计总数、已用、备用和备用比例；各地址区占用范围与空缺；按原表模块列（没有时按地址估算）
         统计每个模块的通道数、估算规格和余量；设备数量与点数最多的设备；问题汇总（重复地址、地址重叠、信号与地址区或数据类型不符、
         重名、待命名等），每类给出点 ID。不传 workfile 时分析工程的全部点表。"""
-        path = plc_project_path(project, workspace_id, '/analysis')
-        if workfile:
-            if not workfile.endswith('.points.json') or '/' in workfile or '\\' in workfile:
-                raise ValueError('workfile 须为 plc_list_workfiles 返回的 filename')
-            path += '?' + urlencode({'workfile': workfile})
-        return client.request(path)
+        return client.request(plc_project_path(project, workspace_id, '/analysis' + workfile_query(workfile)))
 
     @tool()
     def plc_get_rules() -> dict[str, Any]:
@@ -977,12 +979,16 @@ def build_server(client):
 
     @tool()
     def plc_list_assemblies(offset: int = 0, limit: int = 24, workspace_id: str = 'local') -> dict[str, Any]:
-        """按版本倒序列出指定项目保存的 3D 装配，workspace_id 默认本机项目，返回 id、名称、版本和部件数。每页 1–64 条。"""
+        """按版本倒序列出指定项目保存的 3D 装配（界面称 3D 场景），workspace_id 默认本机项目，返回 id、名称、版本、部件数和使用它的工站 stations。
+        stations 为空表示还没有工站使用，可用 hmi_apply_assembly 交给工站。每页 1–64 条。"""
         if offset < 0 or not 1 <= limit <= 64:
             raise ValueError('offset 不能为负，limit 须为 1–64')
         items = automation_request(workspace_id, '/plc/assemblies')['items']
         end = offset + limit
-        return {'assemblies': items[offset:end], 'total': len(items), 'nextOffset': end if end < len(items) else None}
+        used = {}
+        for row in automation_request(workspace_id, '/plc/vsims').get('vsims', []):
+            used.setdefault(row.get('assemblyId'), []).append({'id': row['id'], 'name': row['name']})
+        return {'assemblies': [{**item, 'stations': used.get(item['id'], [])} for item in items[offset:end]], 'total': len(items), 'nextOffset': end if end < len(items) else None}
 
     @tool()
     def plc_get_assembly(assembly: str = '', part: str = '', vsim: str = '',
@@ -1009,12 +1015,12 @@ def build_server(client):
             raise ValueError('请使用关联步序中的步 id')
         return automation_request(workspace_id, '/workbench-context/review?' + urlencode({'vsim': vsim_id(vsim) if vsim else '', 'step': step}))
 
-    @server.prompt(name='plc_commissioning_review', title='3D 装配与虚拟调试联查',
-                   description='从当前工作台定位装配、传动、传感器、步序和报告，只读检查。')
+    @server.prompt(name='plc_commissioning_review', title='工站与 3D 场景联查',
+                   description='从当前工作台定位工站、3D 场景、传动、传感器、步序和报告，只读检查。')
     def plc_commissioning_review(vsim: str = '') -> str:
-        target = vsim_id(vsim) if vsim else '当前仿真'
+        target = vsim_id(vsim) if vsim else '当前工站'
         return (f'只读检查 HMI Studio 的{target}。先调用 hmi_status 和 hmi_get_workbench_context。'
-                '后续每次读取都传入快照的 workspaceId 作为 workspace_id，无项目时先停止核对。若打开搭建页，调用 plc_get_assembly，沿 nextOffset 核对安装链、传动来源、联动量和探头输入。'
+                '后续每次读取都传入快照的 workspaceId 作为 workspace_id，无项目时先停止核对。若打开场景编辑页，调用 plc_get_assembly，沿 nextOffset 核对安装链、传动来源、联动量和探头输入。'
                 '调用 plc_review_vsim 对照已应用的场景、步序条件、输入来源、报告版本和覆盖缺口。'
                 '必要时调用 plc_get_sequence、plc_get_vsim、plc_get_vsim_report。'
                 '按影响列出证据、部件或步 id、建议和复测步骤。分开说明编辑稿、保存版和历史报告，缺失或过期时不能推断通过。'
@@ -1022,14 +1028,14 @@ def build_server(client):
 
     @tool()
     def plc_list_vsims(sequence: str | None = None, workspace_id: str = 'local') -> dict[str, Any]:
-        """列出指定项目的虚拟调试配置，workspace_id 默认本机项目，含关联步序、更新时间和场景状态。
+        """列出指定项目的工站（虚拟调试配置），workspace_id 默认本机项目，含关联步序 sequenceId、使用的 3D 场景 assemblyId、更新时间和场景状态。
         可填 sequence（plc_list_sequences 返回的 id）只查引用它的配置，并返回最近报告结论 reportVerdict（passed、issues 或 not_run）。"""
         path = '/plc/vsims' + ('?sequenceId=' + sequence_id(sequence) if sequence is not None else '')
         return {'vsims': automation_request(workspace_id, path).get('vsims', [])}
 
     @tool()
     def plc_get_vsim(vsim: str, workspace_id: str = 'local') -> dict[str, Any]:
-        """读取虚拟调试配置和静态校验。仿真执行与报告生成在 APP 中完成。"""
+        """读取工站（虚拟调试配置）和静态校验。按步序运行和生成报告在 APP 中完成，由外部程序控制时用 hmi_start_line。"""
         data = automation_request(workspace_id, '/plc/vsims/' + vsim_id(vsim) + '?include_check=true')
         check = data.pop('check')
         return {'vsim': data, 'check': check}
@@ -1040,11 +1046,13 @@ def build_server(client):
         return {'report': automation_request(workspace_id, '/plc/vsims/' + vsim_id(vsim) + '/report')}
 
     @tool(read_only=False)
-    def plc_save_vsim(config: dict[str, Any], vsim: str | None = None, dry_run: bool = True, workspace_id: str = 'local') -> dict[str, Any]:
-        """校验或保存二维虚拟调试配置。config 包含 name、sequenceId（已保存的步序 id）、scanMs（默认 10）、seed、
+    def plc_save_vsim(config: dict[str, Any], vsim: str | None = None, dry_run: bool = True, workspace_id: str = 'local',
+                      create_signals: bool = False) -> dict[str, Any]:
+        """校验或保存二维虚拟调试配置。时间一律为毫秒（tExtend、tRetract、tClose、tOpen、interval、jitter、width 等，1 秒填 1000），
+        位置和长度为 mm，速度为 mm/s，加速度为 mm/s²。config 包含 name、sequenceId（已保存的步序 id）、scanMs（默认 10）、seed、
         devices（id、name、kind、步序 IO 端口、params）、interlocks（id、name、never）、faults（id、name、kind、target、
         expect，可选 from、factor、alarmSteps）。计量设备 doser 提供 valve、可选 fine/full/amount 和流量、工位参数。
-        输送带 spawn.defects 定义不良率，光电 when 与 quality（id、name、expr）可引用 Part.<attr>；气缸 reject 定义剔除位置。
+        输送带 spawn.defects 的 rate 是不良率，Part.<attr> 为真表示合格，占 1 - rate，光电 when 与 quality（id、name、expr）可引用 Part.<attr>；气缸 reject 定义剔除位置。
         跟随轴 follower 提供 engage、可选 inSync/actual/home，params.master 选择 conveyor 或 virtual.speed；
         params.coupling 选择 {mode:gear,ratio} 或 {mode:cam,masterCycle,cam:{id,name,profile}}，凸轮快照使用毫米从轴。
         连续料输送带使用 spawn:{mode:strip}，可填 outfeed；气缸 params.cut 填 strip、at 和可选 carriage。
@@ -1054,13 +1062,30 @@ def build_server(client):
         Part.labeled、Part.labelOffset、Part.labelSlip 可用于工件条件。空出标以 label_miss 报告，滑差超差列入内置标签速度匹配规则。
         defect_rate 故障配置输送带 target、属性 attr 和 0–1 的 rate。dry_run=true 只校验，false 时新建或替换二维配置。
         保持已有 GLB、绑定和相机。
+        create_signals=true 时，设备端口中步序还没有的名称会自动加到步序变量，按端口确定方向和类型，返回 createdSignals。
+        此时新建工站可省略 sequenceId，会同时新建空步序，不必先为外部程序另建只有端口的步序。
+        同一台设备只建一个工站，内部步序和外部程序都用它运行。
         先读同类已有配置核对设备字段。校验检查引用和表达式，不运行步序。"""
         config = {key: value for key, value in config.items() if key != 'scene'}
+        if create_signals:
+            config = {'sequenceId': '', **config, 'createSignals': True}
         if dry_run:
             return {'dry_run': True, **automation_request(workspace_id, '/plc/vsims/check', 'POST', config)}
+        created = automation_request(workspace_id, '/plc/vsims/check', 'POST', config).get('createdSignals', []) if create_signals else None
         saved = automation_request(workspace_id, '/plc/vsims/' + vsim_id(vsim) if vsim else '/plc/vsims', 'POST', config)
         checked = automation_request(workspace_id, '/plc/vsims/' + saved['id'] + '?include_check=true')
-        return {'dry_run': False, 'id': saved['id'], 'name': saved['name'], 'updatedAt': saved['updatedAt'], 'check': checked['check']}
+        return {'dry_run': False, 'id': saved['id'], 'name': saved['name'], 'updatedAt': saved['updatedAt'], 'check': checked['check'],
+                **({'sequenceId': saved['sequenceId'], 'createdSignals': created} if create_signals else {})}
+
+    @tool(read_only=False)
+    def plc_merge_vsims(target: str, source: str, parameters: Literal['target', 'source'] = 'target', dry_run: bool = True,
+                        revision: str = '', workspace_id: str = 'local') -> dict[str, Any]:
+        """把描述同一台设备的两个工站合成一个，例如一份由步序控制、另一份由外部程序控制。保留 target 及其步序，
+        并入 source 的设备、端口、光电、互锁、故障和外部程序绑定，source 随后移到回收文件夹。
+        同一设备参数不同时按 parameters 取 target 或 source 的值，matched.differences 列出差异。
+        先用 dry_run=true 预览，核对 check、renamed 和 notes，再带返回的 revision 以 dry_run=false 保存。仿真运行时不能合并。"""
+        return automation_request(workspace_id, '/plc/vsims/' + vsim_id(target) + '/merge', 'POST',
+                                  {'source': vsim_id(source), 'parameters': parameters, 'dryRun': dry_run, 'revision': revision})
 
     def sizing_id(sizing: str) -> str:
         if not re.fullmatch(r'[0-9a-f]{12}', sizing or ''):
@@ -1162,8 +1187,8 @@ def build_server(client):
         return {'dry_run': False, 'id': saved['id'], 'name': saved['name'], 'updated_at': saved.get('updated_at'),
                 'analysis': automation_request(workspace_id, '/plc/motions/' + saved['id'] + '/analysis')}
 
-    from . import mcp_data, mcp_projects, mcp_scene, mcp_navigation
-    for module in (mcp_data, mcp_projects, mcp_scene, mcp_navigation):
+    from . import mcp_data, mcp_projects, mcp_scene, mcp_navigation, mcp_linkage
+    for module in (mcp_data, mcp_projects, mcp_scene, mcp_navigation, mcp_linkage):
         module.register(tool, client)
 
     @tool()
@@ -1175,13 +1200,20 @@ def build_server(client):
             "恢复": ["hmi_agent_history", "hmi_restore_project", "hmi_restore_project_data"],
             "变量": ["hmi_project_data_schema", "hmi_project_variables", "hmi_project_variable_targets", "hmi_save_project_variables"],
             "设备": ["hmi_get_project_devices", "hmi_project_device_sources", "hmi_save_project_device", "hmi_trace_connections"],
-            "装配": ["plc_list_assembly_models", "plc_get_scene_schema", "plc_create_assembly", "plc_read_assembly"],
-            "仿真": ["plc_list_vsims", "plc_create_vsim_with_scene", "plc_review_vsim", "plc_get_vsim_report"],
-            "整线": ["hmi_line_stations", "hmi_get_line_plan", "hmi_save_line_plan", "hmi_line_reports"],
+            "装配": ["plc_list_assembly_models", "plc_get_scene_schema", "plc_create_assembly", "plc_read_assembly", "hmi_apply_assembly"],
+            "工站": ["plc_list_vsims", "plc_get_vsim", "plc_save_vsim", "plc_create_assembly", "hmi_apply_assembly", "plc_review_vsim", "plc_get_vsim_report"],
+            "合并工站": ["plc_list_vsims", "plc_merge_vsims", "plc_get_vsim"],
+            "外部程序控制工站": ["hmi_line_stations", "hmi_save_project_variables", "hmi_get_line_plan", "hmi_save_line_plan", "hmi_start_line", "hmi_linkage_status", "hmi_stop_line"],
+            "整线": ["hmi_line_stations", "hmi_get_line_plan", "hmi_save_line_plan", "hmi_start_line", "hmi_line_reports"],
+            "联动": ["hmi_navigate_workbench", "hmi_linkage_status", "hmi_apply_assembly", "hmi_share_variables", "hmi_start_line", "hmi_control_line", "hmi_save_line_report", "hmi_stop_line", "hmi_stop_sharing"],
             "点表": ["plc_list_projects", "plc_import_points", "plc_get_workfile", "plc_analyze_io", "plc_export"]},
-            "rules": ["先核对 workspaceId 和修订。支持 dry_run 的工具默认预检，明确传 false 才写入。",
+            "rules": ["界面层级为 项目 → 工站（vsim）→ 3D 场景（assembly）和步序（sequence）。没有工站使用的场景和步序单独列在「未归入工站」。",
+                      "同一台设备只建一个工站，新建前先用 plc_list_vsims 查重。内部步序和外部程序都运行这一个工站，已有重复时用 plc_merge_vsims 合并。",
+                      "外部程序的绑定都用 hmi_save_line_plan 保存，只有一个工站时也一样。单独运行传 station_id，两个以上工站连成产线时才省略。",
+                      "先核对 workspaceId 和修订。支持 dry_run 的工具默认预检，明确传 false 才写入。",
                       "3D 搭建先按设备名称、别名或用途查库，优先复用命中设备的 partTemplate。用 placements 和 anchorsMm 定位，按 placementReport 核对世界坐标、入地和重叠，检查 modelSuggestions 后再保存。",
                       "画面直接提交及变量、设备、产线已有配置改写前保留历史。409 必须重读，未确认的写入不要重放。",
+                      "仿真联动由用户在「设置 → MCP 接入」授权一次。missingSteps 中的授权步骤只能由用户完成，不要绕过。",
                       "涉及删除或现场写入须由用户在窗口确认。更新、授权、连接凭据和设备控制不对 MCP 开放。"]}
 
     @server.prompt(name='plc_start_from_excel', title='从 Excel 点表开始',

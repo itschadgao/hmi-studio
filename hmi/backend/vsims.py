@@ -6,6 +6,7 @@ import re
 import secrets
 import shutil
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -205,21 +206,55 @@ def _sequence(sid: str) -> dict | None:
         return None
 
 
-def _checked(body: dict) -> tuple[dict | None, dict]:
+def _checked(body: dict, sequence: dict | None = None) -> tuple[dict | None, dict]:
     config, shape = validation.structure(body)
     if config is None:
         return None, shape
     data = config.dump()
-    return data, validation.check(config, _sequence(config.sequenceId))
+    return data, validation.check(config, sequence or _sequence(config.sequenceId))
 
 
-def _record(vid: str, body: dict) -> dict:
-    data, check = _checked(body)
+def _with_signals(body: dict) -> tuple[dict | None, list[str]]:
+    """The step sequence with the device signals it still lacks, for a request that asks for them.
+
+    `createSignals` is true for every missing signal, or a list of names.
+    """
+    wanted = body.get("createSignals")
+    if not wanted:
+        return None, []
+    config, _ = validation.structure(body)
+    if config is None:
+        return None, []
+    sequence = _sequence(config.sequenceId)
+    if sequence is None:
+        if config.sequenceId:
+            return None, []
+        sequence = sequences.Sequence(name=config.name.strip() or "新工站", steps=[{"id": "s1", "no": 10, "name": "初始"}]).dump()
+    names = None if wanted is True else {str(name).strip().lower() for name in wanted} if isinstance(wanted, list) else set()
+    added = validation.missing_signals(config, sequence, names)
+    return {**sequence, "variables": [*sequence.get("variables", []), *added]}, [row["name"] for row in added]
+
+
+def _save_signals(record: dict, sequence: dict | None, added: list[str]) -> None:
+    """Write the extended sequence before the station that refers to it."""
+    if sequence is None or not (added or not record["sequenceId"]):
+        return
+    if len(sequence["variables"]) > sequences.MAX_VARIABLES:
+        raise HTTPException(422, f"步序变量将超过 {sequences.MAX_VARIABLES} 个")
+    sid = record["sequenceId"] = record["sequenceId"] or secrets.token_hex(6)
+    sequences._write(sid, sequences.Sequence.model_validate(sequence), sequence.get("created_at"))
+
+
+def _record(vid: str, body: dict, sequence: dict | None = None) -> dict:
+    # A new sequence has no id until it is saved.
+    data, check = _checked({**body, "sequenceId": "0" * 12} if sequence and not body.get("sequenceId") else body, sequence)
     if data is None or check["errors"]:
         raise HTTPException(422, check["issues"][0]["text"])
     names = [binding["node"] for binding in data["scene"]["bindings"]]
     if len(names) != len(set(names)):
         raise HTTPException(422, "同一节点只能绑定一次")
+    if sequence and not body.get("sequenceId"):
+        data["sequenceId"] = ""
     return {"id": vid, **data, "updatedAt": datetime.now().isoformat(timespec="microseconds")}
 
 
@@ -262,7 +297,11 @@ def _install_scene(folder: Path, source: Path, record: dict, *, camera: dict | N
         info = scene.inspect_scene(staged)
         if assembly_id and info.get("assemblyId") != assembly_id:
             raise ValueError("GLB 的来源装配与当前应用操作不符")
-        scene_data = {"file": scene.FILE_NAME, "bindings": scene.bindings_for(info, record["devices"])}
+        same = bool(assembly_id) and had_scene and _assembly_of(folder, record) == assembly_id
+        scene_data = {"file": scene.FILE_NAME, "bindings": _kept_bindings(target, info, record) if same
+                      else scene.bindings_for(info, record["devices"])}
+        if same:
+            camera = camera or record["scene"].get("camera")
         if camera:
             scene_data["camera"] = camera
         if info["zones"]:
@@ -297,6 +336,44 @@ def _install_scene(folder: Path, source: Path, record: dict, *, camera: dict | N
     return _scene_response(record, info)
 
 
+def _kept_bindings(target: Path, info: dict, record: dict) -> list[dict]:
+    """Bindings for a newer export of the same assembly. Rows the user edited or removed stay that way."""
+    fresh = scene.bindings_for(info, record["devices"])
+    try:
+        old_info = scene.inspect_scene(target)
+    except (OSError, ValueError):
+        return fresh
+    if old_info.get("assemblyId") != info.get("assemblyId"):
+        return fresh
+    defaults = {row["node"]: row for row in scene.bindings_for(old_info, record["devices"])}
+    stored = {row["node"]: row for row in record["scene"].get("bindings", [])}
+    nodes = {node["name"] for node in info["nodes"]}
+    edited = {node: row for node, row in stored.items() if node in nodes and row != defaults.get(node)}
+    removed = defaults.keys() - stored.keys()
+    rows = [edited.pop(row["node"], row) for row in fresh if row["node"] not in removed]
+    return rows + list(edited.values())
+
+
+@lru_cache(maxsize=256)
+def _glb_assembly(path: str, modified: int, size: int) -> str:
+    try:
+        return scene.inspect_scene(Path(path)).get("assemblyId") or ""
+    except (OSError, ValueError):
+        return ""
+
+
+def _assembly_of(folder: Path, data: dict) -> str:
+    """The saved assembly this simulation shows, or an empty string for a plain GLB."""
+    path = folder / scene.FILE_NAME
+    if (data.get("scene") or {}).get("file") != scene.FILE_NAME or not path.is_file():
+        return ""
+    origin = ((data["scene"].get("spatial") or {}).get("origin")) or ""
+    if validation.ID.fullmatch(origin):
+        return origin
+    stat = path.stat()
+    return _glb_assembly(str(path), stat.st_mtime_ns, stat.st_size)
+
+
 def _report_verdict(path: Path) -> str:
     try:
         report = _read(path)
@@ -324,7 +401,8 @@ def list_vsims(sequenceId: Annotated[str | None, Query(pattern=f"^{validation.ID
             if sid not in sequence_names:
                 sequence_names[sid] = (_sequence(sid) or {}).get("name", "")
             item = {"id": path.parent.name, "name": data["name"], "sequenceId": sid, "sequenceName": sequence_names[sid],
-                    "updatedAt": data["updatedAt"], "hasScene": (path.parent / "scene.glb").is_file()}
+                    "updatedAt": data["updatedAt"], "hasScene": (path.parent / "scene.glb").is_file(),
+                    "assemblyId": _assembly_of(path.parent, data)}
             if sequenceId is not None:
                 item["reportVerdict"] = _report_verdict(path.parent / "report.json")
             items.append(item)
@@ -336,8 +414,11 @@ def list_vsims(sequenceId: Annotated[str | None, Query(pattern=f"^{validation.ID
 
 @router.post("/check")
 def check_vsim(body: dict):
-    config, check = _checked(body)
-    return {"config": config, "check": check}
+    sequence, added = _with_signals(body)
+    config, check = _checked({**body, "sequenceId": body.get("sequenceId") or "0" * 12} if sequence else body, sequence)
+    if config and sequence and not body.get("sequenceId"):
+        config["sequenceId"] = ""
+    return {"config": config, "check": check, **({"createdSignals": added} if sequence else {})}
 
 
 @router.post("")
@@ -348,7 +429,9 @@ def create_vsim(body: dict, sample: Literal["pick-place", "filling", "flying-saw
             vid = secrets.token_hex(6)
         sample_folder = RESOURCE_ROOT / "plc_defaults" / "vsim" / sample.replace("-", "_") if sample else None
         sample_scene = _read(sample_folder / "vsim.json").get("scene", {}) if sample in {"flying-saw", "labeling"} else {}
-        record = _record(vid, {**body, "scene": {"camera": sample_scene.get("camera")}})
+        sequence, added = _with_signals(body)
+        record = _record(vid, {**body, "scene": {"camera": sample_scene.get("camera")}}, sequence)
+        _save_signals(record, sequence, added)
         folder = vsims_dir() / vid
         if sample_folder:
             try:
@@ -374,6 +457,7 @@ def get_vsim(vid: str, include_check: bool = False):
 
 @router.post("/{vid}")
 def save_vsim(vid: str, body: dict, request: Request):
+    from . import line
     with plc.lock:
         folder = _folder(vid)
         stored = _read(folder / "vsim.json")
@@ -387,11 +471,14 @@ def save_vsim(vid: str, body: dict, request: Request):
             body_scene = {**requested, "zones": original_scene.get("zones"), "spatial": original_scene.get("spatial")}
         else:
             body_scene = original_scene
-        record = _record(vid, {**body, "scene": body_scene})
+        sequence, added = _with_signals(body)
+        record = _record(vid, {**body, "scene": body_scene}, sequence)
         same_config = all(record[key] == previous.get(key) for key in record if key not in {"scene", "updatedAt"})
         if same_config and _collision_inputs(record["scene"]) == _collision_inputs(stored.get("scene", {})):
             record["updatedAt"] = previous["updatedAt"]
-        _write(folder / "vsim.json", record)
+        with line.follow(vsim=vid, sequence=record["sequenceId"] if added else ""):
+            _save_signals(record, sequence, added)
+            _write(folder / "vsim.json", record)
         return {**record, "sceneInfo": previous["sceneInfo"]} if "sceneInfo" in previous else record
 
 
@@ -420,7 +507,9 @@ def import_scene(vid: str, body: ScenePath, request: Request):
                 if exc.status_code != 404:
                     raise
                 raise HTTPException(409, "来源装配已删除或无法读取，请保存副本后再应用。") from exc
-        return _install_scene(folder, source, record, assembly_id=body.assemblyId)
+        from . import line
+        with line.follow(vsim=vid):
+            return _install_scene(folder, source, record, assembly_id=body.assemblyId)
 
 
 @router.get("/{vid}/scene.glb")

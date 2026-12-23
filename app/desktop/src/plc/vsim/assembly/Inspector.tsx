@@ -306,13 +306,13 @@ export default function Inspector({ part:p, parts, devices, variables, names, ed
         <small role="status">已超过模型的示例行程 {+(def.stroke!*p.scale).toFixed(3)} mm，运动件可能超出外壳。</small>}
     </>}
     <div className={s.line}>{conveyorTrack(p)?'单件质量':'质量'} · kg<Numeric label="质量" value={p.mass??1} min={0} step={.1} set={mass=>edit({mass})}/></div>
-    <h3>虚拟调试</h3>
+    <h3>对应设备</h3>
     {source ? <span>沿用 {driver.name} 的设备绑定</span> : <label>绑定设备<NativeSelect aria-label="绑定设备" title={matches.find(d=>d.id===p.device)?.name} value={p.device} onChange={e=>edit({device:e.target.value})}>
       <option value="">未绑定</option>
       {p.device && !matches.some(d=>d.id===p.device) && <option value={p.device}>{p.device} · 已失效</option>}
       {matches.map(d=><option key={d.id} value={d.id}>{d.name} · {d.id}</option>)}
     </NativeSelect></label>}
-    <small>{moving ? '编辑时按试动曲线预览。应用后由绑定设备控制，未绑定的关节保持零位。' : '固定部件可作为支架或静态障碍。'}</small>
+    <small>{moving ? '编辑时按试动曲线预览。保存后由绑定设备控制，未绑定的关节保持零位。' : '固定部件可作为支架或静态障碍。'}</small>
     </>}
     <label className={s.check}><input type="checkbox" checked={p.zone} onChange={e=>edit({zone:e.target.checked})}/>生成干涉区域</label>
   </>

@@ -104,6 +104,7 @@ async def local_mutations(request:Request,call_next):
         return JSONResponse({"detail": "只能指定一个项目"}, status_code=400)
     identity = request.query_params.get("workspaceId", LOCAL)
     route = request.url.path
+    preview = route.rstrip("/").endswith(("/check", "/validate"))
     agent = route.startswith(("/api/agent/", "/api/plc/agent-data/", "/api/plc/agent-scene/"))
     if agent:
         if (not PROXY_TOKEN or request.headers.get("x-hmistudio-mcp") != "1" or "origin" in request.headers
@@ -122,7 +123,8 @@ async def local_mutations(request:Request,call_next):
                     raise ValueError
             except (UnicodeError, ValueError):
                 return JSONResponse({"detail": "需要 JSON 对象"}, status_code=422)
-            if payload.get("dry_run", True) is not True:
+            preview = payload.get("dry_run", True) is True
+            if not preview:
                 try:
                     current_agent_workspace(identity)
                 except HTTPException as error:
@@ -143,7 +145,12 @@ async def local_mutations(request:Request,call_next):
     store_token = request_store.set(target)
     try:
         with plc_module.automation_scope(None if identity == LOCAL else target.root):
-            return await call_next(request)
+            response = await call_next(request)
+            if (request.method not in ("GET", "HEAD", "OPTIONS") and response.status_code < 300 and not preview
+                    # The gateway marks every client that is not the window, and only some agent routes as MCP.
+                    and request.headers.get("x-hmistudio-window") == "0" and not route.startswith("/api/workbench-context/")):
+                workbench_router.agent_wrote()
+            return response
     finally:
         request_store.reset(store_token)
         workspace_context.reset(token)
@@ -530,6 +537,8 @@ from .sequences import router as sequences_router
 app.include_router(sequences_router)
 from .vsims import router as vsims_router
 app.include_router(vsims_router)
+from .station_merge import router as station_merge_router
+app.include_router(station_merge_router)
 from .assemblies import LIMIT as ASSEMBLY_GLB_LIMIT, router as assemblies_router
 app.include_router(assemblies_router)
 from .sizings import router as sizings_router

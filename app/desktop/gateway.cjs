@@ -16,7 +16,7 @@ function agentOperation(method, path) {
     /^\/api\/agent\/projects\/[a-f0-9]{32}\/commit$/.test(path) ||
     /^\/api\/plc\/agent-data\/(?:variables|devices|line)$/.test(path) ||
     /^\/api\/plc\/agent-scene\/(?:assemblies|vsims)$/.test(path) ||
-    path === '/api/workbench-context/navigation')
+    path === '/api/workbench-context/navigation' || path === '/api/workbench-context/linkage')
 }
 
 function json(response, status, data) {
@@ -85,19 +85,24 @@ function createGateway({ port, instance, proxyToken, rendererToken, license, man
 
     const agent = agentOperation(request.method, path)
     const navigation = path.startsWith('/api/workbench-context/navigation')
+    const linkage = path.startsWith('/api/workbench-context/linkage')
+    // Granting access and carrying out commands belong to the window. An agent may only submit.
+    const linkageWindow = linkage && renderer && fromRenderer && rendererToken && !url.search && (
+      request.method === 'POST' && /^\/api\/workbench-context\/linkage\/(?:claim|[a-f0-9]{32}\/complete)$/.test(path) ||
+      ['GET', 'PUT'].includes(request.method) && path === '/api/workbench-context/linkage/access')
     if (agent) {
       if (renderer || fromRenderer || !instance || expectedInstance !== instance ||
           'origin' in request.headers || 'sec-fetch-site' in request.headers || 'sec-fetch-mode' in request.headers) {
         return json(response, 403, { detail: '请从本机 Agent 核对当前实例后操作。' })
       }
-      if (navigation ? url.search : url.searchParams.getAll('workspaceId').length !== 1 ||
+      if (navigation || linkage ? url.search : url.searchParams.getAll('workspaceId').length !== 1 ||
           !/^(local|[a-f0-9]{32})$/.test(url.searchParams.get('workspaceId'))) {
         return json(response, 400, { detail: '项目标识缺失、重复或格式错误。' })
       }
       if (navigation && request.method === 'POST' && (line.active() || loop.active() || variableShare.active())) {
         return json(response, 409, { detail: '请先停止仿真联调和变量共享。' })
       }
-    } else if (/^\/api\/(?:agent(?:\/|$)|plc\/agent-|workbench-context\/navigation)/.test(decodedPath) &&
+    } else if (/^\/api\/(?:agent(?:\/|$)|plc\/agent-|workbench-context\/(?:navigation|linkage))/.test(decodedPath) && !linkageWindow &&
                !(navigation && renderer && fromRenderer && rendererToken && !url.search && request.method === 'POST' &&
                  /^\/api\/workbench-context\/navigation\/(?:claim|[a-f0-9]{32}\/complete)$/.test(path))) {
       return json(response, 403, { detail: '无效的工作台自动化请求。' })
@@ -214,7 +219,7 @@ function createGateway({ port, instance, proxyToken, rendererToken, license, man
         // Creating and editing PLC projects, user templates, cam profiles, timing charts, step sequences, servo sizings, PID loops, motion plans and library imports; deleting stays in the window.
         // Importing an MCGS or Weintek project from a local file creates a new HMI project; the original file is only read.
         || request.method === 'POST' && /^\/api\/desktop\/import-(?:mcgs|weintek)$/.test(path)
-        || request.method === 'POST' && /^\/api\/plc\/(?:projects(?:\/[a-f0-9]{12})?|templates(?:\/u[0-9a-f]{10})?|cams(?:\/check|\/[0-9a-f]{12})?|timings(?:\/check|\/[0-9a-f]{12})?|sequences(?:\/check|\/[0-9a-f]{12})?|vsims(?:\/check|\/[0-9a-f]{12})?|sizings(?:\/check|\/[0-9a-f]{12})?|pid-loops(?:\/check|\/[0-9a-f]{12})?|motions(?:\/check|\/[0-9a-f]{12})?|library\/imports(?:\/[A-Za-z0-9_-]{1,64}\/commit)?|library\/blocks\/[A-Za-z_][A-Za-z0-9_]{0,127}\/meta)$/.test(path)
+        || request.method === 'POST' && /^\/api\/plc\/(?:projects(?:\/[a-f0-9]{12})?|templates(?:\/u[0-9a-f]{10})?|cams(?:\/check|\/[0-9a-f]{12})?|timings(?:\/check|\/[0-9a-f]{12})?|sequences(?:\/check|\/[0-9a-f]{12})?|vsims(?:\/check|\/[0-9a-f]{12}(?:\/merge)?)?|sizings(?:\/check|\/[0-9a-f]{12})?|pid-loops(?:\/check|\/[0-9a-f]{12})?|motions(?:\/check|\/[0-9a-f]{12})?|library\/imports(?:\/[A-Za-z0-9_-]{1,64}\/commit)?|library\/blocks\/[A-Za-z_][A-Za-z0-9_]{0,127}\/meta)$/.test(path)
       if (!mcpWrite) return json(response, 403, { detail: '请在 HMI Studio 窗口操作' })
       if (!expectedInstance) return json(response, 409, { detail: '请先校验运行中的 APP 实例' })
     }

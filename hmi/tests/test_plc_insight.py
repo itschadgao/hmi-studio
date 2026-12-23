@@ -166,6 +166,10 @@ class InsightMcpTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(query['offset'], ['100'])
             self.assertNotIn('raw', query)
 
+            await client.call_tool('plc_analyze_io', {'project': '0123456789ab', 'workfile': 'a.points.json', 'workspace_id': 'b' * 32})
+            self.assertEqual(fake.calls[-1].count('?'), 1)
+            self.assertEqual(parse_qs(urlparse(fake.calls[-1]).query), {'workfile': ['a.points.json'], 'workspaceId': ['b' * 32]})
+
             bad = await client.call_tool('plc_analyze_io', {'project': '0123456789ab', 'workfile': '../x'})
             self.assertTrue(bad.is_error)
             bad = await client.call_tool('plc_query_points', {'project': 'nope', 'workfile': 'a.points.json'})

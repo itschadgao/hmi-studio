@@ -77,7 +77,7 @@ function Copy-File([string]$from, [string]$to) {
 
 # 2. Shell and workbench, in the same layout as the source tree so the start script and services find each other.
 Copy-File $shell (Join-Path $stage 'app\tauri\bin\HMIStudio-Tauri.exe')
-foreach ($file in 'local-service.cjs', 'gateway.cjs', 'management.cjs', 'linkscope.cjs', 'linkscope-sessions.cjs', 'closed-loop-host.cjs', 'closed-loop-worker.cjs', 'sim-wire.cjs', 'variable-share-host.cjs', 'variable-publisher.cjs', 'line-host.cjs', 'line-worker.cjs',
+foreach ($file in 'local-service.cjs', 'gateway.cjs', 'management.cjs', 'linkscope.cjs', 'linkscope-sessions.cjs', 'closed-loop-host.cjs', 'closed-loop-worker.cjs', 'sim-wire.cjs', 'variable-share-host.cjs', 'linkscope-control.cjs', 'variable-publisher.cjs', 'line-host.cjs', 'line-worker.cjs',
     'github-releases.cjs', 'update-service.cjs', 'update-signature.cjs', 'update-public.json', 'windows-protection.cjs', 'update-runner.cjs') { Copy-File (Join-Path $desktop $file) (Join-Path $stage "app\desktop\$file") }
 Copy-File (Join-Path $desktop 'pm-module\engine\pm-core.exe') (Join-Path $stage 'app\desktop\pm-module\engine\pm-core.exe')
 Copy-Tree (Join-Path $web 'dist') (Join-Path $stage 'app\desktop\dist')

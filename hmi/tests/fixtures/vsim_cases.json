@@ -184,5 +184,48 @@
         "seed"
       ]
     ]
+  },
+  {
+    "name": "按秒和米填写",
+    "edits": [
+      [
+        "devices.0.params.speed",
+        0.5
+      ],
+      [
+        "devices.0.params.spawn.interval",
+        2.4
+      ],
+      [
+        "devices.0.params.spawn.jitter",
+        0.2
+      ],
+      [
+        "devices.1.params.tExtend",
+        0.25
+      ],
+      [
+        "devices.1.params.tRetract",
+        0.25
+      ]
+    ],
+    "issues": [
+      [
+        "parameter",
+        "devices.Feed.params.speed"
+      ],
+      [
+        "parameter",
+        "devices.Feed.params.spawn.interval"
+      ],
+      [
+        "parameter",
+        "devices.CylX.params.tExtend"
+      ],
+      [
+        "parameter",
+        "devices.CylX.params.tRetract"
+      ]
+    ]
   }
 ]

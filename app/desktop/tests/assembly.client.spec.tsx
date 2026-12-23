@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import './ariaEnvironment.client.ts'
 import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import AssemblyEditor from '../src/plc/vsim/assembly/AssemblyEditor.tsx'
 import { catalogKinds } from '../src/plc/vsim/assembly/Shelf.tsx'
 import { builtins } from '../src/plc/vsim/assembly/engine.ts'
 import type { Layout } from '../src/plc/vsim/assembly/engine.ts'
 import { deleteDesign, saveDesign } from '../src/plc/vsim/assembly/files.ts'
 
+const sync=vi.hoisted(()=>({run:vi.fn()}))
+vi.mock('../src/plc/vsim/assembly/apply.ts',async load=>({...await load<object>(),syncDesign:sync.run}))
 vi.mock('../src/plc/vsim/assembly/Viewport.tsx',()=>({default:()=>null}))
 vi.mock('../src/plc/vsim/assembly/files.ts',()=>({
   imageUrl:(kind:string)=>kind+'.png',
@@ -15,6 +17,8 @@ vi.mock('../src/plc/vsim/assembly/files.ts',()=>({
   saveDesign:vi.fn(async (doc: Layout)=>({...doc,id:'0123456789ab',revision:'a'})),
   deleteDesign:vi.fn(async ({id}: Layout)=>({deleted:id})),
 }))
+const synced=(done:string[]=[],failed:string[]=[])=>({configs:[],done,failed,note:''})
+beforeEach(()=>{sync.run.mockResolvedValue(synced())})
 afterEach(()=>{cleanup();vi.clearAllMocks()})
 const button=(name:string)=>screen.getByRole('button',{name}) as HTMLButtonElement
 const click=(name:string)=>fireEvent.click(button(name))
@@ -23,7 +27,7 @@ const select=(name:string,value:string)=>fireEvent.change(screen.getByRole('comb
 const tree=()=>within(screen.getByRole('list',{name:'装配树'})).getAllByRole('button')
 const draw=async(locked=false)=>{
   const close=vi.fn()
-  render(<AssemblyEditor config={null} locked={locked} close={close} registerLeave={undefined} apply={vi.fn()} />)
+  render(<AssemblyEditor config={null} locked={locked} close={close} registerLeave={undefined} applied={vi.fn()} />)
   await waitFor(()=>expect(tree()).toHaveLength(12))
   return close
 }
@@ -42,7 +46,7 @@ it('edits a blank scene, undoes an array and prompts before leaving unsaved chan
   expect(number('行程').value).toBe('65')
   click('重做')
   expect(tree()).toHaveLength(4)
-  click('‹ 虚拟调试')
+  click('‹ 返回工站')
   expect(close).not.toHaveBeenCalled()
   click('保存')
   await waitFor(()=>expect(close).toHaveBeenCalledWith(false))
@@ -56,7 +60,7 @@ it('offers a linked screw actuator and a nested four-axis example without requir
   expect(screen.getByText(/联动量 210 mm/)).toBeTruthy()
   select('新建或打开场景','robot')
   expect(tree().some(b=>b.textContent?.includes('腕关节'))).toBeTruthy()
-  expect(button('应用到仿真').disabled).toBe(true)
+  expect(button('用于工站…').disabled).toBe(false)
 })
 it('does not allow writes without the PLC entitlement', async()=>{
   await draw(true)
@@ -87,12 +91,12 @@ it('edits a full-length scene name with the keyboard and protects unsaved edits 
   expect(button('删除场景').disabled).toBe(true)
   click('撤销')
   click('删除场景')
-  let confirm=within(screen.getByRole('alertdialog',{name:'删除已保存的装配？'}))
+  let confirm=within(screen.getByRole('alertdialog',{name:'删除 3D 场景？'}))
   expect(confirm.getByText(new RegExp(label))).toBeTruthy()
   fireEvent.click(confirm.getByRole('button',{name:'取消'}))
   expect(deleteDesign).not.toHaveBeenCalled()
   click('删除场景')
-  confirm=within(screen.getByRole('alertdialog',{name:'删除已保存的装配？'}))
+  confirm=within(screen.getByRole('alertdialog',{name:'删除 3D 场景？'}))
   fireEvent.click(confirm.getByRole('button',{name:'删除场景'}))
   await waitFor(()=>expect(deleteDesign).toHaveBeenCalledWith(expect.objectContaining({id:'0123456789ab',revision:'a',name:label}), 'local'))
   expect(screen.queryByRole('button',{name:'删除场景'})).toBeNull()
@@ -145,16 +149,36 @@ it('filters the complete equipment library and adds dedicated probes with mounte
   expect(vi.mocked(saveDesign).mock.calls[0]![0].parts.map(p=>p.kind)).toEqual(['scale','limit','carton'])
 })
 
+it('filters by industry and adds a complete six-axis robot in one undoable step',async()=>{
+  await draw()
+  select('新建或打开场景','empty')
+  select('设备分类','水处理与环保')
+  expect(button('添加离心泵')).toBeTruthy()
+  expect(screen.queryByRole('button',{name:'添加六轴机器人整机'})).toBeNull()
+  select('设备分类','汽车与焊装')
+  expect(screen.queryByRole('button',{name:'添加离心泵'})).toBeNull()
+  fireEvent.change(screen.getByRole('searchbox',{name:'搜索设备'}),{target:{value:'机械臂'}})
+  click('添加六轴机器人整机')
+  click('添加六轴机器人整机')
+  expect(tree()).toHaveLength(12)
+  click('撤销')
+  expect(tree()).toHaveLength(6)
+  click('保存场景')
+  await waitFor(()=>expect(saveDesign).toHaveBeenCalledOnce())
+  const parts=vi.mocked(saveDesign).mock.calls[0]![0].parts
+  expect(parts.map(p=>p.parent)).toEqual(['',...parts.slice(0,5).map(p=>p.id)])
+})
+
 it('starts an unassigned blank layout for a project and keeps the existing example selector',async()=>{
   render(<AssemblyEditor config={null} newDesign projectName="试制一线" locked={false}
-    close={vi.fn()} registerLeave={undefined} apply={vi.fn()}/>)
+    close={vi.fn()} registerLeave={undefined} applied={vi.fn()}/>)
   expect(screen.queryByRole('list',{name:'装配树'})).toBeNull()
   expect(screen.getByText(/试制一线/)).toBeTruthy()
-  for(const [id,n] of [['packaging',18],['checking',11],['wrapping',25]] as const){
+  for(const [id,n] of [['packaging',18],['checking',11],['wrapping',25],['tending',17],['pumping',15]] as const){
     select('新建或打开场景',id)
     expect(tree()).toHaveLength(n)
   }
-  expect(button('应用到仿真').disabled).toBe(true)
+  expect(button('用于工站…').disabled).toBe(false)
 })
 
 it('wraps long part names and applies a reversible anchor edit without changing the parent',async()=>{
@@ -184,4 +208,14 @@ it('wraps long part names and applies a reversible anchor edit without changing 
   expect((screen.getByRole('combobox',{name:'安装到'}) as HTMLSelectElement).value).toBe('')
   click('撤销')
   expect(number('位置 X').value).toBe(initial)
+})
+it('updates every station that shows the scene on save and names the ones that failed',async()=>{
+  await draw()
+  sync.run.mockResolvedValueOnce(synced(['分拣站','码垛站']))
+  click('保存场景')
+  expect(await screen.findByText('已保存，并更新工站：分拣站、码垛站。')).toBeTruthy()
+  expect(sync.run).toHaveBeenLastCalledWith(expect.any(String),'0123456789ab','')
+  sync.run.mockResolvedValueOnce(synced(['分拣站'],['「码垛站」未更新：设备绑定已失效']))
+  click('保存场景')
+  expect(await screen.findByText('场景已保存。工站「码垛站」未更新：设备绑定已失效')).toBeTruthy()
 })

@@ -69,6 +69,21 @@ class SharedChecks(unittest.TestCase):
                 checked = vsim_validation.check(config, SEQ)
                 self.assertEqual([[i['kind'], i['path']] for i in checked['issues']], case['issues'])
 
+    def test_values_in_seconds_only_warn(self):
+        body = copy.deepcopy(CONFIG)
+        patch(body, 'devices.1.params.tExtend', 0.25)
+        checked = vsim_validation.check(vsim_validation.VSim.model_validate(body), SEQ)
+        self.assertEqual((checked['errors'], checked['warnings']), (0, 1))
+        self.assertIn('毫秒', checked['issues'][0]['text'])
+        patch(body, 'devices.1.params.tExtend', 10)
+        self.assertEqual(vsim_validation.check(vsim_validation.VSim.model_validate(body), SEQ)['issues'], [])
+
+    def test_schema_states_units(self):
+        fields = vsim_validation.VSim.model_json_schema()['$defs']
+        self.assertIn('毫秒', fields['CylinderParams']['properties']['tExtend']['description'])
+        self.assertIn('mm/s', fields['BeltParams']['properties']['speed']['description'])
+        self.assertIn('不良率', fields['Defect']['properties']['rate']['description'])
+
     def test_invalid_extended_expressions(self):
         for src in ['Cyl.pos.extra', 'OR TRUE', '(TRUE FALSE)', 'T#1.2', '(TRUE OR FALSE', '2 && 1', 'A NOT B']:
             with self.subTest(src):
@@ -414,6 +429,40 @@ class VSimRouteTests(RouteFixture, unittest.TestCase):
         self.assertEqual(legacy['scene'], scene)
         self.assertEqual(self.client.get(endpoint + '/scene.glb').content, (_SAMPLE / 'scene.glb').read_bytes())
 
+    def test_new_export_of_the_same_assembly_keeps_manual_changes(self):
+        endpoint = '/api/plc/vsims/' + self._create()
+        design = 'abcdef012345'
+
+        def export(name, origin, *nodes):
+            return glb_fixture(Path(self.temp.name) / name, scene=0, scenes=[{'nodes': list(range(len(nodes))),
+                               'extras': {'studioAssembly': origin}}], nodes=[
+                {'name': node, 'extras': {'hmi_role': 'rod', 'hmi_device': device, 'hmi_axis': 'Y', 'hmi_stroke': stroke}}
+                for node, device, stroke in nodes])
+
+        def load(path):
+            # Installs directly, as the assembly file itself is not part of this check.
+            folder = plc.PLC_ROOT / 'vsims' / endpoint.rsplit('/', 1)[1]
+            return vsims._install_scene(folder, path, self.client.get(endpoint).json() and
+                                        json.loads((folder / 'vsim.json').read_text(encoding='utf-8')),
+                                        assembly_id=vsim_scene.inspect_scene(path)['assemblyId'])
+
+        first = load(export('one.glb', design, ('A', 'CylX', .1), ('B', 'CylZ', .1), ('C', 'CylX', .1)))
+        rows = {row['node']: row for row in first['scene']['bindings']}
+        self.assertEqual(set(rows), {'A', 'B', 'C'})
+        listed, = self.client.get('/api/plc/vsims').json()['vsims']
+        self.assertEqual(listed['assemblyId'], design)
+        camera = {'position': [2, 3, 4], 'target': [0, 0, 0]}
+        edited = {**first['scene'], 'camera': camera, 'bindings': [{**rows['A'], 'stroke': .33}, rows['B']]}
+        self.assertEqual(self.client.post(endpoint, json={**self.config, 'scene': edited}).status_code, 200)
+
+        again = load(export('two.glb', design, ('A', 'CylX', .2), ('B', 'CylZ', .2), ('C', 'CylX', .2), ('D', 'CylZ', .2)))
+        self.assertEqual({row['node']: row['stroke'] for row in again['scene']['bindings']}, {'A': .33, 'B': .2, 'D': .2})
+        self.assertEqual(again['scene']['camera'], camera)
+        # Another assembly starts from its own bindings and view.
+        other = load(export('three.glb', '012345abcdef', ('A', 'CylX', .2), ('C', 'CylX', .2)))
+        self.assertEqual({row['node']: row['stroke'] for row in other['scene']['bindings']}, {'A': .2, 'C': .2})
+        self.assertNotIn('camera', other['scene'])
+
     def test_zone_bounds_follow_glb_parent_transforms_and_keep_server_geometry(self):
         endpoint = '/api/plc/vsims/' + self._create()
         source = glb_fixture(Path(self.temp.name) / 'zones.glb', scene=0, scenes=[{'nodes': [0]}], nodes=[
@@ -499,6 +548,17 @@ class VSimRouteTests(RouteFixture, unittest.TestCase):
 
 
 class VSimToolTests(RouteFixture, unittest.IsolatedAsyncioTestCase):
+    @with_mcp
+    async def test_new_station_creates_its_signals_and_an_empty_sequence(self):
+        body = {'name': '外部控制工站', 'devices': [{'id': 'Push', 'name': '推杆', 'kind': 'cylinder', 'extend': 'PushOut', 'extended': 'PushOutLs',
+                'params': {'solenoid': 'single', 'stroke': 100, 'tExtend': 300, 'tRetract': 300, 'sensorBand': 0}}]}
+        checked = await self.call('plc_save_vsim', {'config': body, 'create_signals': True})
+        self.assertEqual(checked['check']['errors'], 0, checked)
+        saved = await self.call('plc_save_vsim', {'config': body, 'create_signals': True, 'dry_run': False})
+        self.assertEqual(saved['createdSignals'], ['PushOut', 'PushOutLs'])
+        rows = self.client.get('/api/plc/sequences/' + saved['sequenceId']).json()['variables']
+        self.assertEqual([(r['name'], r['dir'], r['type']) for r in rows], [('PushOut', 'output', 'Bool'), ('PushOutLs', 'input', 'Bool')])
+
     async def call(self, name, args):
         result = await self.mcp.call_tool(name, args)
         self.assertFalse(result.is_error, (name, result.content))

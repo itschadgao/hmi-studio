@@ -213,7 +213,7 @@ class AssemblyTests(TestCase):
 
     def test_default_catalog_is_self_contained(self):
         models = list(MODELS.glob("*.glb"))
-        self.assertEqual(len(models), 36)
+        self.assertEqual(len(models), 101)
         self.assertEqual({path.stem for path in models},
                          set(assemblies.Component.model_fields["kind"].annotation.__args__) - {"box", "round", "profile", "custom"})
         for extension in ("glb", "png"):

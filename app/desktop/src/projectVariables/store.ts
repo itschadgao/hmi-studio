@@ -505,7 +505,7 @@ export function createVariables(workspaceId:string, source:SourceStore, request:
   }
   const actions={
     beginLine,acceptLine,endLine,
-    startShare,stopShare,assign,
+    startShare,stopShare,assign,pairLinkScope:()=>client.pair(),
     beginLoop,acceptLoop,haltLoop,endLoop,
     refresh,save,publish,seek,play,pause:()=>notify({playing:false}),
     speed(rate:number){if([.5,1,2].includes(rate))state.playing?play(rate):notify({rate})},

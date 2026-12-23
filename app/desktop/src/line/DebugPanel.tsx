@@ -69,14 +69,14 @@ function FaultControls({ stations, live, disabled, send }: Controls & { stations
       event.preventDefault()
       if (station && fault && fault.id !== active && !disabled) send({ op: 'fault', station: station.id, faultId: fault.id })
     }}>
-      <label>工位<NativeSelect value={station?.id ?? ''} disabled={disabled || !stations.length}
+      <label>工站<NativeSelect value={station?.id ?? ''} disabled={disabled || !stations.length}
         onChange={event => { setStationId(event.currentTarget.value); setFaultId('') }}>
-        {!stations.length && <option value="">没有已绑定工位</option>}
+        {!stations.length && <option value="">没有已绑定工站</option>}
         {stations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </NativeSelect></label>
       <label>已配置故障<NativeSelect value={fault?.id ?? ''} disabled={disabled || !station?.faults.length}
         onChange={event => setFaultId(event.currentTarget.value)}>
-        <option value="">{station?.faults.length ? '选择预设故障' : '该工位未配置故障'}</option>
+        <option value="">{station?.faults.length ? '选择预设故障' : '该工站未配置故障'}</option>
         {station?.faults.map(item =>
           <option key={item.id} value={item.id}>{item.name} · {faultNames[item.kind]}</option>)}
       </NativeSelect></label>
@@ -211,7 +211,7 @@ export default function DebugPanel({ live, plan, models, stopped, busy, control 
     station.signals.map(slot => [slot.id, slot] as const))), [plan.stations])
   const stations = useMemo(() => plan.stations.map((station, index) => {
     const config = models.find(model => model.config.id === station.vsimId)?.config
-    return { id: station.vsimId, name: config?.name ?? '工位 ' + (index + 1), faults: config?.faults ?? [] }
+    return { id: station.vsimId, name: config?.name ?? '工站 ' + (index + 1), faults: config?.faults ?? [] }
   }), [plan.stations, models])
   const inFlight = useRef(false)
   const [pending, setPending] = useState(false)

@@ -202,7 +202,7 @@ it('saves only this simulation mapping in the current project profile and retain
   click('填入演示映射')
   expect(source.calls.mock.calls.filter(([, method]) => method === 'POST')).toHaveLength(0)
   click('保存映射')
-  await screen.findByText('已保存到此仿真。')
+  await screen.findByText('已保存到此工站。')
   const writes = source.calls.mock.calls.filter(([, method]) => method === 'POST')
   expect(writes).toHaveLength(1)
   expect(writes[0]?.[0]).toBe('profile')

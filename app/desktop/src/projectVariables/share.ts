@@ -36,7 +36,7 @@ export function createShareClient(workspaceId:string,request:typeof hmiFetch,
   async function post<T extends {workspaceId:string}>(op:string,body:unknown) {
     const url='/plc/variable-share/'+op+'?workspaceId='+encodeURIComponent(workspaceId)
     const ac=new AbortController()
-    const timeout=setTimeout(()=>ac.abort(),op==='start'?20000:5000)
+    const timeout=setTimeout(()=>ac.abort(),op==='start'?20000:op==='pair'?30000:5000)
     try{
       const result=await request<T>(url,'POST',body,ac.signal)
       if(result.workspaceId!==workspaceId)throw Error('共享信息属于另一项目。')
@@ -88,6 +88,15 @@ export function createShareClient(workspaceId:string,request:typeof hmiFetch,
       return true
     }catch(e){if(stamp===epoch)fail(e);return false}
   }
+  // The service passes the code to LinkScope itself.
+  async function pair(){
+    if(!handle)throw Error('变量共享尚未开始。')
+    const stamp=epoch
+    try{
+      const reply=await post<Response>('pair',{handle})
+      if(stamp===epoch)apply(reply)
+    }catch(e){throw Error(errorText(e))}
+  }
   async function read(){
     if(!handle||reading)return
     reading=true
@@ -116,5 +125,5 @@ export function createShareClient(workspaceId:string,request:typeof hmiFetch,
     })
     return queue
   }
-  return {start,read,write,stop}
+  return {start,read,write,stop,pair}
 }

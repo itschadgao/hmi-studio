@@ -59,7 +59,7 @@ const live: LiveView = {
 
 function multiStationFixture(count = 2) {
   const models = Array.from({ length: count }, (_, index) => ({
-    ...model, config: { ...model.config, id: 'station-' + index, name: '工位 ' + (index + 1) },
+    ...model, config: { ...model.config, id: 'station-' + index, name: '工站 ' + (index + 1) },
   }))
   const stations = models.map((item, index) => ({
     ...plan.stations[0]!, vsimId: item.config.id,
@@ -172,7 +172,7 @@ describe('line runtime monitor', () => {
   it('shows two independent scenes, focuses one station, and limits eight stations to two active viewports', async () => {
     const data = multiStationFixture(8)
     render(<LiveMonitor {...data} stopped={false} assign={vi.fn()}/>)
-    const getStation = (index: number) => within(screen.getByRole('region', { name: '工位 ' + index + ' · 实时 3D' }))
+    const getStation = (index: number) => within(screen.getByRole('region', { name: '工站 ' + index + ' · 实时 3D' }))
     const firstAsset = await getStation(1).findByLabelText('场景源')
     const secondAsset = await getStation(2).findByLabelText('场景源')
     expect(firstAsset.textContent).toContain('/station-0/scene.glb')
@@ -183,20 +183,20 @@ describe('line runtime monitor', () => {
     expect(getStation(1).getByLabelText('相机目标').textContent).toBe('Transfer')
     expect(getStation(2).getByLabelText('相机目标').textContent).toBe('初始')
 
-    fireEvent.click(getStation(2).getByRole('button', { name: '聚焦工位 工位 2' }))
+    fireEvent.click(getStation(2).getByRole('button', { name: '聚焦工站 工站 2' }))
     expect(screen.getAllByLabelText('场景源')).toHaveLength(1)
-    expect(screen.getByLabelText<HTMLSelectElement>('工位视图').value).toBe('station-1')
-    fireEvent.change(screen.getByLabelText('工位视图'), { target: { value: '' } })
+    expect(screen.getByLabelText<HTMLSelectElement>('工站视图').value).toBe('station-1')
+    fireEvent.change(screen.getByLabelText('工站视图'), { target: { value: '' } })
     expect(await screen.findAllByLabelText('场景源')).toHaveLength(2)
 
     for (let index = 1; index < 4; index++) {
-      fireEvent.click(screen.getByRole('button', { name: '下一组工位' }))
+      fireEvent.click(screen.getByRole('button', { name: '下一组工站' }))
       await waitFor(() => expect(screen.getAllByLabelText('场景源')).toHaveLength(2))
     }
-    expect(screen.queryByRole('region', { name: '工位 1 · 实时 3D' })).toBeNull()
+    expect(screen.queryByRole('region', { name: '工站 1 · 实时 3D' })).toBeNull()
     expect(getStation(7).getByLabelText('场景源').textContent).toContain('/station-6/scene.glb')
     expect(getStation(8).getByLabelText('场景源').textContent).toContain('/station-7/scene.glb')
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: '下一组工位' }).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '下一组工站' }).disabled).toBe(true)
   })
 
   it('shows station and line timing and the live value on each handshake link', () => {
@@ -204,17 +204,17 @@ describe('line runtime monitor', () => {
     const data = multiStationFixture()
     const props = { ...data, stopped: false, assign: vi.fn() }
     const tree = render(<LiveMonitor {...props}/>)
-    const station = within(screen.getByRole('region', { name: '工位 1 · 实时 3D' }))
+    const station = within(screen.getByRole('region', { name: '工站 1 · 实时 3D' }))
     expect(station.getByText('4')).toBeTruthy()
     expect(station.getByText('1.800 s')).toBeTruthy()
     expect(station.getByText('2.000 s')).toBeTruthy()
-    expect(screen.getByText('该工位无往返计数信号')).toBeTruthy()
-    const line = within(screen.getByRole('region', { name: '整线节拍与工位握手' }))
+    expect(screen.getByText('该工站无往返计数信号')).toBeTruthy()
+    const line = within(screen.getByRole('region', { name: '整线节拍与工站握手' }))
     expect(line.getByText('3')).toBeTruthy()
     expect(line.getByText('2.200 s')).toBeTruthy()
     expect(line.getByText('2.400 s')).toBeTruthy()
     const link = within(line.getByRole('row', { name: /称重值/ }))
-    expect(link.getByText('工位 1 → 工位 2')).toBeTruthy()
+    expect(link.getByText('工站 1 → 工站 2')).toBeTruthy()
     expect(link.getByText('2.5 kg')).toBeTruthy()
     expect(link.getByText('有效')).toBeTruthy()
     expect(link.getByText('6')).toBeTruthy()

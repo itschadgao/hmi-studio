@@ -38,7 +38,16 @@ class Component(BaseModel):
                   "conveyor", "sensor", "laser", "encoder", "plc",
                   "roller", "lift", "stopper", "rodless", "rotary", "vacuum", "gantry", "hopper", "nozzle", "reel",
                   "proximity", "limit", "vision", "scale", "valvebank", "stacklight", "cabinet", "panel", "fence", "pallet",
-                  "labelhead", "pusher", "wrapper", "carton", "box", "round", "profile", "custom"]
+                  "labelhead", "pusher", "wrapper", "carton",
+                  "robotbase", "robotarm", "robotforearm", "robotwrist", "robothand", "robotflange", "cnc", "spindle",
+                  "chuck", "toolmag", "press", "saw", "screwdriver", "dispenser", "spotweld", "torch", "positioner",
+                  "ultrasonic", "laserhead", "feederbowl", "gearmotor", "ecylinder", "linearmotor", "camdisc", "airunit",
+                  "clamp", "agv", "forklift", "stacker", "rack", "elevator", "chainconv", "diverter", "tote", "crane",
+                  "tank", "reactor", "pump", "butterfly", "controlvalve", "fan", "heatex", "flowmeter", "leveltx",
+                  "pressuretx", "pipeline", "elbow", "injection", "extruder", "calender", "dancer", "mixer", "oven",
+                  "screwconv", "capper", "bagger", "starwheel", "bottle", "waferstage", "pcbrail", "batterycell",
+                  "cellwinder", "solarpanel", "lightcurtain", "safetydoor",
+                  "box", "round", "profile", "custom"]
     asset: str = Field(pattern=r"^(?:[a-f0-9]{64})?$")
     isolate: str = Field(default="", max_length=1024)
     excluded: list[Annotated[str, Field(min_length=1, max_length=1024)]] = Field(default_factory=list, max_length=128)

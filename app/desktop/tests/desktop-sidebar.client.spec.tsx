@@ -116,7 +116,7 @@ it('preserves the project tree and manual folding across editor navigation', asy
   expect(narrow()).toBe(true)
   fireEvent.click(button('画面工坊 · 工程主页'))
   expect(goHome).toHaveBeenCalledOnce()
-  expect(screen.queryByRole('button', { name: '虚拟调试' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '工站' })).toBeNull()
   fireEvent.click(button('常用工具'))
   expect(selectModule).toHaveBeenCalledWith('tools')
   fireEvent.click(button('工作区列表'))
@@ -135,7 +135,7 @@ it('preserves the project tree and manual folding across editor navigation', asy
   rendered.rerender(<Sidebar />)
   expect(narrow()).toBe(false)
   expect(localStorage.getItem(preferenceKey)).toBe('false')
-  expect(within(screen.getByRole('navigation', { name: '功能' })).queryByRole('button', { name: '虚拟调试' })).toBeNull()
+  expect(within(screen.getByRole('navigation', { name: '功能' })).queryByRole('button', { name: '工站' })).toBeNull()
 })
 
 it('finds a workspace by path and adds engineering to the selected row from its menu', async () => {
@@ -156,7 +156,7 @@ it('finds a workspace by path and adds engineering to the selected row from its 
     fireEvent.click(menu.getByRole('menuitem', { name }))
     expect(workspaceAction).toHaveBeenLastCalledWith(id, second)
   }
-  for (const [name, kind] of [['触摸屏工程', 'hmi'], ['PLC 工程', 'plc'], ['导入原厂画面', 'import'], ['PID 调参', 'pid'], ['3D 装配', 'design']]) {
+  for (const [name, kind] of [['触摸屏工程', 'hmi'], ['PLC 工程', 'plc'], ['导入原厂画面', 'import'], ['PID 调参', 'pid'], ['工站', 'sim']]) {
     fireEvent.click(button('灌装工位 更多操作'))
     fireEvent.click(await screen.findByRole('menuitem', { name: '添加工程' }))
     fireEvent.click(await screen.findByRole('menuitem', { name }))
@@ -187,4 +187,29 @@ it('adds engineering to the current project from the icon rail', async () => {
   fireEvent.click(button('工作区列表'))
   await screen.findByRole('menu')
   expect(screen.queryByRole('menuitem', { name: /添加工程/ })).toBeNull()
+})
+
+it('nests the scene and sequence of a station and collects unused ones', () => {
+  resize(1440)
+  const make = (kind: Item['kind'], id: string, name: string, parts?: Item['parts']): Item => ({ kind, id, name, detail: '', location: '', ...(parts && { parts }) })
+  const design = make('design', 'd1', '分拣线外形'), spare = make('sequence', 's9', '旧步序')
+  const items = [make('sim', 'a', '分拣站', { sequence: '', design: 'd1' }), design, spare]
+  const group = { id: 'plant', name: '工厂', path: 'D:/plant', projects: [second] }
+  const onItem = vi.fn()
+  const hub = { tree: { groups: [group], selected: group }, inventory: { items }, activeItem: null, onItem } as unknown as Management
+  const { Sidebar } = fixture([second], second)
+  const view = render(<ProjectContext.Provider value={hub}><Sidebar editing /></ProjectContext.Provider>)
+  expect(screen.queryByRole('button', { name: design.name })).toBeNull()
+  expect(screen.queryByRole('button', { name: /产线仿真/ })).toBeNull()
+  fireEvent.click(button('展开 分拣站'))
+  fireEvent.click(within(screen.getByRole('list', { name: '分拣站 的组成' })).getByRole('button', { name: design.name }))
+  expect(onItem).toHaveBeenCalledWith(design)
+  expect(screen.queryByRole('button', { name: spare.name })).toBeNull()
+  fireEvent.click(button('未归入工站（1）'))
+  expect(within(screen.getByRole('list', { name: '未归入工站' })).getByRole('button', { name: spare.name })).toBeTruthy()
+  // Opening a nested file reveals it, and a second station brings the line.
+  const next = { ...hub, activeItem: design, inventory: { items: [...items, make('sim', 'b', '码垛站')] } } as unknown as Management
+  view.rerender(<ProjectContext.Provider value={next}><Sidebar editing /></ProjectContext.Provider>)
+  expect(screen.getByRole('button', { name: design.name }).getAttribute('aria-current')).toBe('page')
+  expect(screen.getByRole('button', { name: /产线仿真/ })).toBeTruthy()
 })

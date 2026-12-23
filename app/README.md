@@ -4,7 +4,7 @@
 
 ## 使用
 
-[工作台使用手册](../docs/manuals/README.md)集中说明工作区、项目、变量中心、虚拟调试和协作。直接查看[新建与登记项目](../docs/manuals/README.md#工作区与项目)、[操作快捷键和数据位置](../docs/manuals/README.md#窗口与数据位置)或 [MCP 接入](../docs/manuals/MCP接入.md)。
+[工作台使用手册](../docs/manuals/README.md)集中说明工作区、项目、变量中心、工站仿真和协作。直接查看[新建与登记项目](../docs/manuals/README.md#工作区与项目)、[操作快捷键和数据位置](../docs/manuals/README.md#窗口与数据位置)或 [MCP 接入](../docs/manuals/MCP接入.md)。
 
 ## 软件授权策略
 

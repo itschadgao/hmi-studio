@@ -224,7 +224,7 @@ def _findings(data):
             add(subject, f'报告未覆盖 {s["missedSteps"]} 步、{s["missedTransitions"]} 条转移', "核对未覆盖编号，补充场景后再检查覆盖率。")
         design = s["assembly"] or {}
         if design and design["state"] != "saved":
-            add(subject, "装配来源未确认、源文件缺失或保存修订已变化", "在 3D 搭建页核对装配是否已应用，重新保存仿真并更新摘要。")
+            add(subject, "装配来源未确认、源文件缺失或保存修订已变化", "在工站的「3D 场景」核对场景是否已使用，重新保存仿真并更新摘要。")
         for label, check in [("装配", design.get("check")), ("仿真", s["check"]), ("步序", s.get("sequenceCheck"))]:
             if check and check["issues"]:
                 item = check["issues"][0]

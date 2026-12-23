@@ -51,11 +51,20 @@ export function observeNavigation(command: NavigationCommand, controls: Navigati
   })
 }
 
+// Agents write through the kernel, so this window only learns about it from the claim it keeps open.
+const writeObservers = new Set<() => void>()
+export function onAgentWrite(listener: () => void) {
+  writeObservers.add(listener)
+  return () => { writeObservers.delete(listener) }
+}
+
 export function listenForNavigation(windowId: string,
   navigate: (command: NavigationCommand, signal: AbortSignal) => Promise<NavigationOutcome>) {
   let active: AbortController | undefined
   let retry: number | undefined
   let stopped = false
+  // Starting at zero means a write during the first claim is never taken for the starting point.
+  let seen = 0
   const claim = async () => {
     active = new AbortController()
     const { signal } = active
@@ -63,7 +72,12 @@ export function listenForNavigation(windowId: string,
     let delay = 0
     try {
       const wait = AbortSignal.any([signal, AbortSignal.timeout(25000)])
-      const { command } = await hmiFetch<{ command: NavigationCommand | null }>(path + '/claim', 'POST', { window: windowId }, wait)
+      const { command, writes } = await hmiFetch<{ command: NavigationCommand | null; writes: number }>(path + '/claim', 'POST',
+        { window: windowId, seen }, wait)
+      if (signal.aborted) return
+      const wrote = writes !== seen
+      seen = writes
+      if (wrote) writeObservers.forEach(listener => listener())
       if (command && !signal.aborted && command.expiresAt > Date.now()) {
         let code: NavigationOutcome
         try { code = await navigate(command, signal) }

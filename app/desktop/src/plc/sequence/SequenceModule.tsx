@@ -472,7 +472,7 @@ function SequenceWorkspace({ seq, selected, setSelected, save, locked, items, op
             const previous = simRef.current
             applySimulation({ ...previous, values: { ...previous.values, [name]: value } })
           }} onScan={advance} onReset={() => { setRunning(false); applySimulation(initSim(seq, simRef.current.values), true) }} /> },
-        ...(navigate ? [{ key: 'vsims', label: '虚拟调试', content: <SequenceVSimLinks sequenceId={openId} locked={!!locked}
+        ...(navigate ? [{ key: 'vsims', label: '工站', content: <SequenceVSimLinks sequenceId={openId} locked={!!locked}
           open={vsimId => navigate({ to: 'vsim', vsimId, tab: 'run' })} create={() => navigate({ to: 'vsim', createForSequence: openId })} /> }] : []),
       ]} />
       <SequenceInspectorFooter layout={layout} locked={!!locked} />
@@ -834,7 +834,7 @@ function SimPanel({ seq, chk, sim, running, setRunning, hold, setHold, onShowVSi
   const inputs = seq.variables.filter(v => v.dir === 'input'), others = seq.variables.filter(v => v.dir !== 'input')
   return <>
     <p className={cam.hint}>逐周期查看转移。带设备模型、故障和节拍的离线调试请用{onShowVSims
-      ? <button type="button" className={styles.inlineLink} onClick={onShowVSims}>虚拟调试</button> : '虚拟调试'}。</p>
+      ? <button type="button" className={styles.inlineLink} onClick={onShowVSims}>工站</button> : '工站'}。</p>
     <div className={cam.panelHead}>
       <h3>{step ? stepLabel(step) : '未开始'}</h3>
       <span>本步 {(sim.time / 1000).toFixed(1)} s{step?.timeout ? ` / 超时 ${step.timeout / 1000} s` : ''} · 第 {sim.scans} 周期（{SCAN_MS} ms）</span>

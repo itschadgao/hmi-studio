@@ -7,14 +7,17 @@ import { typeNames, type Variable } from '../projectVariables/model.ts'
 import { useVariables, VariableContext } from '../projectVariables/useVariables.ts'
 import { Dialog } from '../ui-kit/index.tsx'
 import { ApiError, hmiFetch } from '../workbench/api/hmiApi.ts'
-import { defaultLinePeriod, findLineBindings, linePeriods, maxStations, plannedStation, portKey, sameKind, sameScene, sameSignals,
-  scenePorts, sceneStamp, stationChoices, type Choices } from './binding.ts'
-import { pathFor, type LineDoc, type Model, type Plan } from './types.ts'
+import { defaultLinePeriod, findLineBindings, linePeriods, maxStations, plannedStation, portKey, sameKind, sameScene, sameSignals, sameStamp,
+  savedChoices, scenePorts, sceneStamp, stationChoices, unboundCommands, type Choices } from './binding.ts'
+import { pathFor, warningsFor, type LineDoc, type Model, type Plan, type Station } from './types.ts'
 import { validateLine } from './validate.ts'
+import type { PlantPort } from '../closedLoop/plant.ts'
 import styles from './Bindings.module.css'
 
 type Props = {
   workspaceId: string
+  /** On a station page only that station, `preferredId`, is shown. Bindings of other stations are kept. */
+  single?: boolean
   doc: LineDoc
   preferredId: string
   locked: boolean
@@ -34,20 +37,25 @@ const pageSize = 16
 const roleText = { command: '机构命令', feedback: '机构反馈' }
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error)
 
-function initialDrafts(doc: LineDoc, preferredId: string, locked: boolean): Draft[] {
-  const drafts = doc.plan?.stations.map(station => ({ id: station.vsimId, choices: stationChoices(station), stamp: station })) ?? []
+const savedDraft = (station: Station): Draft => ({ id: station.vsimId, choices: stationChoices(station), stamp: station })
+const shownStations = (doc: LineDoc, single: boolean, id: string) =>
+  doc.plan?.stations.filter(station => single ? station.vsimId === id : station.inLine !== false) ?? []
+
+function initialDrafts(doc: LineDoc, preferredId: string, locked: boolean, single: boolean): Draft[] {
+  const drafts = shownStations(doc, single, preferredId).map(savedDraft)
   if (!preferredId || locked || drafts.length >= maxStations || drafts.some(item => item.id === preferredId)) return drafts
-  return [...drafts, { id: preferredId, choices: noChoices, stamp: null }]
+  const apart = doc.plan?.stations.find(station => station.vsimId === preferredId)
+  return [...drafts, apart ? savedDraft(apart) : { id: preferredId, choices: noChoices, stamp: null }]
 }
 
 export default function Bindings(props: Props) {
   return <BindingEditor key={JSON.stringify([props.workspaceId, props.doc.revision, props.preferredId])} {...props} />
 }
 
-function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty, openVariables }: Props) {
+function BindingEditor({ workspaceId, single = false, doc, preferredId, locked, onSaved, onDirty, openVariables }: Props) {
   const { state: vars, actions } = useVariables(workspaceId)
   const store = useContext(VariableContext)
-  const [drafts, setDrafts] = useState(() => initialDrafts(doc, preferredId, locked))
+  const [drafts, setDrafts] = useState(() => initialDrafts(doc, preferredId, locked, single))
   const [selectedId, select] = useState(() => drafts.find(draft => draft.id === preferredId)?.id ?? drafts[0]?.id ?? '')
   const [period, setPeriod] = useState(doc.plan?.periodMs ?? defaultLinePeriod)
   const [list, setList] = useState<VSimSummary[] | null>(null)
@@ -103,31 +111,46 @@ function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty
   const stations = useMemo(() => drafts.map(draft => {
     const current = loaded.get(draft.id), model = current?.model ?? null
     const catalog = catalogs.get(draft.id)
-    const name = model?.config.name ?? list?.find(sim => sim.id === draft.id)?.name ?? '工位 ' + draft.id
-    return { ...draft, model, name, ports: catalog?.ports ?? [], loading: !current, error: current?.error || catalog?.error || '',
+    const name = model?.config.name ?? list?.find(sim => sim.id === draft.id)?.name ?? '工站 ' + draft.id
+    const ports = catalog?.ports ?? []
+    return { ...draft, choices: draft.stamp ? savedChoices(draft.choices, ports) : draft.choices, model, name, ports, loading: !current, error: current?.error || catalog?.error || '',
       changed: !!(model && draft.stamp && !sameScene(draft.stamp, model)) }
   }), [drafts, loaded, catalogs, list])
   const active = stations.find(station => station.id === selectedId)
   const choices = active?.choices ?? noChoices
-  const ports = active?.ports ?? []
+  // Commands need a variable, so they come first. Buttons of the model rarely do.
+  const rank = (port: PlantPort) => port.direction === 'command' ? 0 : port.manual ? 2 : 1
+  const ports = [...active?.ports ?? []].sort((a, b) => rank(a) - rank(b))
   const variables = vars?.variables ?? noVariables
   const proposed = useMemo(() => findLineBindings(stations, variables), [stations, variables])
   const activeBindings = proposed.bindings.get(selectedId)
   const removedPorts = active?.model && !active.error ? [...choices.values()].flatMap(slot =>
     slot && !ports.some(port => portKey(port.port) === portKey(slot.port)) ? [slot.port] : []) : []
-  const incomplete = stations.some(station => proposed.bindings.get(station.id)?.signals.length !== station.ports.length)
+  const missing = stations.flatMap(station => unboundCommands(station.ports, proposed.bindings.get(station.id)?.signals)
+    .map(port => (stations.length > 1 ? station.name + ' / ' : '') + port.port))
+  const incomplete = !!missing.length || stations.some(station => !proposed.bindings.get(station.id)?.signals.length)
   const loading = stations.some(station => station.loading)
   const editable = !locked && !busy && !vars?.busy && !!vars?.ready && !vars.history
   const canChangeCatalog = editable && !vars?.share && !vars?.sharing && !vars?.loop
   const canSave = editable && !loading && !stations.some(station => station.changed || !!station.error)
-  const savedStations = doc.plan?.stations ?? []
+  const savedStations = shownStations(doc, single, preferredId)
+  const shared = single && (doc.plan?.stations.length ?? 0) > savedStations.length
   const dirty = drafts.length !== savedStations.length || !!drafts.length && period !== (doc.plan?.periodMs ?? defaultLinePeriod) ||
     stations.some((station, index) => {
       const saved = savedStations[index], binding = proposed.bindings.get(station.id)
       return saved?.vsimId !== station.id || !!(station.model && binding &&
         (!sameScene(saved, station.model) || !sameSignals(saved.signals, binding.signals)))
     })
-  useEffect(() => onDirty(dirty || busy), [dirty, busy, onDirty])
+  // An edit elsewhere makes the bindings outdated. That is not an unsaved change on this page.
+  const pristine = drafts.length === savedStations.length && period === (doc.plan?.periodMs ?? defaultLinePeriod) && drafts.every((draft, index) => {
+    const saved = savedStations[index]!, choices = stationChoices(saved)
+    return saved.vsimId === draft.id && !!draft.stamp && sameStamp(saved, draft.stamp) && draft.choices.size === choices.size &&
+      [...draft.choices].every(([port, slot]) => choices.get(port)?.id === slot?.id)
+  })
+  const outdated = pristine && stations.some(station => station.changed)
+  // Looking at a station that has no plan yet changes nothing.
+  const untouched = single && !savedStations.length && period === (doc.plan?.periodMs ?? defaultLinePeriod) && drafts.every(draft => !draft.choices.size)
+  useEffect(() => onDirty(dirty && !untouched && !outdated || busy), [dirty, untouched, outdated, busy, onDirty])
 
   const availableStations = list?.filter(sim => !drafts.some(draft => draft.id === sim.id)) ?? []
 
@@ -139,7 +162,8 @@ function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty
 
   function addStation(id: string) {
     if (!editable || drafts.length >= maxStations || !availableStations.some(sim => sim.id === id)) return
-    setDrafts(previous => [...previous, { id, choices: noChoices, stamp: null }])
+    const apart = doc.plan?.stations.find(station => station.vsimId === id)
+    setDrafts(previous => [...previous, apart ? savedDraft(apart) : { id, choices: noChoices, stamp: null }])
     choose(id)
     confirm(null)
   }
@@ -161,6 +185,23 @@ function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty
   function planFor(bindings: ReturnType<typeof findLineBindings>): Plan {
     return { periodMs: period, stations: stations.flatMap(station => station.model
       ? [plannedStation(station.model, bindings.bindings.get(station.id)?.signals ?? [])] : []) }
+  }
+
+  /** The whole plan to store: the stations edited here plus the saved ones this page does not show. */
+  function wholePlan(plan: Plan | null): Plan | null {
+    const edited = new Map(plan?.stations.map(station => [station.vsimId, station]))
+    const saved = doc.plan?.stations ?? []
+    const joined = saved.some(station => station.inLine !== false && !edited.has(station.vsimId))
+    const rows: Station[] = saved.flatMap((station): Station[] => {
+      const next = edited.get(station.vsimId)
+      edited.delete(station.vsimId)
+      if (single) return next ? [{ ...next, ...(station.inLine === false ? { inLine: false } : {}) }] : station.vsimId === preferredId ? [] : [station]
+      // A station removed from the line keeps its bindings and still runs on its own page.
+      return [next ?? { ...station, inLine: false }]
+    })
+    // A station joins an existing line only from the line page.
+    rows.push(...[...edited.values()].map(station => single && joined ? { ...station, inLine: false as const } : station))
+    return rows.length ? { periodMs: period, stations: rows } : null
   }
 
   function chooseVariable(key: string, variable: Variable | undefined, port: typeof ports[number]) {
@@ -227,7 +268,7 @@ function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty
       return old && changed.has(draft.id) ? { ...draft, stamp: old } : draft
     }))
     const names = stations.filter(station => changed.has(station.id)).map(station => station.name)
-    throw Error(`${names.join('、')} · 仿真、装配或关联步序已更新或无法读取，请重新核对设备绑定。`)
+    throw Error(`${names.join('、')} · 设备、3D 场景或关联步序已更新或无法读取，请重新核对设备绑定。`)
   }
 
   function currentVariables() {
@@ -236,7 +277,8 @@ function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty
     return latest
   }
 
-  async function post(plan: Plan | null, revision: string, signal: AbortSignal) {
+  const post = (plan: Plan | null, revision: string, signal: AbortSignal) => send(wholePlan(plan), revision, signal)
+  async function send(plan: Plan | null, revision: string, signal: AbortSignal) {
     const saved = await hmiFetch<LineDoc>(pathFor(workspaceId), 'POST', { revision: doc.revision, variablesRevision: revision, plan }, signal)
     if (signal.aborted) return
     if (saved.workspaceId !== workspaceId) throw Error('绑定与当前项目不一致，请重新打开。')
@@ -288,6 +330,16 @@ function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty
     })
   }
 
+  function clear() {
+    if (!editable) return
+    confirm(null)
+    run(async signal => {
+      const shownIds = new Set(savedStations.map(station => station.vsimId))
+      const rest = doc.plan?.stations.filter(station => !shownIds.has(station.vsimId)) ?? []
+      await send(rest.length ? { periodMs: doc.plan!.periodMs, stations: rest } : null, currentVariables().revision, signal)
+    })
+  }
+
   const terms = query.trim().toLowerCase().split(/\s+/)
   const filtered = ports.filter(port => {
     const key = portKey(port.port)
@@ -306,46 +358,46 @@ function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty
 
   return <section className={styles.root} aria-label="设备绑定配置">
     <div className={styles.settings}>
-      <label className={styles.scene}>仿真工程
+      {!single && <label className={styles.scene}>工站
         <NativeSelect value={selectedId} disabled={busy || !sceneChoices.length || !stations.length && !editable}
           onChange={event => stations.length ? choose(event.currentTarget.value) : addStation(event.currentTarget.value)}>
-          {!stations.length && <option value="">请选择已保存的仿真</option>}
-          {sceneChoices.map((item, index) => <option value={item.id} key={item.id}>
+          {!stations.length && <option value="">请选择工站</option>}
+          {sceneChoices.map((item, index) => <option value={item.id} key={item.id + item.name}>
             {stations.length > 1 ? `${index + 1}. ${item.name}` : item.name}
           </option>)}
         </NativeSelect>
-      </label>
-      <label>模型周期
+      </label>}
+      <label title={shared ? '项目内所有工站共用' : undefined}>模型周期
         <NativeSelect value={period} disabled={!editable || !stations.length} onChange={event => setPeriod(Number(event.currentTarget.value))}>
           {linePeriods.map(ms => <option key={ms} value={ms}>{ms} ms</option>)}
         </NativeSelect>
       </label>
-      <button type="button" disabled={!editable || !availableStations.length || drafts.length >= maxStations} onClick={() => {
+      {!single && <button type="button" disabled={!editable || !availableStations.length || drafts.length >= maxStations} onClick={() => {
         setAddition(availableStations.length === 1 ? availableStations[0]!.id : '')
         confirm({ kind: 'add' })
-      }}>添加工位</button>
-      {active && <button type="button" disabled={!editable} onClick={() => confirm({ kind: 'remove', id: active.id })}>移除当前工位</button>}
+      }}>添加工站</button>}
+      {!single && active && <button type="button" disabled={!editable} onClick={() => confirm({ kind: 'remove', id: active.id })}>移除当前工站</button>}
       <button type="button" disabled={busy || loading} onClick={recheck}>重新核对</button>
-      <button type="button" disabled={busy} onClick={openVariables}>打开变量中心</button>
+      {!single && <button type="button" disabled={busy} onClick={openVariables}>打开变量中心</button>}
     </div>
 
-    {list && !list.length && <p className={styles.note}>还没有已保存的仿真。请在「虚拟调试」创建并保存仿真后重新核对。</p>}
-    {drafts.length >= maxStations && <p className={styles.note}>已加入 8 个工位。</p>}
+    {list && !list.length && <p className={styles.note}>还没有工站。请先新建工站，再重新核对。</p>}
+    {drafts.length >= maxStations && <p className={styles.note}>已加入 8 个工站。</p>}
     {loading && <p role="status" className={styles.note}>正在读取仿真与关联步序…</p>}
     {(!vars?.ready || vars.history) && <p className={styles.note}>{vars?.error || (vars?.history ? '请先退出回放再编辑绑定。' : '正在读取项目变量。')}</p>}
     {listError && <p role="alert" className={styles.warning}>{listError}</p>}
     {stations.map(station => {
-      const problem = station.error || (station.changed ? '仿真、装配或关联步序已更新，请点击「重新核对」。' : '')
+      const problem = station.error || (station.changed ? '设备、3D 场景或关联步序已更新，请点击「重新核对」。' : '')
       return problem && <p role="alert" key={station.id} className={styles.warning}>
         {stations.length > 1 && `${station.name} · `}{problem}
       </p>
     })}
     {!!removedPorts.length && <p className={styles.warning}>原绑定端口已移除：{removedPorts.join('、')}。保存后将更新端口列表。</p>}
-    {doc.warnings.map((message, index) => <p role="alert" key={index} className={styles.warning}>{message}</p>)}
+    {!(single && active?.changed) && warningsFor(doc, drafts.map(draft => draft.id)).map((message, index) => <p role="alert" key={index} className={styles.warning}>{message}</p>)}
     {operation.error && <p role="alert" className={styles.warning}>{operation.error}</p>}
     {operation.message && <p role="status" className={styles.note}>{operation.message}</p>}
 
-    {!!proposed.connections.length && <ul className={styles.connections} aria-label="工位握手">
+    {!!proposed.connections.length && <ul className={styles.connections} aria-label="工站握手">
       {proposed.connections.map(({ from, to }) => <li key={`${to.stationId}:${to.slot.port}`}>
         {from.name} / <code>{from.slot.port}</code> → {to.name} / <code>{to.slot.port}</code>
         <small> · {to.slot.name}</small>
@@ -355,7 +407,7 @@ function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty
       <div className={styles.tableTools}>
         <input type="search" aria-label="搜索设备端口" placeholder="搜索端口或绑定变量" value={query}
           onChange={event => { setQuery(event.currentTarget.value); setPage(0) }} />
-        <span className={styles.note} role="status">本工位已绑定 {activeBindings?.signals.length ?? 0} / {ports.length}</span>
+        <span className={styles.note} role="status">本工站已绑定 {activeBindings?.signals.length ?? 0} / {ports.length}{ports.some(port => port.direction === 'feedback') && '，反馈可以不绑定'}</span>
       </div>
       <table className={styles.table} aria-label="机构端口与项目变量">
         <thead><tr><th scope="col">机构端口</th><th scope="col">项目变量</th></tr></thead>
@@ -372,15 +424,15 @@ function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty
           const stale = !!saved && !binding
           const value = binding?.id ?? (stale ? 'stale' : '')
           return <tr key={key}>
-            <th scope="row"><code>{port.port}</code><small>{[roleText[port.direction], typeNames[port.type], port.unit].filter(Boolean).join(' · ')}</small></th>
+            <th scope="row"><code>{port.port}</code><small>{[port.manual ? '手动信号' : roleText[port.direction], typeNames[port.type], port.unit].filter(Boolean).join(' · ')}</small></th>
             <td><NativeSelect aria-label={port.port + ' 项目变量'} aria-invalid={stale} value={value} disabled={!editable}
               onChange={event => {
                 const variable = available.find(item => item.id === event.currentTarget.value)
                 chooseVariable(key, variable, port)
               }}>
-              <option value="">未绑定</option>
+              <option value="">{port.direction === 'feedback' ? '不绑定' : '请选择'}</option>
               {stale && <option value="stale" disabled>{saved.name}（需核对）</option>}
-              {!!cross.length && <optgroup label="其他工位反馈">{cross.map(variable => {
+              {!!cross.length && <optgroup label="其他工站反馈">{cross.map(variable => {
                 const source = otherSource(variable.id)!
                 return <option value={variable.id} key={variable.id}>{variable.name} · {source.name} / {source.slot.port}</option>
               })}</optgroup>}
@@ -396,11 +448,12 @@ function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty
         <button type="button" disabled={page === pages - 1} onClick={() => setPage(page + 1)}>下一页</button>
       </nav>}
     </>}
-    {(!!stations.length || doc.plan) && <div className={styles.actions}>
+    {!loading && canSave && !!missing.length && <p className={styles.note}>还有命令端口没有绑定：{missing.slice(0, 6).join('、')}{missing.length > 6 && ' 等 ' + missing.length + ' 个'}。</p>}
+    {(!!stations.length || !!savedStations.length) && <div className={styles.actions}>
       {!!stations.length && <button type="button" disabled={!canSave} onClick={openPreview}>补齐项目变量</button>}
       <button className={styles.primary} type="button" disabled={!canSave || incomplete || !dirty}
         onClick={() => save(stations.length ? planFor(proposed) : null)}>保存绑定</button>
-      {doc.plan && <button type="button" disabled={!editable} onClick={() => confirm({ kind: 'clear' })}>清除绑定</button>}
+      {!!savedStations.length && !(!single && !stations.length) && <button type="button" disabled={!editable} onClick={() => confirm({ kind: 'clear' })}>清除绑定</button>}
     </div>}
 
     {preview && <Dialog open title="补齐项目变量" onOpenChange={open => { if (!open) confirm(null) }} hideActions>
@@ -420,21 +473,21 @@ function BindingEditor({ workspaceId, doc, preferredId, locked, onSaved, onDirty
       </footer>
     </Dialog>}
     {confirmation?.kind === 'clear' && <Dialog open title="清除设备绑定" onOpenChange={open => { if (!open) confirm(null) }}
-      confirmLabel="确认清除绑定" onConfirm={() => save(null)}><p>清除设备绑定后，可重新选择仿真和项目变量。已创建的项目变量将保留。</p></Dialog>}
-    {confirmation?.kind === 'add' && <Dialog open title="添加工位" onOpenChange={open => { if (!open) confirm(null) }} hideActions>
-      <label className={styles.picker}>要添加的仿真<NativeSelect value={addition} onChange={event => setAddition(event.currentTarget.value)}>
-        <option value="">请选择已保存的仿真</option>
+      confirmLabel="确认清除绑定" onConfirm={clear}><p>{single || stations.length === 1 ? '清除后可重新选择项目变量。' : '产线内全部工站的绑定都会清除。'}已创建的项目变量将保留。</p></Dialog>}
+    {confirmation?.kind === 'add' && <Dialog open title="添加工站" onOpenChange={open => { if (!open) confirm(null) }} hideActions>
+      <label className={styles.picker}>要添加的工站<NativeSelect value={addition} onChange={event => setAddition(event.currentTarget.value)}>
+        <option value="">请选择工站</option>
         {availableStations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </NativeSelect></label>
       <footer className={styles.actions}>
         <button type="button" onClick={() => confirm(null)}>取消</button>
-        <button className={styles.primary} type="button" disabled={!addition || !editable} onClick={() => addStation(addition)}>确认添加工位</button>
+        <button className={styles.primary} type="button" disabled={!addition || !editable} onClick={() => addStation(addition)}>确认添加工站</button>
       </footer>
     </Dialog>}
-    {confirmation?.kind === 'remove' && <Dialog open title="移除工位" onOpenChange={open => { if (!open) confirm(null) }}
-      confirmLabel="确认移除工位" onConfirm={() => removeStation(confirmation.id)}>
-      <p>保存绑定后，「{removalName}」退出产线。保留仿真工程、项目变量和其他工位已选的变量。</p>
-      {proposed.connections.some(({ from }) => from.stationId === confirmation.id) && <p>其他工位将继续读取已选变量，该工位停止产生反馈后，请核对这些变量的来源。</p>}
+    {confirmation?.kind === 'remove' && <Dialog open title="移除工站" onOpenChange={open => { if (!open) confirm(null) }}
+      confirmLabel="确认移除工站" onConfirm={() => removeStation(confirmation.id)}>
+      <p>保存绑定后，「{removalName}」退出产线。已保存的绑定会保留，仍可在工站页单独运行。</p>
+      {proposed.connections.some(({ from }) => from.stationId === confirmation.id) && <p>其他工站将继续读取已选变量，该工站停止产生反馈后，请核对这些变量的来源。</p>}
     </Dialog>}
   </section>
 }

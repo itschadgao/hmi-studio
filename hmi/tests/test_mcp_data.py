@@ -31,7 +31,7 @@ class AgentDataTests(unittest.TestCase):
             frontend.include_router(router)
         self.client = self.enterContext(TestClient(frontend))
         self.proxy = {'x-hmistudio-proxy': 'isolated-proxy', 'x-hmistudio-instance': 'isolated-instance'}
-        self.agent = dict(self.proxy, **{'x-hmistudio-mcp': '1'})
+        self.agent = dict(self.proxy, **{'x-hmistudio-mcp': '1', 'x-hmistudio-window': '0'})
         self.window = dict(self.proxy, **{'x-hmistudio-window': '1'})
         self.ok(self.client.put('/api/workbench-context/current', headers=self.window,
                                 json=dict(module='projects', workspaceId=self.first)))
@@ -67,6 +67,20 @@ class AgentDataTests(unittest.TestCase):
                     params=dict(solenoid='single', stroke=5, tExtend=100, tRetract=100, sensorBand=0))]))
             vsims._write(vsims.vsims_dir() / ident / 'vsim.json', config)
         return ident
+
+    def test_only_a_saved_agent_change_refreshes_the_window(self):
+        def writes():
+            return self.ok(self.client.post('/api/workbench-context/navigation/claim', headers=self.window,
+                                            json=dict(window='a' * 32, seen=99)))['writes']
+        start = writes()
+        revision = self.ok(self.request('variables'))['revision']
+        body = dict(variables=[self.variable(1, 'Extend')])
+        self.ok(self.project('variables', revision, **body))
+        self.assertEqual(writes(), start)
+        self.assertEqual(self.project('variables', 'x' * 64, **body, dry_run=False).status_code // 100, 4)
+        self.assertEqual(writes(), start)
+        self.ok(self.project('variables', revision, **body, dry_run=False))
+        self.assertEqual(writes(), start + 1)
 
     def test_workspace_required_browser_denied_and_desktop_gates_preserved(self):
         endpoint = mcp_data.BASE + '/schema'
@@ -177,7 +191,7 @@ class AgentDataTests(unittest.TestCase):
         station['signals'] = [dict(port, id=entry['id'], name=entry['name']) for port, entry in zip(ports, entries, strict=True)]
         data = dict(periodMs=20, stations=[station])
         incomplete = deepcopy(data)
-        incomplete['stations'][0]['signals'].pop()
+        incomplete['stations'][0]['signals'].pop(0)
         initial = self.ok(self.request('line'))['revision']
         self.assertEqual(self.project('line', initial, variablesRevision=var_rev, plan=incomplete).status_code, 422)
         self.assertTrue(self.ok(self.project('line', initial, variablesRevision=var_rev, plan=data))['dry_run'])

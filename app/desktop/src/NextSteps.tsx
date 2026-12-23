@@ -20,7 +20,7 @@ export function relevantSteps(steps: readonly Step[], components: readonly strin
 }
 
 const actionLabel: Record<Step['action'], string> = {
-  create: '新建', open: '打开工程', review: '查看检查结果', simulation: '打开虚拟调试',
+  create: '新建', open: '打开工程', review: '查看检查结果', simulation: '打开工站',
 }
 
 /** Overview card: what to do next, derived from saved project content only. */

@@ -200,7 +200,7 @@ export default function ClosedLoop({workspaceId,projectName,refresh,openSimulati
     {live.gaps>0&&<p className={styles.alert}>监视缓存覆盖 {live.gaps} 次，曲线仅保留最近的连续窗口。</p>}
     {tab==='mapping'&&<>
       <section className={styles.controls}>
-        <label>仿真工程<NativeSelect aria-label="仿真工程" value={current.vsimId} disabled={!editable||!doc}
+        <label>工站<NativeSelect aria-label="工站" value={current.vsimId} disabled={!editable||!doc}
           onChange={e=>selectScene(e.target.value)}>
           <option value="">通用变量交换</option>
           {current.vsimId&&!list.some(v=>v.id===current.vsimId)&&<option value={current.vsimId}>原仿真不可用</option>}
@@ -215,11 +215,11 @@ export default function ClosedLoop({workspaceId,projectName,refresh,openSimulati
         </NativeSelect></label>}
         {current.vsimId && <KitButton className="desktop-button" disabled={!editable} onClick={()=>choose(current.vsimId)}>重新核对</KitButton>}
         {scene&&<KitButton className="desktop-button" disabled={!editable||!!catalog.problem||!catalog.ports.length} onClick={()=>open('fill')}>补齐场景变量</KitButton>}
-        {!scene&&<KitButton className="desktop-button" disabled={active} onClick={openSimulation}>打开虚拟调试</KitButton>}
+        {!scene&&<KitButton className="desktop-button" disabled={active} onClick={openSimulation}>打开工站</KitButton>}
       </section>
       <div className={styles.explain}>
         {scene?<span>外部命令驱动设备，模型计算反馈。只使用已保存的配置，内置步序不参与控制。</span>:
-          <span>可直接共享选中的变量。使用模型反馈时，请选择仿真工程。首次体验可新建「称重与视觉检测」。</span>}
+          <span>可直接共享选中的变量。使用模型反馈时，请选择工站。首次体验可新建「称重与视觉检测」。</span>}
         {doc?.setup&&!active&&<button type="button" onClick={()=>open('clear')} disabled={!editable}>清除配置</button>}
       </div>
       {!active&&problem&&<small className={styles.guide}>{problem}</small>}
@@ -256,7 +256,7 @@ export default function ClosedLoop({workspaceId,projectName,refresh,openSimulati
       <div className={styles.preview}>{proposal.signals.map(s=><p key={s.port}>{s.port} → {s.name} · {s.direction==='command'?'命令':'反馈'}{proposal.add.some(v=>v.id===s.id)?' · 新建':''}</p>)}</div>
       {message&&<p role="alert">{message}</p>}
     </Dialog>}
-    {popup==='replace'&&<Dialog open title="切换仿真工程？" onOpenChange={v=>{if(!v)open(null)}} confirmLabel="切换"
+    {popup==='replace'&&<Dialog open title="切换工站？" onOpenChange={v=>{if(!v)open(null)}} confirmLabel="切换"
       onConfirm={()=>choose(pending??'')}><p>将重置此页的端口选择。已保存的配置会保留到下一次保存。</p></Dialog>}
     {popup==='clear'&&<Dialog open title="清除已保存的共享配置？" onOpenChange={v=>{if(!v)open(null)}} confirmLabel="清除配置"
       onConfirm={()=>save(true)}><p>已有项目变量、工程、报告和采样均保留。</p>{message&&<p role="alert">{message}</p>}</Dialog>}

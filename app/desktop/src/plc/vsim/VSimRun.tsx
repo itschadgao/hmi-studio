@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { KitButton, NumberField, Select } from '../../ui-kit/index.tsx'
 import { IconPauseOutlineRegular, IconPlayOutlineRegular, IconRefreshOutlineRegular } from '../../ui-primitives.ts'
 import { StepChart } from '../sequence/SequenceModule.tsx'
@@ -68,7 +68,9 @@ export function VSimRunControls({ config, sequence, status, playing, settings, s
     </section>
 }
 
-export function VSimRun({ wave, manual, openStep, ...controls }: RunControlsProps & {
+export function VSimRun({ wave, manual, openStep, scene, ...controls }: RunControlsProps & {
+  /** The 3D view, which brings its own run controls and issue list. */
+  scene?: ReactNode
   wave: IOPoint[]; manual: Readonly<Record<string, boolean>>; openStep?: ((id: string) => void) | undefined
 }) {
   const { config, sequence, status, playing, action, reset, ready, busy } = controls
@@ -78,11 +80,11 @@ export function VSimRun({ wave, manual, openStep, ...controls }: RunControlsProp
   const current = status?.step ?? sequence.initial
   const chosen = sequence.steps.find(step => step.id === selected) ?? sequence.steps.find(step => step.id === current)
   return <div className={styles.stack}>
-    <VSimRunControls {...controls} reset={() => { setSelected(''); reset() }} />
+    {scene ?? <VSimRunControls {...controls} reset={() => { setSelected(''); reset() }} />}
     <div className={styles.monitorGrid}>
       <section className={styles.section}>
         <div className={styles.sectionHead}><h3>设备与工件</h3>{status && <small className={plc.muted}>已放料 {status.parts.filter(p => 'free' in p.at).length}</small>}</div>
-        {!config.devices.length && <p className={cam.hint}>这个仿真未配置设备。</p>}
+        {!config.devices.length && <p className={cam.hint}>这个工站未配置设备。</p>}
         <ul className={styles.machines}>
           {config.devices.map(d => <li key={d.id}>
             <DeviceReadout device={d} status={status} />
@@ -103,7 +105,7 @@ export function VSimRun({ wave, manual, openStep, ...controls }: RunControlsProp
       </section>
     </div>
     <Waveforms sequence={sequence} status={status} wave={wave} />
-    <section className={styles.section}>
+    {!scene && <section className={styles.section}>
       <div className={styles.sectionHead}><h3>问题 <small>{status?.issues.length ?? 0}</small></h3></div>
       {!status?.issues.length ? <p className={cam.hint}>{status?.stop ? '本次运行未发现问题。' : '检查结果随扫描更新。'}</p>
         : <ul className={styles.checks} aria-label="运行问题">{[...status.issues].reverse().map((issue, i) =>
@@ -119,7 +121,7 @@ export function VSimRun({ wave, manual, openStep, ...controls }: RunControlsProp
             {issue.waiting?.length ? <ul>{issue.waiting.map(w => <li key={w.transition}><code>{w.condition}</code>{w.variables.length > 0 && <span> 等待 {w.variables.join('、')}</span>}</li>)}</ul> : null}
           </li>)}</ul>}
       {!!status?.dropped && <p className={plc.warn}>时间轴已达到容量，最早的 {status.dropped.toLocaleString()} 条事件已丢弃。</p>}
-    </section>
+    </section>}
   </div>
 }
 

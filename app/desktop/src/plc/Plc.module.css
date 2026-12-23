@@ -363,3 +363,5 @@ tr:hover .iconButton, .iconButton:focus-visible { opacity: 1; }
 .fileNote { display: flex; align-items: center; gap: 5px; }
 .noMatch { display: flex; align-items: center; gap: 8px; padding: 16px; }
 .emptyIcon { color: var(--studio-alias-label-tertiary, var(--studio-alias-label-secondary)); }
+.damagedNav li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-inline-start: 10px; }
+.damagedNav li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--studio-alias-label-secondary); }

@@ -26,7 +26,7 @@ function nodeBounds(node: Object3D) {
 
 it('indexes every shipped GLB', () => {
   const files = readdirSync(directory).filter(name => name.endsWith('.glb')).sort()
-  expect(files).toHaveLength(36)
+  expect(files).toHaveLength(101)
   expect(Object.keys(models).map(kind => `${kind}.glb`).sort()).toEqual(files)
 })
 

@@ -25,8 +25,8 @@ export const editorViews = {
 } as const
 export type EditorKind = keyof typeof editorViews
 export type EngineeringKind = EditorKind | 'sim' | 'design'
-/** Order of the simulation and calculation files in the project menu. */
-export const engineeringKinds = ['sim', 'design', 'pid', 'cam', 'motion', 'timing', 'sequence'] as const satisfies readonly EngineeringKind[]
+/** Order of the simulation and calculation files in the project menu. A 3D scene is built inside its station. */
+export const engineeringKinds = ['sim', 'pid', 'cam', 'motion', 'timing', 'sequence'] as const satisfies readonly EngineeringKind[]
 export function isEditor(kind: ItemKind): kind is EditorKind {
   return Object.hasOwn(editorViews, kind)
 }
@@ -34,11 +34,31 @@ export function canAddEngineering(row: ProjectRow) {
   return row.available && !row.projectOnly && !row.supportId && !row.id.startsWith('catalog:')
 }
 export const itemTypes = {
-  hmi: 'HMI 工程', plc: 'PLC 工程', software: '软件工程', sim: '3D 仿真', design: '3D 装配',
+  hmi: 'HMI 工程', plc: 'PLC 工程', software: '软件工程', sim: '工站', design: '3D 场景',
   pid: 'PID 调参', timing: '时序图', sequence: '步序', cam: '凸轮曲线', motion: '运动规划', script: '脚本工程', docs: '项目文档',
 }
 export type ItemKind = keyof typeof itemTypes
-export type Item = { kind: ItemKind; id: string; name: string; detail: string; location: string; directory?: string; missing?: boolean }
+export type Item = { kind: ItemKind; id: string; name: string; detail: string; location: string; directory?: string; missing?: boolean
+  /** The step sequence and 3D scene a station is made of. */
+  parts?: { sequence: string; design: string } }
+
+export type TreeNode = { item: Item; children: Item[] }
+/** Groups scenes and sequences under the stations that use them. Without a station the list stays flat. */
+export function stationTree(items: readonly Item[]) {
+  if (!items.some(item => item.kind === 'sim')) return { nodes: items.map((item): TreeNode => ({ item, children: [] })), loose: [] as Item[] }
+  const used = new Set<Item>()
+  const nodes: TreeNode[] = []
+  for (const item of items) {
+    if (item.kind === 'design' || item.kind === 'sequence') continue
+    const children = item.parts ? items.filter(part => part.kind === 'design' && part.id === item.parts!.design
+      || part.kind === 'sequence' && part.id === item.parts!.sequence) : []
+    children.forEach(part => used.add(part))
+    nodes.push({ item, children })
+  }
+  return { nodes, loose: items.filter(item => (item.kind === 'design' || item.kind === 'sequence') && !used.has(item)) }
+}
+/** A line connects stations, so it only means something from the second one on. */
+export const hasLine = (items: readonly Item[]) => items.filter(item => item.kind === 'sim').length > 1
 export type CreateKind = 'hmi' | 'plc' | 'import'
 export type AddKind = CreateKind | EngineeringKind
 export type TreeAction = { kind: 'hmi' | 'plc'; id?: string; workspace: string; create?: CreateKind }
@@ -208,8 +228,9 @@ export function useInventory(row: ProjectRow | undefined, only: boolean, version
           throw reason
         })
         for (const s of vsims) items.push({
-          kind: 'sim', id: s.id, name: s.name, detail: s.sequenceName || '未关联步序',
+          kind: 'sim', id: s.id, name: s.name, detail: (s.sequenceName || '未关联步序') + (s.hasScene ? ' · 有 3D 场景' : ' · 未选 3D 场景'),
           location: row.id === 'local' ? '本机项目' : '项目目录',
+          parts: { sequence: s.sequenceId, design: s.assemblyId ?? '' },
         })
         if (row.id !== 'local') {
           const { ids } = await legacySimulationIds(row.id)

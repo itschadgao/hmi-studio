@@ -63,7 +63,7 @@ function attachStation(model: Model, signals: Slot[], periodMs: number) {
 
 export function createLineEngine(plan: Plan, models: Model[], initial: Values) {
   if (!plan.stations.length || plan.stations.length > maxStations || models.length !== plan.stations.length)
-    throw new Error(`产线需配置 1 至 ${maxStations} 个工位及其模型。`)
+    throw new Error(`产线需配置 1 至 ${maxStations} 个工站及其模型。`)
   const periodMs = plan.periodMs
   const stations = plan.stations.map((station, index) => attachStation(models[index]!, station.signals, periodMs))
   const countable = stations.filter(station => station.position)
@@ -265,7 +265,7 @@ export function createLineEngine(plan: Plan, models: Model[], initial: Values) {
   function setFault(stationId: string, id: string) {
     const station = stations.find(item => item.id === stationId)
     const fault = station?.configuredFaults.get(id)
-    if (!station || id !== '' && !fault) throw new Error('该工位没有此故障。')
+    if (!station || id !== '' && !fault) throw new Error('该工站没有此故障。')
     if (id === station.fault) return
     const before = breakpointValue()
     const previous = station.configuredFaults.get(station.fault)

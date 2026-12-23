@@ -333,6 +333,7 @@ button, select, textarea { font: inherit; }
 .settings-note { margin: 0; color: var(--studio-alias-label-secondary); line-height: 20px; }
 .settings-label { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); font-weight: 600; }
 .settings-row-end { display: flex; justify-content: flex-end; gap: 8px; }
+.settings-check { display: flex; align-items: center; gap: 8px; min-height: 28px; width: fit-content; }
 .settings-code {
   box-sizing: border-box;
   width: 100%;
@@ -478,3 +479,19 @@ button, select, textarea { font: inherit; }
 
 .agent-review li button:hover { background: var(--studio-alias-interactive-bg-hover-solid); }
 
+
+.desktop-banner.desktop-line-banner { color: var(--studio-alias-label-primary); background: var(--studio-alias-bg-layer-1); border: 1px solid var(--studio-alias-border-l2); box-shadow: none; }
+.desktop-line-banner > span:first-child { display: grid; min-width: 0; padding-inline-start: 18px; position: relative; }
+.desktop-line-banner > span:first-child::before {
+  content: ''; position: absolute; inset: 6px auto auto 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--studio-specific-hmi-success);
+}
+.desktop-line-banner > span[data-paused]::before { background: var(--studio-specific-hmi-warn); }
+.desktop-line-banner small { color: var(--studio-alias-label-secondary); overflow-wrap: anywhere; }
+.desktop-line-actions { display: flex; flex: none; gap: 6px; }
+.desktop-tree-gap { flex: none; width: 18px; }
+.desktop-tree .desktop-tree-parts { margin-inline-start: 24px; padding-inline-start: 4px; border-inline-start: 1px solid var(--studio-alias-border-l2); }
+.desktop-tree-line {
+  flex: none; display: inline-grid; place-items: center; width: 29px; height: 19px; border-radius: 4px; font-size: 9px; font-weight: 600;
+  color: var(--studio-alias-label-secondary); background: var(--studio-alias-bg-layer-1);
+}
+.desktop-tree-loose { color: var(--studio-alias-label-secondary); }

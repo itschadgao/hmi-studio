@@ -1,21 +1,25 @@
 """Project-scoped simulation station bindings and saved diagnostic reports."""
 from __future__ import annotations
 
+import logging
 import os
 import re
 from collections import defaultdict
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import AwareDatetime, Field, field_validator, model_validator
+from pydantic import AwareDatetime, Field, field_validator, model_serializer, model_validator
 
-from . import assemblies, closed_loop, engineering_links, plc, pm_link, project_variables as pv, sequences, vsims
+from . import assemblies, closed_loop, engineering_links, plc, pm_link, project_variables as pv, sequences, vsim_validation as sim, vsims
 from .linkscope_store import EMPTY_REVISION, Ident, Revision, Strict, WorkspaceID
 
 router = APIRouter(prefix='/api/plc/line')
 LINE_FILE = 'line.json'
+LINE_LIMIT = 8
+log = logging.getLogger(__name__)
 REPORT_FOLDER = 'line-reports'
 V4_PIPE = re.compile(r'LinkScope\.HMI\.Vars\.', re.IGNORECASE)
 REPORT_PRIVATE = re.compile(
@@ -47,6 +51,15 @@ class Station(Strict):
     sequenceId: Ident
     sequenceUpdatedAt: str = Field(min_length=1, max_length=256)
     signals: list[Signal] = Field(min_length=1, max_length=2000)
+    # False keeps the bindings of a station that runs on its own, outside the joint line.
+    inLine: bool = True
+
+    @model_serializer(mode='wrap')
+    def omit_default(self, handler):
+        data = handler(self)
+        if data.get('inLine') is True:
+            del data['inLine']
+        return data
 
     @field_validator('sceneRevision', 'configUpdatedAt', 'sequenceUpdatedAt')
     @classmethod
@@ -64,14 +77,18 @@ class Station(Strict):
 
 class Plan(Strict):
     periodMs: Literal[10, 20, 50, 100]
-    stations: list[Station] = Field(min_length=1, max_length=8)
+    stations: list[Station] = Field(min_length=1, max_length=64)
 
     @model_validator(mode='after')
     def validate_stations(self):
         if len({s.vsimId for s in self.stations}) != len(self.stations):
             raise ValueError('每个仿真只能加入产线一次')
+        joint = [s for s in self.stations if s.inLine]
+        if len(joint) > LINE_LIMIT:
+            raise ValueError(f'产线最多同时运行 {LINE_LIMIT} 个工位')
         variables, feedback = set(), set()
-        for station in self.stations:
+        # Stations outside the line never run together, so they may share feedback variables.
+        for station in joint:
             for signal in station.signals:
                 variables.add(signal.id)
                 if signal.direction == 'feedback':
@@ -175,17 +192,30 @@ def port_warnings(station: Station) -> list[str]:
     return warnings
 
 
-def source_warnings(plan: Plan, variables_doc: pv.VariableFile | None) -> list[str]:
+def source_warnings(plan: Plan, variables_doc: pv.VariableFile | None, only: set[str] | None = None) -> list[str]:
+    general, stations = station_warnings(plan, variables_doc)
+    return general + [text for ident, rows in stations.items() if only is None or ident in only for text in rows]
+
+
+def changed_stations(plan: Plan, stored: Plan | None) -> set[str]:
+    """The stations to check before saving. A stale station does not block edits to another one."""
+    old = {s.vsimId: s.model_dump(exclude={'inLine'}) for s in stored.stations} if stored else {}
+    changed = {s.vsimId for s in plan.stations if old.get(s.vsimId) != s.model_dump(exclude={'inLine'})}
+    return changed or {s.vsimId for s in plan.stations}
+
+
+def station_warnings(plan: Plan, variables_doc: pv.VariableFile | None) -> tuple[list[str], dict[str, list[str]]]:
     variables = {v.id: (v.name, v.type, v.unit) for v in variables_doc.variables} if variables_doc else None
-    warnings = ['项目变量表不可读取'] if variables is None else []
+    warnings = {}
     for index, station in enumerate(plan.stations, 1):
         issues = config_warnings(station) + port_warnings(station)
         if variables is not None:
             for s in station.signals:
                 if variables.get(s.id) != (s.name, s.type, s.unit):
                     issues.append(f'{s.name} · 项目变量已变化或不存在')
-        warnings.extend(f'工位 {index}（{station.vsimId}）· {issue}' for issue in issues)
-    return warnings
+        if issues:
+            warnings[station.vsimId] = [f'工位 {index}（{station.vsimId}）· {issue}' for issue in issues]
+    return ['项目变量表不可读取'] if variables is None else [], warnings
 
 
 def result(workspace_id: str, doc: Stored, warnings: list[str]):
@@ -193,19 +223,157 @@ def result(workspace_id: str, doc: Stored, warnings: list[str]):
                 plan=doc.plan.model_dump() if doc.plan else None, warnings=warnings)
 
 
+def station_catalog(ident):
+    """Use the same saved device ports, expressions and engineering units as the line binding view."""
+    path = pv.data_path('vsims', ident, 'vsim.json')
+    if not os.path.lexists(path):
+        raise HTTPException(404, '当前项目找不到已保存仿真')
+    try:
+        raw = pm_link._read(path)
+        config = sim.VSim.model_validate(raw)
+        stamp = raw['updatedAt']
+        if raw.get('id') != ident or not isinstance(stamp, str) or not re.fullmatch(r'[a-f0-9]{12}', config.sequenceId):
+            raise ValueError('仿真或步序标识无效')
+        sequence = pv.read(pv.data_path('sequences', config.sequenceId + '.json'), StoredSequence, 16 << 20)
+        if sequence.id != config.sequenceId:
+            raise ValueError('步序标识不一致')
+        errors = [issue['text'] for issue in sim.check(config, sequence.dump())['issues'] if issue['level'] == 'error']
+        if errors:
+            raise HTTPException(422, errors[0])
+        scene_revision = ''
+        if config.scene.file is not None:
+            scene_path = pv.data_path('vsims', ident, config.scene.file)
+            scene_revision = vsims.scene.inspect_scene(scene_path)['revision']
+    except (OSError, ValueError, KeyError, AttributeError, TypeError) as exc:
+        raise HTTPException(409, '仿真、场景或步序不可读取，请重新核对') from exc
+
+    seq_ports = {item.name.strip().lower(): item for item in sequence.variables}
+    model_ports = {}
+
+    def add(name, direction, unit=''):
+        key = name.strip().lower()
+        item = seq_ports.get(key)
+        if item is None or item.dir != ('output' if direction == 'command' else 'input'):
+            raise HTTPException(422, f'端口 {name} 的步序方向不匹配')
+        prior_unit = model_ports.get(key, {}).get('unit', '')
+        if unit and prior_unit and prior_unit != unit:
+            raise HTTPException(422, f'端口 {name} 同时绑定了不同的工程单位')
+        model_ports[key] = dict(port=item.name, type=pv.SEQUENCE_TYPES[item.type], unit=unit or prior_unit,
+                                direction=direction)
+
+    for device in config.devices:
+        for field, name, direction, _ in sim.device_ports(device):
+            if not name or not name.strip():
+                continue
+            if isinstance(device, sim.Cylinder) and field == 'retract' and device.params.solenoid == 'single':
+                continue
+            millimeters = device.kind in ('axis', 'follower') and field in ('actual', 'target')
+            add(name, 'command' if direction == 'read' else 'feedback', 'mm' if millimeters else '')
+
+    spatial = config.scene.spatial
+    if spatial is not None:
+        for probe in spatial.probes:
+            if probe.input and probe.input.strip():
+                add(probe.input, 'feedback')
+            if probe.analog and probe.analog.strip():
+                if probe.replace:
+                    model_ports.pop(probe.analog.strip().lower(), None)
+                unit = 'kg' if probe.kind == 'weight' else 'mm'
+                if probe.kind == 'encoder':
+                    rotary = any(target.id == probe.target and target.motion == 'rotate' for target in spatial.targets)
+                    unit = '°' if rotary else 'mm'
+                    if probe.measure == 'pulses':
+                        unit = '脉冲'
+                    elif probe.measure == 'speed':
+                        unit += '/s'
+                add(probe.analog, 'feedback', unit)
+
+    def add_expression(label, expression, feedback):
+        reads_command, reads_plant = False, False
+        for ref in sim.expression_references(expression):
+            key = ref.strip().lower()
+            item = seq_ports.get(key)
+            if '.' in key or model_ports.get(key, {}).get('direction') == 'feedback':
+                reads_plant = True
+            elif item is not None and item.dir == 'output':
+                add(ref, 'command', 'ms' if item.type == 'Time' else '')
+                reads_command = True
+            else:
+                raise HTTPException(422, f'{label} 引用了模型无法供值的变量 {ref}')
+        if feedback and reads_command and not reads_plant:
+            raise HTTPException(422, f'{label} 须从机构状态或传感器取反馈')
+
+    for device in config.devices:
+        if isinstance(device, sim.Sensor) or isinstance(device, sim.Signal) and isinstance(device.params, sim.Follow):
+            add_expression(device.name, device.params.expr, True)
+    for interlock in config.interlocks:
+        add_expression(interlock.name, interlock.never, False)
+    if not model_ports:
+        raise HTTPException(422, '场景没有可交换的模型端口')
+    ports = [model_ports[key] for key in seq_ports if key in model_ports]
+    return dict(name=config.name, vsimId=ident, configUpdatedAt=stamp, sceneRevision=scene_revision,
+                sequenceId=config.sequenceId, sequenceUpdatedAt=sequence.updated_at, ports=ports)
+
+
+def restamp(station: Station, catalog: dict) -> Station | None:
+    """The station with current source versions, or None when its ports need the user's attention."""
+    ports = {row['port']: row for row in catalog['ports']}
+    for signal in station.signals:
+        port = ports.get(signal.port)
+        if not port or any(port[key] != getattr(signal, key) for key in ('direction', 'type', 'unit')):
+            return None
+    bound = {signal.port for signal in station.signals}
+    if any(row['direction'] == 'command' and row['port'] not in bound for row in catalog['ports']):
+        return None
+    return station.model_copy(update={key: catalog[key] for key in
+                                      ('sceneRevision', 'configUpdatedAt', 'sequenceId', 'sequenceUpdatedAt')})
+
+
+@contextmanager
+def follow(*, vsim: str = '', sequence: str = ''):
+    """Keep bindings valid across a save inside this block, when the bound ports stay the same."""
+    try:
+        doc = current()
+        sound = [s.vsimId for s in doc.plan.stations if (s.vsimId == vsim or s.sequenceId == sequence)
+                 and not config_warnings(s) + port_warnings(s)] if doc.plan else []
+    except (HTTPException, OSError, ValueError):
+        sound = []
+    yield
+    if not sound:
+        return
+    try:
+        stations, changed = [], False
+        for station in doc.plan.stations:
+            if station.vsimId in sound:
+                try:
+                    updated = restamp(station, station_catalog(station.vsimId))
+                except HTTPException:
+                    updated = None
+                if updated and updated != station:
+                    station, changed = updated, True
+            stations.append(station)
+        if changed:
+            plan = doc.plan.model_copy(update={'stations': stations})
+            pv.write(pv.data_path(LINE_FILE), Stored(version=1, nonce=uuid4().hex[:24], plan=plan).model_dump())
+    except (HTTPException, OSError, ValueError):
+        # The save itself succeeded. The binding page asks for a check instead.
+        log.warning('Line bindings were not updated after a save', exc_info=True)
+
+
 @router.get('')
 def get_plan(request: Request, workspaceId: WorkspaceID):
     assemblies.window(request)
     with plc.lock:
         doc = current()
-        warnings = []
+        warnings, by_station = [], {}
         if doc.plan is not None:
             try:
                 variables = pv.current_file()
             except HTTPException:
                 variables = None
-            warnings = source_warnings(doc.plan, variables)
-        return result(workspaceId, doc, warnings)
+            general, by_station = station_warnings(doc.plan, variables)
+            warnings = general + [text for rows in by_station.values() for text in rows]
+        return dict(result(workspaceId, doc, warnings), stationWarnings=by_station)
 
 
 @router.post('')
@@ -219,7 +387,7 @@ def save_plan(request: Request, change: Change, workspaceId: WorkspaceID):
         if change.variablesRevision != pv.revision(workspaceId, variables):
             raise HTTPException(409, '项目变量表已变化，请刷新后重试')
         if change.plan is not None:
-            issues = source_warnings(change.plan, variables)
+            issues = source_warnings(change.plan, variables, changed_stations(change.plan, doc.plan))
             if issues:
                 raise HTTPException(422, '；'.join(issues[:10]))
         doc = Stored(version=1, nonce=uuid4().hex[:24], plan=change.plan)
@@ -227,7 +395,7 @@ def save_plan(request: Request, change: Change, workspaceId: WorkspaceID):
             pv.write(pv.data_path(LINE_FILE), doc.model_dump())
         except HTTPException as exc:
             raise HTTPException(409, '无法保存产线配置') from exc
-        return result(workspaceId, doc, [])
+    return get_plan(request, workspaceId)
 
 
 def report_file(ident: str) -> Report:

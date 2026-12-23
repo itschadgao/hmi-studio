@@ -62,6 +62,7 @@ export function PlcModule({ title, projectId, header, actions, overview, section
   const plcApi = usePlcApi()
   const locked = usePlcLicence()
   const [list, setList] = useState<WorkfileSummary[] | null>(null)
+  const [damaged, setDamaged] = useState<string[]>([])
   const [open, setOpen] = useState<string | null>(null)
   const [upload, setUpload] = useState<UploadResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -72,8 +73,9 @@ export function PlcModule({ title, projectId, header, actions, overview, section
 
   const refresh = async () => {
     try {
-      const files = (await plcApi.list()).workfiles
+      const { workfiles: files, corrupted = [] } = await plcApi.list()
       setList(files)
+      setDamaged(corrupted.map(f => f.filename))
       setOpen(current => current && (files.some(f => f.filename === current) || sections.some(item => item.key === current)) ? current
         : current === '' && overview ? '' : files[0]?.filename ?? '')
       changed?.()
@@ -141,6 +143,15 @@ export function PlcModule({ title, projectId, header, actions, overview, section
                 : null}
             </button></li>
           })}</ul>}
+        {damaged.length > 0 && <>
+          <h2 id="plc-damaged-section">无法读取的点表（{damaged.length}）</h2>
+          <ul aria-labelledby="plc-damaged-section" className={styles.damagedNav}>{damaged.map(file => {
+            const label = file.replace(/\.points\.json$/, '')
+            return <li key={file}><span title={label}>{label}</span>
+              <KitButton className={styles.iconAction} aria-label={'删除无法读取的点表 ' + label} disabled={!!locked}
+                onClick={() => setRemoving(file)}><IconTrashOutlineRegular size={14} /></KitButton></li>
+          })}</ul>
+        </>}
       </nav>
       <div className={styles.projectDetail}>
         {sections.find(item => item.key === showing)?.content ?? (showing ? <PointsView key={showing} projectId={projectId} name={showing} tables={tables} locked={locked} changed={() => void refresh()}
@@ -159,8 +170,12 @@ export function PlcModule({ title, projectId, header, actions, overview, section
       onConfirm={() => {
         const target = removing
         setRemoving(null)
-        setOpen(null)
-        void plcApi.remove(target).then(refresh).catch(reason => setError(errorText(reason)))
+        setError('')
+        void plcApi.remove(target).then(() => {
+          setOpen(current => current === target ? null : current)
+          setNotice(`已删除“${target.replace(/\.points\.json$/, '')}”。`)
+          return refresh()
+        }).catch(reason => setError(errorText(reason)))
       }}>
       <p>“{removing.replace(/\.points\.json$/, '')}”及其导出文件会移到点表目录的回收文件夹（.trash），原始 Excel 不受影响。</p>
     </Dialog>}
@@ -314,8 +329,8 @@ function PointsView({ projectId, name, tables, locked, changed, remove }: { proj
           {errors ? ` · ${errors} 错误` : ''}{warnings ? ` · ${warnings} 警告` : ''}</span>
       </div>
       <div className={styles.toolbar}>
-        <KitButton className={styles.iconAction} aria-label="删除点表" disabled={!!locked} onClick={remove}>
-          <IconTrashOutlineRegular size={15} />
+        <KitButton className={styles.button} aria-label="删除点表" disabled={!!locked} {...(locked ? { title: locked } : {})} onClick={remove}>
+          <IconTrashOutlineRegular size={14} />删除
         </KitButton>
         {!!workfile?.pending_terms.length && <KitButton className={styles.button} onClick={() => setDialog('terms')}>
           补充词典（{workfile.pending_terms.length}）</KitButton>}

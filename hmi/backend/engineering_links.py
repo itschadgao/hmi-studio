@@ -34,6 +34,13 @@ MODELS = {"servo": "伺服电机", "inverter": "变频器", "cylinder": "气缸"
           "cabinet": "电控柜", "panel": "触摸屏", "fence": "安全围栏", "pallet": "标准托盘",
           "labelhead": "贴标头", "pusher": "侧推剔除机", "wrapper": "缠膜转台", "carton": "包装纸箱",
           "photo": "光电", "weight": "称重"}
+MODELS = {kind: row["title"] for kind, row in assemblies.CATALOG["models"].items()} | MODELS
+# Moving parts a planned axis or a sized servo can drive.
+AXIS_PARTS = {"servo", "motor", "slide", "turntable", "conveyor", "roller", "lift", "gantry", "reel", "wrapper", "labelhead",
+              "robotbase", "robotarm", "robotforearm", "robotwrist", "robothand", "robotflange", "spindle", "toolmag",
+              "press", "screwdriver", "dispenser", "positioner", "laserhead", "gearmotor", "ecylinder", "linearmotor",
+              "camdisc", "agv", "forklift", "stacker", "elevator", "chainconv", "diverter", "crane", "injection", "extruder",
+              "calender", "screwconv", "capper", "bagger", "starwheel", "waferstage", "pcbrail", "cellwinder"}
 SIGNALS = {"DI": ("switch", "input"), "DO": ("switch", "output"),
            "AI": ("number", "input"), "AO": ("number", "output")}
 
@@ -109,8 +116,7 @@ def compatible(left, right):
     if "axis" in pair or "servo" in pair:
         return (("axis" in pair and "servo" in pair)
                 or pair.get("sim", {}).get("model") in ("axis", "follower")
-                or pair.get("part", {}).get("model") in ("servo", "motor", "slide", "turntable", "conveyor",
-                                                       "roller", "lift", "gantry", "reel", "wrapper", "labelhead"))
+                or pair.get("part", {}).get("model") in AXIS_PARTS)
     return False
 
 

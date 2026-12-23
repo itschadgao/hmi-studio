@@ -31,6 +31,7 @@ ModelCategory = Annotated[str, Field(max_length=40)]
 _PRIMITIVES = {"box": "长方体", "round": "圆柱体", "profile": "铝型材"}
 _MODELS = assemblies.CATALOG["models"]
 _CATEGORIES = assemblies.CATALOG["categories"]
+_INDUSTRIES = assemblies.CATALOG["industries"]
 _CATALOG_GUIDE = (
     "搭建前按所需设备逐项调用 plc_list_assembly_models。优先在 plc_create_assembly.parts 中使用匹配模型的 partTemplate，"
     "部件 id 要唯一。Y 向上，mm，欧拉角 XYZ 度。sizeMm 仅为参考，优先用 anchorsMm 和 placements 配对锚点，"
@@ -104,14 +105,15 @@ def list_models(workspaceId: WorkspaceId, query: ModelQuery = "", category: Mode
     for kind, model in _MODELS.items():
         group = model["category"]
         category_name = _CATEGORIES[group]
-        if selected and selected not in (group, _search_text(category_name)):
+        tags = [_INDUSTRIES[key] for key in model.get("industries", [])]
+        if selected and selected not in (group, _search_text(category_name), *map(_search_text, tags)):
             continue
         names = _MODEL_NAMES[kind]
         fields = (*names, _search_text(model["use"]), group, _search_text(category_name))
         if not _search_matches(search, fields):
             continue
         row = {"kind": kind, "source": "builtin", "model": kind + ".glb", "name": model["title"],
-               "englishName": model["englishName"], "category": group, "categoryName": category_name,
+               "englishName": model["englishName"], "category": group, "categoryName": category_name, "industries": tags,
                "aliases": model["aliases"], "use": model["use"], "sizeMm": model["size"],
                "boundsMm": model["boundsMm"], "partTemplate": _part_template(kind)}
         row["anchorsMm"] = local_anchors(assemblies.Component.model_validate(row["partTemplate"]))
@@ -127,7 +129,8 @@ def list_models(workspaceId: WorkspaceId, query: ModelQuery = "", category: Mode
         fallback.append({"kind": "custom", "source": "workspace", "name": "项目已导入的自定义模型", "assetRequired": True})
         models.extend(row for row in fallback if _search_matches(search, (row["kind"], _search_text(row["name"]))))
     return {"workspaceId": workspaceId, "models": models, "builtinCount": len(matches),
-            "categories": [{"id": key, "name": title} for key, title in _CATEGORIES.items()], "guidance": _CATALOG_GUIDE}
+            "categories": [{"id": key, "name": title} for key, title in _CATEGORIES.items()],
+            "industries": list(_INDUSTRIES.values()), "guidance": _CATALOG_GUIDE}
 
 
 def _named_model(name: str, *, allow_subpart: bool = False) -> str | None:
@@ -188,7 +191,8 @@ def get_schema(workspaceId: WorkspaceId, kind: Literal["assembly", "vsim"] = "as
     return {
         "workspaceId": workspaceId, "kind": kind, "schema": VSimCopy.model_json_schema(),
         "configSchema": validation.VSim.model_json_schema(), "editableConfigFields": sorted(_CONFIG_FIELDS),
-        "units": {"camera": "m", "bindings.stroke": "m 或 deg"},
+        "units": {"camera": "m", "bindings.stroke": "m 或 deg", "时间": "ms，1 秒填 1000", "位置与长度": "mm",
+                  "速度": "mm/s", "加速度": "mm/s²"},
     }
 
 
@@ -331,11 +335,11 @@ def register(tool, client):
 
     @tool()
     def plc_list_assembly_models(workspace_id: str, query: ModelQuery = "", category: ModelCategory = "") -> dict[str, Any]:
-        """搭建 3D 装配前先按设备名称、中英文别名或用途搜索内置设备库。可按分类名或编号再筛选。
+        """搭建 3D 装配前先按设备名称、中英文别名或用途搜索内置设备库。category 可填分类名、分类编号或行业名。
 
         复用 partTemplate。boundsMm 和 anchorsMm 是相对模型原点的未缩放零位包围盒和局部锚点。
         按 plc_get_scene_schema 的 placementExample 对齐，不要用 sizeMm 猜模型中心。
-        留空列出全部 36 款内置设备、基本形体和同项目自定义 GLB 的引用方式。"""
+        留空列出全部 101 款内置设备、基本形体和同项目自定义 GLB 的引用方式。"""
         filters = {key: value for key, value in (("query", query), ("category", category)) if value}
         return request(workspace_id, "/models", **filters)
 
@@ -356,7 +360,7 @@ def register(tool, client):
                             physics: dict[str, Any] | None = None, source_id: SceneId | None = None,
                             source_revision: Revision | None = None, dry_run: StrictBool = True,
                             placements: list[Placement] | None = None) -> dict[str, Any]:
-        """预检或新建装配。先用 plc_list_assembly_models 查库，优先复用命中项的 partTemplate。
+        """预检或新建装配（界面称 3D 场景）。保存后用 hmi_apply_assembly 交给工站使用。先用 plc_list_assembly_models 查库，优先复用命中项的 partTemplate。
 
         为每个部件指定唯一 id 和安装角。用 placements 使 partId.anchor 对准 targetId.targetAnchor，
         offsetMm 沿参考件的局部轴偏移。省略 targetId 时以世界原点为基准。只定位零位，不自动建立随动关系。
@@ -375,7 +379,7 @@ def register(tool, client):
                                    config: dict[str, Any] | None = None, bindings: list[dict[str, Any]] | None = None,
                                    camera: dict[str, Any] | None = None, source_updated_at: Revision | None = None,
                                    source_scene_revision: Revision | None = None, dry_run: StrictBool = True) -> dict[str, Any]:
-        """用当前项目中已保存的仿真场景校验或另存新方案。省略离线配置、绑定和视角时沿用源方案。
+        """把已有工站连同 3D 场景另存为新工站，供对比方案。同一台设备换控制方式不要另存，直接绑定原工站。省略离线配置、绑定和视角时沿用源方案。
 
         可从 plc_get_vsim 读取 updatedAt 和 sceneInfo.revision，写入前核对源版本。dry_run=false 创建新记录。"""
         values = {"config": config, "bindings": bindings, "camera": camera, "sourceUpdatedAt": source_updated_at,

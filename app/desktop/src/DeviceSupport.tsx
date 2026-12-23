@@ -25,7 +25,7 @@ export function reportSummary(item: VSimSummary, report: StoredReport) {
   const totals = report.scenarios.length
   const failed = report.scenarios.filter(row => !row.passed).length
   return [
-    '虚拟调试 · 已保存报告 ' + item.id + ' · ' + when.toISOString(),
+    '工站仿真 · 已保存报告 ' + item.id + ' · ' + when.toISOString(),
     '基准运行 ' + (sample ? verdict[sample.outcome] ?? '待核对' : '未执行') +
       '，场景 ' + totals + ' 个，未通过 ' + failed + ' 个。',
     '仿真历史快照，未验证当前步序及现场情况。设备关联由工程师确认。',
@@ -58,12 +58,12 @@ function ReportAttachment({ workspaceId, change, confirmed }: {
     return () => ac.abort()
   }, [workspaceId, selected, items])
   return <div className={styles.report}>
-    {items?.length ? <NativeSelect aria-label="选择虚拟调试报告" value={selected} onChange={e => {
+    {items?.length ? <NativeSelect aria-label="选择仿真报告" value={selected} onChange={e => {
       setError(''); change(''); setSummary(''); select(e.target.value)
     }}>
       <option value="">选择当前工程的仿真…</option>
       {items.map(row => <option key={row.id} value={row.id}>{row.name} · {row.id}</option>)}
-    </NativeSelect> : !error && <small>{items ? '当前项目没有已保存的虚拟调试。' : '正在读取…'}</small>}
+    </NativeSelect> : !error && <small>{items ? '当前项目没有工站。' : '正在读取…'}</small>}
     {error && <span role="alert">{error}</span>}
     {summary && <><pre>{summary}</pre>
       <label><input type="checkbox" checked={confirmed} onChange={e => change(e.target.checked ? summary : '')} />
@@ -142,7 +142,7 @@ export function DeviceSupport({ hub, data, device, busy }: { hub: Management; da
         </div>
         <SupportEvidence workspaceId={workspaceId} onChange={setClip} />
         <details onToggle={e => { if (e.currentTarget.open) showReports(true) }}>
-          <summary>附虚拟调试报告<span>{report ? '已确认' : '可选'}</span></summary>
+          <summary>附仿真报告<span>{report ? '已确认' : '可选'}</span></summary>
           {reportsOpen && <ReportAttachment workspaceId={workspaceId} change={setReport} confirmed={!!report} />}
         </details>
       </>}

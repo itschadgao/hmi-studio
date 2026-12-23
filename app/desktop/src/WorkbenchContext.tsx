@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import type { DesktopView } from './DesktopSidebar.tsx'
 import type { Layout } from './plc/vsim/assembly/engine.ts'
 import { hmiFetch } from './workbench/api/hmiApi.ts'
+import { linkageAccess, listenForLinkage, type LinkageCommand } from './linkageControl.ts'
 import { listenForNavigation, type NavigationCommand, type NavigationControls, type NavigationOutcome } from './workbenchNavigation.ts'
 
 interface Focus {
@@ -115,7 +116,8 @@ export function useProjectApi<T>(create: (workspaceId: string) => T) {
 const Context = createContext<ReturnType<typeof createPublisher> | null>(null)
 
 export function WorkbenchContext({ module, workspaceId, managementOpen = false, projectPage = '', customerProjectId = '',
-  busy = false, dirty = false, running = false, navigationVisit = 0, navigate, children }: Base & { children: ReactNode
+  busy = false, dirty = false, running = false, navigationVisit = 0, navigate, linkage, children }: Base & { children: ReactNode
+    linkage?: { run(command: LinkageCommand): Promise<object>; revoke(): Promise<void> }
     navigate?(command: NavigationCommand, controls: NavigationControls, signal: AbortSignal): Promise<NavigationOutcome> }) {
   const publisher = useMemo(() => createPublisher((data, signal) =>
     hmiFetch('/workbench-context/current', 'PUT', data, signal)), [])
@@ -126,6 +128,23 @@ export function WorkbenchContext({ module, workspaceId, managementOpen = false, 
   const enabled = !!navigate
   useEffect(() => enabled ? listenForNavigation(publisher.navigationWindow,
     (command, signal) => current.current?.(command, publisher, signal) ?? Promise.resolve('open_failed')) : undefined, [enabled, publisher])
+  const link = useRef(linkage)
+  link.current = linkage
+  const linked = !!linkage
+  const allowed = useSyncExternalStore(linkageAccess.subscribe, linkageAccess.snapshot)
+  useEffect(() => { if (linked) void linkageAccess.load().catch(() => {}) }, [linked])
+  useEffect(() => {
+    if (!linked || !allowed) return
+    const stop = listenForLinkage(publisher.navigationWindow,
+      async command => {
+        const target = link.current
+        if (!target) throw Error('窗口尚未就绪。')
+        try { return await target.run(command) }
+        // A start that finishes after the grant was withdrawn must not stay running.
+        finally { if (linkageAccess.snapshot() === false) await target.revoke() }
+      })
+    return () => { stop(); if (linkageAccess.snapshot() === false) void link.current?.revoke() }
+  }, [linked, allowed, publisher])
   return <Workspace.Provider value={workspaceId}><Context.Provider value={publisher}>{children}</Context.Provider></Workspace.Provider>
 }
 

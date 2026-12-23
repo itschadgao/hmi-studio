@@ -124,7 +124,7 @@ def apply(fw, pid: str, workfiles: list[str], alarms: bool, alarm_points: list[s
 
     if not workfiles and not alarms:
         return
-    tables = workfiles or [w["filename"] for w in plc.kernel(plc.work_dir(pid), plc.api.list_workfiles, str(plc.work_dir(pid))).get("workfiles", [])]
+    tables = workfiles or [w["filename"] for w in plc.current_workfiles(plc.work_dir(pid))["workfiles"]]
     points, skipped = load_points(pid, tables)
     tia = fw.platform == "tia"
     prefix = fw.values.get("prefix", "")

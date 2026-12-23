@@ -6,6 +6,7 @@ import type { CameraCommand, Selection } from '../plc/vsim/scene/SceneViewport.t
 import { inspectWebGL2 } from '../plc/vsim/scene/webgl.ts'
 import { createVSimApi, type StoredVSim } from '../plc/vsim/vsimApi.ts'
 import { formatValue, goodValue, qualityNames, typeNames, type Quality } from '../projectVariables/model.ts'
+import { DeviceReadout } from '../plc/vsim/VSimRun.tsx'
 import type { LiveView, Model, Plan, Slot, StationView, Values } from './types.ts'
 import styles from './LiveMonitor.module.css'
 
@@ -15,7 +16,9 @@ const SCENES_PER_PAGE = 2
 const emptyPlacements: ScenePlacement[] = []
 
 type Assign = (id: string, value: boolean | number) => Promise<boolean>
-type Props = { live: LiveView; plan: Plan; models: Model[]; stopped: boolean; assign: Assign }
+type Props = { live: LiveView; plan: Plan; models: Model[]; stopped: boolean; assign: Assign
+  /** Who writes the commands. */
+  source?: string; openScene?: ((vsimId: string) => void) | undefined }
 
 const seconds = (ms: number) => (ms / 1000).toFixed(3) + ' s'
 const duration = (ms: number) => ms.toFixed(1) + ' ms'
@@ -53,9 +56,9 @@ function CycleStats({ count, last, average }: { count?: number | undefined; last
   </dl>
 }
 
-function StationMonitor({ config, name, view, playing, webgl, multi, onFocus }: {
+function StationMonitor({ config, name, view, playing, webgl, multi, onFocus, openScene }: {
   config: StoredVSim | undefined; name: string; view: StationView | undefined; playing: boolean; webgl: boolean
-  multi: boolean; onFocus?: () => void
+  multi: boolean; onFocus?: () => void; openScene?: ((vsimId: string) => void) | undefined
 }) {
   const api = useProjectApi(createVSimApi)
   const cameraReader = useRef<(() => CameraPose) | null>(null)
@@ -80,13 +83,15 @@ function StationMonitor({ config, name, view, playing, webgl, multi, onFocus }: 
     <div className={styles.heading}>
       <div>{multi ? <h3>{name}</h3> : <><h3>实时 3D</h3>{config && <small>{name}</small>}</>}</div>
       <div className={styles.sceneActions}>
-        {onFocus && <button type="button" aria-label={'聚焦工位 ' + name} onClick={onFocus}>单站查看</button>}
+        {onFocus && <button type="button" aria-label={'聚焦工站 ' + name} onClick={onFocus}>单站查看</button>}
         <button type="button" disabled={!hasScene || !frame || !webgl || !ready} onClick={() => focus()}>适合全部</button>
       </div>
     </div>
     <div className={styles.viewport}>
-      {!config ? <p>没有可用的工位模型。</p>
-        : !hasScene ? <p>该工位没有可用的 3D 场景。</p>
+      {!config ? <p>没有可用的工站模型。</p>
+        : !hasScene ? <div className={styles.noScene}><p>该工站没有可用的 3D 场景。</p>
+          <small>设备仍在运行，动作见下方。{playing ? '停止仿真后可选择场景。' : ''}</small>
+          {openScene && !playing && <button type="button" onClick={() => openScene(config.id)}>选择 3D 场景</button>}</div>
         : !frame ? <p role="status">等待模型帧…</p>
         : !webgl ? <p role="status">此窗口无法使用 WebGL 2，仍可查看变量和空间测量。</p>
         : <Suspense fallback={<p role="status">正在加载 3D 查看器…</p>}>
@@ -98,8 +103,13 @@ function StationMonitor({ config, name, view, playing, webgl, multi, onFocus }: 
         </Suspense>}
     </div>
     {hasScene && webgl && !multi && <small className={styles.sceneHint}>单击部件聚焦，拖动旋转，滚轮缩放。</small>}
-    {(multi || view?.countable !== undefined) && <section className={styles.stationCycles} aria-label="工位节拍">
-      {view?.countable === false ? <small>该工位无往返计数信号</small>
+    {!!config && !!frame && <section className={styles.devices} aria-label="设备动作">
+      <h4>设备动作</h4>
+      <ul>{config.devices.filter(device => device.kind !== 'signal').map(device =>
+        <li key={device.id}><DeviceReadout device={device} status={frame}/></li>)}</ul>
+    </section>}
+    {(multi || view?.countable !== undefined) && <section className={styles.stationCycles} aria-label="工站节拍">
+      {view?.countable === false ? <small>该工站无往返计数信号</small>
         : <CycleStats count={view?.cycles} last={view?.lastCycleMs} average={view?.avgCycleMs}/>}
     </section>}
     {!!frame?.readings?.length && <section className={styles.measurements} aria-label="空间测量">
@@ -215,15 +225,15 @@ function LineFlow({ live, directory, names }: {
   const links = line?.links ?? []
   const current = Math.min(page, Math.max(0, Math.ceil(links.length / PAGE_SIZE) - 1))
   const offset = current * PAGE_SIZE
-  return <section className={styles.card} aria-label="整线节拍与工位握手">
+  return <section className={styles.card} aria-label="整线节拍与工站握手">
     <div className={styles.heading}><h3>整线节拍</h3></div>
     <div className={styles.lineCycles}>
       <CycleStats count={line?.cycles} last={line?.lastCycleMs} average={line?.avgCycleMs}/>
     </div>
-    <div className={styles.heading}><h3>工位握手</h3>{!!links.length && <small>{links.length} 条</small>}</div>
+    <div className={styles.heading}><h3>工站握手</h3>{!!links.length && <small>{links.length} 条</small>}</div>
     {links.length ? <div className={styles.links}>
-      <table aria-label="工位握手">
-        <thead><tr><th scope="col">变量与工位</th><th scope="col">当前值</th><th scope="col">变化次数</th><th scope="col">最近变化</th></tr></thead>
+      <table aria-label="工站握手">
+        <thead><tr><th scope="col">变量与工站</th><th scope="col">当前值</th><th scope="col">变化次数</th><th scope="col">最近变化</th></tr></thead>
         <tbody>{links.slice(offset, offset + PAGE_SIZE).map(({ id, from, to, changes, at }) => {
           const variable = directory.get(id)
           const { quality, value } = readSignal(live.values[id], variable?.type)
@@ -235,7 +245,7 @@ function LineFlow({ live, directory, names }: {
           </tr>
         })}</tbody>
       </table>
-    </div> : <p className={styles.empty}>{line ? '当前产线未绑定工位握手变量。' : '等待握手数据…'}</p>}
+    </div> : <p className={styles.empty}>{line ? '当前产线未绑定工站握手变量。' : '等待握手数据…'}</p>}
     {links.length > PAGE_SIZE && <Pagination total={links.length} page={current} onPage={setPage}/>}
   </section>
 }
@@ -263,13 +273,13 @@ function Activity({ live, models }: { live: LiveView; models: Model[] }) {
   </div>
 }
 
-export default function LiveMonitor({ live, plan, models, stopped, assign }: Props) {
+export default function LiveMonitor({ live, plan, models, stopped, assign, source, openScene }: Props) {
   const webgl = useMemo(() => inspectWebGL2().available, [])
   const [stationId, setStationId] = useState('')
   const [page, setPage] = useState(0)
   const configs = useMemo(() => new Map(models.map(item => [item.config.id, item.config])), [models])
   const names = useMemo(() => new Map(plan.stations.map((station, index) =>
-    [station.vsimId, configs.get(station.vsimId)?.name ?? '工位 ' + (index + 1)])), [plan.stations, configs])
+    [station.vsimId, configs.get(station.vsimId)?.name ?? '工站 ' + (index + 1)])), [plan.stations, configs])
   const directory = useMemo(() => new Map(plan.stations.flatMap(station =>
     station.signals.map(slot => [slot.id, slot] as const))), [plan.stations])
   const multi = plan.stations.length > 1
@@ -283,19 +293,20 @@ export default function LiveMonitor({ live, plan, models, stopped, assign }: Pro
     <div className={styles.state}>
       <span data-state={state}>{state}</span>
       {live.reason ? <small>{live.reason}</small> : stopped && !!live.ticks && <small>保留最后一拍读数和姿态</small>}
+      {!!source && !stopped && <small className={styles.source}>控制来源：{source}。关联步序只提供端口，不逐步执行。</small>}
     </div>
     <RuntimeMetrics live={live} periodMs={plan.periodMs}/>
     <div className={styles.workspace} data-multi={multi}>
       <div className={styles.sceneGroup}>
         {multi && <div className={styles.sceneToolbar}>
-          <label>工位视图 <NativeSelect value={focused} onChange={event => setStationId(event.currentTarget.value)}>
-            <option value="">多工位同屏</option>
+          <label>工站视图 <NativeSelect value={focused} onChange={event => setStationId(event.currentTarget.value)}>
+            <option value="">多工站同屏</option>
             {[...names].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </NativeSelect></label>
           {!focused && lastPage > 0 && <div>
-            <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>上一组工位</button>
+            <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>上一组工站</button>
             <small>{start + 1}–{Math.min(start + SCENES_PER_PAGE, plan.stations.length)} / {plan.stations.length}</small>
-            <button type="button" disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}>下一组工位</button>
+            <button type="button" disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}>下一组工站</button>
           </div>}
         </div>}
         <div className={styles.scenes} data-split={visible.length > 1}>
@@ -303,7 +314,7 @@ export default function LiveMonitor({ live, plan, models, stopped, assign }: Pro
             const config = configs.get(id)
             return <StationMonitor key={id + ':' + config?.sceneInfo?.revision} config={config} name={names.get(id) ?? id}
               view={live.stations.find(station => station.id === id)} multi={multi} webgl={webgl}
-              playing={!stopped && !live.paused}
+              playing={!stopped && !live.paused} openScene={stopped ? openScene : undefined}
               {...(multi && !focused && { onFocus: () => setStationId(id) })}/>
           })}
         </div>

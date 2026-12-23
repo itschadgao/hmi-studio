@@ -136,7 +136,7 @@ class ParseTests(unittest.TestCase):
             a, b = tia[0], codesys[0]
             self.assertEqual((a.name, a.kind), (b.name, b.kind))
             self.assertEqual([(m.section, m.name) for m in a.interface], [(m.section, m.name) for m in b.interface], scl.name)
-            self.assertTrue(a.version == '1.0' and b.title == a.title)
+            self.assertEqual((a.version, b.title), ('1.1' if a.name == 'FB_Valve2Pos' else '1.0', a.title), scl.name)
 
     def test_scl_file_with_several_blocks(self):
         blocks, failures = parse_text(MIXED_SCL, 'tia')
@@ -207,7 +207,7 @@ class LibraryTests(unittest.TestCase):
     def test_seed_imports_starter_blocks_once(self):
         names = {b['name']: b for b in self.lib.list()}
         self.assertLessEqual({'UDT_Motor', 'FB_MotorDol', 'FB_Valve2Pos', 'FC_AnalogScale', 'FB_AlarmLatch', 'FB_Totalizer'}, set(names))
-        self.assertEqual(len(names), 21)
+        self.assertEqual(len(names), 45)
         self.assertTrue(all(b['platforms'] == ['codesys', 'tia'] and b['builtin'] for b in names.values()))
         self.assertEqual(names['FB_MotorDol']['dependencies'], ['UDT_Motor'])
         self.assertEqual(names['FB_MotorDol']['category'], 'motor')
@@ -215,6 +215,36 @@ class LibraryTests(unittest.TestCase):
         self.lib.delete('FB_Totalizer')
         self.lib.seed(DEFAULTS)
         self.assertNotIn('FB_Totalizer', {b['name'] for b in self.lib.list()})
+
+    def test_builtin_declarations_differ_in_more_than_case(self):
+        for file in sorted(p for sub in ('tia', 'codesys') for p in (DEFAULTS / sub).iterdir()):
+            for block in parse_text(file.read_text(encoding='utf-8-sig'), file.parent.name)[0]:
+                names = [m.name.lower() for m in block.interface]
+                self.assertEqual(len(names), len(set(names)), file)
+
+    def test_update_corrects_the_shipped_valve_once(self):
+        def faulty(platform, file):
+            text = (DEFAULTS / platform / file).read_text(encoding='utf-8').replace('manHold', 'manOpen')
+            return file, text.replace('VERSION : 1.1', 'VERSION : 1.0')
+        library = Library(Path(self.temp.name) / 'old')
+        files = [faulty('tia', 'FB_Valve2Pos.scl'), faulty('codesys', 'FB_Valve2Pos.st')]
+        library.commit(library.stage([{'name': n, 'text': t} for n, t in files])['import_id'], [], builtin=True)
+        library.update_meta('FB_Valve2Pos', None, '自己的说明', None, None)
+        library.seed(DEFAULTS)
+        block = library.get('FB_Valve2Pos')
+        self.assertEqual((block['versions'], block['current'], block['description']), (['1.0', '1.1'], '1.1', '自己的说明'))
+        self.assertTrue(all('manHold' in s and 'manOpen' not in s for s in block['sources'].values()))
+        self.assertTrue(all('manOpen' in s for s in library.get('FB_Valve2Pos', '1.0')['sources'].values()))
+        # Going back to 1.0 is the user's choice and stays.
+        library.update_meta('FB_Valve2Pos', None, None, None, '1.0')
+        library.seed(DEFAULTS)
+        self.assertEqual((library.get('FB_Valve2Pos')['versions'], library.get('FB_Valve2Pos')['current']), (['1.0', '1.1'], '1.0'))
+
+        # An edited block is the user's own and is left alone.
+        edited = Library(Path(self.temp.name) / 'edited')
+        edited.commit(edited.stage([{'name': n, 'text': t.replace('T#10S', 'T#20S')} for n, t in files])['import_id'], [], builtin=True)
+        edited.seed(DEFAULTS)
+        self.assertEqual(edited.get('FB_Valve2Pos')['versions'], ['1.0'])
 
     def test_duplicates_versions_platforms_and_conflicts(self):
         tia = (DEFAULTS / 'tia' / 'FB_AlarmLatch.scl').read_text(encoding='utf-8')
@@ -305,7 +335,7 @@ class LibraryRouteTests(unittest.TestCase):
         after = library.load_index()
         self.assertEqual(after['blocks']['FB_PID'], own)
         self.assertNotIn('FB_Totalizer', after['blocks'])
-        self.assertEqual(len(after['blocks']), 20)
+        self.assertEqual(len(after['blocks']), 44)
         library.delete('FB_PWM')
         library.seed(routes.DEFAULTS)
         self.assertNotIn('FB_PWM', library.load_index()['blocks'])
@@ -327,7 +357,7 @@ class LibraryRouteTests(unittest.TestCase):
 
     def test_routes(self):
         listing = self.client.get('/api/plc/library/blocks').json()
-        self.assertEqual(len(listing['blocks']), 21)
+        self.assertEqual(len(listing['blocks']), 45)
         self.assertEqual(listing['categories']['motor'], '电机控制')
         self.assertEqual(self.client.get('/api/plc/library/blocks/nope').status_code, 404)
         preview = self.client.post('/api/plc/library/imports', json={'files': [{'name': 'lib.xml', 'text': CODESYS_XML}]}).json()

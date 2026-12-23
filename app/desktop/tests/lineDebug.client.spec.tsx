@@ -10,7 +10,7 @@ const model = (id: string, name: string, faultId: string, faultName: string): Mo
     faults: [{ id: faultId, name: faultName, kind: 'stuck_off', target: 'Seen', expect: 'alarm' }] },
   sequence: { ...checkingSequence(), id: 'sequence', created_at: '', updated_at: 'sequence-v1' },
 })
-const models = [model('weigh', '检重工位', 'camera', '相机漏检'), model('photo', '定位工位', 'sensor', '光电失效')]
+const models = [model('weigh', '检重工站', 'camera', '相机漏检'), model('photo', '定位工站', 'sensor', '光电失效')]
 const signals: Slot[] = [
   { id: 'box', name: '送料', type: 'bool', unit: '', port: 'Feed', direction: 'command' },
   { id: 'count', name: '计数', type: 'int', unit: '', port: 'Count', direction: 'feedback' },
@@ -25,7 +25,7 @@ const live: LiveView = {
   timeMs: 280, ticks: 14, paused: false, reason: '',
   stations: [{ id: 'weigh', cycles: 0, issues: ['检测超时'],
     frame: { t: 280, states: {}, parts: [], step: '', cycles: 0, values: {} } }],
-  issues: ['检重工位 · 检测超时'], events: [{ at: 0, text: '启动仿真' }, { at: 220, text: '暂停检查' }],
+  issues: ['检重工站 · 检测超时'], events: [{ at: 0, text: '启动仿真' }, { at: 220, text: '暂停检查' }],
   forces: {}, faults: {}, breakpoint: null,
   values: {
     box: { q: 'good', value: false, timeMs: 1000 },
@@ -57,7 +57,7 @@ describe('line debug panel', () => {
     const state = within(screen.getByRole('region', { name: '故障注入' }))
     expect(state.getByText('相机漏检')).toBeTruthy()
     expect(state.getByText('光电失效')).toBeTruthy()
-    pick('工位', 'photo')
+    pick('工站', 'photo')
     expect(screen.getByLabelText<HTMLSelectElement>('已配置故障').value).toBe('')
     fireEvent.click(button('解除故障'))
     await waitFor(() => expect(props.control).toHaveBeenLastCalledWith({ op: 'fault', station: 'photo', faultId: '' }))

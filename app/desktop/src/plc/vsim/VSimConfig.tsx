@@ -10,12 +10,15 @@ import styles from './VSim.module.css'
 import { ports } from './kernel/config.ts'
 import { DEFAULT_RELEASE_AT, deviceNames, faultNames, issueNames, keyOf, partSpawn, type CheckResult, type Device, type DeviceKind, type Fault, type Interlock, type VSim } from './kernel/model.ts'
 import { inferCylinders, newDevice, unusedId } from './deviceDefaults.ts'
+import { nameSignals, signalName, takenNames } from './deviceSignals.ts'
 import { VSimCamPicker } from './VSimCamPicker.tsx'
 
 type Choice = { value: string; label: string }
 type Props = {
   config: VSim; sequence: Sequence | null; sequences: SequenceSummary[]; checked: CheckResult | null; workspaceId: string
   change(config: VSim): void; disabled: boolean; openSequence?: (() => void) | undefined
+  /** Reports signal names made up here. They join the step sequence when the station is saved. */
+  generate?: ((names: string[]) => void) | undefined
 }
 
 const blank = { value: '', label: '请选择' }
@@ -57,7 +60,8 @@ function Picker({ label, value, put, choices, disabled }: {
     options={current || !value ? choices : [{ value, label: value + '（未匹配）' }, ...choices]} disabled={disabled} /></Field>
 }
 
-export function VSimConfig({ config, sequence, sequences, checked, change, disabled, workspaceId, openSequence }: Props) {
+export function VSimConfig({ config, sequence, sequences, checked, change, disabled, workspaceId, openSequence, generate }: Props) {
+  const taken = useMemo(() => takenNames(config, sequence), [config, sequence])
   const [kind, setKind] = useState<DeviceKind>('cylinder')
   const [infer, setInfer] = useState(false)
   const quality = config.quality ?? []
@@ -67,7 +71,7 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
     <section className={styles.section}>
       <h3>基本参数</h3>
       <div className={styles.form}>
-        <Text label="仿真名称" value={config.name} put={name => change({ ...config, name })} disabled={disabled} />
+        <Text label="工站名称" value={config.name} put={name => change({ ...config, name })} disabled={disabled} />
         <div className={styles.sequenceField}>
           <Picker label="关联步序" value={config.sequenceId} put={sequenceId => change({ ...config, sequenceId })} disabled={disabled}
             choices={sequences.map(s => ({ value: s.id, label: s.name }))} />
@@ -84,12 +88,16 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
           <KitButton className={plc.button} disabled={disabled || !sequence} onClick={() => setInfer(true)}>识别气缸…</KitButton>
           <Select label="添加设备类型" value={kind} onChange={v => setKind(v as DeviceKind)} options={kinds} disabled={disabled} />
           <KitButton className={plc.button} disabled={disabled || config.devices.length >= 128}
-            onClick={() => change({ ...config, devices: [...config.devices, newDevice(kind, config.devices)] })}>
+            onClick={() => {
+              const { device, names } = nameSignals(newDevice(kind, config.devices), generate ? taken : new Set())
+              generate?.(names)
+              change({ ...config, devices: [...config.devices, generate ? device : newDevice(kind, config.devices)] })
+            }}>
             <IconPlusOutlineRegular size={14} />添加设备
           </KitButton>
         </div>
       </div>
-      {!config.devices.length && <p className={cam.hint}>选择设备类型，从关联步序中绑定输入和输出。也可按点名识别气缸。</p>}
+      {!config.devices.length && <p className={cam.hint}>选择设备类型后添加，输入输出信号会自动生成，保存时加到步序。步序里已有信号时，可在设备中改选，或按点名识别气缸。</p>}
       <div className={styles.groups}>
         {kinds.map(({ value, label }) => {
           const rows = config.devices.map((d, index) => ({ d, index })).filter(row => row.d.kind === value)
@@ -99,7 +107,7 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
             {rows.map(({ d, index }) => <details className={styles.record} key={index}>
               <summary><strong>{d.name || '未命名设备'}</strong><code>{d.id}</code></summary>
               <div className={styles.recordBody}>
-                <DeviceFields device={d} all={config.devices} sequence={sequence} disabled={disabled} workspaceId={workspaceId}
+                <DeviceFields device={d} all={config.devices} sequence={sequence} disabled={disabled} workspaceId={workspaceId} taken={taken} generate={generate}
                   change={value => change({ ...config, devices: replace(config.devices, index, value) })} />
                 <div className={styles.rowEnd}><KitButton className={plc.button} disabled={disabled}
                   onClick={() => change({ ...config, devices: remove(config.devices, index) })}>
@@ -171,12 +179,20 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
   </div>
 }
 
-function DeviceFields({ device: d, all, sequence, change, disabled, workspaceId }: {
+function DeviceFields({ device: d, all, sequence, change, disabled, workspaceId, taken, generate }: {
   device: Device; all: Device[]; sequence: Sequence | null; change(d: Device): void; disabled: boolean; workspaceId: string
+  taken: Set<string>; generate: Props['generate']
 }) {
   const ref = (field: string, name: string | undefined, choices: Choice[]) =>
-    <Picker key={field} label={portNames[field] ?? field} value={name ?? ''} put={value => change({ ...d, [field]: value })}
+    <Picker key={field} label={portNames[field] ?? field} value={name ?? ''} put={value => { note(value); change({ ...d, [field]: value }) }}
       choices={choices} disabled={disabled} />
+  // A port without a signal offers to create one.
+  const fresh = (port: string, name: string | undefined): Choice[] => {
+    if (name || !generate) return []
+    const value = signalName(d, port, taken)
+    return [{ value, label: '新建 ' + value }]
+  }
+  const note = (value: string) => { if (value && !taken.has(keyOf(value))) generate?.([value]) }
   const refs = ports(d).filter(p => !p.path.startsWith('params.') && !(d.kind === 'cylinder' && p.path === 'retract' && d.params.solenoid === 'single'))
   const available = (write: boolean, types: readonly string[]) => (sequence?.variables ?? [])
     .filter(v => (v.dir === 'input') === write && types.includes(v.type)).map(v => ({ value: v.name, label: v.name }))
@@ -279,13 +295,17 @@ function DeviceFields({ device: d, all, sequence, change, disabled, workspaceId 
           </>}
           <div className={styles.full}>
             <div className={styles.sectionHead}><h4>光电</h4><KitButton className={plc.button} disabled={disabled || p.sensors.length >= 128}
-              onClick={() => set({ sensors: [...p.sensors, { id: unusedId('PE', p.sensors), at: 0, input: '' }] })}>添加光电</KitButton></div>
+              onClick={() => {
+                const id = unusedId('PE', p.sensors), input = generate ? signalName(d, id, taken) : ''
+                note(input)
+                set({ sensors: [...p.sensors, { id, at: 0, input }] })
+              }}>添加光电</KitButton></div>
             {p.sensors.map((s, index) => {
               const update = (patch: Partial<typeof s>) => set({ sensors: p.sensors.map((row, i) => i === index ? { ...row, ...patch } : row) })
               return <div className={styles.inlineRow} key={index}>
                 <Text label="光电 ID" value={s.id} put={id => update({ id })} disabled={disabled} />
                 {number('位置 (mm)', s.at, at => update({ at }))}
-                {pick('光电输入', s.input, [blank, ...available(true, ['Bool'])], input => update({ input }))}
+                {pick('光电输入', s.input, [blank, ...fresh(s.id, s.input), ...available(true, ['Bool'])], input => { note(input); update({ input }) })}
                 <KitButton className={plc.iconAction} aria-label={'移除光电 ' + s.id} disabled={disabled}
                   onClick={() => set({ sensors: p.sensors.filter((_, i) => i !== index) })}><IconTrashOutlineRegular size={14} /></KitButton>
                 <div className={styles.full}><Text label="工件条件" value={s.when ?? ''} put={when => {
@@ -389,7 +409,7 @@ function DeviceFields({ device: d, all, sequence, change, disabled, workspaceId 
   return <div className={styles.form}>
     <Text label="设备名称" value={d.name} put={name => change({ ...d, name })} disabled={disabled} />
     <Text label="设备 ID" value={d.id} put={id => change({ ...d, id })} disabled={disabled} />
-    {refs.map(p => ref(p.path, p.name, [{ value: '', label: p.optional ? '未绑定' : blank.label }, ...available(p.dir === 'write', p.types)]))}
+    {refs.map(p => ref(p.path, p.name, [{ value: '', label: p.optional ? '未绑定' : blank.label }, ...fresh(p.path, p.name), ...available(p.dir === 'write', p.types)]))}
     {parameters()}
   </div>
 }

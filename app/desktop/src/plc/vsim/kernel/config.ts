@@ -76,7 +76,7 @@ export function compileVSim(vsim: VSim, seq: Sequence): CompiledVSim {
   const finite = (n: number, lo: number, hi = Infinity) => Number.isFinite(n) && n >= lo && n <= hi
   const positive = (n: number) => Number.isFinite(n) && n > 0
   const integer = (n: number, lo: number, hi: number) => Number.isInteger(n) && n >= lo && n <= hi
-  valid(!!vsim.name.trim() && vsim.name.length <= 64, 'name', '仿真名称须为 1–64 个字符')
+  valid(!!vsim.name.trim() && vsim.name.length <= 64, 'name', '工站名称须为 1–64 个字符')
   valid(vsim.description.length <= 500, 'description', '说明不可超过 500 个字符')
   valid(/^[a-f0-9]{12}$/.test(vsim.sequenceId), 'sequenceId', '请选择已保存的步序')
   valid(integer(vsim.scanMs, 1, 1000), 'scanMs', '扫描周期须为 1–1000 ms 的整数')
@@ -138,10 +138,18 @@ export function compileVSim(vsim: VSim, seq: Sequence): CompiledVSim {
     }
 
     const param = (ok: boolean, field: string, text: string) => valid(ok, path + '.params.' + field, text)
+    // Values this small are almost certainly in seconds or metres.
+    const unit = (value: number, floor: number, field: string, text: string) => {
+      if (value > 0 && value < floor) issues.push({ kind: 'parameter', level: 'warn', path: path + '.params.' + field, text, device: d.id })
+    }
+    const short = (value: number, field: string, label: string) =>
+      unit(value, 10, field, label + '不足 10 ms。时间按毫秒填写，请确认是否误按秒填写')
     switch (d.kind) {
       case 'cylinder':
         param(positive(d.params.tExtend), 'tExtend', '伸出时间须大于 0')
         param(positive(d.params.tRetract), 'tRetract', '缩回时间须大于 0')
+        short(d.params.tExtend, 'tExtend', '伸出时间')
+        short(d.params.tRetract, 'tRetract', '缩回时间')
         param(positive(d.params.stroke), 'stroke', '行程须大于 0')
         param(finite(d.params.sensorBand ?? .02, 0, .499999), 'sensorBand', '到位开关端区须在 0 至 0.5 之间，不含 0.5')
         if (d.params.solenoid === 'double' && keyOf(d.extend) === keyOf(d.retract ?? '') && !!d.extend) {
@@ -162,6 +170,8 @@ export function compileVSim(vsim: VSim, seq: Sequence): CompiledVSim {
       case 'gripper':
         param(positive(d.params.tClose), 'tClose', '闭合时间须大于 0')
         param(positive(d.params.tOpen), 'tOpen', '张开时间须大于 0')
+        short(d.params.tClose, 'tClose', '闭合时间')
+        short(d.params.tOpen, 'tOpen', '张开时间')
         param(d.params.releaseAt === undefined || finite(d.params.releaseAt, 0) && d.params.releaseAt < 1,
           'releaseAt', '放料张开比例须在 0 至 1 之间，不含 1')
         if (d.open && keyOf(d.open) === keyOf(d.close)) add('reference', path + '.open', '夹紧和张开输出须不同', d.id)
@@ -174,6 +184,7 @@ export function compileVSim(vsim: VSim, seq: Sequence): CompiledVSim {
       case 'conveyor': {
         const p = d.params
         param(positive(p.speed), 'speed', '带速须大于 0')
+        unit(p.speed, 1, 'speed', '带速不足 1 mm/s。速度按毫米每秒填写，请确认是否误按米每秒填写')
         param(positive(p.length), 'length', '带长须大于 0')
         param(positive(p.partLength ?? 50), 'partLength', '工件长度须大于 0')
         param(p.sensors.length <= 128, 'sensors', '光电最多 128 个')
@@ -193,6 +204,7 @@ export function compileVSim(vsim: VSim, seq: Sequence): CompiledVSim {
         const spawn = partSpawn(p.spawn)
         if (spawn) {
           param(positive(spawn.interval), 'spawn.interval', '来料间隔须大于 0')
+          short(spawn.interval, 'spawn.interval', '来料间隔')
           param(finite(spawn.jitter, 0) && spawn.jitter < spawn.interval, 'spawn.jitter', '抖动须小于来料间隔')
           param(integer(spawn.maxParts, 1, 1000), 'spawn.maxParts', '带上工件数量上限须为 1–1000 的整数')
           const attributes = new Set<string>()
@@ -272,6 +284,7 @@ export function compileVSim(vsim: VSim, seq: Sequence): CompiledVSim {
         if (p.mode === 'pulse') {
           param(finite(p.at, 0), 'at', '开始时间不得为负数')
           param(positive(p.width), 'width', '脉宽须大于 0')
+          short(p.width, 'width', '脉宽')
           param(p.every === 0 || p.every >= p.width && Number.isFinite(p.every), 'every', '周期应为 0（仅一次）或不小于脉宽')
         }
         if (p.mode === 'follow') param(finite(p.delay, 0), 'delay', '跟随延时不得为负数')

@@ -140,7 +140,7 @@ export function createPlcApi(workspaceId: string, projectId: string) {
   const at = (tail: string) => workspacePath(base + tail, workspaceId)
   const path = (name: string, tail = '') => at('/workfiles/' + encodeURIComponent(name) + tail)
   return {
-    list: () => hmiFetch<{ workfiles: WorkfileSummary[] }>(at('/workfiles')),
+    list: () => hmiFetch<{ workfiles: WorkfileSummary[]; corrupted?: { filename: string; error: string }[] }>(at('/workfiles')),
     get: (name: string) => hmiFetch<Workfile>(path(name)),
     remove: (name: string) => hmiFetch<unknown>(path(name), 'DELETE'),
     async upload(file: File): Promise<UploadResult> {

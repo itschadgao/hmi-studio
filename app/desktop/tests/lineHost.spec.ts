@@ -46,7 +46,7 @@ function modelFixture() {
     { name: 'Home', type: 'Bool', dir: 'input' },
     { name: 'AtEnd', type: 'Bool', dir: 'input' },
   ] }), id: sequenceId, created_at: stamp, updated_at: stamp }
-  const config = { ...emptyVSim(sequenceId), id: configId, updatedAt: stamp, name: '送料工位' }
+  const config = { ...emptyVSim(sequenceId), id: configId, updatedAt: stamp, name: '送料工站' }
   config.devices.push({ kind: 'cylinder', id: 'Slide', name: '滑台', extend: 'Extend', retracted: 'Home', extended: 'AtEnd',
     params: { solenoid: 'single', stroke: 100, tExtend: 80, tRetract: 80, sensorBand: 0 } })
   const model: Model = { config, sequence }
@@ -61,7 +61,7 @@ async function fixture() {
   let licensed = true
   const data = modelFixture()
   const values = Object.fromEntries(data.signals.map(s => [s.id, good(false)]))
-  const startBody = { revision, variablesRevision, values }
+  const startBody = { revision, variablesRevision, values, station: '' }
   const saved = { revision, plan: data.plan, warnings: [] as string[] }
   const variables = { revision: variablesRevision, variables: data.definitions }
   const state = { reportedWorkspace: '', workers: [] as FakeWorker[],
@@ -226,9 +226,10 @@ it('revalidates source revisions and model port bindings before starting a worke
   expect((await post('start', startBody)).status).toBe(409)
   variables.variables[0] = original
   const station = data.plan.stations[0]!
-  const removed = station.signals.pop()!
+  const at = station.signals.findIndex(slot => slot.direction === 'command')
+  const [removed] = station.signals.splice(at, 1)
   expect((await post('start', startBody)).status).toBe(409)
-  station.signals.push(removed)
+  station.signals.splice(at, 0, removed!)
   expect(state.workers).toHaveLength(0)
   await start()
   expect(state.workers).toHaveLength(1)

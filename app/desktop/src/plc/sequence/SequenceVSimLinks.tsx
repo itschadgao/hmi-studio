@@ -36,14 +36,14 @@ export function SequenceVSimLinks({ sequenceId, locked, open, create }: {
   return <>
     <div className={plc.toolbar}>
       <KitButton className={plc.button} disabled={locked} onClick={create}>
-        <IconPlusOutlineRegular size={14} />新建虚拟调试
+        <IconPlusOutlineRegular size={14} />新建工站
       </KitButton>
     </div>
     {error ? <div><p className={plc.error} role="alert">读取引用失败。{error}</p>
       <KitButton className={plc.button} onClick={retry}>重试</KitButton></div>
       : rows === null ? <p className={cam.hint} role="status">正在读取引用…</p>
-        : !rows.length ? <p className={cam.hint}>还没有虚拟调试引用此步序。</p>
-          : <ul className={styles.references} aria-label="引用此步序的虚拟调试">
+        : !rows.length ? <p className={cam.hint}>还没有工站引用此步序。</p>
+          : <ul className={styles.references} aria-label="引用此步序的工站">
             {rows.map(row => <li key={row.id}>
               <button type="button" className={styles.reference} onClick={() => open(row.id)}>
                 <strong title={row.name}>{row.name}</strong>
@@ -69,9 +69,9 @@ export function DeleteSequenceDialog({ sequenceId, name, locked, remove, close }
   }
   return <Dialog open title={`删除“${name}”？`} hideActions onOpenChange={open => { if (!open && !busy) close() }}>
     {error ? <p className={plc.error} role="alert">读取引用失败。{error}</p>
-      : rows === null ? <p role="status">正在检查虚拟调试引用…</p>
+      : rows === null ? <p role="status">正在检查工站引用…</p>
         : rows.length > 0 && <>
-          <p>有 {rows.length} 份虚拟调试引用此步序，删除后它们将无法运行。</p>
+          <p>有 {rows.length} 个工站引用此步序，删除后它们将无法运行。</p>
           <ul className={styles.deleteReferences}>{rows.slice(0, 5).map(row => <li key={row.id}>{row.name}</li>)}</ul>
         </>}
     <p>步序文件会移到数据目录 plc\sequences 下的回收文件夹（.trash）。</p>

@@ -45,7 +45,7 @@ export default function Monitor({setup, config, meter, latest, stopped}:{setup:S
     </div>
     <div className={styles.workspace} data-scene={!!config}>
       {config && <section className={styles.scene} aria-label="实时模型"><div className={styles.title}><strong>实时模型</strong><button type="button" disabled={!ready || !scene || !webgl.available} onClick={()=>focus()}>适合全部</button></div>
-        <div className={styles.viewport}>{!meter.frame ? <p>等待模型帧。</p> : !config.scene.file ? <p>此仿真没有 3D 场景，仍可查看端口和测量值。</p> : !config.sceneInfo ? <p>场景信息不可用，仍可查看端口和测量值。</p> : !webgl.available ? <p role="status">此窗口无法使用 WebGL 2，仍可查看端口和测量值。</p> :
+        <div className={styles.viewport}>{!meter.frame ? <p>等待模型帧。</p> : !config.scene.file ? <p>此工站没有 3D 场景，仍可查看端口和测量值。</p> : !config.sceneInfo ? <p>场景信息不可用，仍可查看端口和测量值。</p> : !webgl.available ? <p role="status">此窗口无法使用 WebGL 2，仍可查看端口和测量值。</p> :
           <Suspense fallback={<p>正在读取场景…</p>}><Viewport key={url} url={url} info={config.sceneInfo} frame={meter.frame} placements={[]}
             bindings={config.scene.bindings} devices={config.devices} ground={!!config.scene.spatial?.physics?.floor} camera={config.scene.camera}
             command={command} selection={selection} problem={null} select={select} focus={focus} cameraReader={cameraReader} ready={setReady}

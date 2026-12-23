@@ -403,105 +403,12 @@ def restore_devices(workspace_id, change, registry):
                 historyId=history_id)
 
 
-def station_catalog(ident):
-    """Use the same saved device ports, expressions and engineering units as the line binding view."""
-    path = variables.data_path('vsims', ident, 'vsim.json')
-    if not os.path.lexists(path):
-        raise HTTPException(404, '当前项目找不到已保存仿真')
-    try:
-        raw = pm_link._read(path)
-        config = sim.VSim.model_validate(raw)
-        stamp = raw['updatedAt']
-        if raw.get('id') != ident or not isinstance(stamp, str) or not re.fullmatch(r'[a-f0-9]{12}', config.sequenceId):
-            raise ValueError('仿真或步序标识无效')
-        sequence = variables.read(variables.data_path('sequences', config.sequenceId + '.json'),
-                                  line.StoredSequence, 16 << 20)
-        if sequence.id != config.sequenceId:
-            raise ValueError('步序标识不一致')
-        errors = [issue['text'] for issue in sim.check(config, sequence.dump())['issues'] if issue['level'] == 'error']
-        if errors:
-            raise HTTPException(422, errors[0])
-        scene_revision = ''
-        if config.scene.file is not None:
-            scene_path = variables.data_path('vsims', ident, config.scene.file)
-            scene_revision = line.vsims.scene.inspect_scene(scene_path)['revision']
-    except (OSError, ValueError, KeyError, AttributeError, TypeError) as exc:
-        raise HTTPException(409, '仿真、场景或步序不可读取，请重新核对') from exc
-
-    seq_ports = {item.name.strip().lower(): item for item in sequence.variables}
-    model_ports = {}
-
-    def add(name, direction, unit=''):
-        key = name.strip().lower()
-        item = seq_ports.get(key)
-        if item is None or item.dir != ('output' if direction == 'command' else 'input'):
-            raise HTTPException(422, f'端口 {name} 的步序方向不匹配')
-        prior_unit = model_ports.get(key, {}).get('unit', '')
-        if unit and prior_unit and prior_unit != unit:
-            raise HTTPException(422, f'端口 {name} 同时绑定了不同的工程单位')
-        model_ports[key] = dict(port=item.name, type=variables.SEQUENCE_TYPES[item.type], unit=unit or prior_unit,
-                                direction=direction)
-
-    for device in config.devices:
-        for field, name, direction, _ in sim.device_ports(device):
-            if not name or not name.strip():
-                continue
-            if isinstance(device, sim.Cylinder) and field == 'retract' and device.params.solenoid == 'single':
-                continue
-            millimeters = device.kind in ('axis', 'follower') and field in ('actual', 'target')
-            add(name, 'command' if direction == 'read' else 'feedback', 'mm' if millimeters else '')
-
-    spatial = config.scene.spatial
-    if spatial is not None:
-        for probe in spatial.probes:
-            if probe.input and probe.input.strip():
-                add(probe.input, 'feedback')
-            if probe.analog and probe.analog.strip():
-                if probe.replace:
-                    model_ports.pop(probe.analog.strip().lower(), None)
-                unit = 'kg' if probe.kind == 'weight' else 'mm'
-                if probe.kind == 'encoder':
-                    rotary = any(target.id == probe.target and target.motion == 'rotate' for target in spatial.targets)
-                    unit = '°' if rotary else 'mm'
-                    if probe.measure == 'pulses':
-                        unit = '脉冲'
-                    elif probe.measure == 'speed':
-                        unit += '/s'
-                add(probe.analog, 'feedback', unit)
-
-    def add_expression(label, expression, feedback):
-        reads_command, reads_plant = False, False
-        for ref in sim.expression_references(expression):
-            key = ref.strip().lower()
-            item = seq_ports.get(key)
-            if '.' in key or model_ports.get(key, {}).get('direction') == 'feedback':
-                reads_plant = True
-            elif item is not None and item.dir == 'output':
-                add(ref, 'command', 'ms' if item.type == 'Time' else '')
-                reads_command = True
-            else:
-                raise HTTPException(422, f'{label} 引用了模型无法供值的变量 {ref}')
-        if feedback and reads_command and not reads_plant:
-            raise HTTPException(422, f'{label} 须从机构状态或传感器取反馈')
-
-    for device in config.devices:
-        if isinstance(device, sim.Sensor) or isinstance(device, sim.Signal) and isinstance(device.params, sim.Follow):
-            add_expression(device.name, device.params.expr, True)
-    for interlock in config.interlocks:
-        add_expression(interlock.name, interlock.never, False)
-    if not model_ports:
-        raise HTTPException(422, '场景没有可交换的模型端口')
-    ports = [model_ports[key] for key in seq_ports if key in model_ports]
-    return dict(name=config.name, vsimId=ident, configUpdatedAt=stamp, sceneRevision=scene_revision,
-                sequenceId=config.sequenceId, sequenceUpdatedAt=sequence.updated_at, ports=ports)
-
-
 @router.get('/line-stations')
 def get_line_stations(workspaceId: WorkspaceID, id: Ident | None = None, query: Search = '',
                       offset: Offset = 0, limit: Limit = 24):
     with plc.lock:
         if id is not None:
-            return dict(workspaceId=workspaceId, station=station_catalog(id))
+            return dict(workspaceId=workspaceId, station=line.station_catalog(id))
         rows, warnings = [], []
         for folder in sorted(variables.data_path('vsims').glob('*')):
             if not re.fullmatch(r'[a-f0-9]{12}', folder.name):
@@ -554,15 +461,26 @@ def save_line(workspaceId: WorkspaceID, change: LineChange | LineRestore):
                 for item in doc.plan.stations:
                     retain((signal.port for signal in item.signals),
                            (signal.port for signal in stations[item.vsimId].signals), '工位端口绑定')
-        issues = line.source_warnings(plan, variable_doc)
+        if doc.plan is not None:
+            # Agents that do not know the flag keep a separately run station out of the line.
+            apart = {item.vsimId for item in doc.plan.stations if not item.inLine}
+            for station in plan.stations:
+                if station.vsimId in apart and 'inLine' not in station.model_fields_set:
+                    station.inLine = False
+        checking = line.changed_stations(plan, doc.plan)
+        issues = line.source_warnings(plan, variable_doc, checking)
         if issues:
             raise HTTPException(422, '；'.join(issues[:10]))
         for station in plan.stations:
-            catalog = station_catalog(station.vsimId)
+            if station.vsimId not in checking:
+                continue
+            catalog = line.station_catalog(station.vsimId)
             ports = {(item['port'], item['direction'], item['type'], item['unit']) for item in catalog['ports']}
             bound = {(item.port, item.direction, item.type, item.unit) for item in station.signals}
-            if bound != ports:
-                raise HTTPException(422, f"{catalog['name']} · 请完整绑定保存模型的端口、方向、类型和单位")
+            missing = [item[0] for item in ports - bound if item[1] == 'command']
+            if missing or not bound <= ports:
+                raise HTTPException(422, f"{catalog['name']} · 命令端口须全部绑定，且端口、方向、类型和单位与模型一致"
+                                    + ('。缺少 ' + '、'.join(sorted(missing)[:10]) if missing else ''))
         updated = line.Stored(version=1, nonce=doc.nonce, plan=plan)
         history_id = None
         if updated != doc:
@@ -638,19 +556,19 @@ def register(tool, client):
 
     @tool()
     def hmi_get_line_plan(workspace_id: str) -> dict[str, Any]:
-        """读取整线配置、工位绑定及整线和变量的修订，报告任何已保存引用的失效。"""
+        """读取各工位（工站）的外部程序绑定及整线和变量的修订，报告任何已保存引用的失效。inLine 为 false 的工位只单独运行，不参加整线。"""
         return request(workspace_id, 'line')
 
     @tool()
     def hmi_line_stations(workspace_id: str, simulation_id: str | None = None, query: str = '',
                           offset: int = 0, limit: int = 24) -> dict[str, Any]:
-        """列出可用于整线绑定的已保存仿真。按 simulation_id 获取模型端口、工程单位和写入整线所需的来源版本。"""
+        """列出可绑定外部程序的已保存工站（vsim）。单个工站和整线使用同一份绑定。按 simulation_id 获取模型端口、工程单位和写入整线所需的来源版本。"""
         return request(workspace_id, 'line-stations', id=simulation_id, query=query, offset=offset, limit=limit)
 
     @tool(read_only=False)
     def hmi_save_line_plan(workspace_id: str, revision: str, variables_revision: str, plan: dict[str, Any],
                            dry_run: bool = True) -> dict[str, Any]:
-        """预检或保存整线定义。需要当前整线与变量表修订、完整端口绑定和原有工位。默认只预检工程配置。"""
+        """预检或保存各工站的外部程序绑定，只有一个工站时也在这里保存。需要当前整线与变量表修订和全部原有工位。命令端口须全部绑定，反馈端口可以不绑定。按钮等手动信号由外部程序给值时不要绑定，否则模型会不断写入关。工位可填 inLine=false，只用 hmi_start_line 的 station_id 单独运行，不参加整线。默认只预检工程配置。"""
         return request(workspace_id, 'line', body=dict(revision=revision, variablesRevision=variables_revision,
                                                        plan=plan, dry_run=dry_run))
 

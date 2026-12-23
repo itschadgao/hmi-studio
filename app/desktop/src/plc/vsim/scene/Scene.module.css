@@ -120,3 +120,19 @@
 @container (max-width: 500px) {
   .overlay { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.picker { display: grid; gap: 8px; width: min(460px, 100%); text-align: start; }
+.picker h4 { margin: 0; font-size: var(--studio-text-footnote); font-weight: 600; color: var(--studio-alias-label-secondary); }
+.picker ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-md); }
+.picker li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 12px; }
+.picker li + li { border-top: 1px solid var(--studio-alias-border-l2); }
+.picker li > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.picker li strong { font-weight: 600; }
+.picker li small { color: var(--studio-alias-label-secondary); }
+.picker li > button { flex: none; }
+.pickerActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sourceBar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 8px 8px 12px;
+  border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-md);
+}
+.sourceBar > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.sourceBar small { color: var(--studio-alias-label-secondary); }

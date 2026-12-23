@@ -15,6 +15,8 @@ export interface PlantPort {
   unit: string
   direction: 'command' | 'feedback'
   name: string
+  /** Written by a manual signal such as a push button. An external program normally supplies it. */
+  manual?: true
 }
 
 export interface PlantFrame {
@@ -41,14 +43,15 @@ function preparePlant(config: VSim, sequence: Sequence, allowPhysics: boolean) {
 
   const variables = new Map(sequence.variables.map(variable => [keyOf(variable.name), variable]))
   const catalog = new Map<string, PlantPort>()
-  function add(name: string, direction: PlantPort['direction'], unit: string) {
+  function add(name: string, direction: PlantPort['direction'], unit: string, manual = false) {
     const key = keyOf(name), variable = variables.get(key)
     if (!variable || variable.dir !== (direction === 'command' ? 'output' : 'input'))
       throw new Error('隔离闭环端口“' + name + '”须是步序' + (direction === 'command' ? '输出' : '输入'))
     if (variable.name.length > 96) throw new Error('隔离闭环端口名最长 96 字符')
     const old = catalog.get(key)
     if (unit && old?.unit && old.unit !== unit) throw new Error('端口“' + variable.name + '”绑定了多个不同单位')
-    catalog.set(key, { port: variable.name, name: variable.name, type: wireTypes[variable.type], unit: unit || old?.unit || '', direction })
+    catalog.set(key, { port: variable.name, name: variable.name, type: wireTypes[variable.type], unit: unit || old?.unit || '', direction,
+      ...(manual ? { manual } : {}) })
   }
 
   for (const device of config.devices) {
@@ -56,7 +59,8 @@ function preparePlant(config: VSim, sequence: Sequence, allowPhysics: boolean) {
       if (!keyOf(port.name ?? '')) continue
       if (device.kind === 'cylinder' && port.path === 'retract' && device.params.solenoid === 'single') continue
       const linear = (device.kind === 'axis' || device.kind === 'follower') && ['target', 'actual'].includes(port.path)
-      add(port.name!, port.dir === 'read' ? 'command' : 'feedback', linear ? 'mm' : '')
+      add(port.name!, port.dir === 'read' ? 'command' : 'feedback', linear ? 'mm' : '',
+        device.kind === 'signal' && device.params.mode === 'manual')
     }
   }
   const spatial = config.scene.spatial
@@ -85,7 +89,7 @@ function preparePlant(config: VSim, sequence: Sequence, allowPhysics: boolean) {
   }
   for (const [device, expr] of checks.expressions) addExpressionPorts(device.name, identifiers(expr), true)
   for (const lock of checks.interlocks) addExpressionPorts(lock.name, identifiers(lock.expr), false)
-  if (!catalog.size) throw new Error('场景没有可交换的模型端口')
+  if (!catalog.size) throw new Error('还没有可绑定的设备信号，请先添加设备并选择它的输入输出')
   return { checks, catalog: sequence.variables.flatMap(variable => catalog.get(keyOf(variable.name)) ?? []) }
 }
 

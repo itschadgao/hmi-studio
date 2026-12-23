@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { listenForNavigation } from '../src/workbenchNavigation.ts'
 import './ariaEnvironment.client.ts'
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -85,13 +86,13 @@ it('shows reference outcomes and navigates with the selected sequence for a new 
   render(<SequenceModule workspaceId="local" onNavigate={navigate} />)
   await screen.findByRole('list', { name: '步序图' })
   fireEvent.click(tab('试运行'))
-  fireEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: '虚拟调试', exact: true }))
-  const list = await screen.findByRole('list', { name: '引用此步序的虚拟调试' })
+  fireEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: '工站', exact: true }))
+  const list = await screen.findByRole('list', { name: '引用此步序的工站' })
   expect(within(list).getAllByRole('listitem')).toHaveLength(3)
   for (const verdict of ['通过', '发现问题', '未运行']) expect(within(list).getByText(verdict)).toBeTruthy()
   fireEvent.click(within(list).getByRole('button', { name: /^装配试验台/ }))
   expect(navigate).toHaveBeenLastCalledWith({ to: 'vsim', vsimId: otherId, tab: 'run' })
-  fireEvent.click(button('新建虚拟调试'))
+  fireEvent.click(button('新建工站'))
   expect(navigate).toHaveBeenLastCalledWith({ to: 'vsim', createForSequence: sid })
   expect(fetch.mock.calls.some(([url]) => url.endsWith('/vsims?sequenceId=' + sid))).toBe(true)
 })
@@ -102,13 +103,13 @@ it('lists at most five referrers on delete and makes cancel free of writes', asy
   await screen.findByRole('list', { name: '步序图' })
   fireEvent.click(button('删除步序'))
   const dialog = await screen.findByRole('dialog')
-  await within(dialog).findByText('有 6 份虚拟调试引用此步序，删除后它们将无法运行。')
+  await within(dialog).findByText('有 6 个工站引用此步序，删除后它们将无法运行。')
   expect(within(dialog).getAllByRole('listitem').map(li => li.textContent)).toEqual([config.name, '装配试验台', '引用 3', '引用 4', '引用 5'])
   fireEvent.click(within(dialog).getByRole('button', { name: '取消' }))
   expect(fetch.mock.calls.some(([, request]) => request?.method === 'DELETE')).toBe(false)
   expect(screen.getByRole('list', { name: '步序图' })).toBeTruthy()
   fireEvent.click(button('删除步序'))
-  await screen.findByText(/有 6 份虚拟调试引用/)
+  await screen.findByText(/有 6 个工站引用/)
   fireEvent.click(button('删除'))
   await screen.findByText('还没有步序')
   expect(fetch.mock.calls.some(([url, request]) => url.endsWith('/sequences/' + sid) && request?.method === 'DELETE')).toBe(true)
@@ -118,7 +119,7 @@ it('preselects an existing sequence in the create dialog and honours the licence
   const { fetch } = mockBackend()
   const initial = { to: 'vsim', createForSequence: sid } satisfies VSimLink
   const first = render(<VSimModule workspaceId="local" initial={initial} />)
-  const dialog = await screen.findByRole('dialog', { name: '新建仿真' })
+  const dialog = await screen.findByRole('dialog', { name: '新建工站' })
   expect(within(dialog).getByRole('button', { name: /创建来源/ }).textContent).toContain(source.name)
   fireEvent.click(within(dialog).getByRole('button', { name: '创建', exact: true }))
   await waitFor(() => expect(fetch.mock.calls.some(([url, request]) =>
@@ -128,7 +129,7 @@ it('preselects an existing sequence in the create dialog and honours the licence
   mockBackend({ lock: true })
   render(<VSimModule workspaceId="local" initial={initial} />)
   await screen.findByText(/当前授权不含 IO 点表模块/)
-  expect((button('新建仿真') as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.queryByRole('button', { name: '新建工站' })).toBeNull()
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
@@ -139,7 +140,7 @@ it('keeps edits on cancel or failure, saves before jumping, and discards via the
   const register: RegisterPlcLeave = request => { leave = request; return () => { leave = undefined } }
   render(<VSimModule workspaceId="local" onNavigate={navigate} registerLeave={register} />)
   await screen.findByText('配置通过')
-  enter('仿真名称', '修改后的取放工站')
+  enter('工站名称', '修改后的取放工站')
   fireEvent.click(button('在步序中打开'))
   await screen.findByRole('dialog', { name: title })
   fireEvent.click(button('取消'))
@@ -158,7 +159,7 @@ it('keeps edits on cancel or failure, saves before jumping, and discards via the
     to: 'sequence', sequenceId: sid, from: { vsimId: vid, name: '修改后的取放工站' },
   }))
   expect(data.config.name).toBe('修改后的取放工站')
-  enter('仿真名称', '只改在内存中')
+  enter('工站名称', '只改在内存中')
   const sidebar = vi.fn()
   // This is the same guard the desktop sidebar registers.
   act(() => leave?.(sidebar))
@@ -215,9 +216,52 @@ it('remembers an unreported scan across a visit and reruns from the current sequ
   render(<VSimModule workspaceId="local" initial={initial} />)
   await screen.findByText(stale)
   expect(initialized).toEqual([original])
-  fireEvent.click(tab('3D'))
+  fireEvent.click(screen.getByRole('tab', { name: /3D 场景/ }))
+  fireEvent.click(screen.getByRole('tab', { name: /运行/ }))
   expect(screen.getByText(stale)).toBeTruthy()
   fireEvent.click(button('重新运行'))
   await waitFor(() => expect(screen.queryByText(stale)).toBeNull())
   expect(initialized).toEqual([original, revised])
 })
+
+it('creates a blank station with its own empty sequence', async () => {
+  const { fetch } = mockBackend()
+  render(<VSimModule workspaceId="local" initial={{ to: 'vsim', newSimulation: true }} />)
+  const dialog = within(await screen.findByRole('dialog', { name: '新建工站' }))
+  fireEvent.change(dialog.getByRole('textbox', { name: '工站名称' }), { target: { value: '分拣站' } })
+  fireEvent.click(dialog.getByRole('button', { name: '创建', exact: true }))
+  const posted = (suffix: string) => fetch.mock.calls.filter(([url, request]) => url.endsWith(suffix) && request?.method === 'POST')
+    .map(([, request]) => JSON.parse(String(request!.body)))
+  await waitFor(() => expect(posted('/sequences')).toHaveLength(1))
+  expect(posted('/sequences')[0]).toMatchObject({ name: '分拣站', steps: [{ name: '初始' }] })
+})
+
+it('takes over what an agent saved, but keeps unsaved edits until the user decides', async () => {
+  const { data, fetch } = mockBackend()
+  let writes = 1
+  const respond = fetch.getMockImplementation()!
+  let release: (() => void) | undefined
+  fetch.mockImplementation(async (url, request) => {
+    if (!url.endsWith('/navigation/claim')) return respond(url, request)
+    if (JSON.parse(String(request?.body)).seen === writes) await new Promise<void>(done => { release = done })
+    return new Response(JSON.stringify({ command: null, writes }))
+  })
+  const stop = listenForNavigation('a'.repeat(32), vi.fn())
+  const agentSaves = async (name: string, updatedAt: string) => {
+    await waitFor(() => expect(release).toBeTruthy(), { timeout: 3000 })
+    data.config = { ...data.config, name, updatedAt }
+    writes++
+    release!(); release = undefined
+  }
+  render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: vid }} />)
+  await screen.findByRole('heading', { name: config.name })
+  await agentSaves('Agent 改名', '2099-01-01T00:00:00.000Z')
+  await screen.findByRole('heading', { name: 'Agent 改名' })
+  enter('工站名称', '我的名称')
+  await agentSaves('Agent 再改', '2099-01-02T00:00:00.000Z')
+  await screen.findByText(/现在保存会覆盖它的修改/, undefined, { timeout: 3000 })
+  expect(screen.getByRole('heading', { name: '我的名称' })).toBeTruthy()
+  fireEvent.click(button('放弃我的修改并载入'))
+  await screen.findByRole('heading', { name: 'Agent 再改' })
+  stop()
+}, 15000)

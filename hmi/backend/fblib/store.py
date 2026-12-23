@@ -26,13 +26,19 @@ from .plcopen import parse_plcopen, render_plcopen
 SOURCE_FILE = {"tia": "tia.scl", "codesys": "codesys.st"}
 CATEGORIES = {
     "motor": "电机控制", "valve": "阀门控制", "analog": "模拟量处理", "pid": "PID 与调节",
-    "alarm": "报警与联锁", "comm": "通讯", "utils": "工具函数", "types": "数据类型", "data": "数据块",
+    "alarm": "报警与联锁", "algo": "算法与队列", "comm": "通讯", "utils": "工具函数", "types": "数据类型", "data": "数据块",
 }
 _GUESS = [
     ("types", None), ("motor", r"motor|mtr|pump|pmp|fan|vfd|drive"), ("valve", r"valve|vlv|damper"),
     ("analog", r"analog|scale|ana|ai_|ao_|norm"), ("pid", r"pid|ctrl|loop|regul"), ("alarm", r"alarm|alm|interlock|ilk|fault"),
-    ("comm", r"comm|modbus|tcp|send|recv|rcv|mqtt|opc"),
+    ("algo", r"fifo|lifo|queue|stack|sort|kalman|crc"), ("comm", r"comm|modbus|tcp|send|recv|rcv|mqtt|opc"),
 ]
+# Shipped sources with a declaration conflict. A library still holding exactly these gets the corrected ones as a new version.
+FAULTY = {
+    # Input ManOpen and static manOpen differ only in case, which both platforms ignore.
+    "FB_Valve2Pos": {"tia": "47188edc628f6270",
+                     "codesys": "36c267f11b2e4b12"},
+}
 # Built-in blocks of the versions that did not record what they had imported.
 STARTERS = ["UDT_Motor", "FB_MotorDol", "FB_Valve2Pos", "FC_AnalogScale", "FB_AlarmLatch", "FB_Totalizer"]
 EXTENSIONS = {"tia": {"UDT": ".udt", "DB": ".db"}, "codesys": {}}
@@ -492,10 +498,27 @@ class Library:
             catalog = json.loads(catalog_path.read_text(encoding="utf-8")).get("blocks", {}) if catalog_path.is_file() else {}
             self.commit(self.stage(files)["import_id"], [], builtin=True, catalog=catalog)
             index = self.load_index()
+        self._correct(defaults)
+        index = self.load_index()
         names = {f.stem for sub in ("tia", "codesys") if (defaults / sub).is_dir() for f in (defaults / sub).iterdir()}
         seeded = sorted(names | {n for n in index.get("seeded", []) if n not in names})
         if fresh or index.get("seeded") != seeded:
             self.save_index({**index, "seeded": seeded})
+
+    def _correct(self, defaults: Path) -> None:
+        """Add the corrected sources of FAULTY blocks as one new version. A block with other versions was already handled."""
+        for name, faulty in FAULTY.items():
+            meta = self.load_index()["blocks"].get(name)
+            data = self._safe(name, meta["current"]) if meta and len(self.versions(name)) == 1 else None
+            if not data or {p: v["hash"] for p, v in data["platforms"].items()} != faulty:
+                continue
+            items = self.plan(self.parse_files([
+                {"name": f.name, "text": f.read_text(encoding="utf-8-sig"), "platform": f.parent.name}
+                for sub in ("tia", "codesys") for f in sorted((defaults / sub).glob(name + ".*"))]))
+            for item in items:
+                if item is not items[0]:
+                    item.status, item.version = "new_platform", items[0].version
+                self._write(item, True, {})
 
 
 __all__ = ["Library", "LibraryError", "CATEGORIES", "Failure"]

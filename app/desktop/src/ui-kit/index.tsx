@@ -421,7 +421,7 @@ export function Tabs({
   onSelectionChange,
 }: {
   label?: string
-  items: { key: string; label: string; content: React.ReactNode }[]
+  items: { key: string; label: React.ReactNode; content: React.ReactNode }[]
   selectedKey: string
   onSelectionChange: (key: string) => void
 }) {

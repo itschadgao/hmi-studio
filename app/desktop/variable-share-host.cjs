@@ -4,6 +4,7 @@ const { randomBytes } = require('node:crypto')
 const { join, resolve } = require('node:path')
 const { TextDecoder } = require('node:util')
 const { createVariablePublisher, validateSample } = require('./variable-publisher.cjs')
+const { pairLinkScope } = require('./linkscope-control.cjs')
 
 const MAX_VARIABLES = 2000
 const MAX_BODY = 256 * 1024
@@ -12,6 +13,7 @@ const OPERATIONS = {
   read: ['handle'],
   write: ['handle', 'writes'],
   stop: ['handle'],
+  pair: ['handle'],
 }
 
 class RequestError extends Error {
@@ -100,7 +102,7 @@ function validateWrites(writes, variables) {
 
 function createVariableShareHost({ port, proxyToken, license, canStart, onWrites, onReady,
   buildRoot = process.env.HMI_STUDIO_BUILD_ROOT || __dirname, simulate, leaseMs = 180_000,
-  createPublisher = createVariablePublisher,
+  createPublisher = createVariablePublisher, pair = pairLinkScope,
 }) {
   let current
   let closed = false
@@ -178,6 +180,18 @@ function createVariableShareHost({ port, proxyToken, license, canStart, onWrites
       if (op === 'stop') {
         release(session)
         return json(response, 200, { workspaceId })
+      }
+      if (op === 'pair') {
+        renew(session)
+        if (session.publisher.snapshot().status !== 'connected') {
+          try {
+            await pair(session.publisher.code)
+          } catch (error) {
+            throw new RequestError(error?.linkScope ? error.message : '无法连接 LinkScope，请重试。', 409)
+          }
+        }
+        requireField(current === session, '变量共享已结束。', 409)
+        return json(response, 200, result(workspaceId, session.publisher.snapshot()))
       }
       if (op === 'write') validateWrites(body.writes, session.variables)
       const snapshot = op === 'write' ? session.publisher.write(body.writes) : session.publisher.snapshot()

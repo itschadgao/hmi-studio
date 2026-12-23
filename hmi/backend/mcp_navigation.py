@@ -61,6 +61,11 @@ class Claim(BaseModel):
     window: HexId
 
 
+class WindowClaim(Claim):
+    # The number of agent writes this window already shows.
+    seen: int | None = Field(default=None, ge=0)
+
+
 class Completion(Claim):
     code: Outcome
 
@@ -116,6 +121,16 @@ def create_router(catalog, snapshot):
     active: Command | None = None
     wake = asyncio.Event()
     waiting: set[str] = set()
+    writes = 0
+
+    def agent_wrote():
+        """Release the waiting window so that it rereads what an agent just saved."""
+        nonlocal wake, writes
+        writes += 1
+        wake.set()
+        wake = asyncio.Event()
+
+    router.agent_wrote = agent_wrote
 
     def current():
         nonlocal active
@@ -158,7 +173,7 @@ def create_router(catalog, snapshot):
         return command.result()
 
     @router.post("/claim")
-    async def claim(body: Claim, request: Request):
+    async def claim(body: WindowClaim, request: Request):
         nonlocal active
         assemblies.window(request)
         if body.window in waiting:
@@ -167,18 +182,18 @@ def create_router(catalog, snapshot):
         disconnected = asyncio.create_task(request.receive())
         try:
             command = current()
-            if not command:
+            if not command and body.seen in (None, writes):
                 alert = asyncio.create_task(wake.wait())
                 try:
                     done, _ = await asyncio.wait({alert, disconnected}, timeout=CLAIM_WAIT,
                                                  return_when=asyncio.FIRST_COMPLETED)
                     if disconnected in done or not done:
-                        return {"command": None}
+                        return {"command": None, "writes": writes}
                 finally:
                     alert.cancel()
                 command = current()
             if not command or command.status != "queued" or command.window != body.window:
-                return {"command": None}
+                return {"command": None, "writes": writes}
             frame, _ = snapshot()
             reason = guard(frame)
             if not reason and (frame.navigationWindow != command.window or frame.navigationRevision != command.revision):
@@ -186,9 +201,9 @@ def create_router(catalog, snapshot):
             if reason:
                 command.finish(reason)
                 active = None
-                return {"command": None}
+                return {"command": None, "writes": writes}
             command.status = "claimed"
-            return {"command": {**command.result(), "revision": command.revision}}
+            return {"command": {**command.result(), "revision": command.revision}, "writes": writes}
         finally:
             disconnected.cancel()
             waiting.discard(body.window)
@@ -220,7 +235,7 @@ def register(tool, client):
     @tool(read_only=False)
     def hmi_navigate_workbench(target: Target, workspace_id: Workspace | None = None,
                                object_id: str | None = None) -> dict[str, Any]:
-        """请桌面窗口打开项目页面或已保存的画面、PLC、仿真。先读取当前工作台。省略 workspace_id 时使用窗口当前工作区。省略 object_id 时打开对应清单。queued/claimed 表示待确认，按返回 id 查询结果；命令过期后先核对工作台位置。"""
+        """请桌面窗口打开项目页面或已保存的画面、PLC、工站。打开工站用 target=simulation，object_id 填工站（vsim）id。先读取当前工作台。省略 workspace_id 时使用窗口当前工作区。省略 object_id 时打开对应清单。queued/claimed 表示待确认，按返回 id 查询结果；命令过期后先核对工作台位置。"""
         body = Navigation(target=target, workspaceId=workspace_id, objectId=object_id)
         return client.request(PATH, "POST", body.model_dump(exclude_none=True))
 

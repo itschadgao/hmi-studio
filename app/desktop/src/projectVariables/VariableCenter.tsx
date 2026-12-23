@@ -137,7 +137,7 @@ function Inspector({state,v,targets,locked,shared,open,actions}:{
       </div>
     })}
     <h4>分析与仿真 · {routes.length}</h4>
-    {routes.length?routes.map((name,i)=><small key={i}>{name}</small>):<small>在「信号分析」或虚拟调试的「数据驱动」选择项目变量，保存映射后在这里查看。</small>}
+    {routes.length?routes.map((name,i)=><small key={i}>{name}</small>):<small>在「信号分析」或工站「运行」的「项目数据」选择项目变量，保存映射后在这里查看。</small>}
   </aside>
 }
 

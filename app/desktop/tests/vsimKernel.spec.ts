@@ -38,6 +38,11 @@ describe('shared configuration checks', () => {
     for (const [field, replacement] of edits) patch(data, field as string, replacement)
     expect(checkVSim(data, sampleSeq).issues.map(i => [i.kind, i.path])).toEqual(issues)
   })
+  it('warns without blocking a run when times look like seconds', () => {
+    const data = structuredClone(source)
+    patch(data, 'devices.1.params.tExtend', .25)
+    expect(checkVSim(data, sampleSeq)).toMatchObject({ errors: 0, warnings: 1, issues: [{ level: 'warn', device: 'CylX' }] })
+  })
   it('uses pairs of bound sequence variables and lets the point table narrow the candidates', () => {
     const seq = sequence([variable('Y_cyl_Ext', 'output'), variable('X_cyl_Ext', 'input'), variable('Y_cyl_Ret', 'output'), variable('X_cyl_Ret', 'input')])
     const rows = inferCylinders(seq, [])

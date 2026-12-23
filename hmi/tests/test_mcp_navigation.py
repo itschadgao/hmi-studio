@@ -31,7 +31,8 @@ class NavigationTests(unittest.IsolatedAsyncioTestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.catalog = WorkspaceCatalog(self.root / "catalog")
         self.app = FastAPI()
-        self.app.include_router(workbench_context.create_router(self.catalog))
+        self.router = workbench_context.create_router(self.catalog)
+        self.app.include_router(self.router)
         self.waiting = threading.Event()
 
         async def observe(scope, receive, send):
@@ -68,6 +69,14 @@ class NavigationTests(unittest.IsolatedAsyncioTestCase):
 
     def complete(self, ident, code="opened", window=WINDOW_ID):
         return self.client.post(f"{PATH}/{ident}/complete", headers=WINDOW, json={"window": window, "code": code})
+
+    def test_agent_writes_release_the_waiting_window(self):
+        def claim(**body):
+            return self.client.post(PATH + "/claim", headers=WINDOW, json={"window": WINDOW_ID, **body}).json()
+        self.router.agent_wrote()
+        self.assertEqual(claim(seen=0), {"command": None, "writes": 1})
+        with patch.object(mcp_navigation, "CLAIM_WAIT", .05):
+            self.assertEqual(claim(seen=1), {"command": None, "writes": 1})
 
     def test_navigation_requires_authorized_roles_and_rejects_unstable_context(self):
         self.assertEqual(self.submit().json()["code"], "no_window")

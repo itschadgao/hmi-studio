@@ -333,7 +333,7 @@ it('names the deleted item and says where its files go', () => {
   const confirm = vi.fn()
   render(<RemoveRegistration target={{ kind: 'item', row: combined, item: item('sim', 'c'.repeat(12)) }} cancel={vi.fn()} confirm={confirm} />)
   expect(screen.getByText(/示例 sim/)).toBeTruthy()
-  expect(screen.getByText(/回收文件夹.*步序会保留/)).toBeTruthy()
+  expect(screen.getByText(/回收文件夹.*步序和 3D 场景会保留/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '删除' }))
   expect(confirm).toHaveBeenCalledOnce()
 })

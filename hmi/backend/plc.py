@@ -177,7 +177,7 @@ def write_project(folder: Path, data: dict[str, Any]) -> None:
 def summarize(folder: Path) -> dict[str, Any]:
     data = read_project(folder)
     work = folder / "work"
-    files = kernel(work, api.list_workfiles, str(work))["workfiles"] if work.is_dir() else []
+    files = current_workfiles(work)["workfiles"] if work.is_dir() else []
     return {**data, "workfiles": len(files), "points": sum(f["points_count"] for f in files),
             "pending": sum(f["pending_count"] for f in files), "errors": sum(f["error_count"] for f in files)}
 
@@ -255,6 +255,13 @@ def workfile_path(pid: str, name: str) -> Path:
     if not path.is_file():
         raise HTTPException(404, "点表不存在或已删除")
     return path
+
+
+def current_workfiles(work: Path) -> dict[str, Any]:
+    """Tables directly in the work folder. The kernel also scans one level down, where replaced versions are archived."""
+    listed = kernel(work, api.list_workfiles, str(work))
+    top = work.resolve()
+    return {**listed, **{key: [f for f in listed.get(key, []) if Path(f["path"]).parent == top] for key in ("workfiles", "corrupted")}}
 
 
 def safe_stem(name: str) -> str:
@@ -357,8 +364,7 @@ def reveal_project(pid: str):
 
 @router.get("/projects/{pid}/workfiles")
 def list_workfiles(pid: str):
-    work = work_dir(pid)
-    return kernel(work, api.list_workfiles, str(work))
+    return current_workfiles(work_dir(pid))
 
 
 @router.get("/projects/{pid}/workfiles/{name}")

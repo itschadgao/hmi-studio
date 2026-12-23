@@ -76,6 +76,15 @@ it('separates automation, window acknowledgement, license gates and opaque insta
     expect((await post('workbench-context/navigation/claim', id)).status).toBe(403)
     expect(await (await post('hmi/workbench-context/navigation/claim',
       { 'x-hmistudio-renderer':'r', 'x-hmistudio-mcp':'1' })).json()).toEqual(['0','1'])
+    const linkage = 'workbench-context/linkage'
+    expect(await (await post(linkage, { ...id, 'x-hmistudio-window':'1' })).json()).toEqual(['1','0'])
+    expect((await post(linkage, { ...id, 'sec-fetch-site': 'same-origin' })).status).toBe(403)
+    expect((await post(linkage + '?workspaceId=local', id)).status).toBe(400)
+    for (const path of ['/claim', '/access', '/' + 'a'.repeat(32) + '/complete']) {
+      expect((await post(linkage + path, id)).status).toBe(403)
+    }
+    expect((await post('hmi/' + linkage + '/access', { 'x-hmistudio-renderer':'r' })).status).toBe(403)
+    expect(await (await post('hmi/' + linkage + '/claim', { 'x-hmistudio-renderer':'r' })).json()).toEqual(['0','1'])
     expect(await (await post(data, { ...id, 'x-hmistudio-window':'1' })).json()).toEqual(['1','0'])
     expect(assertFeature).toHaveBeenCalledWith('plc')
     const commit = 'agent/projects/' + 'c'.repeat(32) + '/commit?workspaceId=local'

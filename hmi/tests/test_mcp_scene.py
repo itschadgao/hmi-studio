@@ -57,7 +57,7 @@ class SceneRouteTests(SceneFixture, TestCase):
         self.assertEqual(self.client.get(mcp_scene.BASE + "/models").status_code, 422)
         self.assertEqual(self.request("GET", "/models", workspace="../local").status_code, 422)
         items = self.request("GET", "/models").raise_for_status().json()["models"]
-        self.assertEqual(sum(item["source"] == "builtin" for item in items), 36)
+        self.assertEqual(sum(item["source"] == "builtin" for item in items), 101)
         self.assertIn({"kind": "box", "source": "primitive", "name": "长方体"}, items)
         self.assertTrue(next(item for item in items if item["kind"] == "custom")["assetRequired"])
         self.assertEqual({item["kind"] for item in items}, set(get_args(assemblies.Component.model_fields["kind"].annotation)))
@@ -78,6 +78,7 @@ class SceneRouteTests(SceneFixture, TestCase):
         for query, category, expected in (
             (" ＶＦＤ ", "", "inverter"), ("无杆气缸", "气动与抓取", "rodless"),
             ("SHAFT position", "measurement", "encoder"), ("滚筒输送机", "handling", "roller"),
+            ("水泵", "水处理与环保", "pump"), ("电芯", "锂电与光伏", "batterycell"),
             ("电子秤", "", "scale"), ("belt-conveyor", "", "conveyor"),
         ):
             with self.subTest(query=query):

@@ -250,3 +250,11 @@
   .actions { grid-column: 1 / -1; justify-content: start; }
   .actions input { width: min(130px, 100%); }
 }
+
+.noScene { display: grid; justify-items: center; gap: 8px; }
+.source { margin-inline-start: auto; }
+.devices {
+  --vsim-accent: var(--monitor-accent); --vsim-hairline: var(--monitor-border); --vsim-soft: var(--studio-alias-bg-layer-2);
+  display: grid; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--monitor-border);
+}
+.devices ul { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 8px 16px; }

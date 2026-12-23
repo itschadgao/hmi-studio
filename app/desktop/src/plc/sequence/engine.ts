@@ -546,7 +546,7 @@ export const templates: { key: string; title: string; hint: string; seq: Sequenc
     key: 'blank', title: '空白', hint: '一个初始步',
     seq: { name: '新步序', description: '', blockName: 'FB_Sequence', initial: 's1', variables: [io('Start', 'Bool', 'input', '启动')], steps: [st('s1', 10, '初始')], transitions: [] },
   },
-  { key: 'pick-place', title: '取放工站（虚拟调试示例）', hint: '输送进料、气缸取放及来料报警', seq: normalize(pickPlaceSequence) },
+  { key: 'pick-place', title: '取放工站（示例）', hint: '输送进料、气缸取放及来料报警', seq: normalize(pickPlaceSequence) },
   {
     key: 'fill', title: '灌装工位', hint: '夹紧、下降、灌装、上升、松开，瓶检不合格分支剔除',
     seq: {

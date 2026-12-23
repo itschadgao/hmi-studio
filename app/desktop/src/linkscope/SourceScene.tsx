@@ -82,7 +82,7 @@ function Drive({feed, source, config, plan, profile, locked, onSources}:{
   const focus=(item?:Selection)=>{select(item??null);setCommand(c=>({number:(c?.number??0)+1,...(item?{selection:item}:{})}))}
   async function save() {
     const ok=await (replay ? actions.useReplayBindings : actions.saveBindings)(plan.prefix,map)
-    if(ok) setMessage(replay?'仅本次回放生效，原片段未变。':'已保存到此仿真。')
+    if(ok) setMessage(replay?'仅本次回放生效，原片段未变。':'已保存到此工站。')
   }
   return <section className={styles.page} aria-label="3D 数据驱动">
     <div className={styles.top}>

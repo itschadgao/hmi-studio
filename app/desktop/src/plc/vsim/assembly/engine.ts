@@ -30,8 +30,11 @@ interface Template {
   trackMm?: { span: number; surface: number }
 }
 type CatalogCategory = keyof typeof catalog.categories
+type Industry = keyof typeof catalog.industries
 interface BuiltinTemplate extends Template {
   category: CatalogCategory; englishName: string; aliases: string[]; use: string
+  /** Absent on general components that belong to every industry. */
+  industries?: Industry[]
 }
 const models = catalog.models as Record<BuiltinKind, BuiltinTemplate>
 const partDefaults = {
@@ -56,6 +59,9 @@ const modelKinds = Object.keys(models) as BuiltinKind[]
 export const builtins: readonly Kind[] = modelKinds
 export const catalogGroups = Object.entries(catalog.categories).map(([category, title]) => ({
   title, kinds: modelKinds.filter(kind => models[kind].category === category),
+}))
+export const industryGroups: readonly { title: string; kinds: readonly Kind[] }[] = Object.entries(catalog.industries).map(([industry, title]) => ({
+  title, kinds: modelKinds.filter(kind => models[kind].industries?.includes(industry as Industry)),
 }))
 const searchText = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 export function catalogMatches(kind: Kind, query: string) {
@@ -142,6 +148,25 @@ export function robot(): Layout {
   const wrist=revolute('J4 · 腕关节',shaft,[0,-24,0],78,24,90,.9)
   const grip=createPart('gripper',[0,-104,0],{parent:wrist.id,scale:.8,stroke:14,delay:2.7,duration:.45})
   return {...empty('四轴水平关节机械手'),parts:[pedestal,column,shoulder,upper,elbow,forearm,bearing,shaft,wrist,grip]}
+}
+/** Six revolute joints chained at the link origins published in the catalog. */
+export function sixAxisRobot(): Part[] {
+  const joint = (kind: Kind, name: string, position: Vec, parent: Part | null, changes: Partial<Part> = {}) =>
+    createPart(kind, position, { name, parent: parent?.id ?? '', duration: 1.6, ...changes })
+  const base = joint('robotbase', 'J1 · 底座回转', [0, 0, 0], null)
+  const arm = joint('robotarm', 'J2 · 大臂', [100, 170, 0], base, { delay: .4 })
+  const forearm = joint('robotforearm', 'J3 · 小臂', [0, 600, 0], arm, { delay: .6 })
+  const wrist = joint('robotwrist', 'J4 · 腕部回转', [330, 60, 0], forearm, { delay: 1 })
+  const hand = joint('robothand', 'J5 · 腕部摆动', [310, 0, 0], wrist, { delay: 1.2 })
+  return [base, arm, forearm, wrist, hand, joint('robotflange', 'J6 · 法兰', [95, 0, 0], hand, { delay: 1.4 })]
+}
+/** Linked equipment placed with one click. The first part is the mounting base. */
+export const kits = [{
+  id: 'kit-robot6', title: '六轴机器人整机', group: catalog.categories.machine, count: 6, make: sixAxisRobot,
+  like: 'robotbase' as Kind, words: ['六轴机器人', '工业机器人', '关节机器人', '机械臂', '机械手', 'six-axis robot', 'articulated robot arm'].map(searchText),
+}]
+export function kitMatches(kit: typeof kits[number], query: string) {
+  return searchText(query).split(' ').every(term => [searchText(kit.title), ...kit.words].some(word => word.includes(term)))
 }
 export function chain(parts: Part[], p: Part, key: 'parent' | 'source') {
   const path = [p]

@@ -25,7 +25,7 @@ type Icon = ComponentType<{ size?: number }>
 const categoryIcons: Record<string, Icon> = {
   motor: IconRefreshOutlineRegular, valve: IconSlidersTwoOutlineRegular, analog: IconGaugeOutlineRegular,
   pid: IconGoalOutlineRegular, alarm: IconWarningTriangleOutlineRegular, comm: IconRemoteConnectionOutlineRegular,
-  utils: IconApiOutlineRegular, types: IconDataOutlineRegular, data: IconDatabaseOutlineRegular,
+  algo: IconCodeOutlineRegular, utils: IconApiOutlineRegular, types: IconDataOutlineRegular, data: IconDatabaseOutlineRegular,
 }
 const CategoryIcon = ({ name, size = 14 }: { name: string; size?: number }) => {
   const Glyph = categoryIcons[name] ?? IconFolderCloseRegular

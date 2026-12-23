@@ -3,7 +3,7 @@ import './ariaEnvironment.client.ts'
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createPublisher, WorkbenchContext } from '../src/WorkbenchContext.tsx'
-import { listenForNavigation, observeNavigation, opened } from '../src/workbenchNavigation.ts'
+import { listenForNavigation, observeNavigation, onAgentWrite, opened } from '../src/workbenchNavigation.ts'
 import { createPart, drive, rotatingMount } from '../src/plc/vsim/assembly/engine.ts'
 import { MotionModule } from '../src/plc/motion/MotionModule.tsx'
 
@@ -82,6 +82,26 @@ it('holds one navigation claim and closes it with the window', async () => {
   expect(fetch).toHaveBeenCalledOnce()
   expect(run).not.toHaveBeenCalled()
   stop()
+})
+
+it('tells the window about each agent write once and reports what it has seen', async () => {
+  vi.useFakeTimers()
+  const answers = [{ command: null, writes: 3 }, { command: null, writes: 4 }, { command: null, writes: 4 }]
+  const fetch = vi.fn((_url: string, options: RequestInit) => {
+    const body = answers.shift()
+    return body ? Promise.resolve(new Response(JSON.stringify(body)))
+      : new Promise<Response>((_resolve, reject) => options.signal?.addEventListener('abort', () => reject(options.signal?.reason)))
+  })
+  vi.stubGlobal('fetch', fetch)
+  const wrote = vi.fn()
+  const off = onAgentWrite(wrote)
+  const stop = listenForNavigation('a'.repeat(32), vi.fn())
+  await vi.advanceTimersByTimeAsync(500)
+  expect(wrote).toHaveBeenCalledOnce()
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(wrote).toHaveBeenCalledTimes(2)
+  expect(fetch.mock.calls.map(([, options]) => JSON.parse(String(options.body)).seen)).toEqual([0, 3, 4, 4])
+  stop(); off()
 })
 
 it('identifies shared rotating ancestors without warning on an independent base', () => {
