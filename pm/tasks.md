@@ -154,4 +154,4 @@
 | T146 | [界面按工站归类](handoff/交接汇总.md) · 项目树只列工站，3D 场景和步序归入所属工站，保存场景即生效，单个工站的外部程序运行放进工站页，两个以上工站才显示产线 | **已验收（2026-12-23）** | Claude |
 | T147 | [一个工站两种控制方式](handoff/交接汇总.md) · 每个工站各存外部程序绑定，可单独运行，设备信号自动生成，重复工站可合并，MCP 同步 | **已验收（2026-12-23）** | Claude |
 | T148 | [0.4.17 安装包](handoff/交接汇总.md) · 收录 T140、T141、T143–T147，解包核对并试运行，已公开为[正式版](https://github.com/itschadgao/hmi-studio/releases/tag/v0.4.17) | **已验收（2026-12-23）** | Claude |
-| T149 | [步序并入工站页](handoff/交接汇总.md) · 工站改为五步，步序在工站内编辑，运行时与 3D 并排，项目树不再单列已使用的步序，已随 [0.4.18](https://github.com/itschadgao/hmi-studio/releases/tag/v0.4.18) 公开 | **待验收** | Claude |
+| T149 | [步序并入工站页](handoff/交接汇总.md) · 工站改为五步，步序在工站内编辑，运行时与 3D 并排，项目树不再单列已使用的步序，已随 [0.4.18](https://github.com/itschadgao/hmi-studio/releases/tag/v0.4.18) 公开 | **已验收（2026-12-23）** | Claude |
