@@ -88,7 +88,7 @@ def assembly_review(layout: Assembly, config: dict | None, sequence: dict | None
                     or (config and devices.get(target.device) != "conveyor")):
                 issue("conveyor", "工件检测须选择已绑定设备的独立输送机。")
             if not sensor.input and not sensor.analog:
-                issue("no_input", "传感器没有写入步序输入。", "warn")
+                issue("no_input", "传感器没有写入逻辑输入。", "warn")
             for key, text in validation.probe_input_issues(p.id, sensor, variables, writers, inputs):
                 issue("input", text, path=key)
         if not part_id or part_id == p.id:
@@ -106,9 +106,9 @@ def report_review(report, config, sequence):
         return {"state": "missing", "note": "没有已保存报告，请在窗口运行仿真。"}
     reasons = []
     if report["sequenceId"] != config["sequenceId"]:
-        reasons.append("关联步序已更换")
+        reasons.append("关联逻辑已更换")
     for field, revision, label in (("configUpdatedAt", config.get("updatedAt"), "仿真配置"),
-                                   ("sequenceUpdatedAt", (sequence or {}).get("updated_at"), "步序")):
+                                   ("sequenceUpdatedAt", (sequence or {}).get("updated_at"), "逻辑")):
         if report.get(field) and revision and report[field] != revision:
             reasons.append(label + "版本已变化")
     state = "stale" if reasons else "current"
@@ -166,7 +166,7 @@ def review(config, sequence, report, step_id, selected_device=""):
             if name := p.get(field):
                 feedback.setdefault(name.lower(), []).append({"probe": p["id"], "field": field, "replace": p["replace"]})
     saved_report = report_review(report, config, sequence)
-    result = {"basis": "已保存的仿真、步序与最近报告，未执行仿真。装配编辑稿未应用时不参与本次校验。",
+    result = {"basis": "已保存的仿真、逻辑与最近报告，未执行仿真。装配编辑稿未应用时不参与本次校验。",
               "vsim": _pick(config, "id", "name", "sequenceId", "updatedAt", "scanMs"), "check": _summary(check),
               "scene": {"origin": spatial.get("origin"), "bindings": len(scene.get("bindings", [])),
                         "motionBindings": [_pick(b, "node", "device", "role", "motion", "axis", "stroke", "scale")
@@ -189,7 +189,10 @@ def review(config, sequence, report, step_id, selected_device=""):
         outgoing.append({**_pick(t, "id", "to", "condition"),
                          "inputs": [{"name": variables[name]["name"], "writers": feedback.get(name, [])}
                                     for name in refs if variables.get(name, {}).get("dir") == "input"][:16]})
+    order = {r["id"]: i for i, r in enumerate(sequence.get("rules", []), 1)}
+    rules = [{"no": order[r["id"]], **_pick(r, "output", "mode", "on", "off", "time", "limit")} for r in sequence.get("rules", [])]
     result["sequence"] = {**_pick(sequence, "id", "name", "updated_at", "initial"), "stepCount": len(steps),
                           "check": _summary(seq_check), "stepId": focus, "step": steps.get(focus),
+                          "rules": rules[:24], "ruleCount": len(rules),
                           "outgoing": outgoing, "transitionCount": len(transitions)}
     return result

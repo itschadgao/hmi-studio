@@ -57,7 +57,7 @@ export function PlanPanel({ workspaceId, projectId }: { workspaceId: string; pro
   return <section className={plc.detailPane} aria-labelledby="plc-plan-title">
     <header className={plc.inspectorHead}>
       <div className={plc.inspectorTitle}>
-        <h2 id="plc-plan-title">实施方案</h2>
+        <h2 id="plc-plan-title">文字方案</h2>
         <span>{plan?.exists ? `更新于 ${when(plan.updated_at)}${plan.history ? ` · 保留 ${plan.history} 个旧版本` : ''}` : '由 Agent 通过 MCP 分析工程后写入'}</span>
       </div>
       <div className={plc.toolbar}>
@@ -68,9 +68,9 @@ export function PlanPanel({ workspaceId, projectId }: { workspaceId: string; pro
     {error && <p className={plc.error} role="alert">{error}</p>}
     <div className={plc.detailScroll}>
       {plan === null ? <p className={plc.muted}>正在读取…</p>
-        : plan.exists && plan.text.trim() ? <article className={styles.planBody} aria-label="实施方案内容"><Markdown source={plan.text} /></article>
-          : <AgentHint icon={<IconListPenOutlineRegular size={26} />} title="还没有实施方案">
-            在 Agent 中连接 HMI Studio 的 MCP，选用提示词“PLC 工程实施评估”，Agent 会读取点表、工程资料和功能块库，写出方案后保存到这里。
+        : plan.exists && plan.text.trim() ? <article className={styles.planBody} aria-label="文字方案内容"><Markdown source={plan.text} /></article>
+          : <AgentHint icon={<IconListPenOutlineRegular size={26} />} title="还没有文字方案">
+            需要你确认的动作和问题在项目页的“实施方案”中。这里存放 Agent 写的长篇说明，例如 IO 余量和功能块选型。
             方案是内部文件，不进入交付客户的工程文件夹。点“打开文件夹”可以直接编辑 实施方案.md。
           </AgentHint>}
     </div>

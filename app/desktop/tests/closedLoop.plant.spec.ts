@@ -179,7 +179,7 @@ describe('plant scan integrity', () => {
     expect(() => createPlant(config, sequence, 20, 'missing')).toThrow(/故障/)
     expect(runTrial(checkingConfig(sequenceId), checking, 20)).toMatchObject({ passed: false })
     sequence.variables[0]!.dir = 'static'
-    expect(() => plantPorts(config, sequence)).toThrow(/步序输出/)
+    expect(() => plantPorts(config, sequence)).toThrow(/逻辑输出/)
     sequence.variables[0]!.dir = 'output'
     sequence.variables.push({ ...sequence.variables[1]!, name: 'Echo' })
     config.devices.push({ id: 'EchoSensor', name: '空反馈', kind: 'sensor', input: 'Echo', params: { expr: 'FeedBox' } })

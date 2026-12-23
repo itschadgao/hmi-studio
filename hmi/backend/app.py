@@ -552,6 +552,8 @@ from .plc_insight import router as plc_insight_router
 app.include_router(plc_insight_router)
 from .plc_plan import router as plc_plan_router
 app.include_router(plc_plan_router)
+from .implementation_plans import router as implementation_plans_router
+app.include_router(implementation_plans_router)
 from .plc_history import router as plc_history_router
 app.include_router(plc_history_router)
 from .io_checks import router as io_checks_router

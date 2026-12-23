@@ -70,7 +70,7 @@ class AssistantChecksTests(unittest.TestCase):
         self.assertIn("进料滑台", slide["where"])
         self.assertEqual((slide["targets"][0]["kind"], slide["targets"][0]["id"]), ("part", DESIGN_ID))
         self.assertEqual(slide["targets"][0]["part"], "slide")
-        self.assertFalse(any(r["title"] == "场景的来源装配不可用" for r in rows))
+        self.assertFalse(any(r["title"] == "工站引用的 3D 场景不可用" for r in rows))
 
     def source_assembly(self):
         spatial = layout()
@@ -91,9 +91,9 @@ class AssistantChecksTests(unittest.TestCase):
         source, spatial = self.source_assembly()
         self.sim.update(scene=dict(file="scene.glb", spatial=spatial), sceneInfo=dict(assemblyId=DESIGN_ID))
         rows = assistant_checks.review({SEQ_ID: self.seq}, {SIM_ID: self.sim}, {}, {DESIGN_ID: source})
-        paired = {r["targets"][0]["part"]: r for r in rows if "来源装配保存版对照仿真" in r["evidence"]}
+        paired = {r["targets"][0]["part"]: r for r in rows if "3D 场景保存版对照工站配置" in r["evidence"]}
         self.assertEqual(set(paired), {"flag", "fixed", "unbound", "eye"})
-        self.assertIn("MissingDrive 在此仿真中缺失", paired["flag"]["evidence"])
+        self.assertIn("MissingDrive 在此工站中缺失", paired["flag"]["evidence"])
         self.assertIn("与部件运动方式不匹配", paired["fixed"]["evidence"])
         self.assertIn("独立关节未绑定设备", paired["unbound"]["evidence"])
         self.assertIn("X_XExt”已有写入来源", paired["eye"]["evidence"])
@@ -105,20 +105,33 @@ class AssistantChecksTests(unittest.TestCase):
             self.assertEqual((part_target["kind"], part_target["id"]), ("part", DESIGN_ID))
             self.assertEqual((simulation_target["kind"], simulation_target["id"]), ("sim", SIM_ID))
 
+    def test_conveyor_segments_with_one_cause_share_a_finding(self):
+        source, spatial = self.source_assembly()
+        source["parts"] = [component(f"belt{i}", name=f"皮带段{i}", kind="conveyor", joint="fixed", moving="", device="")
+                           for i in range(1, 9)]
+        self.sim.update(scene=dict(file="scene.glb", spatial=spatial), sceneInfo=dict(assemblyId=DESIGN_ID))
+        rows = assistant_checks.review({SEQ_ID: self.seq}, {SIM_ID: self.sim}, {}, {DESIGN_ID: source})
+        belts = [r for r in rows if "输送机未绑定设备" in r["title"]]
+        self.assertEqual([r["title"] for r in belts], ["8 个输送机未绑定设备"])
+        self.assertIn("皮带段1 等 8 个部件", belts[0]["where"])
+        self.assertIn("皮带段8", belts[0]["evidence"])
+        self.assertEqual([t.get("part") for t in belts[0]["targets"]], [f"belt{i}" for i in range(1, 7)] + [None])
+        self.assertEqual(belts[0]["targets"][-1]["kind"], "sim")
+
     def test_glb_tag_is_sufficient_and_ambiguous_or_unmarked_source_is_ignored(self):
         source, spatial = self.source_assembly()
         self.sim.update(scene=dict(file="scene.glb"), sceneInfo=dict(assemblyId=DESIGN_ID))
         sequences, designs = {SEQ_ID: self.seq}, {DESIGN_ID: source}
         tag_only = assistant_checks.review(sequences, {SIM_ID: self.sim}, {}, designs)
-        self.assertTrue(any("来源装配保存版对照仿真" in row["evidence"] for row in tag_only))
+        self.assertTrue(any("3D 场景保存版对照工站配置" in row["evidence"] for row in tag_only))
         self.sim.update(scene=dict(file="scene.glb", spatial=spatial), sceneInfo=dict(assemblyId="e" * 12))
         conflict = assistant_checks.review(sequences, {SIM_ID: self.sim}, {}, designs)
-        self.assertTrue(any(r["title"] == "场景记录的来源装配不一致" for r in conflict))
-        self.assertFalse(any("来源装配保存版对照仿真" in row["evidence"] for row in conflict))
+        self.assertTrue(any(r["title"] == "工站的 3D 场景记录不一致" for r in conflict))
+        self.assertFalse(any("3D 场景保存版对照工站配置" in row["evidence"] for row in conflict))
 
         self.sim.update(name=source["name"], scene=dict(file="scene.glb"), sceneInfo={})
         no_reference = assistant_checks.review(sequences, {SIM_ID: self.sim}, {}, designs)
-        self.assertFalse(any("来源装配保存版对照仿真" in row["evidence"] for row in no_reference))
+        self.assertFalse(any("3D 场景保存版对照工站配置" in row["evidence"] for row in no_reference))
 
     def test_applied_scene_problems_are_not_repeated_in_the_source_assembly_comparison(self):
         source, spatial = self.source_assembly()
@@ -128,7 +141,7 @@ class AssistantChecksTests(unittest.TestCase):
         rows = assistant_checks.review({SEQ_ID: self.seq}, {SIM_ID: self.sim}, {}, {DESIGN_ID: source})
         self.assertEqual(sum("X_XExt”已有写入来源" in row["evidence"] for row in rows), 1)
         self.assertEqual(sum("MissingDrive" in row["evidence"] for row in rows), 1)
-        self.assertTrue(any("独立关节未绑定设备" in row["evidence"] and "来源装配保存版对照仿真" in row["evidence"] for row in rows))
+        self.assertTrue(any("独立关节未绑定设备" in row["evidence"] and "3D 场景保存版对照工站配置" in row["evidence"] for row in rows))
 
     def test_current_failed_report_links_to_the_step_and_lists_waiting_signals(self):
         report = self.ready_report()
@@ -172,8 +185,8 @@ class AssistantChecksTests(unittest.TestCase):
                                        config: dict(self.sim, name="无有效探头场景", scene=dict(spatial=invalid_scene))},
                                       {SIM_ID: self.ready_report()}, {DESIGN_ID: []})
         titles = {r["title"] for r in rows}
-        self.assertTrue({"步序保存数据无效", "仿真配置格式无效", "仿真引用的步序缺失",
-                         "装配保存数据无效", "当前报告有覆盖缺口"} <= titles)
+        self.assertTrue({"逻辑保存数据无效", "工站配置格式无效", "工站引用的逻辑缺失",
+                         "3D 场景保存数据无效", "当前报告有覆盖缺口"} <= titles)
         self.assertFalse(any(r["title"] == "最近仿真报告已过期" for r in rows))
         probe = next(r for r in rows if r["title"] == "3D 场景配置格式无效")
         self.assertIn("前进光电 缺少检测目标", probe["evidence"])

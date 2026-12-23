@@ -16,7 +16,7 @@ const variable = (name: string, dir: Variable['dir'], type: Variable['type'] = '
 const n = (target: string): StepAction => ({ qualifier: 'N', target, value: '' })
 function sequence(vars: Variable[], actions: StepAction[] = [], conditions: string[] = [], second: StepAction[] = []): Sequence {
   return normalize({
-    name: '测试步序', variables: vars, initial: 's1',
+    name: '测试逻辑', variables: vars, initial: 's1',
     steps: [{ id: 's1', no: 10, name: '启动', actions }, { id: 's2', no: 20, name: '回程', actions: second }],
     transitions: conditions.map((condition, i) => ({ id: 't' + (i + 1), from: i ? 's2' : 's1', to: i ? 's1' : 's2', condition })),
   })

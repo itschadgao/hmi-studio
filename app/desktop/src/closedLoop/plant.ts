@@ -46,7 +46,7 @@ function preparePlant(config: VSim, sequence: Sequence, allowPhysics: boolean) {
   function add(name: string, direction: PlantPort['direction'], unit: string, manual = false) {
     const key = keyOf(name), variable = variables.get(key)
     if (!variable || variable.dir !== (direction === 'command' ? 'output' : 'input'))
-      throw new Error('隔离闭环端口“' + name + '”须是步序' + (direction === 'command' ? '输出' : '输入'))
+      throw new Error('隔离闭环端口“' + name + '”须是逻辑' + (direction === 'command' ? '输出' : '输入'))
     if (variable.name.length > 96) throw new Error('隔离闭环端口名最长 96 字符')
     const old = catalog.get(key)
     if (unit && old?.unit && old.unit !== unit) throw new Error('端口“' + variable.name + '”绑定了多个不同单位')

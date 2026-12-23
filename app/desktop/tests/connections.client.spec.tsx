@@ -11,11 +11,11 @@ const io = '1'.repeat(24), seq = '2'.repeat(24), sim = '3'.repeat(24)
 const hub = () => ({ setBusy: vi.fn(), openLinked: vi.fn(), refreshKey: 1 } as unknown as Management)
 const graph = (confirmed = false) => ({
   workspaceId: wid, revision: '5'.repeat(24), issues: [], broken: [],
-  kinds: { io: 'IO 点', seq: '步序变量', sim: '仿真设备' },
+  kinds: { io: 'IO 点', seq: '逻辑变量', sim: '仿真设备' },
   nodes: [
     { id: io, owner: 'controller', name: '到位输入', scope: '主控 / 现场表', detail: 'DI · I0.0', kind: 'io', issues: [],
       uses: ['IO 打点 · 通过'], links: [{ id: seq, mode: confirmed ? 'manual' : 'suggestion', reason: '地址相同' }] },
-    { id: seq, owner: 'sequence', name: 'X_Ready', scope: '移载步序', detail: '输入 Bool · %I0.0', kind: 'seq', issues: [],
+    { id: seq, owner: 'sequence', name: 'X_Ready', scope: '移载逻辑', detail: '输入 Bool · %I0.0', kind: 'seq', issues: [],
       uses: ['转移 · 10 等待到位 → 20 复位'], links: [{ id: sim, mode: 'source', reason: '设备反馈 · extended' }] },
     { id: sim, owner: 'simulation', name: '移载缸', scope: '取放站', detail: '气缸', kind: 'sim',
       issues: ['缺少反馈'], uses: [], links: [] },
@@ -35,7 +35,7 @@ it('traces saved references, searches by usage and opens the owning engineering 
   click(/打开工站/)
   expect(management.openLinked).toHaveBeenCalledWith(wid, 'sim', 'simulation')
   click(/上一对象/)
-  click(/打开步序/)
+  click(/打开逻辑/)
   expect(management.openLinked).toHaveBeenCalledWith(wid, 'seq', 'sequence')
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: '等待到位' } })
   expect(within(screen.getByRole('group', { name: '工程对象' })).getAllByRole('button')).toHaveLength(1)

@@ -162,7 +162,7 @@ def create_router(catalog=None):
             vsim = vsim or frame.vsimId
             basis = {"source": "window", "observedAt": stamp, "dirty": frame.dirty, "selectedPartId": frame.selectedPartId}
         else:
-            raise HTTPException(404, "没有有效的场景编辑页快照。请在工站的「3D 场景」点「编辑场景」，或从 plc_list_assemblies 选择已保存装配。")
+            raise HTTPException(404, "没有有效的场景编辑页快照。请在工站的「搭建」点「编辑场景」，或从 plc_list_assemblies 选择已保存装配。")
         if part and not any(p.id == part for p in doc.parts):
             raise HTTPException(404, "装配中没有该部件，请按部件 id 查询")
         if part and offset:
@@ -192,7 +192,7 @@ def create_router(catalog=None):
         report = vsims.read_report(vid)
         linked = frame and frame.vsimId == vid
         if step and not any(s["id"] == step for s in (sequence or {}).get("steps", [])):
-            raise HTTPException(404, "关联步序中没有该步，请核对步 id")
+            raise HTTPException(404, "关联逻辑中没有该步，请核对步 id")
         if (not step and linked and frame.sequenceId == config["sequenceId"]
                 and any(s["id"] == frame.stepId for s in (sequence or {}).get("steps", []))):
             step = frame.stepId

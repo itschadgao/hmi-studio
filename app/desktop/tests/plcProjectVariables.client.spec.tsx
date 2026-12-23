@@ -86,7 +86,7 @@ function backend(overrides: Record<string, Point[]> = {}) {
 const sequencePage = () => <SequenceModule workspaceId="local" />
 async function openSimulation() {
   const rendered = render(sequencePage())
-  await screen.findByRole('list', { name: '步序图' })
+  await screen.findByRole('list', { name: '状态图' })
   fireEvent.click(screen.getByRole('tab', { name: '试运行' }))
   return { update: () => rendered.rerender(sequencePage()) }
 }
@@ -171,7 +171,7 @@ describe('step sequence project variables', () => {
     const done = { ...sequenceLink('Done', true, 'sequence'), variable: gate.variable }
     setLinks(gate, done)
     const { update } = await openSimulation()
-    expect(screen.getByText(/来源为本步序的输出/)).toBeTruthy()
+    expect(screen.getByText(/来源为本逻辑的输出/)).toBeTruthy()
     expect((screen.getByRole('button', { name: '单周期' }) as HTMLButtonElement).disabled).toBe(true)
     setLinks({ ...gate, target: { ...gate.target, name: 'PreviousGate', ref: 'previousgate' }, quality: 'missing' })
     update()

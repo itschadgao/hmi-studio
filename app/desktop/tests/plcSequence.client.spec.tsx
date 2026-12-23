@@ -41,30 +41,55 @@ function backend(licence: Record<string, unknown> = { valid: true, products: ['h
   return calls
 }
 
+/** A program opens on its overview; the step chart is one click away. */
+const openChart = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: '步序' }))
+  return screen.findByRole('list', { name: '步序图' })
+}
+
 describe('step sequence editor', () => {
-  it('switches between the chart and code that follows its edits', async () => {
+  it('opens on the overview, explains the selected step and leads to its editor', async () => {
     backend()
     render(<SequenceModule workspaceId="local" />)
-    await screen.findByRole('list', { name: '步序图' })
-    fireEvent.click(screen.getByRole('button', { name: 'SCL' }))
-    expect(screen.queryByRole('list', { name: '步序图' })).toBeNull()
+    const map = await screen.findByRole('list', { name: '状态图' })
+    expect(within(map).getAllByRole('button')).toHaveLength(fill.steps.length)
+    expect(within(map).getByRole('button', { name: /，初始步/, current: true })).toBeTruthy()
+    const second = [...fill.steps].sort((a, b) => a.no - b.no)[1]!
+    fireEvent.click(within(map).getByRole('button', { name: new RegExp(`^${second.no} `) }))
+    const panel = screen.getByRole('tabpanel')
+    for (const heading of ['做什么', '怎样进来', '怎样离开', '超时']) expect(within(panel).getByRole('heading', { name: heading })).toBeTruthy()
+    fireEvent.click(within(panel).getByRole('button', { name: '编辑这一步' }))
+    expect(within(screen.getByRole('list', { name: '步序图' })).getByRole('button', { name: new RegExp(`^${second.no} `), current: true })).toBeTruthy()
+  })
+
+  it('shows the program of the selected step below any page and follows its edits', async () => {
+    backend()
+    render(<SequenceModule workspaceId="local" />)
+    await openChart()
+    expect(screen.queryByRole('region', { name: '程序' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '程序' }))
     const code = screen.getByLabelText('SCL 代码')
-    expect(code.textContent).toContain('CASE #Step OF')
-    expect(code.querySelector('[data-focus]')!.textContent).toContain('10:')
+    expect(code.textContent).toMatch(/10: \/\//)
+    expect(code.textContent).not.toContain('CASE')
     const name = screen.getByRole('textbox', { name: /^说明/ })
     fireEvent.change(name, { target: { value: '等待新瓶' } })
     fireEvent.blur(name)
     await waitFor(() => expect(code.textContent).toMatch(/10: \/\/ .*等待新瓶/))
+    fireEvent.click(screen.getByRole('button', { name: '完整程序' }))
+    expect(code.textContent).toContain('CASE #Step OF')
+    expect(code.querySelector('[data-focus]')!.textContent).toContain('10:')
     fireEvent.click(screen.getByRole('button', { name: 'ST' }))
     expect(screen.getByLabelText('ST 代码').textContent).toContain('CASE Step OF')
-    fireEvent.click(screen.getByRole('button', { name: '流程图' }))
-    expect(screen.getByRole('list', { name: '步序图' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '总览' }))
+    expect(screen.getByLabelText('ST 代码')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '程序' }))
+    expect(screen.queryByLabelText('ST 代码')).toBeNull()
   })
 
   it('opens a sequence as a step chart with transitions and jumps', async () => {
     backend()
     render(<SequenceModule workspaceId="local" />)
-    const chart = await screen.findByRole('list', { name: '步序图' })
+    const chart = await openChart()
     const steps = [...chart.querySelectorAll('[data-row-key^="step:"]')]
     expect(steps.map(s => s.getAttribute('aria-label')?.slice(0, 2))).toEqual(['10', '20', '30', '40', '50', '60', '90'])
     expect(screen.getByText('无问题')).toBeTruthy()
@@ -79,7 +104,7 @@ describe('step sequence editor', () => {
   it('edits a condition, reports an undefined name and saves', async () => {
     const calls = backend()
     render(<SequenceModule workspaceId="local" />)
-    await screen.findByRole('list', { name: '步序图' })
+    await openChart()
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const condition = screen.getByRole('textbox', { name: '转移 1 条件' })
     fireEvent.change(condition, { target: { value: 'Start AND Ghost' } })
@@ -94,7 +119,7 @@ describe('step sequence editor', () => {
   it('renames a variable everywhere and adds variables from a point table', async () => {
     const calls = backend()
     render(<SequenceModule workspaceId="local" />)
-    await screen.findByRole('list', { name: '步序图' })
+    await openChart()
     fireEvent.click(screen.getByRole('tab', { name: '变量' }))
     const name = screen.getByRole('textbox', { name: '变量 2 名称' })
     fireEvent.change(name, { target: { value: 'BottleHere' } })
@@ -114,7 +139,7 @@ describe('step sequence editor', () => {
   it('simulates steps from the inspector and lights the active step', async () => {
     backend()
     render(<SequenceModule workspaceId="local" />)
-    const chart = await screen.findByRole('list', { name: '步序图' })
+    const chart = await openChart()
     fireEvent.click(screen.getByRole('tab', { name: '试运行' }))
     fireEvent.click(screen.getByRole('button', { name: '单周期' }))
     expect(within(chart).getByRole('button', { name: '10 等待来瓶，初始步，活动' }).dataset.active).toBe('true')
@@ -129,13 +154,13 @@ describe('step sequence editor', () => {
   it('exports SCL and refuses edits without the plc licence', async () => {
     const calls = backend({ valid: true, products: ['hmi'] })
     render(<SequenceModule workspaceId="local" />)
-    await screen.findByRole('list', { name: '步序图' })
+    await openChart()
     expect(await screen.findByText(/当前授权不含 IO 点表模块/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: '第 10 步添加动作' })).toBeNull()
     expect(screen.queryByRole('button', { name: '撤销' })).toBeNull()
     fireEvent.doubleClick(stepButton(screen.getByRole('list', { name: '步序图' }), 's1'))
     expect(screen.queryByRole('textbox', { name: '第 10 步名称' })).toBeNull()
-    expect((screen.getByRole('button', { name: '新建步序' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '新建逻辑' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: /导出/ }))
     expect(screen.getByLabelText('导出预览').textContent).toContain('CASE #Step OF')
     expect((screen.getByRole('button', { name: /保存文件/ }) as HTMLButtonElement).disabled).toBe(true)
@@ -145,7 +170,7 @@ describe('step sequence editor', () => {
   it('edits a step name where it is drawn, cancels Escape and moves the keyboard focus between rows', async () => {
     backend()
     render(<SequenceModule workspaceId="local" />)
-    const chart = await screen.findByRole('list', { name: '步序图' })
+    const chart = await openChart()
     const first = () => stepButton(chart, 's1')
     fireEvent.doubleClick(first())
     const textbox = () => within(chart).getByRole('textbox', { name: '第 10 步名称' })
@@ -164,7 +189,7 @@ describe('step sequence editor', () => {
   it('marks syntax and unknown names on input, stages a variable and undoes the entire condition edit', async () => {
     backend()
     render(<SequenceModule workspaceId="local" />)
-    const chart = await screen.findByRole('list', { name: '步序图' })
+    const chart = await openChart()
     const condition = () => within(chart).getByRole('button', { name: /^编辑第 10 步转移 1 条件/ })
     fireEvent.click(condition())
     const field = within(chart).getByRole('combobox', { name: '转移条件' })
@@ -202,7 +227,7 @@ describe('step sequence editor', () => {
   it('creates an output in an inline action, changes the qualifier and removes the chip', async () => {
     const calls = backend()
     render(<SequenceModule workspaceId="local" />)
-    const chart = await screen.findByRole('list', { name: '步序图' })
+    const chart = await openChart()
     fireEvent.click(within(chart).getByRole('button', { name: '第 10 步添加动作' }))
     const target = within(chart).getByRole('combobox', { name: '动作变量' })
     fireEvent.change(target, { target: { value: 'ValveOpen' } })
@@ -224,7 +249,7 @@ describe('step sequence editor', () => {
   it('splits the selected edge, inherits only N and confirms deletion with incoming transitions', async () => {
     backend()
     render(<SequenceModule workspaceId="local" />)
-    const chart = await screen.findByRole('list', { name: '步序图' })
+    const chart = await openChart()
     fireEvent.click(within(chart).getByRole('button', { name: '在第 20 步和第 30 步之间插入步' }))
     const name = within(chart).getByRole('textbox', { name: '第 21 步名称' })
     fireEvent.change(name, { target: { value: '检查气压' } })
@@ -248,7 +273,7 @@ describe('step sequence editor', () => {
   it('retains 100 undoable commits and auto-saves keyboard undo and redo', async () => {
     const calls = backend(undefined, blank)
     render(<SequenceModule workspaceId="local" />)
-    const chart = await screen.findByRole('list', { name: '步序图' })
+    const chart = await openChart()
     const step = () => stepButton(chart, blank.steps[0]!.id)
     const note = screen.getByRole('textbox', { name: '说明（导出到步序文本表）' })
     for (let i = 1; i <= 103; i++) {
@@ -265,7 +290,7 @@ describe('step sequence editor', () => {
   it('keeps keyboard focus in the editor when undo removes the focused transition', async () => {
     backend(undefined, blank)
     render(<SequenceModule workspaceId="local" />)
-    const chart = await screen.findByRole('list', { name: '步序图' })
+    const chart = await openChart()
     const step = () => stepButton(chart, blank.steps[0]!.id)
     fireEvent.keyDown(step(), { key: 'Enter' })
     const name = within(chart).getByRole('textbox', { name: '第 10 步名称' })
@@ -302,7 +327,7 @@ describe('step sequence editor', () => {
     expect(jumpRoutes(600, [jumps[0]!, { id: 't2', to: 's2', toNo: 20 }], id => rects.get(id)).map(route => route.labelY)).toEqual([315, 323])
     backend()
     render(<SequenceModule workspaceId="local" />)
-    const chart = await screen.findByRole('list', { name: '步序图' })
+    const chart = await openChart()
     const first = () => within(chart).getByRole('button', { name: /^编辑第 10 步转移 1 条件/ })
     fireEvent.keyDown(first(), { key: 'ArrowDown', altKey: true })
     expect(first().textContent).toBe('Start AND BottleIn AND NOT BottleOK')

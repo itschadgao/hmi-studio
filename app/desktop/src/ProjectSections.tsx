@@ -2,13 +2,11 @@ import { NativeSelect } from './ui-kit/NativeSelect.tsx'
 import { lazy, Suspense, useContext, useEffect, useState } from 'react'
 import type { Management } from './ProjectManagement.tsx'
 import { componentName, directoryPage, globalPage, plcSelection, projectCall, workspaceDirectory, type Customer, type Handoff, type ProjectFile, type ProjectPage } from './projectCatalog.ts'
-import { AlertDialog, KitButton } from './ui-kit/index.tsx'
-import { IconChevronRightOutlineRegular, IconSearchOutlineRegular } from './ui-primitives.ts'
+import { KitButton } from './ui-kit/index.tsx'
 import { usePlcLicence } from './plc/PlcModule.tsx'
 import { hasLine } from './projectTree.ts'
-import { deleteDesign, listDesigns, type DesignRow } from './plc/vsim/assembly/files.ts'
 import styles from './ProjectSections.module.css'
-import { CreateChoices, KindMark, ProjectInventory, GroupProjects } from './ProjectInventory.tsx'
+import { CreateChoices, ProjectInventory, GroupProjects, type ManagePage } from './ProjectInventory.tsx'
 import { NextSteps } from './NextSteps.tsx'
 import { useProjectToolsTheme } from './projectToolsTheme.ts'
 import { ProjectFiles } from './ProjectFiles.tsx'
@@ -24,6 +22,7 @@ const SignalAnalysis = lazy(() => import('./linkscope/SignalAnalysis.tsx'))
 const DataSources = lazy(() => import('./linkscope/DataSources.tsx'))
 const EngineeringAssistant = lazy(() => import('./EngineeringAssistant.tsx'))
 const DeviceRegistry = lazy(() => import('./DeviceRegistry.tsx'))
+const PlanPage = lazy(() => import('./plans/PlanPage.tsx').then(module => ({ default: module.PlanPage })))
 const Connections = lazy(() => import('./Connections.tsx'))
 const ProjectTools = lazy(async () => {
   await import('../pm-module/components/project-tools.css')
@@ -31,11 +30,11 @@ const ProjectTools = lazy(async () => {
 })
 
 export const sectionNames: Record<ProjectPage, string> = {
-  overview: '项目概览', assistant: '工程检查', devices: '设备台账', connections: '关联追溯', folders: '项目资料', rules: '规范中心', plc: 'PLC 资料', collaboration: '协作',
+  overview: '项目概览', plans: '实施方案', assistant: '工程检查', devices: '设备台账', connections: '关联追溯', folders: '项目资料', rules: '规范中心', plc: 'PLC 资料', collaboration: '协作',
   handoffs: '交接记录', health: '文件体检', snapshots: '项目快照',
   git: 'Git 版本管理', templates: '新建项目', group: '工作区项目', register: '登记已有项目',
   analysis: '文件分析', prompts: '提示词管理',
-  simulation: '工站', sources: '数据源', loop:'闭环联调', variables: '变量中心', trends: '信号分析',
+  simulation: '仿真', sources: '数据源', loop:'闭环联调', variables: '变量中心', trends: '信号分析',
 }
 
 /** Pages that share one navigation entry. The tab strip in the page header switches between them. */
@@ -47,6 +46,7 @@ export const pageGroup = (page: ProjectPage | null) =>
   Object.values(pageGroups).find(group => (group.pages as ProjectPage[]).includes(page === 'loop' ? 'variables' : page!))
 
 const glyphs = {
+  plans: 'M1.5 3h13v7h-13z M5.8 3v7 M10.2 3v7 M3 13h2.2 M6.9 13h2.2 M10.8 13H13',
   loop: 'M2 5h12l-3-3 M14 11H2l3 3 M14 5v3M2 11V8',
   variables: 'M2 3h12v10H2z M2 6h12M2 9.5h12M6 6v7',
   trends: 'M1 8h3l2-6 4 12 2-6h3',
@@ -155,113 +155,27 @@ function Handoffs({ project }: { project: Customer }) {
   </div>
 }
 
-function ProjectSimulation({ hub, workspaceId, refresh }: { hub: Management; workspaceId: string; refresh: number }) {
-  const [query, setQuery] = useState('')
-  const [designs, setDesigns] = useState<DesignRow[]>()
-  const [designError, setDesignError] = useState('')
-  const [designRefresh, setDesignRefresh] = useState(0)
-  const [toDelete, setToDelete] = useState<DesignRow | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
-  const [deleteMessage, setDeleteMessage] = useState('')
+/** The line of a project: its stations in order, and running them together. */
+function ProjectLine({ hub, workspaceId, refresh, actions }: { hub: Management; workspaceId: string; refresh: number; actions: HTMLElement | null }) {
   const locked = usePlcLicence()
   const { inventory } = hub
-  useEffect(() => {
-    const request = new AbortController()
-    setDesigns(undefined)
-    setDesignError('')
-    void listDesigns(workspaceId, request.signal).then(result => {
-      if (!request.signal.aborted) setDesigns(result.items)
-    }).catch(reason => {
-      if (!request.signal.aborted) setDesignError(reason instanceof Error ? reason.message : String(reason))
-    })
-    return () => request.abort()
-  }, [workspaceId, hub.refreshKey, hub.visit, refresh, designRefresh])
-
-  const remove = async () => {
-    if (!toDelete || deleting || locked || hub.busy) return
-    setToDelete(null)
-    setDeleting(true)
-    setDeleteMessage('')
-    setDeleteError('')
-    try {
-      await deleteDesign(toDelete, workspaceId)
-      setDesigns(list => list?.filter(item => item.id !== toDelete.id))
-      inventory.refresh()
-      setDeleteMessage(`已将「${toDelete.name}」移至回收目录。`)
-    } catch (reason) {
-      setDeleteError(reason instanceof Error ? reason.message : String(reason))
-    } finally {
-      setDeleting(false)
-      setDesignRefresh(value => value + 1)
-    }
-  }
-
-  const term = query.trim().toLocaleLowerCase()
-  const simulations = inventory.items.filter(item => item.kind === 'sim')
-  const visibleSimulations = simulations.filter(item => (item.name + ' ' + item.detail).toLocaleLowerCase().includes(term))
-  const visibleDesigns = designs?.filter(item => item.name.toLocaleLowerCase().includes(term))
-  const entry = (name: string, detail: string, open: () => void, assembly = false) => <button type="button"
-    className={styles.simEntry} aria-label={name} disabled={hub.busy || assembly && deleting} onClick={open}>
-    <KindMark kind={assembly ? 'design' : 'sim'} />
-    <span><strong>{name}</strong><small>{detail}</small></span>
-    <IconChevronRightOutlineRegular size={16} aria-hidden="true" />
-  </button>
-
   return <div className={styles.simulation}>
-    <div className={styles.simToolbar}>
-      <div className={styles.simSearch}>
-        <IconSearchOutlineRegular size={16} aria-hidden="true" />
-        <input type="search" aria-label="搜索工站与 3D 场景" placeholder="搜索工站与 3D 场景" value={query}
-          onChange={event => setQuery(event.target.value)} />
-      </div>
-      <div className={styles.simActions}>
-        {hasLine(inventory.items) && <KitButton className="desktop-button" disabled={hub.busy} onClick={()=>hub.openLine()}>产线仿真</KitButton>}
-        <KitButton className="desktop-button" disabled={hub.busy} onClick={() => hub.setPage('variables')}>变量中心</KitButton>
-      </div>
-    </div>
-    {locked && <p className={styles.muted} role="status">{locked}。可打开已有工站与 3D 场景。新建、保存和删除需要 IO 点表授权。</p>}
+    {locked && <p className={styles.muted} role="status">{locked}。可打开已有工站。新建、保存和删除需要 IO 点表授权。</p>}
     {(inventory.pending?.length ?? 0) > 0 && <div className={styles.simLegacy}>
       <span>{inventory.pending.length} 个旧版关联的仿真尚未导入当前项目。</span>
       <KitButton className="desktop-button" disabled={hub.busy} onClick={() => { hub.setPage('overview'); hub.setPicker({ kind: 'import', row: workspaceId }) }}>从本机导入</KitButton>
     </div>}
-    <div className={styles.simLists}>
-      <section aria-label="工站列表" className={styles.simGroup}>
-        <div className={styles.simGroupTitle}><h4>工站</h4>{!inventory.loading && !inventory.simulationError && <small>{simulations.length} 个</small>}</div>
-        {inventory.loading ? <p className={styles.muted} role="status">正在读取工站…</p>
-          : inventory.simulationError ? <p className={styles.error} role="alert">无法读取当前项目的工站。{inventory.simulationError}</p>
-          : visibleSimulations.length ? <ul>{visibleSimulations.map(item => <li key={item.id}>
-            {entry(item.name, item.detail, () => hub.onItem(item))}
-          </li>)}</ul>
-          : <p className={styles.muted}>{term ? '没有匹配的工站。' : '工站包含设备、3D 场景和步序。在左侧项目上点右键，选择「添加工程 → 工站」。'}</p>}
-      </section>
-      <section aria-label="3D 场景列表" className={styles.simGroup}>
-        <div className={styles.simGroupTitle}><h4>3D 场景</h4>{designs && <small>{designs.length} 个</small>}</div>
-        {deleteError && <p className={styles.error} role="alert">{deleteError}</p>}
-        {deleteMessage && <p className={styles.simDesignText} role="status">{deleteMessage}</p>}
-        {designError ? <p className={styles.error} role="alert">无法读取当前项目的 3D 场景。{designError}</p>
-          : !designs ? <p className={styles.muted} role="status">正在读取 3D 场景…</p>
-          : visibleDesigns?.length ? <ul>{visibleDesigns.map(item => {
-            const users = simulations.filter(sim => sim.parts?.design === item.id).map(sim => sim.name)
-            return <li className={styles.simDesignRow} key={item.id}>
-              {entry(item.name, users.length ? '用于 ' + users.join('、') : item.count + ' 个部件 · 未归入工站', () => hub.openLinked(workspaceId, 'part', item.id), true)}
-              <KitButton className={'desktop-button ' + styles.simRemove} aria-label={'删除场景 ' + item.name} title={users.length ? '工站正在使用此场景' : undefined}
-                disabled={hub.busy || !!locked || deleting || !!users.length} onClick={() => setToDelete(item)}>删除</KitButton>
-            </li>
-          })}</ul>
-          : <p className={styles.muted}>{term ? '没有匹配的 3D 场景。' : '当前项目暂无 3D 场景。'}</p>}
-      </section>
-    </div>
-    {toDelete && <AlertDialog open title="删除 3D 场景？" confirmLabel="删除场景"
-      onConfirm={() => { void remove() }} onOpenChange={open => { if (!open) setToDelete(null) }}>
-      <p className={styles.simDesignText}>「{toDelete.name}」将移至当前项目的回收目录，GLB 模型文件会保留。请确认删除此场景。</p>
-    </AlertDialog>}
-    <Suspense fallback={null}><LegacyReports workspaceId={workspaceId} refresh={refresh} /></Suspense>
+    <Suspense fallback={<p role="status">正在读取仿真…</p>}>
+      <LineStudio workspaceId={workspaceId} preferredId="" refresh={refresh} actions={actions}
+        openVariables={() => hub.setPage('variables')} openScene={id => hub.openLinked(workspaceId, 'probe', id)}
+        line={{ busy: hub.busy || !!locked, add: hub.addStation, open: id => hub.openLinked(workspaceId, 'sim', id), reordered: inventory.refresh }}
+        reports={<LegacyReports workspaceId={workspaceId} refresh={refresh} />} />
+    </Suspense>
   </div>
 }
 
-export function ProjectSection({ hub, page, counts }: {
-  hub: Management; page: ProjectPage; counts: [number | null, number | null]
+export function ProjectSection({ hub, page, counts, manage = [] }: {
+  hub: Management; page: ProjectPage; counts: [number | null, number | null]; manage?: readonly ManagePage[]
 }) {
   const theme = useProjectToolsTheme()
   const { project, row } = hub
@@ -269,8 +183,9 @@ export function ProjectSection({ hub, page, counts }: {
   const global = globalPage(page)
   const path = global ? '' : workspaceDirectory(row)
   const needsFolder = directoryPage(page)
-  const line=page==='simulation' && hub.lineTarget!=null
-  const title = line?'产线仿真':sectionNames[page]
+  const line = page === 'simulation'
+  const title = sectionNames[page]
+  const [actions, setActions] = useState<HTMLElement | null>(null)
   const group = pageGroup(page)
   const [inspection, inspect] = useState(0)
   const [category, setCategory] = useState<'blank' | 'support' | 'projects'>('projects')
@@ -292,8 +207,8 @@ export function ProjectSection({ hub, page, counts }: {
         {group.pages.map(item => <button type="button" key={item} aria-pressed={item === page || (page === 'loop' && item === 'variables')}
           disabled={hub.busy || hub.deviceEditing} onClick={() => { if (item !== page) hub.setPage(item) }}>{sectionNames[item]}</button>)}
       </div>}
-      {line && <KitButton className="desktop-button" onClick={()=>hub.setPage('simulation')}>返回工站</KitButton>}
-      {page==='variables' && hasLine(hub.inventory.items) && <KitButton className="desktop-button" onClick={()=>hub.openLine()}>产线仿真</KitButton>}
+      {line && <div className={styles.lineActions} ref={setActions} />}
+      {page==='variables' && hasLine(hub.inventory.items) && <KitButton className="desktop-button" onClick={() => hub.setPage('simulation')}>仿真</KitButton>}
       {needsFolder && path && <span className={styles.scope} title={path}>{path}</span>}
       {needsFolder && path && <KitButton className="desktop-button" disabled={hub.busy}
         onClick={() => hub.setPage(page === 'folders' ? 'analysis' : 'folders')}>
@@ -328,7 +243,7 @@ export function ProjectSection({ hub, page, counts }: {
             <KitButton className="desktop-button desktop-primary" disabled={hub.busy} onClick={() => hub.onSelect(row, null)}>启用画面与 PLC</KitButton>
         </div>}
         {hmi && row.available && <NextSteps key={row.id} hub={hub} workspaceId={row.id} />}
-        <ProjectInventory hub={hub} />
+        <ProjectInventory hub={hub} manage={hmi && row.available ? manage : []} />
         {hub.projectOnly && <ProjectProfile hub={hub} />}
         {latest?.sections?.['遗留问题'] && <button className={styles.latest} onClick={() => hub.setPage('handoffs')}>
           <strong>上次交接 · 遗留问题</strong><span>{latest.sections['遗留问题']}</span>
@@ -348,13 +263,13 @@ export function ProjectSection({ hub, page, counts }: {
         <SignalAnalysis key={row.id} workspaceId={row.id}/>
       </Suspense> : page === 'sources' ? hmi && row.available && <Suspense fallback={<p>正在读取项目数据源…</p>}>
         <DataSources key={row.id} workspaceId={row.id}/>
-      </Suspense> : line ? hmi && row.available && <Suspense fallback={<p>正在读取产线…</p>}>
-        <LineStudio key={row.id} preferredId={hub.lineTarget??''} workspaceId={row.id} refresh={inspection} openVariables={()=>hub.setPage('variables')} openScene={id=>hub.openLinked(row.id,'probe',id)}/>
-      </Suspense> : page === 'simulation' ? hmi && row.available && <ProjectSimulation key={row.id} hub={hub} workspaceId={row.id} refresh={inspection} />
+      </Suspense> : line ? hmi && row.available && <ProjectLine key={row.id} hub={hub} workspaceId={row.id} refresh={inspection} actions={actions} />
       : page === 'assistant' ? hmi && row.available && <Suspense fallback={<p>正在读取工程检查…</p>}>
         <EngineeringAssistant key={row.id} hub={{ ...hub, refreshKey: inspection }} workspaceId={row.id} />
       </Suspense> : page === 'devices' ? hmi && row.available && <Suspense fallback={<p>正在读取项目设备…</p>}>
         <DeviceRegistry key={row.id} hub={hub} workspaceId={row.id} />
+      </Suspense> : page === 'plans' ? hmi && row.available && <Suspense fallback={<p>正在读取实施方案…</p>}>
+        <PlanPage key={row.id} hub={hub} workspaceId={row.id} />
       </Suspense> : page === 'connections' ? hmi && row.available && <Suspense fallback={<p>正在读取工程关联…</p>}>
         <Connections key={row.id} hub={hub} workspaceId={row.id} />
       </Suspense> : needsFolder && !path ? <ChooseDirectory hub={hub} page={page} />

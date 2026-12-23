@@ -63,7 +63,7 @@ function attachStation(model: Model, signals: Slot[], periodMs: number) {
 
 export function createLineEngine(plan: Plan, models: Model[], initial: Values) {
   if (!plan.stations.length || plan.stations.length > maxStations || models.length !== plan.stations.length)
-    throw new Error(`产线需配置 1 至 ${maxStations} 个工站及其模型。`)
+    throw new Error(`联合运行需配置 1 至 ${maxStations} 个工站及其模型。`)
   const periodMs = plan.periodMs
   const stations = plan.stations.map((station, index) => attachStation(models[index]!, station.signals, periodMs))
   const countable = stations.filter(station => station.position)
@@ -337,13 +337,13 @@ export function createLineEngine(plan: Plan, models: Model[], initial: Values) {
       lineCycles++
       lineLastCycleMs = elapsed - (lineLastCompleted || origin || 0)
       lineLastCompleted = elapsed
-      record(`整线 · 完成第 ${lineCycles} 次循环，节拍 ${lineLastCycleMs} ms。`)
+      record(`联合运行 · 完成第 ${lineCycles} 次循环，节拍 ${lineLastCycleMs} ms。`)
     }
     return checkBreakpoint(before)
   }
 
   const timeMs = Date.now()
-  record('已启动产线仿真。')
+  record('已启动仿真。')
   for (const station of stations) {
     for (const { id, port } of station.feedback) values[id] = { q: 'good', value: station.current.feedback[port]!, timeMs }
     for (const issue of station.current.issues) record(station.name + ' · ' + issue)
@@ -377,7 +377,7 @@ export function createLineEngine(plan: Plan, models: Model[], initial: Values) {
           }
           break
         case 'step': {
-          if (!paused) throw new Error('请暂停产线后再单拍。')
+          if (!paused) throw new Error('请暂停仿真后再单拍。')
           const inputs = ready()
           if (inputs) {
             const hit = scan(inputs)

@@ -26,7 +26,7 @@ export default function SourceScene({ config, workspaceId, locked, openScene, on
   const plan = useMemo(() => active && config.scene.file && drivePlan(config,active),[active,config])
   if (!config.scene.file || !config.scene.bindings.length) return <div className={styles.blank}>
     <strong>先为仿真绑定运动部件</strong>
-    <p>在「3D」导入已搭建的场景，选择设备和节点并保存配置。</p>
+    <p>在「3D」导入已搭建的场景，选择设备和节点。</p>
     <KitButton className="desktop-button" onClick={openScene}>打开 3D</KitButton>
   </div>
   if (!active || !plan) return <div className={styles.blank}>
@@ -98,7 +98,7 @@ function Drive({feed, source, config, plan, profile, locked, onSources}:{
       }}>{frozen?'继续跟随':'冻结显示'}</KitButton>}
     </div>
     {error && <p className={styles.alert} role="alert">{error}</p>}
-    {plan.stale && <p className={styles.alert}>装配、设备或可用点位已变化，请重新核对后保存映射。</p>}
+    {plan.stale && <p className={styles.alert}>3D 场景、设备或可用点位已变化，请重新核对后保存映射。</p>}
     {!frames.length && <p className={styles.alert}>暂无采样。请检查变量来源、重新配对或打开已存片段。</p>}
     <div className={styles.workbench}>
       <div className={styles.left}>
@@ -119,7 +119,7 @@ function Drive({feed, source, config, plan, profile, locked, onSources}:{
           </div>
         </div>
         {feed.playback ? <Playback {...feed.playback}/> : !follow && frames.length>0 && <DriveTimeline frames={frames} index={index} onIndex={seek}/>}
-        <small>按帧查看已绑定的部件。未映射的设备保持初始姿态。离线步序、刚体和故障注入均不参与。</small>
+        <small>按帧查看已绑定的部件。未映射的设备保持初始姿态。离线逻辑、刚体和故障注入均不参与。</small>
       </div>
       <aside className={styles.right} aria-label="信号映射与对照">
         <div className={styles.actions}>

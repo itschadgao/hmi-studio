@@ -203,6 +203,8 @@ class ProjectVariableTests(unittest.TestCase):
             variable(source='sequence', targets=bind('Seconds')),
             variable(REAL, '浮点', 'real', targets=bind('InputLimit')),
             variable(targets=bind('传感器')),
+            variable(source='station', targets=bind('Counter', 'Seconds')),
+            variable(source='station', targets=bind('传感器')),
         ):
             self.post(state['revision'], [item], status=422)
         self.post(state['revision'], [variable(targets=bind('DriveValue')),
@@ -214,6 +216,9 @@ class ProjectVariableTests(unittest.TestCase):
         ])
         self.assertFalse(output['warnings'])
         self.assertEqual(len(output['variables'][0]['targets']), 3)
+        station = self.post(output['revision'], [variable(source='station', targets=bind('Setpoint'))])
+        self.assertEqual(station['variables'][0]['source'], 'station')
+        self.assertEqual(self.get()['variables'], station['variables'])
         self.assertEqual({file: file.read_bytes() for file in before}, before)
 
     def test_stale_bindings_can_be_retained_reconfirmed_or_removed(self):

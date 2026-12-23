@@ -68,9 +68,9 @@ function startClock(){
   const python=process.env.HMI_STUDIO_PYTHON||join(home,'.venv','Scripts','python.exe')
   clock=spawn(python,['-I','-B','-S','-u',join(home,'backend','closed_loop_clock.py'),String(plan.periodMs)],
     {windowsHide:true,stdio:['ignore','pipe','ignore']})
-  clock.once('error',()=>end('产线仿真时钟启动失败。'))
-  clock.once('exit',()=>end('产线仿真时钟退出。'))
-  clock.stdout.on('error',()=>end('产线仿真时钟中断。'))
+  clock.once('error',()=>end('仿真时钟启动失败。'))
+  clock.once('exit',()=>end('仿真时钟退出。'))
+  clock.stdout.on('error',()=>end('仿真时钟中断。'))
   clock.stdout.on('data',data=>{try{pulse(data)}catch(e){end(e.message)}})
 }
 function receive({op,id,changes,serial,control}){

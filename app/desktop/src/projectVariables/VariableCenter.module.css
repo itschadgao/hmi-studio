@@ -48,6 +48,7 @@
 .status {display:inline-flex;align-items:center;gap:5px;color:var(--dim);font-size:var(--studio-text-footnote);}
 .status:before {content:"";width:7px;height:7px;background:#d99412;border-radius:50%;}
 .status[data-ok=true]:before {background:#239c69;}
+.status[data-kept=true]:before {background:var(--dim);}
 .trace svg {display:block;width:100%;height:54px;color:var(--accent);}
 .inspector h4 {margin-top:6px;border-top:1px solid var(--line);padding-top:11px;font-size:inherit;font-weight:600;}
 .inspector .filters input:not([type=checkbox]) {width:0;flex-basis:80px;}

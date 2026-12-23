@@ -167,7 +167,9 @@ export interface RunStatus extends Keyframe {
 }
 export interface Coverage { steps: string[]; transitions: string[]; missedSteps: string[]; missedTransitions: string[] }
 export interface RunResult {
-  status: RunStatus; trace: Trace; initialValues: Values; cycleTimes: number[]; coverage: Coverage; collided?: boolean; quality?: QualityReport
+  status: RunStatus; trace: Trace; initialValues: Values; cycleTimes: number[]; coverage: Coverage; collided?: boolean
+  /** The program has rules but no transitions: it is judged by its whole run, not by cycles. */
+  continuous?: boolean; quality?: QualityReport
 }
 
 export const deviceNames: Record<DeviceKind, string> = {
@@ -175,7 +177,7 @@ export const deviceNames: Record<DeviceKind, string> = {
   signal: '外部信号', sensor: '虚拟传感器', doser: '计量 / 灌装阀', labeler: '贴标头',
 }
 export const issueNames: Record<IssueKind, string> = {
-  parameter: '参数不合理', reference: '引用错误', expression: '表达式错误', sequence: '步序检查', input_missing: '输入无来源',
+  parameter: '参数不合理', reference: '引用错误', expression: '表达式错误', sequence: '逻辑检查', input_missing: '输入无来源',
   deadlock: '死锁', timeout: '步超时', output_conflict: '输出冲突', interlock: '互锁违反', axis_limit: '轴目标超限', collision: '干涉',
   quality: '质量超差', false_reject: '误剔除', spill: '灌装溢料', sync: '追剪失步', label_miss: '空出标',
 }

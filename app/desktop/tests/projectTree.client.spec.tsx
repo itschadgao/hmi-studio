@@ -61,7 +61,7 @@ it('shows the selected SMART language on the project home and keeps the PLC fold
 const items: Item[] = [
   { id: '1', kind: 'hmi', name: '操作屏', detail: 'MCGS', location: '画面编辑器' },
   { id: '1', kind: 'plc', name: '主控', detail: '博途', location: 'PLC 编辑器' },
-  { id: '2', kind: 'sim', name: '取放', detail: '步序', location: '项目目录' },
+  { id: '2', kind: 'sim', name: '取放', detail: '逻辑', location: '项目目录' },
   ...sourceItems(active, ['app', 'scripts']),
 ]
 
@@ -121,15 +121,21 @@ it('shows motion and simulation pages once the project has such files', async ()
     onOpen={() => {}} onDelete={() => {}} onRename={() => {}} onRevealProject={() => {}} onClone={() => {}} />
   </ProjectContext.Provider>
   const view = render(projectHome('overview'))
-  expect(screen.queryByRole('button', { name: '运动与仿真' })).toBeNull()
+  const manage = async () => {
+    fireEvent.click(screen.getByRole('button', { name: '管理工程' }))
+    await screen.findByRole('menu')
+    return screen.getAllByRole('menuitem').map(item => item.textContent)
+  }
+  const close = () => fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+  expect(await manage()).toEqual(['画面工程'])
+  close()
   hub.inventory = { ...hub.inventory, items: [{ kind: 'sim', id: 's', name: '检测台', detail: '', location: '' }] }
   view.rerender(projectHome('overview'))
-  expect(within(screen.getByRole('navigation', { name: '工作区内容' })).getByRole('button', { name: /^工站/ })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: '运动规划' })).toBeNull()
+  expect(await manage()).toEqual(['画面工程', '仿真'])
+  close()
   hub.inventory = { ...hub.inventory, items: [{ kind: 'motion', id: 'm', name: '取放', detail: '', location: '' }] }
   view.rerender(projectHome('overview'))
-  expect(within(screen.getByRole('navigation', { name: '工作区内容' })).queryByRole('button', { name: /^工站/ })).toBeNull()
-  const projectTools = within(screen.getByRole('list', { name: '运动与仿真' }))
-  fireEvent.click(projectTools.getByRole('button', { name: '运动规划' }))
+  expect(await manage()).toEqual(['画面工程', '运动规划'])
+  fireEvent.click(screen.getByRole('menuitem', { name: '运动规划' }))
   expect(hub.openMotion).toHaveBeenCalledOnce()
 })

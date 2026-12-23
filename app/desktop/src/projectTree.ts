@@ -35,27 +35,32 @@ export function canAddEngineering(row: ProjectRow) {
 }
 export const itemTypes = {
   hmi: 'HMI 工程', plc: 'PLC 工程', software: '软件工程', sim: '工站', design: '3D 场景',
-  pid: 'PID 调参', timing: '时序图', sequence: '步序', cam: '凸轮曲线', motion: '运动规划', script: '脚本工程', docs: '项目文档',
+  pid: 'PID 调参', timing: '时序图', sequence: '逻辑', cam: '凸轮曲线', motion: '运动规划', script: '脚本工程', docs: '项目文档',
 }
 export type ItemKind = keyof typeof itemTypes
 export type Item = { kind: ItemKind; id: string; name: string; detail: string; location: string; directory?: string; missing?: boolean
   /** The step sequence and 3D scene a station is made of. */
   parts?: { sequence: string; design: string } }
 
-/** The rows under a project. The scene and steps of a station open with it, so only unused ones are listed, apart from the rest.
- * Without a station everything stays in one list. */
+const toolKinds: readonly ItemKind[] = ['pid', 'cam', 'timing', 'motion']
+/** The groups under a project: screens, PLC projects, stations in processing order, other projects, and calculation files.
+ * The scene and steps of a station open with it, so only unused ones are listed, apart from the rest.
+ * Without a station they stay with the other projects. */
 export function stationTree(items: readonly Item[]) {
-  if (!items.some(item => item.kind === 'sim')) return { nodes: [...items], loose: [] as Item[] }
-  const nodes = items.filter(item => item.kind !== 'design' && item.kind !== 'sequence')
-  return { nodes, loose: items.filter(item => !nodes.includes(item) && !ownerOf(items, item)) }
+  const stations = items.filter(item => item.kind === 'sim'), tools = items.filter(item => toolKinds.includes(item.kind))
+  const part = (item: Item) => !!stations.length && (item.kind === 'design' || item.kind === 'sequence')
+  const hmi = items.filter(item => item.kind === 'hmi'), plc = items.filter(item => item.kind === 'plc')
+  const grouped = new Set([...hmi, ...plc, ...stations, ...tools])
+  return { hmi, plc, stations, tools, nodes: items.filter(item => !grouped.has(item) && !part(item)),
+    loose: items.filter(item => part(item) && !ownerOf(items, item)) }
 }
 /** The station a scene or sequence belongs to. */
 export const ownerOf = (items: readonly Item[], part: Pick<Item, 'kind' | 'id'>) => items.find(item =>
   part.kind === 'design' ? item.parts?.design === part.id : part.kind === 'sequence' && item.parts?.sequence === part.id)
 /** The first station that runs a sequence. Its page shows the steps. */
 export const stationOf = (items: readonly Item[], sequenceId: string) => items.find(item => item.kind === 'sim' && !item.missing && item.parts?.sequence === sequenceId)
-/** A line connects stations, so it only means something from the second one on. */
-export const hasLine = (items: readonly Item[]) => items.filter(item => item.kind === 'sim').length > 1
+/** Every station belongs to the line of its project. */
+export const hasLine = (items: readonly Item[]) => items.some(item => item.kind === 'sim')
 export type CreateKind = 'hmi' | 'plc' | 'import'
 export type AddKind = CreateKind | EngineeringKind
 export type TreeAction = { kind: 'hmi' | 'plc'; id?: string; workspace: string; create?: CreateKind }
@@ -145,7 +150,7 @@ export async function deleteItem(row: ProjectRow, item: Item) {
     forgetRecentProject(row.id, item.id)
   } else if (item.kind === 'design') {
     const design = (await listDesigns(row.id)).items.find(candidate => candidate.id === item.id)
-    if (!design) throw new Error('装配已不存在，请刷新后核对。')
+    if (!design) throw new Error('3D 场景已不存在，请刷新后核对。')
     await deleteDesign(design, row.id)
   } else if (Object.hasOwn(itemApis, item.kind)) await itemApis[item.kind as keyof typeof itemApis](row.id).remove(item.id)
   else throw new Error('此项不能在这里删除。')
@@ -184,6 +189,7 @@ export function useInventory(row: ProjectRow | undefined, only: boolean, version
     const items: Item[] = []
     const pending: string[] = []
     let simulationError = ''
+    let stationOrder: string[] = []
     const root = workspaceDirectory(row)
     const list: Promise<void>[] = []
     const read = (fn: () => Promise<void>) => list.push(fn().catch(reason => { errors.push(String(reason)) }))
@@ -208,7 +214,7 @@ export function useInventory(row: ProjectRow | undefined, only: boolean, version
         for (const p of (await createTimingApi(row.id).list()).timings) include('timing', p, p.mechanisms + ' 个机构 · ' + p.actions + ' 个动作')
       })
       read(async () => {
-        for (const p of (await createSequenceApi(row.id).list()).sequences) include('sequence', p, p.steps + ' 步 · ' + p.transitions + ' 个转移')
+        for (const p of (await createSequenceApi(row.id).list()).sequences) include('sequence', p, (p.rules ? p.rules + ' 条常驻逻辑 · ' : '') + p.steps + ' 步 · ' + p.transitions + ' 个转移')
       })
       read(async () => {
         for (const p of (await createCamApi(row.id).list()).cams) include('cam', p, p.segments + ' 段 · ' + p.rpm + ' rpm')
@@ -220,12 +226,13 @@ export function useInventory(row: ProjectRow | undefined, only: boolean, version
         for (const p of (await listDesigns(row.id)).items) include('design', p, p.count + ' 个部件')
       })
       read(async () => {
-        const { vsims } = await createVSimApi(row.id).list().catch(reason => {
+        const { vsims, order = [] } = await createVSimApi(row.id).list().catch(reason => {
           simulationError = reason instanceof Error ? reason.message : String(reason)
           throw reason
         })
+        stationOrder = order
         for (const s of vsims) items.push({
-          kind: 'sim', id: s.id, name: s.name, detail: (s.sequenceName || '未关联步序') + (s.hasScene ? ' · 有 3D 场景' : ' · 未选 3D 场景'),
+          kind: 'sim', id: s.id, name: s.name, detail: (s.sequenceName || '未关联逻辑') + (s.hasScene ? ' · 有 3D 场景' : ' · 未选 3D 场景'),
           location: row.id === 'local' ? '本机项目' : '项目目录',
           parts: { sequence: s.sequenceId, design: s.assemblyId ?? '' },
         })
@@ -242,6 +249,7 @@ export function useInventory(row: ProjectRow | undefined, only: boolean, version
     void Promise.all(list).then(() => {
       const order = Object.keys(itemTypes)
       if (live) setResult({ key, items: items.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) ||
+        (a.kind === 'sim' ? stationOrder.indexOf(a.id) - stationOrder.indexOf(b.id) : 0) ||
         a.name.localeCompare(b.name, 'zh-CN')), errors, pending, simulationError })
     })
     return () => { live = false }

@@ -1,0 +1,43 @@
+.plan-print { display: none; }
+@page { size: A4 landscape; margin: 12mm 13mm 14mm; @bottom-right { content: counter(page) " / " counter(pages); font: 9pt "Microsoft YaHei UI", sans-serif; color: #6b7078; } }
+@media print {
+  html, body, #app { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body > *:not(.plan-print) { display: none !important; }
+  .plan-print { display: block; padding-right: 1px; color-scheme: light; color: #1c1e21; font: 10.5pt/1.5 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    --map-ink: #1c1e21; --map-muted: #6b7078; --map-line: #aeb4bd; --map-belt: #e7e9ed; --map-card: #fff; --map-accent: #0064d2; --map-soft: #dfecfb;
+    --map-part: #f3c9a5; --map-part-ink: #5b2d08; }
+  .plan-print h1 { margin: 2px 0 4px; font-size: 24pt; line-height: 1.2; }
+  .plan-print h2 { margin: 0 0 8px; font-size: 14pt; break-after: avoid; }
+  .plan-print small { display: block; color: #5b616a; font-size: 9pt; }
+  .plan-print p { margin: 0; }
+  .plan-print code { font: 8.5pt Consolas, monospace; overflow-wrap: anywhere; }
+  .plan-print section { margin-bottom: 18px; }
+  .plan-print svg { display: block; width: 100%; height: auto; }
+  .plan-print b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #0064d2; color: #fff; font-size: 9pt; font-weight: 600; }
+  .plan-cover { break-after: page; }
+  .plan-cover header { display: flex; justify-content: space-between; gap: 24px; margin-bottom: 14px; }
+  .plan-stamp { flex: none; align-self: start; padding: 8px 14px; border: 1.5px solid #9a5b00; border-radius: 8px; color: #7d4513; text-align: right; }
+  .plan-stamp[data-status=confirmed] { border-color: #1f7a52; color: #17603f; }
+  .plan-stamp strong, .plan-stamp span { display: block; }
+  .plan-stamp span { font-size: 9pt; }
+  .plan-cover dl { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 18px; }
+  .plan-cover dt { color: #5b616a; font-size: 9pt; }
+  .plan-cover dd { margin: 0; font-weight: 600; }
+  .plan-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+  .plan-strip li { display: grid; grid-template-columns: 24px 1fr; gap: 0 6px; padding: 8px 10px; border: 1px solid #d4d6db; border-radius: 8px; break-inside: avoid; }
+  .plan-strip small { grid-column: 2; }
+  .plan-beats article { margin-bottom: 14px; padding: 12px 14px; border: 1px solid #d4d6db; border-radius: 10px; break-inside: avoid; }
+  .plan-beats h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 12pt; }
+  .plan-beats svg { max-width: 190mm; margin: 0 auto 8px; }
+  .plan-aspects { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .plan-aspects > div { padding-top: 6px; border-top: 2px solid #0064d2; }
+  .plan-aspects > div[data-aspect=fault] { border-top-color: #c4483a; }
+  .plan-extra { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px !important; color: #5b616a; font-size: 9pt; }
+  .plan-print table { width: 100%; border-collapse: collapse; }
+  .plan-print th, .plan-print td { padding: 6px 8px; border-bottom: 1px solid #d4d6db; text-align: left; vertical-align: top; }
+  .plan-print th { color: #5b616a; font-size: 9pt; font-weight: 500; }
+  .plan-print tr { break-inside: avoid; }
+  .plan-sign { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; break-inside: avoid; }
+  .plan-sign div { padding-top: 34px; border-bottom: 1px solid #1c1e21; color: #5b616a; font-size: 9pt; }
+}

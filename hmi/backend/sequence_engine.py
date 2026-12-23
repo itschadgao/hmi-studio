@@ -120,6 +120,24 @@ def label(step: dict | None) -> str:
     return f"{step['no']} {step.get('name', '')}".strip() if step else "?"
 
 
+def spoken(variable: dict | None, name: str) -> str:
+    """What engineers call a variable: its comment, or its name when there is none."""
+    return ((variable or {}).get("comment", "").strip() or (variable or {}).get("name") or name)
+
+
+def conditions(seq: dict) -> list[tuple[str, str, str]]:
+    """(rule id, 'on' or 'off', expression) of every condition the always-on rules use."""
+    return [(r["id"], key, r.get(key, "")) for r in seq.get("rules", []) for key in ("on", "off")
+            if r.get(key, "").strip() and (key == "on" or r["mode"] in ("latch", "count"))]
+
+
+def logic_only(seq: dict) -> bool:
+    """Only always-on rules: the chart is one bare step."""
+    steps = seq.get("steps", [])
+    return bool(seq.get("rules")) and len(steps) == 1 and not seq.get("transitions") and \
+        not steps[0].get("actions") and not steps[0].get("timeout")
+
+
 def check(seq: dict) -> dict:
     issues: list[dict] = []
 
@@ -213,6 +231,59 @@ def check(seq: dict) -> dict:
             name = variables[key]["name"]
             add("warn", "latched", f"“{name}”置位后没有任何步复位它（只有 Reset 会复位）", "variable", name)
 
+    writers: dict[str, int] = {}
+    for i, r in enumerate(seq.get("rules", []), 1):
+        output = r.get("output", "")
+        key = output.lower()
+        v = variables.get(key)
+        what = f"常驻逻辑第 {i} 条「{spoken(v, output or '未选输出')}」"
+
+        def report(level: str, kind: str, text: str, rid=r["id"]) -> None:
+            add(level, kind, text, "rule", rid)
+
+        if not v:
+            report("error", "target", f"{what}的输出“{output}”未定义" if output else f"{what}没有选择输出")
+        elif v["dir"] == "input":
+            report("error", "target", f"{what}不能写输入变量“{v['name']}”")
+        elif v["type"] != "Bool":
+            report("error", "target", f"{what}只能写 Bool 变量，“{v['name']}”是 {v['type']}")
+        else:
+            step = next((s for s in seq.get("steps", []) if any(a.get("target", "").lower() == key for a in s.get("actions", []))), None)
+            tail = "写入，后执行的会覆盖前面的。请只留一处"
+            if key in writers:
+                report("error", "conflict", f"重复写输出：「{spoken(v, v['name'])}」同时由常驻逻辑第 {writers[key]} 条和第 {i} 条{tail}")
+            else:
+                writers[key] = i
+            if step:
+                report("error", "conflict", f"重复写输出：「{spoken(v, v['name'])}」同时由常驻逻辑第 {i} 条和步 {label(step)} {tail}")
+
+        def condition(field: str, name: str) -> None:
+            source = r.get(field, "")
+            if not source.strip():
+                return
+            try:
+                _expression_type(source, variables)
+                timed = "steptime" in (x.lower() for x in identifiers(source))
+            except SyntaxError:
+                timed = False
+            if timed:
+                report("error", "unknown", f"{what}的{name}不能用 StepTime，它只表示当前步的时间。请改用延时方式")
+            else:
+                check_expression(source, f"{what}的{name}", "rule", r["id"], "boolean")
+
+        if not r.get("on", "").strip():
+            report("error", "syntax", f"{what}没有填写接通条件")
+        condition("on", "接通条件")
+        if r["mode"] in ("latch", "count"):
+            name = "断开条件" if r["mode"] == "latch" else "清零条件"
+            if not r.get("off", "").strip():
+                report("warn", "latched", f"{what}没有{name}，接通后只有 Reset 会断开")
+            condition("off", name)
+        if r["mode"] == "delay" and r.get("time", 0) <= 0:
+            report("error", "missing", f"{what}的延时须大于 0")
+        if r["mode"] == "count" and r.get("limit", 0) < 1:
+            report("error", "missing", f"{what}的计数次数须不小于 1")
+
     reachable: set[str] = set()
     stack = [initial] if initial in steps else []
     while stack:
@@ -225,7 +296,7 @@ def check(seq: dict) -> dict:
         if initial in steps and s["id"] not in reachable:
             add("warn", "unreachable", f"{label(s)} 从初始步到达不了", "step", s["id"])
         outs = [t for t in transitions if t["from"] == s["id"]]
-        if not outs:
+        if not outs and not logic_only(seq):
             add("warn", "deadend", f"{label(s)} 没有出口，到这一步后会一直停住", "step", s["id"])
         first = next((i for i, t in enumerate(outs) if t["id"] in always), None)
         if first is not None:

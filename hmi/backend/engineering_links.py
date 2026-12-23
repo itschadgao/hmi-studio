@@ -21,8 +21,8 @@ router = APIRouter(prefix="/api/plc/connections")
 _lock = Lock()
 SHORT = re.compile("[a-f0-9]{12}")
 KEY = Annotated[str, Field(pattern="^[a-f0-9]{24}$")]
-KINDS = {"io": "IO 点", "hmi": "画面变量", "seq": "步序变量", "equipment": "PLC 设备",
-         "sim": "仿真设备", "probe": "空间探头", "part": "装配部件", "servo": "伺服选型", "axis": "规划轴"}
+KINDS = {"io": "IO 点", "hmi": "画面变量", "seq": "逻辑变量", "equipment": "PLC 设备",
+         "sim": "工站设备", "probe": "空间探头", "part": "场景部件", "servo": "伺服选型", "axis": "规划轴"}
 MODELS = {"servo": "伺服电机", "inverter": "变频器", "cylinder": "气缸", "motor": "异步电机", "slide": "直线模组",
           "gripper": "夹爪", "turntable": "分度盘", "conveyor": "输送带", "sensor": "传感器", "laser": "激光测距",
           "encoder": "编码器", "plc": "PLC", "box": "长方体", "round": "圆柱体", "profile": "型材", "custom": "自制模型",
@@ -267,6 +267,12 @@ class Graph:
         for t in doc.transitions:
             for name in sequence_engine.identifiers(t.condition):
                 refs[name.lower()].append("转移 · "+steps.get(t.from_, t.from_)+" → "+steps.get(t.to, t.to))
+        for i, rule in enumerate(doc.rules, 1):
+            refs[rule.output.lower()].append(f"常驻逻辑 · 第 {i} 条输出")
+        order = {rule.id: i for i, rule in enumerate(doc.rules, 1)}
+        for rid, field, text in sequence_engine.conditions(data):
+            for name in sequence_engine.identifiers(text):
+                refs[name.lower()].append(f"常驻逻辑 · 第 {order[rid]} 条{'接通' if field == 'on' else '断开'}条件")
         for v in doc.variables:
             direction = {"input":"输入", "output":"输出", "static":"内部"}[v.dir]
             item = self.add("seq", sid, v.name.lower(), v.name, doc.name,
@@ -284,14 +290,14 @@ class Graph:
                             model=p.kind, device=p.device, signature=[p.device, p.source, p.probe.model_dump() if p.probe else None])
             parts[p.id] = item
             if p.device:
-                item["uses"].append("装配中指定设备 · "+p.device)
+                item["uses"].append("场景中指定设备 · "+p.device)
             if p.probe:
-                item["uses"].append("装配检测 · "+" / ".join(filter(None, [p.probe.kind, p.probe.input, p.probe.analog])))
+                item["uses"].append("场景检测 · "+" / ".join(filter(None, [p.probe.kind, p.probe.input, p.probe.analog])))
         for p in doc.parts:
             if p.source in parts:
-                self.connect(parts[p.id], parts[p.source], "装配传动")
+                self.connect(parts[p.id], parts[p.source], "场景传动")
             if p.parent in parts:
-                self.connect(parts[p.id], parts[p.parent], "装配安装")
+                self.connect(parts[p.id], parts[p.parent], "场景安装")
 
     def servo(self, data):
         study = sizings.Sizing.model_validate(data)
@@ -324,14 +330,14 @@ class Graph:
         origin = pm_link.assembly_id(data)
         parts = self.designs.get(origin, {})
         if origin and origin not in self.designs:
-            self.warn(doc.name+" 的来源装配不可用 · "+origin, "sim", vid)
+            self.warn(doc.name+" 引用的 3D 场景不可用 · "+origin, "sim", vid)
 
         def port(item, name, field, direction):
             key = digest("seq", sid, name.strip().lower())
             if key in self.nodes:
                 self.connect(item, self.nodes[key], direction+" · "+field)
             else:
-                item["issues"].append(f"{field} 找不到步序变量 {name}")
+                item["issues"].append(f"{field} 找不到逻辑变量 {name}")
 
         replaced = {name.lower() for probe in (scene.spatial.probes if scene.spatial else []) if probe.replace
                     for name in (probe.input, probe.analog) if name}
@@ -357,13 +363,13 @@ class Graph:
                 if name:
                     port(node, name, field, "探头反馈" + ("（替代）" if p.replace else ""))
             if p.id in parts:
-                self.connect(node, parts[p.id], "来源装配 · 保存版")
+                self.connect(node, parts[p.id], "3D 场景 · 保存版")
             if p.target in parts:
-                self.connect(node, parts[p.target], "检测目标 · 来源装配")
+                self.connect(node, parts[p.target], "检测目标 · 3D 场景")
         for part in parts.values():
             device = part.get("device")
             if device in devices:
-                self.connect(part, devices[device], "来源装配指定设备 · 保存版")
+                self.connect(part, devices[device], "3D 场景指定设备 · 保存版")
             elif device:
                 part["issues"].append(doc.name+" 中没有指定设备 "+device)
         self.check_simulation(doc, vid, sid, devices, probes)

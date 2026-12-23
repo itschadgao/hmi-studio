@@ -35,6 +35,6 @@ export function validateLine(plan:Plan,models:Model[],variables:Pick<Variable,'i
     const missing=[...lookup.values()].filter(p=>p.direction==='command').map(p=>p.port)
     if(missing.length||!assigned.size)throw Error(name+' · 请绑定全部命令端口。'+missing.slice(0,6).join('、'))
   }
-  if(!selected.size||selected.size>2000)throw Error('产线需要 1 至 2000 个项目变量。')
+  if(!selected.size||selected.size>2000)throw Error('仿真需要 1 至 2000 个项目变量。')
   return [...selected.keys()]
 }

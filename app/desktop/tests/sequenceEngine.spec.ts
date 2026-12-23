@@ -71,6 +71,6 @@ describe('sequence engine', () => {
     expect(generate(seq, 'steps_csv').content.split('\r\n')[1]).toBe('10,等待来瓶,')
     expect(generate(seq, 'alarms_csv').content).toContain('1,20,灌装工位：20 夹紧 超时（3 s）')
     const broken: Sequence = { ...seq, initial: 'nope' }
-    expect(generate(broken, 'siemens_scl').content).toContain('请先在“检查”中修正')
+    expect(generate(broken, 'siemens_scl').content).toContain('请先修正')
   })
 })

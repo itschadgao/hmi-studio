@@ -5,10 +5,13 @@ const item = (kind: Item['kind'], id: string, parts?: Item['parts']): Item =>
   ({ kind, id, name: id, detail: '', location: '', ...(parts && { parts }) })
 
 it('leaves the scene and steps to the station that uses them and lists the rest apart', () => {
-  const items = [item('plc', 'p'), item('sim', 'a', { sequence: 's1', design: 'd1' }), item('sim', 'b', { sequence: 's1', design: '' }),
+  const items = [item('plc', 'p'), item('hmi', 'h'), item('docs', 'n'), item('sim', 'a', { sequence: 's1', design: 'd1' }), item('sim', 'b', { sequence: 's1', design: '' }),
     item('design', 'd1'), item('design', 'd2'), item('sequence', 's1'), item('sequence', 's2')]
-  const { nodes, loose } = stationTree(items)
-  expect(nodes.map(node => node.id)).toEqual(['p', 'a', 'b'])
+  const { hmi, plc, stations, nodes, loose } = stationTree(items)
+  expect(stations.map(node => node.id)).toEqual(['a', 'b'])
+  expect(plc.map(node => node.id)).toEqual(['p'])
+  expect(hmi.map(node => node.id)).toEqual(['h'])
+  expect(nodes.map(node => node.id)).toEqual(['n'])
   expect(loose.map(part => part.id)).toEqual(['d2', 's2'])
   expect(hasLine(items)).toBe(true)
   expect(stationOf(items, 's1')?.id).toBe('a')
@@ -17,8 +20,10 @@ it('leaves the scene and steps to the station that uses them and lists the rest 
   expect(ownerOf(items, item('design', 'd2'))).toBeUndefined()
 })
 
-it('keeps a project without stations flat and offers no line for a single one', () => {
+it('keeps a project without stations flat apart from its calculation files, and starts the simulation with the first station', () => {
   const items = [item('design', 'd1'), item('sequence', 's1')]
-  expect(stationTree(items)).toEqual({ nodes: items, loose: [] })
-  expect(hasLine([item('sim', 'a')])).toBe(false)
+  const pid = item('pid', 'x'), cam = item('cam', 'y')
+  expect(stationTree([...items, pid, cam])).toEqual({ hmi: [], plc: [], stations: [], tools: [pid, cam], nodes: items, loose: [] })
+  expect(hasLine(items)).toBe(false)
+  expect(hasLine([item('sim', 'a')])).toBe(true)
 })

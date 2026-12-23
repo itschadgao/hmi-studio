@@ -26,18 +26,23 @@
 .tabs { display: flex; flex: 1; min-height: 0; min-width: 0; container: views / inline-size; }
 .tabs :global(.hmi-tabs) { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; }
 .tabs :global(.hmi-tabs) > [role=tablist] {
-  flex: none; align-self: center; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-  box-sizing: border-box; width: calc(100% - 32px); max-width: 980px; margin: 12px 0 8px;
+  flex: none; align-self: center; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  box-sizing: border-box; width: calc(100% - 32px); max-width: 760px; margin: 12px 0 8px;
 }
 .tabs :global(.hmi-tabs) > [role=tablist] > [role=tab] { min-width: 0; height: auto; min-height: 44px; padding: 5px 8px; white-space: normal; }
-@container views (max-width: 560px) {
-  .tabs :global(.hmi-tabs) > [role=tablist] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@container views (max-width: 245px) {
+@container views (max-width: 380px) {
   .tabs :global(.hmi-tabs) > [role=tablist] { grid-template-columns: minmax(0, 1fr); }
 }
 .tabs :global([role=tabpanel]) { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 4px 16px 16px; }
 
+.crumbs { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.crumbs > button {
+  flex: none; min-height: 28px; padding: 0 6px; margin-inline-start: -6px; border: 0; border-radius: var(--studio-radius-sm);
+  background: none; color: var(--studio-alias-label-secondary); font: inherit; font-size: var(--studio-text-title3); cursor: pointer;
+}
+.crumbs > button:hover { color: var(--studio-specific-hmi-accent); background: var(--vsim-soft); }
+.crumbs > svg { flex: none; color: var(--studio-alias-label-secondary); }
+.crumbs > h1 { min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .section {
   display: grid; gap: 10px; min-width: 0; padding: 12px;
@@ -113,12 +118,19 @@
   border: 1px solid var(--vsim-hairline); border-radius: var(--studio-radius-md); background: var(--studio-alias-bg-layer-2);
 }
 /* Settings. The list and the fields scroll separately inside one frame. */
-.configTab { height: 100%; min-height: 460px; }
-.station { flex: none; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; gap: 8px 12px; }
+.configTab { display: flex; flex-direction: column; min-width: 0; height: 100%; min-height: 460px; }
+.station {
+  flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr) 110px; align-items: end; gap: 8px 12px;
+  padding: 8px 10px 10px; border-bottom: 1px solid var(--vsim-hairline);
+}
 .station :global(.hmi-field) { max-width: 100%; }
 .configBar { flex: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--vsim-hairline); }
-.configBar + .blank { flex: 1; }
 .configBody { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / clamp(200px, 26%, 280px) minmax(0, 1fr); }
+.configBody[data-scene] { grid-template-columns: clamp(170px, 18%, 230px) minmax(0, 1fr) clamp(270px, 28%, 350px); }
+.configScene { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-inline-end: 1px solid var(--vsim-hairline); }
+.configList > p { margin: 0; padding: 6px 8px; color: var(--studio-alias-label-secondary); }
+.detailViews { display: flex; }
+.detailViews button { flex: 1; justify-content: center; }
 .configList { min-width: 0; overflow: auto; padding: 8px; border-inline-end: 1px solid var(--vsim-hairline); }
 .configList h4 { margin: 0; padding: 4px 8px; font-size: var(--studio-text-footnote); font-weight: 600; color: var(--studio-alias-label-secondary); }
 .configList h4 small { font-weight: 400; }
@@ -181,6 +193,8 @@
   font-size: var(--studio-text-caption); font-weight: 600; color: var(--studio-alias-label-primary); background: var(--studio-alias-interactive-bg-hover-solid);
 }
 .paneScroll { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 12px; }
+.waiting { flex: none; display: grid; gap: 6px; max-height: 40%; overflow: auto; padding: 10px 12px; border-top: 1px solid var(--vsim-hairline); }
+.waiting > strong { font-weight: 600; }
 .waves { flex: none; min-width: 0; border-top: 1px solid var(--vsim-hairline); }
 .wavesHead > button {
   display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px; padding: 0 10px; border: 0; background: none;
@@ -199,11 +213,17 @@
   .runSettings, .runBar > p { order: 2; }
   .runBar > .readout + div { margin-inline-start: auto; }
 }
+/* Too narrow for three columns: the scene moves above the list and the settings. */
+@container views (max-width: 900px) {
+  .configTab:has(> .workspace > [data-scene]) { min-height: 720px; }
+  .configBody[data-scene] { grid-template: minmax(300px, 1fr) minmax(280px, 1fr) / clamp(170px, 34%, 260px) minmax(0, 1fr); }
+  .configScene { grid-area: 1 / 1 / 2 / -1; border-inline-end: 0; border-block-end: 1px solid var(--vsim-hairline); }
+  .station { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @container views (max-width: 760px) {
   .configTab { height: auto; }
-  .station { grid-template-columns: minmax(0, 1fr); justify-items: start; }
-  .station > label, .station > div { width: 100%; }
-  .configBody { grid-template: auto auto / minmax(0, 1fr); }
+  .configBody, .configBody[data-scene] { grid-template: none; grid-template-columns: minmax(0, 1fr); }
+  .configScene { grid-area: auto; height: 380px; }
   .configList { max-height: 220px; border-inline-end: 0; border-block-end: 1px solid var(--vsim-hairline); }
   .runTab { height: auto; }
   .workspace { flex: none; }
@@ -295,8 +315,8 @@
 .stage small[data-alert] { color: var(--studio-specific-hmi-danger); }
 .driver { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .driver > span { font-weight: 600; }
+.runViews { margin-inline-start: auto; }
 .driver > small { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
-.resultViews { justify-self: start; align-self: flex-start; }
 .external p, .external ol { margin: 0; max-width: 68ch; }
 .external ol { padding-inline-start: 20px; display: grid; gap: 4px; }
 .link { margin-inline-start: 6px; padding: 2px 4px; border: 0; background: none; color: var(--studio-specific-hmi-accent); font: inherit; cursor: pointer; }

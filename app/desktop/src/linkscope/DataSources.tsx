@@ -297,7 +297,7 @@ function ProjectSource({ workspaceId }: { workspaceId: string }) {
   const close = () => setPopup(undefined)
 
   if (state.workspaceId !== workspaceId) return <p className={styles.empty} role="status">正在读取当前项目的数据源…</p>
-  if(variables.state?.line)return <div className={styles.page}><p>产线仿真正在运行。双向共享请在变量中心操作。接收旧版只读来源或回放前，请先停止仿真。</p></div>
+  if(variables.state?.line)return <div className={styles.page}><p>仿真正在运行。双向共享请在变量中心操作。接收旧版只读来源或回放前，请先停止仿真。</p></div>
   if(variables.state?.share||variables.state?.sharing) return <div className={styles.page}>
     <div className={styles.window}>
       <strong>本项目正在使用变量中心的双向共享</strong>

@@ -35,7 +35,7 @@ export function checkSetup(setup:Setup,model:Model|null,variables:Variable[]) {
   if(problem||!setup.vsimId)return problem
   if(!model || model.config.id!==setup.vsimId)return '工站尚未加载。'
   const meta=metadata(model.config,model.sequence)
-  if((Object.keys(meta) as (keyof typeof meta)[]).some(k=>meta[k]!==setup[k]))return '仿真或步序有变化，请点击「重新核对」并检查映射。'
+  if((Object.keys(meta) as (keyof typeof meta)[]).some(k=>meta[k]!==setup[k]))return '仿真或逻辑有变化，请点击「重新核对」并检查映射。'
   const info=portsFor(model)
   if(info.problem)return info.problem
   if(info.ports.length!==setup.signals.length)return '请绑定全部模型端口，也可点击「补齐场景变量」。'

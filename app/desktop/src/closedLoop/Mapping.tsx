@@ -77,7 +77,7 @@ function SceneMapping({ setup, variables, disabled, onChange, config, sequence }
     try { return { ports: plantPorts(config, sequence), error: '' } }
     catch (error) { return { ports: [], error: error instanceof Error ? error.message : String(error) } }
   }, [config, sequence])
-  if (!model) return <p className={styles.note}>正在读取关联步序。</p>
+  if (!model) return <p className={styles.note}>正在读取关联逻辑。</p>
   if (model.error) return <p role="alert" className={styles.note}>{model.error}</p>
 
   const slots = setup.signals
@@ -257,7 +257,7 @@ function GenericMapping({ setup, variables, disabled, onChange }: Editor) {
       <button type="button" disabled={disabled || !removeIds.size} onClick={() => remove(removeIds)}>移除筛选结果（{removeIds.size}）</button>
       <span className={styles.note} role="status">{notice}</span>
     </div>
-    <p className={styles.note}>反馈可使用手动赋值或内部仿真。每个方向最多 {DIRECTION_LIMIT} 项。</p>
+    <p className={styles.note}>反馈可使用手动赋值或测试波形。每个方向最多 {DIRECTION_LIMIT} 项。</p>
     <table className={styles.table} aria-label="项目变量共享列表">
       <thead><tr><th scope="col">共享变量</th><th scope="col">端口名</th><th scope="col">交换方向</th></tr></thead>
       <tbody>{rows.map(item => {

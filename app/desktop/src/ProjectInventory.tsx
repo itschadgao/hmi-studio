@@ -7,9 +7,9 @@ import { componentName, inspectRemoval, pathKey, projectFolder, projectRemoval, 
 import { ImportLocal, CopyProject } from './ProjectData.tsx'
 import styles from './ProjectInventory.module.css'
 import { ProjectCategory, SupportIcon } from './SupportProject.tsx'
-import { IconFolderCloseRegular, IconTrashOutlineRegular, IconWorkspaceTreeOutlineRegular } from './ui-primitives.ts'
+import { IconChevronDownOutlineRegular, Menu, IconFolderCloseRegular, IconTrashOutlineRegular, IconWorkspaceTreeOutlineRegular } from './ui-primitives.ts'
 
-const marks: Record<ItemKind, string> = { hmi: 'HMI', plc: 'PLC', software: 'APP', sim: '工站', design: '3D', pid: 'PID', timing: '时序', sequence: '步序', cam: 'CAM', motion: '运动', script: '</>', docs: 'DOC' }
+const marks: Record<ItemKind, string> = { hmi: 'HMI', plc: 'PLC', software: 'APP', sim: '工站', design: '3D', pid: 'PID', timing: '时序', sequence: '逻辑', cam: 'CAM', motion: '运动', script: '</>', docs: 'DOC' }
 const kinds = Object.keys(itemTypes) as ItemKind[]
 export function KindMark({ kind }: { kind: ItemKind }) {
   return <span aria-hidden="true" className={styles.mark} data-kind={kind}>{marks[kind]}</span>
@@ -45,9 +45,9 @@ const recycled = '移到当前项目的回收文件夹（.trash）。'
 const disposal: Partial<Record<ItemKind, string>> = {
   hmi: '画面工程及其导入副本、导出记录会移到 Windows 回收站。“工程”文件夹里已导出的文件会保留。',
   plc: '工程和它的点表会' + recycled + '“工程”文件夹里已生成的程序、变量表和原厂工程会保留。',
-  sim: '工站的设备配置和最近的报告会' + recycled + '它的步序和 3D 场景会保留，归到「未归入工站」。',
+  sim: '工站的设备配置和最近的报告会' + recycled + '它的逻辑和 3D 场景会保留，归到「未归入工站」。',
   design: '3D 场景会' + recycled + 'GLB 模型文件会保留。',
-  sequence: '步序会' + recycled + '使用它的工站需要重新选择步序。',
+  sequence: '逻辑会' + recycled + '使用它的工站需要重新选择逻辑。',
 }
 
 /** Projects stored under a workspace folder. They leave the list when that folder is deleted. */
@@ -171,7 +171,11 @@ export function GroupProjects({ hub }: { hub: Management }) {
   </section>
 }
 
-export function ProjectInventory({ hub }: { hub: Management }) {
+/** A page that manages every file of one kind: rename, copy, export. */
+export interface ManagePage { id: string; label: string; open(): void }
+
+export function ProjectInventory({ hub, manage = [] }: { hub: Management; manage?: readonly ManagePage[] }) {
+  const [menu, setMenu] = useState(false)
   const inventory = hub.inventory
   const target = !hub.projectOnly && hub.row?.available && hub.row.id !== 'local' ? hub.row : undefined
   const picker = target && !inventory?.loading && hub.picker?.row === target.id ? hub.picker.kind : undefined
@@ -183,6 +187,11 @@ export function ProjectInventory({ hub }: { hub: Management }) {
     <div className={styles.top}>
       <strong>工程清单</strong>
       <small>{inventory.loading ? '读取中…' : items.length + ' 项'}</small>
+      {manage.length > 0 && <Menu open={menu} onClose={() => setMenu(false)} align="end" portal
+        anchor={<KitButton className="desktop-button" aria-label="管理工程" aria-haspopup="menu" aria-expanded={menu} disabled={hub.busy}
+          onClick={() => setMenu(value => !value)}>管理<IconChevronDownOutlineRegular size={14} /></KitButton>}
+        items={manage.map(({ id, label }) => ({ id, label }))}
+        onSelect={id => { setMenu(false); manage.find(item => item.id === id)?.open() }} />}
     </div>
     <div className={styles.filters} role="group" aria-label="按工程类型筛选">
       <button aria-pressed={!filter} onClick={() => setFilter(undefined)}>全部</button>

@@ -7,7 +7,7 @@ import {
   newVariable, pointFor, reference, type Config, type Inventory, type Recording, type Target, type Variable,
 } from '../src/projectVariables/model.ts'
 import { createVariables, type VariableStore } from '../src/projectVariables/store.ts'
-import { useVariableLinks, VariableContext } from '../src/projectVariables/useVariables.ts'
+import { useStationValues, useVariableLinks, VariableContext } from '../src/projectVariables/useVariables.ts'
 import { createSnapshotStore } from '../src/snapshot.ts'
 import type { hmiFetch } from '../src/workbench/api/hmiApi.ts'
 
@@ -244,6 +244,35 @@ describe('project variable store and view context', () => {
     await store.actions.refresh()
     expect(current(store)).toEqual([[null, 'missing']])
     expect(store.snapshot().issues.pressure).toContain('核对')
+  })
+
+  it('reads inputs and outputs from a station run and marks them once it ends', async () => {
+    const sensor = target('sensor', { kind: 'seq', owner: 'seq1', ref: 'x_part', nativeType: 'Real', direction: 'input' })
+    const screenTarget = target()
+    const { store } = fixture([variable([sensor, screenTarget], { source: 'station' })], [sensor, screenTarget])
+    await store.actions.refresh()
+    expect(store.snapshot().issues.pressure).toBe('等待工站运行')
+    // The trial run of a sequence is not a station run.
+    store.actions.publish('seq1', { x_part: 4 })
+    expect(store.snapshot().issues.pressure).toBe('等待工站运行')
+
+    const Station = ({ values, running }: { values: Record<string, number> | undefined; running: boolean }) => {
+      useStationValues('seq1', values, running)
+      return null
+    }
+    const page = (values: Record<string, number> | undefined, running: boolean) => <VariableContext.Provider value={store}>
+      <WorkbenchContext module="plc-vsim" workspaceId={workspaceId}><Station values={values} running={running} /></WorkbenchContext></VariableContext.Provider>
+    const view = render(page({ x_part: 12.5 }, true))
+    await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+    expect(current(store)).toEqual([[12.5, 'good'], [12.5, 'good']])
+    expect(store.snapshot().station).toBe('seq1')
+    const frames = store.snapshot().frames.length
+    for (let i = 0; i < 20; i++) view.rerender(page({ x_part: i }, true))
+    expect(store.snapshot().frames.length).toBe(frames)
+    view.unmount()
+    await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+    expect(store.snapshot().station).toBe('')
+    expect(current(store)).toEqual([[19, 'good'], [19, 'good']])
   })
 
   it('preserves the saved state when the server rejects a duplicate target and ignores a stale save revision', async () => {

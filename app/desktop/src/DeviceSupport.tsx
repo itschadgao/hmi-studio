@@ -28,7 +28,7 @@ export function reportSummary(item: VSimSummary, report: StoredReport) {
     '工站仿真 · 已保存报告 ' + item.id + ' · ' + when.toISOString(),
     '基准运行 ' + (sample ? verdict[sample.outcome] ?? '待核对' : '未执行') +
       '，场景 ' + totals + ' 个，未通过 ' + failed + ' 个。',
-    '仿真历史快照，未验证当前步序及现场情况。设备关联由工程师确认。',
+    '仿真历史快照，未验证当前逻辑及现场情况。设备关联由工程师确认。',
   ].join('\n')
 }
 

@@ -12,7 +12,7 @@ import styles from './EngineeringAssistant.module.css'
 const levels = { error: '严重', warning: '需核对', info: '提示' }
 const coverage = {
   controllers: 'PLC 工程', points: 'IO 点', screens: '画面工程', devices: '台账设备',
-  sequences: '步序', simulations: '仿真', assemblies: '装配', reports: '报告', frameworks: '程序框架',
+  sequences: '逻辑', simulations: '工站', assemblies: '3D 场景', reports: '仿真报告', frameworks: '程序框架',
 }
 const localTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium', hourCycle: 'h23' })
 const pageSize = 60

@@ -65,6 +65,19 @@ it('keeps the workspace, project, and first engineering item selectable with lon
   expect(button(row.name + ' 更多操作')).toBeTruthy()
 })
 
+it('marks only the tool while a project file stays open behind it', () => {
+  resize(1440)
+  const group = { id: 'plant', name: '工厂', path: 'D:/plant', projects: [second] }
+  const child: Item = { kind: 'plc', id: 'p1', name: '分拣线PLC', detail: '', location: '' }
+  const hub = { tree: { groups: [group], selected: group }, inventory: { items: [child] }, activeItem: child, onItem: vi.fn() } as unknown as Management
+  const { Sidebar } = fixture([second], second)
+  const view = render(<ProjectContext.Provider value={hub}><Sidebar /></ProjectContext.Provider>)
+  const marked = () => screen.getAllByRole('button').filter(item => item.getAttribute('aria-current')).map(item => item.textContent)
+  expect(marked()).toEqual(['常用工具'])
+  view.rerender(<ProjectContext.Provider value={hub}><Sidebar editing /></ProjectContext.Provider>)
+  expect(marked()).toContain(button(child.name).textContent)
+})
+
 it('persists a manual fold and keeps the active module named in the icon rail', () => {
   resize(1440)
   const { Sidebar } = fixture()
@@ -72,7 +85,7 @@ it('persists a manual fold and keeps the active module named in the icon rail', 
   expect(narrow()).toBe(false)
   fireEvent.click(button('收起侧栏'))
   expect(narrow()).toBe(true)
-  expect(screen.queryByRole('button', { name: /步序|时序图|运动规划|PID 调参|凸轮曲线/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /逻辑|时序图|运动规划|PID 调参|凸轮曲线/ })).toBeNull()
   expect(button('常用工具').getAttribute('aria-current')).toBe('page')
   expect(localStorage.getItem(preferenceKey)).toBe('true')
   first.unmount()
@@ -181,7 +194,7 @@ it('adds engineering to the current project from the icon rail', async () => {
   const view = render(<ProjectContext.Provider value={hub}><Sidebar /></ProjectContext.Provider>)
   fireEvent.click(button('工作区列表'))
   fireEvent.click(await screen.findByRole('menuitem', { name: '添加工程到「灌装工位」' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: '步序' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: '逻辑' }))
   expect(addToProject).toHaveBeenCalledWith('sequence', second)
   view.rerender(<ProjectContext.Provider value={{ ...hub, tree: { ...hub.tree, browsing: true } } as Management}><Sidebar /></ProjectContext.Provider>)
   fireEvent.click(button('工作区列表'))
@@ -189,26 +202,40 @@ it('adds engineering to the current project from the icon rail', async () => {
   expect(screen.queryByRole('menuitem', { name: /添加工程/ })).toBeNull()
 })
 
-it('lists a station without its scene and collects unused files', () => {
+it('hangs numbered stations under the simulation beside HMI and PLC, and collects tools and unused files', () => {
   resize(1440)
   const make = (kind: Item['kind'], id: string, name: string, parts?: Item['parts']): Item => ({ kind, id, name, detail: '', location: '', ...(parts && { parts }) })
-  const design = make('design', 'd1', '分拣线外形'), spare = make('sequence', 's9', '旧步序')
-  const items = [make('sim', 'a', '分拣站', { sequence: '', design: 'd1' }), design, spare]
+  const design = make('design', 'd1', '分拣线外形'), spare = make('sequence', 's9', '旧逻辑')
+  const pid = make('pid', 'x', '温控回路')
+  const screenItem = make('hmi', 'h', '操作画面'), plc = make('plc', 'p', '主控')
+  const items = [screenItem, plc, make('sim', 'a', '分拣站', { sequence: '', design: 'd1' }), design, spare, pid]
   const group = { id: 'plant', name: '工厂', path: 'D:/plant', projects: [second] }
   const onItem = vi.fn()
   const hub = { tree: { groups: [group], selected: group }, inventory: { items }, activeItem: null, onItem } as unknown as Management
   const { Sidebar } = fixture([second], second)
   const view = render(<ProjectContext.Provider value={hub}><Sidebar editing /></ProjectContext.Provider>)
   expect(screen.queryByRole('button', { name: design.name })).toBeNull()
-  expect(screen.queryByRole('button', { name: /产线仿真/ })).toBeNull()
+  const stations = () => within(screen.getByRole('list', { name: '仿真工站' })).getAllByRole('listitem').map(row => row.textContent)
+  expect(within(screen.getByRole('list', { name: 'HMI工程' })).getByRole('button', { name: screenItem.name })).toBeTruthy()
+  expect(within(screen.getByRole('list', { name: 'PLC工程' })).getByRole('button', { name: plc.name })).toBeTruthy()
+  fireEvent.click(button('PLC'))
+  expect(screen.queryByRole('button', { name: plc.name })).toBeNull()
+  expect(screen.getByRole('button', { name: '仿真' })).toBeTruthy()
+  expect(stations()).toEqual(['1分拣站'])
+  // Calculation files stay folded until asked for.
+  expect(screen.queryByRole('button', { name: pid.name })).toBeNull()
+  fireEvent.click(button('计算工具（1）'))
+  expect(screen.getByRole('button', { name: pid.name })).toBeTruthy()
   expect(screen.queryByRole('button', { name: '展开 分拣站' })).toBeNull()
   expect(screen.queryByRole('button', { name: spare.name })).toBeNull()
   fireEvent.click(button('未归入工站（1）'))
   expect(within(screen.getByRole('list', { name: '未归入工站' })).getByRole('button', { name: spare.name })).toBeTruthy()
-  // An open scene marks its station, and a second station brings the line.
+  // An open scene marks its station.
   const next = { ...hub, activeItem: design, inventory: { items: [...items, make('sim', 'b', '码垛站')] } } as unknown as Management
   view.rerender(<ProjectContext.Provider value={next}><Sidebar editing /></ProjectContext.Provider>)
   expect(screen.queryByRole('button', { name: design.name })).toBeNull()
   expect(screen.getByRole('button', { name: '分拣站' }).getAttribute('aria-current')).toBe('page')
-  expect(screen.getByRole('button', { name: /产线仿真/ })).toBeTruthy()
+  expect(stations()).toEqual(['1分拣站', '2码垛站'])
+  fireEvent.click(button('收起 仿真'))
+  expect(screen.queryByRole('button', { name: '分拣站' })).toBeNull()
 })

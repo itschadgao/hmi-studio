@@ -218,7 +218,7 @@ export default function ClosedLoop({workspaceId,projectName,refresh,openSimulati
         {!scene&&<KitButton className="desktop-button" disabled={active} onClick={openSimulation}>打开工站</KitButton>}
       </section>
       <div className={styles.explain}>
-        {scene?<span>外部命令驱动设备，模型计算反馈。只使用已保存的配置，内置步序不参与控制。</span>:
+        {scene?<span>外部命令驱动设备，模型计算反馈。只使用已保存的配置，软件里的逻辑不参与控制。</span>:
           <span>可直接共享选中的变量。使用模型反馈时，请选择工站。首次体验可新建「称重与视觉检测」。</span>}
         {doc?.setup&&!active&&<button type="button" onClick={()=>open('clear')} disabled={!editable}>清除配置</button>}
       </div>

@@ -14,7 +14,7 @@ export function scenePorts(model: Model | null) {
   try { return { ports: plantPorts(model.config, model.sequence, true), error: '' } }
   catch (e) {
     const message = e instanceof Error ? e.message : String(e)
-    return { ports: [], error: message.replaceAll('隔离闭环', '产线仿真').replaceAll('外部闭环', '产线仿真') }
+    return { ports: [], error: message.replaceAll('隔离闭环', '仿真').replaceAll('外部闭环', '仿真') }
   }
 }
 

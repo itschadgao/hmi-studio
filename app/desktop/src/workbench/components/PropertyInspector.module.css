@@ -13,5 +13,5 @@
 .textField > span { color: var(--studio-alias-label-secondary); }
 .identity { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 10px; color: var(--studio-alias-label-secondary); }
 .identity code { overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
-.identity button { opacity: 0; }
+.identity button { width: 22px; height: 22px; margin-block: -3px; opacity: 0; }
 .identity:hover button, .identity:focus-within button { opacity: 1; }

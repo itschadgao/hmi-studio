@@ -96,7 +96,7 @@ function Selection({ frames, profile, signals, capture, unit, disabled, onImport
           </option>)}
         </NativeSelect>
       </label>
-      <KitButton type="button" disabled={disabled || !preview?.text} onClick={importSelection}>导入到试验数据</KitButton>
+      <KitButton className="desktop-button" disabled={disabled || !preview?.text} onClick={importSelection}>导入到试验数据</KitButton>
     </div>
     <p className={cam.hint}>仅用于开环阶跃试验。导入后请手动核对阶跃时刻和输出变化量，再决定是否套用辨识模型。</p>
     {profile.info.mode === 'demo' && <p className={cam.hint}>当前来源为演示数据。</p>}

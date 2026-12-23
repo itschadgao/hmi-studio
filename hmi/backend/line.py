@@ -18,6 +18,7 @@ from .linkscope_store import EMPTY_REVISION, Ident, Revision, Strict, WorkspaceI
 
 router = APIRouter(prefix='/api/plc/line')
 LINE_FILE = 'line.json'
+ORDER_FILE = 'line-order.json'
 LINE_LIMIT = 8
 log = logging.getLogger(__name__)
 REPORT_FOLDER = 'line-reports'
@@ -82,10 +83,10 @@ class Plan(Strict):
     @model_validator(mode='after')
     def validate_stations(self):
         if len({s.vsimId for s in self.stations}) != len(self.stations):
-            raise ValueError('每个仿真只能加入产线一次')
+            raise ValueError('每个工站只能加入联合运行一次')
         joint = [s for s in self.stations if s.inLine]
         if len(joint) > LINE_LIMIT:
-            raise ValueError(f'产线最多同时运行 {LINE_LIMIT} 个工位')
+            raise ValueError(f'最多同时运行 {LINE_LIMIT} 个工位')
         variables, feedback = set(), set()
         # Stations outside the line never run together, so they may share feedback variables.
         for station in joint:
@@ -96,7 +97,7 @@ class Plan(Strict):
                         raise ValueError('一个项目变量只能接收一个机构端口的反馈')
                     feedback.add(signal.id)
         if len(variables) > 2000:
-            raise ValueError('产线最多绑定 2000 个项目变量')
+            raise ValueError('仿真最多绑定 2000 个项目变量')
         return self
 
 
@@ -110,6 +111,21 @@ class Stored(Strict):
     version: Literal[1]
     nonce: Revision
     plan: Plan | None
+
+
+class StationOrder(Strict):
+    order: list[Ident] = Field(max_length=2000)
+
+    @field_validator('order')
+    @classmethod
+    def validate_order(cls, value):
+        if len(set(value)) != len(value):
+            raise ValueError('每个工站只能排列一次')
+        return value
+
+
+class StoredOrder(StationOrder):
+    version: Literal[1]
 
 
 class StoredSequence(sequences.Sequence):
@@ -143,7 +159,34 @@ def current() -> Stored:
     try:
         return pv.read(path, Stored, 2 * 1024 * 1024)
     except HTTPException as exc:
-        raise HTTPException(409, '产线配置损坏或不可读取，已停止操作') from exc
+        raise HTTPException(409, '仿真配置损坏或不可读取，已停止操作') from exc
+
+
+def saved_order() -> list[str]:
+    path = pv.data_path(ORDER_FILE)
+    if not os.path.lexists(path):
+        return []
+    try:
+        return pv.read(path, StoredOrder, 256 * 1024).order
+    except HTTPException:
+        # The order only affects how stations are listed. The next change writes a new file.
+        log.warning('The station order cannot be read')
+        return []
+
+
+def station_order(names: dict[str, str]) -> list[str]:
+    """All stations in the order parts pass them: as arranged, then as bound to the line, then by name."""
+    try:
+        plan = current().plan
+    except HTTPException:
+        plan = None
+    first = dict.fromkeys(saved_order() + [s.vsimId for s in plan.stations] if plan else saved_order())
+    return [vid for vid in first if vid in names] + sorted(names.keys() - first.keys(), key=lambda vid: (names[vid], vid))
+
+
+def arranged(plan: Plan, order: list[str]) -> Plan:
+    rank = {vid: index for index, vid in enumerate(order)}
+    return plan.model_copy(update={'stations': sorted(plan.stations, key=lambda s: rank.get(s.vsimId, len(rank)))})
 
 
 def revision(workspace_id: str, doc: Stored) -> str:
@@ -175,9 +218,9 @@ def port_warnings(station: Station) -> list[str]:
     try:
         sequence = pv.read(pv.data_path('sequences', station.sequenceId + '.json'), StoredSequence, 16 * 1024 * 1024)
     except HTTPException:
-        return ['步序不可读取或不存在，请重新核对']
+        return ['逻辑不可读取或不存在，请重新核对']
     if (sequence.id, sequence.updated_at) != (station.sequenceId, station.sequenceUpdatedAt):
-        return ['步序已变化，请重新核对']
+        return ['逻辑已变化，请重新核对']
     ports = defaultdict(list)
     for item in sequence.variables:
         ports[item.name.lower()].append(item)
@@ -186,9 +229,9 @@ def port_warnings(station: Station) -> list[str]:
         matches = ports[signal.port.lower()]
         direction = 'output' if signal.direction == 'command' else 'input'
         if len(matches) != 1 or matches[0].dir != direction or pv.SEQUENCE_TYPES.get(matches[0].type) != signal.type:
-            warnings.append(f'{signal.port} · 步序端口、方向或类型不匹配')
+            warnings.append(f'{signal.port} · 逻辑端口、方向或类型不匹配')
         elif matches[0].type == 'Time' and signal.unit != 'ms':
-            warnings.append(f'{signal.port} · 步序 Time 端口的单位应为 ms')
+            warnings.append(f'{signal.port} · 逻辑 Time 端口的单位应为 ms')
     return warnings
 
 
@@ -233,10 +276,10 @@ def station_catalog(ident):
         config = sim.VSim.model_validate(raw)
         stamp = raw['updatedAt']
         if raw.get('id') != ident or not isinstance(stamp, str) or not re.fullmatch(r'[a-f0-9]{12}', config.sequenceId):
-            raise ValueError('仿真或步序标识无效')
+            raise ValueError('仿真或逻辑标识无效')
         sequence = pv.read(pv.data_path('sequences', config.sequenceId + '.json'), StoredSequence, 16 << 20)
         if sequence.id != config.sequenceId:
-            raise ValueError('步序标识不一致')
+            raise ValueError('逻辑标识不一致')
         errors = [issue['text'] for issue in sim.check(config, sequence.dump())['issues'] if issue['level'] == 'error']
         if errors:
             raise HTTPException(422, errors[0])
@@ -245,7 +288,7 @@ def station_catalog(ident):
             scene_path = pv.data_path('vsims', ident, config.scene.file)
             scene_revision = vsims.scene.inspect_scene(scene_path)['revision']
     except (OSError, ValueError, KeyError, AttributeError, TypeError) as exc:
-        raise HTTPException(409, '仿真、场景或步序不可读取，请重新核对') from exc
+        raise HTTPException(409, '仿真、场景或逻辑不可读取，请重新核对') from exc
 
     seq_ports = {item.name.strip().lower(): item for item in sequence.variables}
     model_ports = {}
@@ -254,7 +297,7 @@ def station_catalog(ident):
         key = name.strip().lower()
         item = seq_ports.get(key)
         if item is None or item.dir != ('output' if direction == 'command' else 'input'):
-            raise HTTPException(422, f'端口 {name} 的步序方向不匹配')
+            raise HTTPException(422, f'端口 {name} 的逻辑方向不匹配')
         prior_unit = model_ports.get(key, {}).get('unit', '')
         if unit and prior_unit and prior_unit != unit:
             raise HTTPException(422, f'端口 {name} 同时绑定了不同的工程单位')
@@ -382,7 +425,7 @@ def save_plan(request: Request, change: Change, workspaceId: WorkspaceID):
     with plc.lock:
         doc = current()
         if change.revision != revision(workspaceId, doc):
-            raise HTTPException(409, '产线配置已变化，请刷新后重试')
+            raise HTTPException(409, '仿真配置已变化，请刷新后重试')
         variables = pv.current_file()
         if change.variablesRevision != pv.revision(workspaceId, variables):
             raise HTTPException(409, '项目变量表已变化，请刷新后重试')
@@ -390,24 +433,44 @@ def save_plan(request: Request, change: Change, workspaceId: WorkspaceID):
             issues = source_warnings(change.plan, variables, changed_stations(change.plan, doc.plan))
             if issues:
                 raise HTTPException(422, '；'.join(issues[:10]))
-        doc = Stored(version=1, nonce=uuid4().hex[:24], plan=change.plan)
+        plan = change.plan and arranged(change.plan, saved_order())
+        doc = Stored(version=1, nonce=uuid4().hex[:24], plan=plan)
         try:
             pv.write(pv.data_path(LINE_FILE), doc.model_dump())
         except HTTPException as exc:
-            raise HTTPException(409, '无法保存产线配置') from exc
+            raise HTTPException(409, '无法保存仿真配置') from exc
     return get_plan(request, workspaceId)
+
+
+@router.post('/order')
+def save_order(request: Request, change: StationOrder, workspaceId: WorkspaceID):
+    """Arrange the stations. Stations of a line run in the same order."""
+    assemblies.window(request)
+    with plc.lock:
+        doc = current()
+        names = {row['id']: row['name'] for row in vsims.list_vsims()['vsims']}
+        order = [vid for vid in change.order if vid in names]
+        order += [vid for vid in station_order(names) if vid not in order]
+        try:
+            pv.write(pv.data_path(ORDER_FILE), StoredOrder(version=1, order=order).model_dump())
+            plan = doc.plan and arranged(doc.plan, order)
+            if plan != doc.plan:
+                pv.write(pv.data_path(LINE_FILE), Stored(version=1, nonce=uuid4().hex[:24], plan=plan).model_dump())
+        except HTTPException as exc:
+            raise HTTPException(409, '无法保存工站顺序') from exc
+    return dict(workspaceId=workspaceId, order=order)
 
 
 def report_file(ident: str) -> Report:
     path = pv.data_path(REPORT_FOLDER, ident + '.json')
     if not os.path.lexists(path):
-        raise HTTPException(404, '产线诊断报告不存在')
+        raise HTTPException(404, '仿真诊断报告不存在')
     try:
         report = pv.read(path, ReportFile, 256 * 1024).report
     except HTTPException as exc:
-        raise HTTPException(409, '产线诊断报告不可读取') from exc
+        raise HTTPException(409, '仿真诊断报告不可读取') from exc
     if report.id != ident:
-        raise HTTPException(409, '产线诊断报告编号不符')
+        raise HTTPException(409, '仿真诊断报告编号不符')
     return report
 
 
@@ -431,9 +494,9 @@ def report_summaries():
                 try:
                     reports.append(report_file(ident))
                 except (HTTPException, OSError):
-                    warnings.append(f'产线诊断报告不可读取 · {ident}')
+                    warnings.append(f'仿真诊断报告不可读取 · {ident}')
     except (HTTPException, OSError):
-        warnings.append('产线诊断报告目录不可读取')
+        warnings.append('仿真诊断报告目录不可读取')
     reports.sort(key=lambda report: (report.createdAt, report.id), reverse=True)
     return [r.model_dump(mode='json', exclude={'detail'}) for r in reports], sorted(warnings)
 
@@ -452,7 +515,7 @@ def save_report(request: Request, change: ReportChange, workspaceId: WorkspaceID
         try:
             pv.write(path, doc.model_dump(mode='json'))
         except HTTPException as exc:
-            raise HTTPException(409, '无法保存产线诊断报告') from exc
+            raise HTTPException(409, '无法保存仿真诊断报告') from exc
         return report.model_dump(mode='json', exclude={'detail'})
 
 

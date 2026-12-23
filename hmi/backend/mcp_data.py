@@ -177,7 +177,7 @@ def get_schema(workspaceId: WorkspaceID):
         '新变量的 id 使用未占用的 12 位小写十六进制。manual 是静态初始值。按 id 修改时需保留已有目标。',
         '工程目标和设备来源通过同一 workspaceId 下的 agent-data 查询获得 id 与 stamp。',
         '设备更新请先读取完整记录。请求中的设备字段使用 Draft 结构，已有参数名称和来源 ID 须保留。',
-        '整线写入需带变量表 revision，按保存的模型目录完整绑定端口，并保留已有仿真工位。',
+        '联合运行配置写入需带变量表 revision，按保存的模型目录完整绑定端口，并保留已有仿真工位。',
         '按 historyId 恢复只能使用同项目同类历史，须提供当前 revision 且保留当前条目和绑定。',
         '诊断报告是已在桌面保存的仿真报告，可按报告 id 读取。',
     ])
@@ -450,7 +450,7 @@ def save_line(workspaceId: WorkspaceID, change: LineChange | LineRestore):
             snapshot = history_snapshot(workspaceId, 'line', 'plan', change.historyId, line.Stored)
             plan = snapshot.plan
             if plan is None:
-                raise HTTPException(422, '此历史没有产线配置，恢复会清除当前配置，请人工合并')
+                raise HTTPException(422, '此历史没有仿真配置，恢复会清除当前配置，请人工合并')
         else:
             plan = change.plan
         static_content(plan.model_dump())
@@ -512,20 +512,20 @@ def register(tool, client):
 
     @tool()
     def hmi_project_data_schema(workspace_id: str) -> dict[str, Any]:
-        """获取项目变量、设备台账和整线配置的写入 JSON Schema。workspace_id 是已登记的具体项目。"""
+        """获取项目变量、设备台账和联合运行配置的写入 JSON Schema。workspace_id 是已登记的具体项目。"""
         return request(workspace_id, 'schema')
 
     @tool()
     def hmi_project_variables(workspace_id: str, variable_id: str | None = None, query: str = '',
                               revision: str | None = None, offset: int = 0, limit: int = 24) -> dict[str, Any]:
-        """读取项目变量定义、初始值、分析通道和修订。按 variable_id 可查具体变量及步序发布者。沿 nextOffset 和 revision 分页。"""
+        """读取项目变量定义、初始值、分析通道和修订。按 variable_id 可查具体变量及逻辑发布者。沿 nextOffset 和 revision 分页。"""
         return request(workspace_id, 'variables', id=variable_id, query=query, revision=revision, offset=offset, limit=limit)
 
     @tool()
     def hmi_project_variable_targets(workspace_id: str, target_id: str | None = None, variable_id: str | None = None,
                                      query: str = '', revision: str | None = None,
                                      offset: int = 0, limit: int = 24) -> dict[str, Any]:
-        """查询可绑定的 PLC 点、步序变量和 HMI 变量。提供 variable_id 可读取该变量已保存的绑定、签名及有效性。"""
+        """查询可绑定的 PLC 点、逻辑变量和 HMI 变量。提供 variable_id 可读取该变量已保存的绑定、签名及有效性。"""
         return request(workspace_id, 'variable-targets', id=target_id, variableId=variable_id, query=query,
                        revision=revision, offset=offset, limit=limit)
 
@@ -556,37 +556,37 @@ def register(tool, client):
 
     @tool()
     def hmi_get_line_plan(workspace_id: str) -> dict[str, Any]:
-        """读取各工位（工站）的外部程序绑定及整线和变量的修订，报告任何已保存引用的失效。inLine 为 false 的工位只单独运行，不参加整线。"""
+        """读取各工位（工站）的外部程序绑定及联合运行配置和变量的修订，报告任何已保存引用的失效。inLine 为 false 的工位只单独运行，不参加联合运行。"""
         return request(workspace_id, 'line')
 
     @tool()
     def hmi_line_stations(workspace_id: str, simulation_id: str | None = None, query: str = '',
                           offset: int = 0, limit: int = 24) -> dict[str, Any]:
-        """列出可绑定外部程序的已保存工站（vsim）。单个工站和整线使用同一份绑定。按 simulation_id 获取模型端口、工程单位和写入整线所需的来源版本。"""
+        """列出可绑定外部程序的已保存工站（vsim）。单个工站和联合运行使用同一份绑定。按 simulation_id 获取模型端口、工程单位和写入联合运行配置所需的来源版本。"""
         return request(workspace_id, 'line-stations', id=simulation_id, query=query, offset=offset, limit=limit)
 
     @tool(read_only=False)
     def hmi_save_line_plan(workspace_id: str, revision: str, variables_revision: str, plan: dict[str, Any],
                            dry_run: bool = True) -> dict[str, Any]:
-        """预检或保存各工站的外部程序绑定，只有一个工站时也在这里保存。需要当前整线与变量表修订和全部原有工位。命令端口须全部绑定，反馈端口可以不绑定。按钮等手动信号由外部程序给值时不要绑定，否则模型会不断写入关。工位可填 inLine=false，只用 hmi_start_line 的 station_id 单独运行，不参加整线。默认只预检工程配置。"""
+        """预检或保存各工站的外部程序绑定，只有一个工站时也在这里保存。需要当前联合运行配置与变量表修订和全部原有工位。命令端口须全部绑定，反馈端口可以不绑定。按钮等手动信号由外部程序给值时不要绑定，否则模型会不断写入关。工位可填 inLine=false，只用 hmi_start_line 的 station_id 单独运行，不参加联合运行。默认只预检工程配置。"""
         return request(workspace_id, 'line', body=dict(revision=revision, variablesRevision=variables_revision,
                                                        plan=plan, dry_run=dry_run))
 
     @tool()
     def hmi_line_reports(workspace_id: str, report_id: str | None = None, query: str = '',
                          offset: int = 0, limit: int = 24) -> dict[str, Any]:
-        """分页查询桌面保存的整线仿真报告。通过 report_id 获取含完整正文的诊断报告。"""
+        """分页查询桌面保存的仿真报告。通过 report_id 获取含完整正文的诊断报告。"""
         return request(workspace_id, 'line-reports', id=report_id, query=query, offset=offset, limit=limit)
 
     @tool(read_only=False)
     def hmi_restore_project_data(workspace_id: str, resource: Literal['variables', 'devices', 'line'],
                                  revision: str, history_id: str, variables_revision: str | None = None,
                                  dry_run: bool = True) -> dict[str, Any]:
-        """预检或恢复当前项目的变量表、设备台账或整线历史。使用当前修订及同类历史 ID，恢复整线还须核对变量表修订。"""
+        """预检或恢复当前项目的变量表、设备台账或联合运行配置历史。使用当前修订及同类历史 ID，恢复联合运行配置还须核对变量表修订。"""
         if resource not in ('variables', 'devices', 'line'):
             raise ValueError('恢复资源必须为 variables、devices 或 line')
         if (resource == 'line') != (variables_revision is not None):
-            raise ValueError('仅恢复整线时需要提供变量表修订 variables_revision')
+            raise ValueError('仅恢复联合运行配置时需要提供变量表修订 variables_revision')
         body = dict(revision=revision, historyId=history_id, dry_run=dry_run)
         if variables_revision is not None:
             body['variablesRevision'] = variables_revision

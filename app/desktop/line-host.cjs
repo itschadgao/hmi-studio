@@ -8,10 +8,10 @@ const ensure=(ok,msg,status=422)=>{if(!ok)throw Object.assign(Error(msg),{status
 const object=x=>x&&typeof x==='object'&&!Array.isArray(x)
 const exact=(o,keys)=>object(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k))
 const operations={start:['revision','variablesRevision','values','station'],read:['handle'],write:['handle','values'],control:['handle','control'],stop:['handle']}
-const clean=message=>String(message||'产线工作线程已停止。').replace(/LS[234]-[a-f0-9]{32}/ig,'[已隐藏]').slice(0,350)
+const clean=message=>String(message||'仿真工作线程已停止。').replace(/LS[234]-[a-f0-9]{32}/ig,'[已隐藏]').slice(0,350)
 async function payload(req,op){
-  ensure(Object.hasOwn(operations,op),'未知产线操作。',404)
-  ensure(req.method==='POST','产线运行只接受 POST。',405)
+  ensure(Object.hasOwn(operations,op),'未知仿真操作。',404)
+  ensure(req.method==='POST','仿真运行只接受 POST。',405)
   ensure(/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''),'请使用 JSON。',415)
   const chunks=[]
   let size=0
@@ -21,8 +21,8 @@ async function payload(req,op){
     chunks.push(part)
   }
   let body
-  try{body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))}catch{ensure(false,'无效的产线请求。')}
-  ensure(exact(body,operations[op]),'产线请求字段不匹配。')
+  try{body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))}catch{ensure(false,'无效的仿真请求。')}
+  ensure(exact(body,operations[op]),'仿真请求字段不匹配。')
   if(op==='start'){
     ensure([body.revision,body.variablesRevision].every(v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v)),'请读取已保存的配置。')
     ensure(body.station===''||typeof body.station==='string'&&/^[a-f0-9]{12}$/.test(body.station),'工位来源无效。')
@@ -45,7 +45,7 @@ function validateControl(s,c){
   }else if(c.op==='fault'){
     const m=s.models.find(x=>x.config.id===c.station)
     ensure(exact(c,['op','station','faultId'])&&m,'没有找到要注入故障的工站。')
-    ensure(c.faultId===''||m.config.faults.length>0,'该工站还没有配置故障。请先停止仿真，在工站的「设备」页添加故障并保存，再启动仿真。')
+    ensure(c.faultId===''||m.config.faults.length>0,'该工站还没有配置故障。请先停止仿真，在工站的「搭建」中添加故障并保存，再启动仿真。')
     ensure(c.faultId===''||m.config.faults.some(f=>f.id===c.faultId),'该工站没有此故障。可选：'+m.config.faults.map(f=>f.name+'（'+f.id+'）').join('、')+'。')
   }else if(c.op==='breakpoint'){
     ensure(exact(c,['op','point']),'断点参数不完整。')
@@ -87,7 +87,7 @@ function createLineHost({port,proxyToken,license,share,canStart,buildRoot=proces
       const [config,sequence]=await Promise.all([read(s,'vsims/'+station.vsimId),read(s,'sequences/'+station.sequenceId)])
       return {config,sequence}
     }))
-    ensure(current===s,'产线启动已取消。',409)
+    ensure(current===s,'仿真启动已取消。',409)
     const root=resolve(buildRoot)
     const validateLine=validate??require(join(root,'dist-main','plant.cjs')).validateLine
     let selected
@@ -171,7 +171,7 @@ function createLineHost({port,proxyToken,license,share,canStart,buildRoot=proces
     })
   }
   function invoke(s,op,extra={}){
-    ensure(s===current&&s.worker,'该产线已停止。',409)
+    ensure(s===current&&s.worker,'该仿真已停止。',409)
     return new Promise((resolve,reject)=>{
       const id=++s.serial
       const timer=setTimeout(()=>release(s,'模型运行超时，已停止。'),10000)
@@ -221,12 +221,12 @@ function createLineHost({port,proxyToken,license,share,canStart,buildRoot=proces
         }
       }
       if(op==='start'){
-        ensure(!current&&canStart(wid),'产线或配置保存正在进行，请稍后重试。',409)
+        ensure(!current&&canStart(wid),'仿真或配置保存正在进行，请稍后重试。',409)
         s=current={id:wid,handle:randomBytes(24).toString('hex'),serial:0,version:0,processed:0,abort:new AbortController(),
           pending:new Map(),input:new Map(),ready:false,forces:{}}
         res.once('close',abandon)
         const data=await load(s,b)
-        ensure(s===current&&!res.destroyed,'产线启动已取消。',409)
+        ensure(s===current&&!res.destroyed,'仿真启动已取消。',409)
         launch(s,data)
       }else{
         s=current
@@ -246,7 +246,7 @@ function createLineHost({port,proxyToken,license,share,canStart,buildRoot=proces
       json(res,200,{workspaceId:wid,live,...(op==='start'?{handle:s.handle}:{})})
     }catch(e){
       if(op==='start'||(op==='stop'&&s?.ending))release(s)
-      if(!res.destroyed&&!res.writableEnded)json(res,e.status||500,{detail:e.status?clean(e.message):'产线启动或运行失败，请重新核对。'})
+      if(!res.destroyed&&!res.writableEnded)json(res,e.status||500,{detail:e.status?clean(e.message):'仿真启动或运行失败，请重新核对。'})
     }finally{res.off('close',abandon)}
   }
   return {serve,onWrites,onReady,locked:id=>current?.id===id,active:()=>!!current,close(){closed=true;release(current)}}

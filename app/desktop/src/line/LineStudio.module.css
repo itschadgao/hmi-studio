@@ -26,4 +26,6 @@
 .panel p {margin:0;overflow-wrap:anywhere}
 .panel p[role=alert] {color:var(--studio-specific-hmi-danger,#d75428);font-size:var(--studio-text-footnote);}
 .panel .hint { color:var(--muted);font-size:var(--studio-text-footnote); }
+.empty { display:grid;justify-items:center;align-content:center;gap:10px;min-height:260px;padding:24px;text-align:center;border:1px solid var(--border);border-radius:var(--studio-radius-lg); }
+.empty>span { max-width:440px;color:var(--muted); }
 .missing { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:6px 8px 6px 12px;border:1px solid var(--border);border-radius:9px; }

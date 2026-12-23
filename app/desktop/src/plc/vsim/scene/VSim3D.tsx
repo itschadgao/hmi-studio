@@ -1,19 +1,17 @@
-import { NativeSelect } from '../../../ui-kit/NativeSelect.tsx'
 import { useProjectApi, useWorkbenchFocus } from '../../../WorkbenchContext.tsx'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Dialog, KitButton, Select } from '../../../ui-kit/index.tsx'
+import { Dialog, KitButton } from '../../../ui-kit/index.tsx'
+import { IconChevronDownOutlineRegular, Menu } from '../../../ui-primitives.ts'
 import { nativePathFor } from '../../../workbench/api/hmiApi.ts'
 import { errorText } from '../../api.ts'
 import plc from '../../Plc.module.css'
 import { initSim, stepLabel } from '../../sequence/engine.ts'
-import { ports } from '../kernel/config.ts'
 import { compileSpace, sensorTypes } from '../kernel/spatial.ts'
 import { length } from '../kernel/rigid.ts'
 import { issueNames, keyOf, type CameraPose, type RunIssue, type ScenePlacement, type VSim } from '../kernel/model.ts'
-import { DeviceReadout, runState, RunWorkspace, seconds, valueLabel, type RunControlsProps, type RunPane, type RunViewProps } from '../VSimRun.tsx'
+import { runState, RunWorkspace, seconds, valueLabel, type RunControlsProps, type RunPane, type RunViewProps } from '../VSimRun.tsx'
 import type { Replay } from '../workerMessages.ts'
 import { createVSimApi, type StoredVSim } from '../vsimApi.ts'
-import { BindingEditor, reviewBindings } from './BindingEditor.tsx'
 import { ScenePicker } from './ScenePicker.tsx'
 import { issueDevice } from './bindings.ts'
 import { prepareReplay } from './replay.ts'
@@ -34,15 +32,17 @@ function readQuality(): SceneQuality | null {
   return null
 }
 
-export default function VSim3D({ config, draft, controls, placements, replay, allowEdit, allowImport, importScene, saveCamera, change, openRun, openStep,
-  view = 'scene', useDesign, usedBy, build, wave, manual }: {
+export default function VSim3D({ config, draft, controls, placements, replay, allowEdit, allowImport, importScene, saveCamera, openRun, openStep,
+  view = 'scene', picked, onPick, useDesign, usedBy, build, wave, manual }: {
   wave: RunViewProps['wave']; manual: RunViewProps['manual']
   /** `scene` chooses and binds the scene. `run` plays the simulation in it. */
   view?: 'scene' | 'run'
+  /** The device shown beside the scene, and what a click in the scene selects. */
+  picked?: Selection | null; onPick?(selection: Selection | null): void
   useDesign?: ((id: string) => Promise<void>) | undefined; usedBy?: ((id: string) => string) | undefined; build?: (() => void) | undefined
   config: StoredVSim; draft: VSim; controls: RunControlsProps | null; placements: ScenePlacement[]; replay: Replay | null
   allowEdit: boolean; allowImport: boolean; importScene(path: string): Promise<void>; saveCamera(pose: CameraPose): void
-  change(config: VSim): void; openRun(): void; openStep?: ((id: string) => void) | undefined
+  openRun(): void; openStep?: ((id: string) => void) | undefined
 }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const viewer = useRef<HTMLDialogElement>(null)
@@ -52,10 +52,11 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
   const [choosing, setChoosing] = useState(false)
   const [replacePath, setReplacePath] = useState('')
   const [picking, setPicking] = useState(false)
+  const [viewMenu, setViewMenu] = useState(false)
   const running = view === 'run'
   const [pane, setPane] = useState<RunPane>('steps')
-  const [selection, setSelection] = useState<Selection | null>(null)
-  const [binding, setBinding] = useState(false)
+  const [chosen, setSelection] = useState<Selection | null>(null)
+  const selection = onPick ? picked ?? null : chosen
   useWorkbenchFocus({ selectedDeviceId: selection?.device, selectedNode: selection?.node })
   const [command, setCommand] = useState<CameraCommand | null>(null)
   const [viewportReady, setViewportReady] = useState(false)
@@ -98,8 +99,6 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
   const nextIssue = selectedIndex >= 0 ? visibleIssues[(selectedIndex + 1) % visibleIssues.length]
     : visibleIssues.find(issue => issue.t > frame.t) ?? visibleIssues[0]
   const selectedDevice = draft.devices.find(device => keyOf(device.id) === keyOf(selection?.device ?? ''))
-  const represented = new Set(draft.scene.bindings.map(binding => keyOf(binding.device)))
-  const available = draft.devices.filter(device => represented.has(keyOf(device.id)))
 
   useEffect(() => () => {
     if (nativeFullScreen.current) void window.hmiDesktop?.windowControl?.('exit-fullscreen').catch(() => {})
@@ -142,7 +141,14 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
     } finally { changingScreen.current = false }
   }
 
-  const select = useCallback((item: Selection | null) => { setSelection(item); setProblem(null); if (item) setPane('devices') }, [])
+  const onPicked = useRef(onPick)
+  onPicked.current = onPick
+  const select = useCallback((item: Selection | null) => {
+    if (onPicked.current) onPicked.current(item)
+    else setSelection(item)
+    setProblem(null)
+    if (item) setPane('devices')
+  }, [])
   const focus = useCallback((item: Selection) => {
     select(item)
     setCommand(previous => ({ number: (previous?.number ?? 0) + 1, selection: item }))
@@ -211,36 +217,34 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
           }}>
           {!running && <div className={styles.viewToolbar}>
             <div className={plc.toolbar}>
-              <KitButton className={plc.button} disabled={!viewportReady} onClick={() => {
-                setCommand(previous => ({ number: (previous?.number ?? 0) + 1 }))
-              }}>适合全部</KitButton>
-              <KitButton className={plc.button} disabled={!viewportReady || !allowEdit} onClick={() => {
-                const pose = cameraReader.current?.()
-                if (pose) saveCamera(pose)
-              }}>保存相机视角</KitButton>
-              <KitButton className={plc.button} disabled={!viewportReady} onClick={() => void toggleFullScreen(!fullScreen)}>
-                {fullScreen ? '退出全屏' : '全屏'}
-              </KitButton>
-              {webgl?.available && <label className={styles.quality}>画质
-                <NativeSelect value={quality} onChange={event => {
-                  const value = event.currentTarget.value === 'high' ? 'high' : 'standard'
-                  setPreferredQuality(value)
-                  try { localStorage.setItem(qualityKey, value) } catch { /* Keep the selection for this view. */ }
-                }}>
-                  <option value="standard">标准</option>
-                  <option value="high">高</option>
-                </NativeSelect>
-              </label>}
+              {build && !!assemblyId && <KitButton className={plc.button} disabled={!allowImport || choosing} onClick={build}>编辑场景</KitButton>}
+              {useDesign ? <KitButton className={plc.button} disabled={!allowImport || choosing} title={assemblyId ? undefined : '当前场景来自 GLB 文件'}
+                onClick={() => setPicking(true)}>更换场景…</KitButton> : importButton}
+              {choosing && <small role="status">正在生成场景…</small>}
             </div>
+            <Menu open={viewMenu} onClose={() => setViewMenu(false)} align="end"
+              anchor={<KitButton className={plc.button} aria-haspopup="menu" aria-expanded={viewMenu} onClick={() => setViewMenu(value => !value)}>视图<IconChevronDownOutlineRegular size={14} /></KitButton>}
+              items={[
+                { id: 'camera', label: '保存相机视角', disabled: !viewportReady || !allowEdit },
+                ...(webgl?.available ? [{ type: 'separator' as const, id: 'quality' },
+                  { id: 'standard', label: '标准画质' }, { id: 'high', label: '高画质' }] : []),
+              ]} selectedId={quality} onSelect={item => {
+                setViewMenu(false)
+                if (item === 'camera') {
+                  const pose = cameraReader.current?.()
+                  if (pose) saveCamera(pose)
+                } else if (item === 'high' || item === 'standard') {
+                  setPreferredQuality(item)
+                  try { localStorage.setItem(qualityKey, item) } catch { /* Keep the selection for this view. */ }
+                }
+              }} />
           </div>}
           {screenError && <p className={styles.sceneNotice + ' ' + plc.error} role="alert">{screenError}</p>}
-          {!running && !config.scene.zones?.length && <p className={styles.sceneNotice}>{config.scene.spatial?.physics
-              ?'已启用刚体接触。未配置独立的干涉报警区域。':'场景中没有干涉区域，未做干涉检测。'}</p>}
           <div className={styles.viewport} role="region" aria-label="3D 场景视口">
-            {running && <div className={styles.viewTools}>
+            <div className={styles.viewTools}>
               <KitButton className={plc.button} disabled={!viewportReady} onClick={() => setCommand(previous => ({ number: (previous?.number ?? 0) + 1 }))}>适合全部</KitButton>
               <KitButton className={plc.button} disabled={!viewportReady} onClick={() => void toggleFullScreen(!fullScreen)}>{fullScreen ? '退出全屏' : '全屏'}</KitButton>
-            </div>}
+            </div>
             {/* The run bar sits outside the dialog, so its readings move here in full screen. */}
             {running && (fullScreen || collisions.length > 0) && <dl className={styles.overlay} data-compact={!fullScreen || undefined}>
               {fullScreen && <>
@@ -330,62 +334,20 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
             {problem && !problem.collision && !selectedDevice && <p>该问题未关联到可聚焦的部件。</p>}
       {!config.scene.zones?.length && <p>{config.scene.spatial?.physics ? '已启用刚体接触。未配置独立的干涉报警区域。' : '场景中没有干涉区域，未做干涉检测。'}</p>}
     </div>} />
-  const showBinding = binding && !!config.sceneInfo
-  const bindingIssues = config.sceneInfo ? reviewBindings(config.sceneInfo, draft).diagnostics.length : 0
-  return <div className={styles.page}>
+  return <div className={styles.build}>
     <input ref={fileInput} type="file" hidden accept=".glb,model/gltf-binary" aria-label="选择本机 GLB 文件"
       onChange={event => { void choose(event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
-    {fileError && <p className={plc.error} role="alert">{fileError}</p>}
-    {!hasScene ? <section className={styles.empty} aria-labelledby="vsim-scene-empty">
+    {fileError && <p className={plc.error + ' ' + styles.sceneNotice} role="alert">{fileError}</p>}
+    {hasScene ? <>{viewerPane}{!!frame.readings?.length && <details className={styles.probes}>
+      <summary>空间传感器 {frame.readings.length} 个 · {frame.t ? '扫描反馈' : '零位预览'}</summary>{readings}</details>}</> : <section className={styles.empty} aria-labelledby="vsim-scene-empty">
       <h3 id="vsim-scene-empty">暂无 3D 场景</h3>
       <p>选择一个 3D 场景，部件会按编号和名称自动绑定到设备。没有场景也可以运行，只是看不到 3D 画面。</p>
       {choosing && <p role="status">正在生成场景…</p>}
-      {!allowImport && allowEdit && <p>保存当前配置后即可选择。</p>}
+      {!allowImport && allowEdit && <p>修改保存后即可选择。</p>}
       {picker}
-    </section> : <>
-      <div className={styles.workbench}><div className={styles.sourceBar}>
-        <span><strong>{assemblyId ? '项目 3D 场景' : '来自 GLB 文件'}</strong>
-          <small>{choosing ? '正在生成场景…' : `${config.scene.bindings.length} 个绑定。${assemblyId ? '编辑后保存即生效，已调整的绑定和视角会保留。' : '更换场景会重建绑定并重置视角。'}`}</small></span>
-        <div className={plc.toolbar}>
-          {build && !!assemblyId && <KitButton className={plc.button} disabled={!allowImport || choosing} onClick={build}>编辑场景</KitButton>}
-          {useDesign ? <KitButton className={plc.button} disabled={!allowImport || choosing} onClick={() => setPicking(true)}>更换场景…</KitButton> : importButton}
-        </div>
-      </div>
-      <div className={styles.sceneBody}>
-        <div className={styles.stage}>{viewerPane}</div>
-        <aside className={styles.inspector} aria-label="场景检查">
-          <div className={styles.inspectorHead}><div className={plc.segmented} role="group" aria-label="场景信息内容">
-            <button type="button" aria-pressed={!showBinding} onClick={() => setBinding(false)}>部件与 IO</button>
-            <button type="button" aria-pressed={showBinding} disabled={!config.sceneInfo} onClick={() => setBinding(true)}>场景绑定
-              {bindingIssues > 0 && <b className={styles.count} aria-label={bindingIssues + ' 项需检查'}>{bindingIssues}</b>}</button>
-          </div></div>
-          <div className={styles.inspectorScroll}>
-          {showBinding && config.sceneInfo ? <BindingEditor key={config.sceneInfo.revision} info={config.sceneInfo} draft={draft} disabled={!allowEdit} change={change} picked={selection?.node} /> : <>
-          {readings}
-          <section className={styles.inspectorSection}>
-            {available.length > 0 ? <>
-              <Select label="查看设备" value={selectedDevice?.id ?? ''} options={[{ value: '', label: '选择设备' },
-                ...available.map(device => ({ value: device.id, label: device.name }))]}
-                onChange={device => select(device ? { device } : null)} />
-              {selectedDevice ? <>
-                <div className={styles.selectedDevice}>
-                  <DeviceReadout device={selectedDevice} status={frame} />
-                  {selection?.node && <code title={selection.node}>{selection.node}</code>}
-                </div>
-                <div className={plc.toolbar}><KitButton className={plc.button} disabled={!viewportReady}
-                  onClick={() => focus({ device: selectedDevice.id })}>聚焦设备</KitButton></div>
-                <dl className={styles.io}>{ports(selectedDevice).filter(port => port.name).map(port => <div key={port.path}>
-                  <dt title={port.name}><code>{port.name}</code><small>{port.dir === 'write' ? '输入' : '输出'}</small></dt>
-                  <dd data-on={frame.values[keyOf(port.name!)] === true || undefined}>{valueLabel(frame.values[keyOf(port.name!)])}</dd>
-                </div>)}</dl>
-              </> : <p>点选视口中的部件，或从列表选择设备。</p>}
-            </> : <p>到「场景绑定」中关联设备。</p>}
-          </section></>}
-          </div>
-        </aside>
-      </div></div>
-    </>}
-    {picking && <Dialog open title="更换 3D 场景" onOpenChange={open => { if (!open) setPicking(false) }}>{picker}</Dialog>}
+    </section>}
+    {picking && <Dialog open title="更换 3D 场景" onOpenChange={open => { if (!open) setPicking(false) }}>
+      <p>{assemblyId ? '已调整的绑定和视角会保留。' : '当前场景来自 GLB 文件。更换后会重建绑定并重置视角。'}</p>{picker}</Dialog>}
     {!!replacePath && <Dialog open title="更换当前 GLB？" confirmLabel="更换" onOpenChange={open => { if (!open) setReplacePath('') }}
       onConfirm={() => { const path = replacePath; setReplacePath(''); void upload(path) }}>
       <p>导入后会按新文件的标签重建绑定，并恢复默认视角。</p>

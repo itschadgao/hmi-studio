@@ -2,7 +2,7 @@ import { projectFetch } from '../projectApi.ts'
 import type { Sequence } from './engine.ts'
 
 /** Step sequences stored in the current project. */
-export interface SequenceSummary { id: string; name: string; steps: number; transitions: number; variables: number; errors: number; description: string; updated_at: string }
+export interface SequenceSummary { id: string; name: string; steps: number; transitions: number; rules?: number; variables: number; errors: number; description: string; updated_at: string }
 export interface StoredSequence extends Sequence { id: string; created_at: string; updated_at: string }
 
 const one = (id: string) => '/plc/sequences/' + encodeURIComponent(id)

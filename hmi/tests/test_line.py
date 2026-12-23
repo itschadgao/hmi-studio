@@ -64,6 +64,31 @@ class LineTest(unittest.TestCase):
         return self.client.post(self.url, json=dict(revision=revision,
             variablesRevision=variables_revision or self.variables_revision, plan=plan))
 
+    def test_station_order_lists_every_station_and_reorders_the_line(self):
+        second = self.create_station('c' * 12, 'd' * 12, self.variables)
+        self.create_station('e' * 12, 'f' * 12, self.variables)
+        listed = lambda: self.client.get('/api/plc/vsims').json()['order']
+        order_url = '/api/plc/line/order?workspaceId=local'
+        self.assertEqual(listed(), ['a' * 12, 'c' * 12, 'e' * 12])
+        # Without an order of its own, the project follows the saved line.
+        second['signals'] = second['signals'][:1]
+        before = self.save(dict(periodMs=20, stations=[second, self.station])).json()
+        self.assertEqual(listed(), ['c' * 12, 'a' * 12, 'e' * 12])
+        self.assertFalse(pv.data_path(line.ORDER_FILE).exists())
+        # Unknown stations are dropped and forgotten ones follow.
+        saved = self.client.post(order_url, json=dict(order=['e' * 12, 'a' * 12, '9' * 12]))
+        self.assertEqual((saved.status_code, saved.json()['order']), (200, ['e' * 12, 'a' * 12, 'c' * 12]))
+        self.assertEqual(listed(), ['e' * 12, 'a' * 12, 'c' * 12])
+        after = self.client.get(self.url).json()
+        self.assertEqual([s['vsimId'] for s in after['plan']['stations']], ['a' * 12, 'c' * 12])
+        self.assertNotEqual(after['revision'], before['revision'])
+        self.assertEqual(after['warnings'], [])
+        self.assertEqual(self.client.post(order_url, json=dict(order=['a' * 12] * 2)).status_code, 422)
+        self.assertEqual(self.client.post(order_url, json=dict(order=[]), headers={'x-hmistudio-window': ''}).status_code, 403)
+        # A damaged order file never hides a station.
+        pv.data_path(line.ORDER_FILE).write_text('{', encoding='utf-8')
+        self.assertEqual(listed(), ['a' * 12, 'c' * 12, 'e' * 12])
+
     def test_save_validate_revisions_and_clear_preserves_other_files(self):
         original = self.client.get(self.url).json()
         self.assertEqual(original, dict(workspaceId='local', revision=original['revision'], plan=None, warnings=[], stationWarnings={}))
@@ -195,7 +220,7 @@ class LineTest(unittest.TestCase):
         doc = self.client.get(self.url).json()
         self.assertEqual(doc['plan'], self.plan)
         self.assertTrue(any('项目变量已变化' in text for text in doc['warnings']))
-        self.assertTrue(any('步序已变化' in text for text in doc['warnings']))
+        self.assertTrue(any('逻辑已变化' in text for text in doc['warnings']))
         self.assertEqual(self.save(self.plan, variables_revision=old_revision).status_code, 409)
         self.assertEqual(self.save(self.plan).status_code, 422)
         self.assertEqual(pv.data_path(line.LINE_FILE).read_bytes(), raw)

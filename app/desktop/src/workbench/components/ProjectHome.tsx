@@ -5,11 +5,10 @@ import { globalPage, directoryPage, type ProjectPage } from '../../projectCatalo
 import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { GridList, GridListItem } from 'react-aria-components'
 import {
-  IconChecklistOutlineRegular, IconChevronRightOutlineRegular, IconEllipsisOutlineRegular, IconLayersOutlineRegular, IconPlusOutlineRegular, IconSearchOutlineRegular, Menu,
+  IconEllipsisOutlineRegular, IconPlusOutlineRegular, IconSearchOutlineRegular, Menu,
 } from '../../ui-primitives.ts'
 import { TextSearchIndex } from '../../ui/text-search.ts'
 import { DataTable, KitButton, TextField } from '../../ui-kit/index.tsx'
-import { IconMotionPath } from '../../plc/motion/MotionModule.tsx'
 import { NavGroup, useNavGroups } from './NavGroup.tsx'
 import type { Project } from '../domain/model.ts'
 import { hmiText } from '../locale.ts'
@@ -34,9 +33,9 @@ export interface ProjectHomeProps {
   onImport?(): void
   /** Loads a full project for its first-screen thumbnail; omitted shows the platform mark instead. */
   loadPreview?(project: HomeProject): Promise<Project>
-  /** Adds PLC projects to the source list; omitted shows HMI projects only. */
+  /** Adds the PLC project list; omitted shows HMI projects only. */
   kinds?: { active: HomeKind; plcProjects: readonly { id: string; name: string }[] | null
-    onOpenPlc(id: string): void; onChange(kind: HomeKind): void }
+    onChange(kind: HomeKind): void }
   /** Header actions while PLC projects are shown. */
   plcToolbar?: ReactNode
   /** PLC project list, shown in place of the HMI projects; a function receives the search text. */
@@ -87,7 +86,7 @@ export function ProjectHome(props: ProjectHomeProps) {
   const project = hub?.project
   const global = hub?.page && globalPage(hub.page)
   const simulation = !!hub?.row?.available && !hub.projectOnly && !hub.row.projectOnly && !hub.tree?.browsing
-  const page = hub?.page && (hub.page === 'simulation' || hub.page === 'sources' || hub.page === 'variables' || hub.page === 'loop' || hub.page === 'trends' ? simulation
+  const page = hub?.page && (hub.page === 'simulation' || hub.page === 'plans' || hub.page === 'sources' || hub.page === 'variables' || hub.page === 'loop' || hub.page === 'trends' ? simulation
     : global || project || directoryPage(hub.page) || hub.page === 'assistant' || hub.page === 'devices' || hub.page === 'connections' || hub.page === 'overview' || hub.page === 'prompts')
     ? hub.page : hub?.projectOnly ? 'overview' : null
   const [query, setQuery] = useState('')
@@ -136,32 +135,6 @@ export function ProjectHome(props: ProjectHomeProps) {
     <li key={key}><button type="button" aria-current={current || undefined} disabled={hub?.busy} onClick={onPress}>
       {icon}<span>{label}</span>{count !== null && <small>{count}</small>}
     </button></li>
-  // Every project of a kind sits under its "all" entry. The tree row and this one share the same guarded opening.
-  const openChild = (kind: HomeKind, id: string, fallback: () => void) => {
-    const item = hub?.inventory?.items.find(item => item.kind === kind && item.id === id)
-    if (item) hub!.onItem(item)
-    else fallback()
-  }
-  const projectGroup = (kind: HomeKind, label: string, count: number | null, icon: ReactNode,
-    children: readonly { id: string; name: string; hint?: string; open(): void }[]) => {
-    const open = groups.isOpen(kind)
-    const current = !page && (kind === 'plc') === plcShown
-    return <li key={kind}>
-      <div className={styles.navParent}>
-        <button type="button" aria-current={current || undefined} disabled={hub?.busy} onClick={() => choose(kind)}>
-          {icon}<span>{label}</span>{count !== null && <small>{count}</small>}
-        </button>
-        {children.length > 0 && <button type="button" className={styles.navToggle} aria-expanded={open}
-          aria-label={(open ? '收起' : '展开') + (kind === 'plc' ? ' PLC ' : '画面') + '列表'} onClick={() => groups.toggle(kind)}>
-          <IconChevronRightOutlineRegular size={14} aria-hidden="true" />
-        </button>}
-      </div>
-      {children.length > 0 && <ul className={styles.navChildren} aria-label={label + '列表'} hidden={!open}>
-        {children.map(child => <li key={child.id}><button type="button" title={[child.name, child.hint].filter(Boolean).join(' · ')}
-          disabled={hub?.busy} onClick={() => openChild(kind, child.id, child.open)}><span>{child.name}</span></button></li>)}
-      </ul>}
-    </li>
-  }
   const paneTitle = plcShown ? 'PLC 工程' : '画面工程'
   const paneCount = plcShown ? plcTotal : hmiTotal
   const summary = [
@@ -172,50 +145,37 @@ export function ProjectHome(props: ProjectHomeProps) {
     .filter(Boolean).join(' · ')
 
   const projectItem = (name: ProjectPage) => navItem(name, sectionNames[name],
-    name === 'handoffs' ? project?.handoff_count ?? null : null, page === name,
+    name === 'handoffs' ? project?.handoff_count ?? null : null, page === name || name === 'overview' && !page,
     () => hub?.setPage(name), <SectionIcon page={name} />)
   const sharedItem = (group: typeof pageGroups[keyof typeof pageGroups]) => navItem(group.label, group.label, null, pageGroup(page) === group,
     () => hub?.setPage(group.pages[0]!), <SectionIcon page={group.pages[0]!} />)
-  // A simulation page appears once the project holds something for it. Read errors keep it reachable.
+  // The project tree lists the engineering files. Pages that manage a whole kind open from the overview.
+  // The line page appears once the project holds a station. Read errors keep it reachable.
   const inventory = hub?.inventory
   const has = (...kinds: string[]) => !!inventory?.items.some(item => kinds.includes(item.kind))
-  const motionShown = has('motion')
-  const simulationShown = page === 'simulation' || has('sim', 'design') || !!inventory?.pending?.length || !!inventory?.simulationError
+  const simulationShown = has('sim') || !!inventory?.pending?.length || !!inventory?.simulationError
   // File and collaboration tools are the main content of software and document projects only.
   const automation = !hub?.projectOnly
   const groups = useNavGroups(automation ? 'automation' : 'software', page, {
-    hmi: true, plc: true, motion: true, files: !automation, team: !automation,
+    files: !automation, team: !automation,
   })
+  const manage = [
+    { id: 'hmi', label: '画面工程', open: () => choose('hmi') },
+    ...(props.kinds ? [{ id: 'plc', label: 'PLC 工程', open: () => choose('plc') }] : []),
+    ...(simulation && simulationShown ? [{ id: 'simulation', label: '仿真', open: () => hub!.setPage('simulation') }] : []),
+    ...(simulation && has('motion') ? [{ id: 'motion', label: '运动规划', open: () => hub!.openMotion() }] : []),
+  ]
   const fullPage = global || hub?.tree?.localInactive
   const heading = hub?.row ? rowLabel(hub.row) : props.workspaceName
   return <main className={styles.content}>
     {!hub && <header className={styles.heading}><h2>{heading}</h2><p>{summary}</p></header>}
-    <div className={styles.shell} data-group={fullPage || undefined}>
-      {!fullPage && <nav className={styles.nav} aria-label="工作区内容">
-        {hub && <h2 className={styles.projectHeading} title={project?.path || summary}>{heading}</h2>}
-        {hub && <ul aria-label="当前项目">{hub.row?.supportId ? navItem('overview', '返回技术支持', null, false, () => hub.setPage('overview'), <SectionIcon page="overview" />) : projectItem('overview')}{!hub.projectOnly && hub.row?.available && <>
-          {simulation && sharedItem(pageGroups.data)}{sharedItem(pageGroups.checks)}
-        </>}</ul>}
-        {!hub?.projectOnly && <>
-        <ul aria-label="画面工程">
-          {projectGroup('hmi', '全部画面工程', hmiTotal, <IconLayersOutlineRegular size={16} />,
-            props.projects.map(item => ({ id: item.id, name: item.name, hint: item.platform, open: () => props.onOpen(item) })))}
-        </ul>
-        {props.kinds && <>
-          <ul aria-label="PLC 工程">
-            {projectGroup('plc', '全部 PLC 工程', plcTotal, <IconChecklistOutlineRegular size={16} />,
-              (props.kinds.plcProjects ?? []).map(item => ({ id: item.id, name: item.name, open: () => props.kinds!.onOpenPlc(item.id) })))}
-          </ul>
-        </>}
-        {simulation && (motionShown || simulationShown) && <>
-          <NavGroup id="motion" label="运动与仿真" groups={groups}>
-            {motionShown && navItem('motion', '运动规划', null, false, () => hub?.openMotion(), <IconMotionPath />)}
-            {simulationShown && navItem('simulation', sectionNames.simulation, simTotal, page === 'simulation',
-              () => hub?.setPage('simulation'), <SectionIcon page="simulation" />)}
-          </NavGroup>
-        </>}
-        </>}
-        {hub && !hub.row?.supportId && <>
+    <div className={styles.shell} data-group={!hub || fullPage || undefined}>
+      {hub && !fullPage && <nav className={styles.nav} aria-label="工作区内容">
+        <h2 className={styles.projectHeading} title={project?.path || summary}>{heading}</h2>
+        <ul aria-label="当前项目">{hub.row?.supportId ? navItem('overview', '返回技术支持', null, false, () => hub.setPage('overview'), <SectionIcon page="overview" />) : projectItem('overview')}{!hub.projectOnly && hub.row?.available && <>
+          {simulation && projectItem('plans')}{simulation && sharedItem(pageGroups.data)}{sharedItem(pageGroups.checks)}
+        </>}</ul>
+        {!hub.row?.supportId && <>
           <NavGroup id="files" label="文件与版本" groups={groups}>
             {projectItem('folders')}{projectItem('analysis')}{projectItem('git')}
             {project && <>{projectItem('health')}{projectItem('snapshots')}</>}
@@ -228,7 +188,7 @@ export function ProjectHome(props: ProjectHomeProps) {
         </>}
       </nav>}
       {hub && page ? <ProjectSection key={(pageGroup(page)?.label ?? page) + (global ? '' : project?.path ?? hub.row?.id)} hub={hub} page={page}
-        counts={[hmiTotal, plcTotal]} /> :
+        counts={[hmiTotal, plcTotal]} manage={manage} /> :
       <section className={styles.detail} aria-labelledby="home-pane-title">
         <div className={styles.detailHead}>
           <div className={styles.detailTitle}>

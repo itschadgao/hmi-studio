@@ -559,18 +559,11 @@ function WorkspaceEditor({
         </div>}
         <span className={styles.toolbarSpacer} aria-hidden="true" />
         <div className={styles.editorActions}>
-          {hmi.project && (hmi.project.targetPlatform === 'siemens'
-            ? <div className={styles.portalLink} role="group" aria-label={hmiText.exportPane.title}>
-                <SiemensConnection api={api} project={hmi.project} pageId={hmi.pageId}
-                  onAdopt={(project, pageId) => { hmi.installProject(project); if (pageId) hmi.setPageId(pageId) }}
-                  flushDraft={hmi.save} onReceipt={result => portalResult(hmi.project!.id, result)} />
-              </div>
-            : <button type="button" className={styles.exportButton} aria-label={exportLabel}
-                title={exportLabel + ' · ' + hmiText.exportPane.target(hmi.platform.editor)}
-                disabled={exportBusy} onClick={runExport}>
-                <IconDownloadOutlineRegular size={16} />
-                <span>{exportLabel}</span>
-              </button>)}
+          {hmi.project?.targetPlatform === 'siemens' && <div className={styles.portalLink} role="group" aria-label={hmiText.exportPane.title}>
+              <SiemensConnection api={api} project={hmi.project} pageId={hmi.pageId}
+                onAdopt={(project, pageId) => { hmi.installProject(project); if (pageId) hmi.setPageId(pageId) }}
+                flushDraft={hmi.save} onReceipt={result => portalResult(hmi.project!.id, result)} />
+            </div>}
           {!rightDocked && <button ref={inspectionToggle} type="button" className={styles.paneToggle} title={pane.toggleInspector}
             aria-label={pane.toggleInspector} aria-controls={tabsId + '-right-pane'} aria-expanded={inspectionVisible}
             onClick={() => activeDrawer === 'right' ? closeDrawer('right') : selectInspection('properties')}>
@@ -611,7 +604,7 @@ function WorkspaceEditor({
           back={() => { setPlcOpen(''); hub?.setPage('overview') }} changed={() => void plc.reload()}
           onOpenHmi={projectId => { setPlcOpen(''); void openProjectIn(workspace.id, projectId) }} />
         : <ProjectHome workspaceName={workspace.name} projects={homeRows} loading={hmi.loading}
-          kinds={{ active: homeKind, plcProjects: plc.projects ?? null, onOpenPlc: setPlcOpen, onChange: setHomeKind }}
+          kinds={{ active: homeKind, plcProjects: plc.projects ?? null, onChange: setHomeKind }}
           onOpen={openHomeRow} onDelete={setManagerTarget}
           onRename={row => { setRename(row.name); setRenameTarget(row); setModal('rename') }}
           onClone={row => { void api.copyProject(row.id).then(() => {
@@ -701,6 +694,13 @@ function WorkspaceEditor({
                 <span>{hmi.preview ? hmiText.mode.exit : hmiText.mode.simulate}</span>
               </KitButton>
             </Tooltip>
+            {hmi.project && hmi.project.targetPlatform !== 'siemens' &&
+              <button type="button" className={styles.exportButton} aria-label={exportLabel}
+                title={exportLabel + ' · ' + hmiText.exportPane.target(hmi.platform.editor)}
+                disabled={exportBusy} onClick={runExport}>
+                <IconDownloadOutlineRegular size={16} />
+                <span>{exportLabel}</span>
+              </button>}
           </div>}
           {hmi.project && <div className={styles.canvasSeat}
             key={screenEditor ? 'screen' : publicState.editor.key + ':' + publicState.editor.documentId}

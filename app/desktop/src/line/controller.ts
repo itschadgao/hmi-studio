@@ -11,7 +11,7 @@ import {pathFor,runningPlan,warningsFor,type LineDoc,type LineControl,type LiveV
 type Result={workspaceId:string;live:LiveView;handle?:string}
 type State={plan:Plan|null;models:Model[];live:LiveView|null;active:boolean;busy:boolean;error:string;watched:number}
 const empty:State={plan:null,models:[],live:null,active:false,busy:false,error:'',watched:0}
-const describe=(e:unknown)=>(e instanceof Error?e.message:'产线已断开。').replace(/LS[234]-[a-f0-9]{32}/gi,'[已隐藏]').slice(0,350)
+const describe=(e:unknown)=>(e instanceof Error?e.message:'仿真已断开。').replace(/LS[234]-[a-f0-9]{32}/gi,'[已隐藏]').slice(0,350)
 
 export function createLine(workspaceId:string,vars:VariableStore,source:SourceStore,request:typeof hmiFetch=hmiFetch){
   let state=empty,epoch=0,handle='',serial=0,seen=0

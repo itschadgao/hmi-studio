@@ -240,7 +240,7 @@ def _save_signals(record: dict, sequence: dict | None, added: list[str]) -> None
     if sequence is None or not (added or not record["sequenceId"]):
         return
     if len(sequence["variables"]) > sequences.MAX_VARIABLES:
-        raise HTTPException(422, f"步序变量将超过 {sequences.MAX_VARIABLES} 个")
+        raise HTTPException(422, f"逻辑变量将超过 {sequences.MAX_VARIABLES} 个")
     sid = record["sequenceId"] = record["sequenceId"] or secrets.token_hex(6)
     sequences._write(sid, sequences.Sequence.model_validate(sequence), sequence.get("created_at"))
 
@@ -296,7 +296,7 @@ def _install_scene(folder: Path, source: Path, record: dict, *, camera: dict | N
         shutil.copyfile(source, staged)
         info = scene.inspect_scene(staged)
         if assembly_id and info.get("assemblyId") != assembly_id:
-            raise ValueError("GLB 的来源装配与当前应用操作不符")
+            raise ValueError("GLB 的来源场景与当前应用操作不符")
         same = bool(assembly_id) and had_scene and _assembly_of(folder, record) == assembly_id
         scene_data = {"file": scene.FILE_NAME, "bindings": _kept_bindings(target, info, record) if same
                       else scene.bindings_for(info, record["devices"])}
@@ -388,6 +388,8 @@ def _report_verdict(path: Path) -> str:
 
 @router.get("")
 def list_vsims(sequenceId: Annotated[str | None, Query(pattern=f"^{validation.ID.pattern}$")] = None):
+    from . import line  # The line module reads stations through this one.
+
     items = []
     sequence_names: dict[str, str] = {}
     for path in vsims_dir().glob("*/vsim.json"):
@@ -409,7 +411,7 @@ def list_vsims(sequenceId: Annotated[str | None, Query(pattern=f"^{validation.ID
         except (OSError, ValueError, KeyError, TypeError):
             continue
     items.sort(key=lambda item: item["updatedAt"], reverse=True)
-    return {"vsims": items}
+    return {"vsims": items, "order": line.station_order({item["id"]: item["name"] for item in items})}
 
 
 @router.post("/check")
@@ -456,11 +458,14 @@ def get_vsim(vid: str, include_check: bool = False):
 
 
 @router.post("/{vid}")
-def save_vsim(vid: str, body: dict, request: Request):
+def save_vsim(vid: str, body: dict, request: Request, base: str = ""):
     from . import line
     with plc.lock:
         folder = _folder(vid)
         stored = _read(folder / "vsim.json")
+        # The window saves by itself, so it must not replace what an agent wrote in the meantime.
+        if base and stored["updatedAt"] != base:
+            raise HTTPException(409, "工站已被其他程序更新")
         path = folder / scene.FILE_NAME
         previous = _with_scene(stored, path)
         original_scene = previous.get("scene", {})
@@ -506,7 +511,7 @@ def import_scene(vid: str, body: ScenePath, request: Request):
             except HTTPException as exc:
                 if exc.status_code != 404:
                     raise
-                raise HTTPException(409, "来源装配已删除或无法读取，请保存副本后再应用。") from exc
+                raise HTTPException(409, "来源 3D 场景已删除或无法读取，请保存副本后再应用。") from exc
         from . import line
         with line.follow(vsim=vid):
             return _install_scene(folder, source, record, assembly_id=body.assemblyId)
@@ -545,11 +550,11 @@ def read_report(vid: str):
 def _report_record(folder: Path, report: Report) -> dict:
     current = _read(folder / "vsim.json")
     if report.sequenceId != current["sequenceId"]:
-        raise HTTPException(409, "报告对应另一份步序，请重新运行仿真")
+        raise HTTPException(409, "报告对应另一份逻辑，请重新运行仿真")
     if report.configUpdatedAt and report.configUpdatedAt != current["updatedAt"]:
         raise HTTPException(409, "仿真配置已更新，请重新运行")
     if report.sequenceUpdatedAt and report.sequenceUpdatedAt != (_sequence(report.sequenceId) or {}).get("updated_at"):
-        raise HTTPException(409, "关联步序已更新，请重新运行")
+        raise HTTPException(409, "关联逻辑已更新，请重新运行")
     return {**report.model_dump(exclude_none=True), "baseline": report.baseline.model_dump(exclude_none=True) if report.baseline else None,
             "timing": report.timing.model_dump(exclude_none=True) if report.timing else None, "savedAt": plc.now()}
 
@@ -565,7 +570,7 @@ def write_report(vid: str, report: Report):
 
 _OUTCOME = {"passed": "通过", "alarm": "已报警", "deadlock": "卡死无报警", "unaffected": "未受影响",
             "collision": "干涉", "interlock": "互锁违反", "issues": "发现问题", "incomplete": "未完成"}
-_ISSUE = {"parameter": "参数", "reference": "引用", "expression": "表达式", "sequence": "步序检查",
+_ISSUE = {"parameter": "参数", "reference": "引用", "expression": "表达式", "sequence": "逻辑检查",
           "input_missing": "输入无来源", "deadlock": "死锁", "timeout": "步超时", "output_conflict": "输出冲突",
           "interlock": "互锁违反", "axis_limit": "轴目标超限", "collision": "干涉",
           "quality": "质量超差", "false_reject": "误剔除", "spill": "灌装溢料", "sync": "追剪失步", "label_miss": "空出标"}
@@ -639,7 +644,7 @@ def _workbook(report: Report, saved_at: str) -> Workbook:
     about = _sheet(book, "概要", ("项目", "结果"), (24, 76), first=True)
     ss = ([report.baseline] if report.baseline else []) + report.scenarios
     verdict = "未完成" if not ss else "通过" if all(s.passed for s in ss) else "有问题"
-    for values in (("仿真", report.name), ("步序", report.sequenceName), ("生成时间", saved_at),
+    for values in (("仿真", report.name), ("逻辑", report.sequenceName), ("生成时间", saved_at),
                    ("扫描周期 (ms)", report.scanMs), ("随机种子", report.seed), ("结论", verdict),
                    ("平均节拍 (ms)", report.timing.cycle.mean if report.timing else None),
                    ("最大节拍 (ms)", report.timing.cycle.max if report.timing else None),

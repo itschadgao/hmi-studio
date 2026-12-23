@@ -52,6 +52,8 @@ class ConnectionTests(unittest.IsolatedAsyncioTestCase):
         with plc.automation_scope(self.root):
             doc = copy.deepcopy(SEQ)
             next(v for v in doc["variables"] if v["name"] == "X_XExt")["address"] = "%I0.0"
+            doc["variables"].append(dict(name="Lamp", type="Bool", dir="output"))
+            doc["rules"] = [dict(id="r1", output="Lamp", mode="latch", on="X_XExt", off="NOT X_XExt")]
             self.seq = sequences.create_sequence(sequences.Sequence.model_validate(doc))
             self.config = vsims.create_vsim({**CONFIG, "sequenceId":self.seq["id"]})
             aid = "a"*12
@@ -91,6 +93,8 @@ class ConnectionTests(unittest.IsolatedAsyncioTestCase):
         point, hmi, seq = self.row(data, "io"), self.row(data, "hmi", "X_XExt"), self.row(data, "seq", "X_XExt")
         self.assertIn("到位灯", str(hmi["uses"]))
         self.assertIn("转移", str(seq["uses"]))
+        self.assertIn("常驻逻辑 · 第 1 条断开条件", seq["uses"])
+        self.assertEqual(["常驻逻辑 · 第 1 条输出"], self.row(data, "seq", "Lamp")["uses"])
         self.assertIn("替代", str(seq["links"]))
         self.assertEqual({hmi["id"], seq["id"]}, {e["id"] for e in point["links"] if e["mode"]=="suggestion"})
         self.assertIn(self.row(data, "equipment")["id"], str(point["links"]))

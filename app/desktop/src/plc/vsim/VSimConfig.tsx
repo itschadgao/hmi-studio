@@ -12,6 +12,9 @@ import { DEFAULT_RELEASE_AT, deviceNames, faultNames, issueNames, keyOf, partSpa
 import { inferCylinders, newDevice, unusedId } from './deviceDefaults.ts'
 import { nameSignals, signalName, takenNames } from './deviceSignals.ts'
 import { VSimCamPicker } from './VSimCamPicker.tsx'
+import { BindingEditor, reviewBindings } from './scene/BindingEditor.tsx'
+import type { SceneInfo } from './scene/types.ts'
+import type { Selection } from './scene/SceneViewport.tsx'
 
 type Choice = { value: string; label: string }
 type Props = {
@@ -20,13 +23,16 @@ type Props = {
   /** Reports signal names made up here. They join the step sequence when the station is saved. */
   generate?: ((names: string[]) => void) | undefined
   place: ConfigPlace; setPlace(place: ConfigPlace): void
+  sceneInfo?: SceneInfo | undefined
+  /** The 3D scene between the list and the settings. Picking a part selects its device. */
+  scene?: ((selection: Selection | null, pick: (selection: Selection | null) => void) => ReactNode) | undefined
 }
 type Section = 'devices' | 'quality' | 'interlocks' | 'faults'
 /** What the settings page shows. The station keeps it while other tabs are open. */
 export type ConfigPlace = { section: Section; index: number }
 const sectionNames: Record<Section, string> = { devices: '设备', quality: '质量规则', interlocks: '互锁', faults: '故障' }
 const emptyHints: Record<Section, string> = {
-  devices: '选择设备类型后添加，输入输出信号会自动生成，保存时加到步序。步序里已有信号时，可在设备中改选，或按点名识别气缸。',
+  devices: '选择设备类型后添加，输入输出信号会自动生成，保存时加到逻辑。逻辑里已有信号时，可在设备中改选，或按点名识别气缸。',
   quality: '按工件属性判定出口质量，例如 Part.fill >= 495 AND Part.fill <= 505。',
   interlocks: '填写禁止成立的表达式，例如 CylX.moving AND CylZ.pos > 0.05。互斥输出可写作 Y_Ext AND Y_Ret。',
   faults: '保存故障后，可在运行时单独注入，也可执行故障扫描。',
@@ -47,7 +53,7 @@ const portNames: Record<string, string> = {
   extend: '伸出输出', retract: '缩回输出', extended: '伸出到位输入', retracted: '缩回到位输入',
   close: '夹紧输出', open: '张开输出', closed: '夹紧到位输入', opened: '张开到位输入', part: '有料输入',
   run: '运行输出', reverse: '反向输出', start: '启动输出', target: '目标位置变量', home: '回零输出',
-  done: '完成输入', busy: '忙碌输入', actual: '实际位置输入', input: '写入的步序输入',
+  done: '完成输入', busy: '忙碌输入', actual: '实际位置输入', input: '写入的逻辑输入',
   valve: '主阀输出', fine: '慢加阀输出', full: '到量输入', amount: '已灌量输入 (Real)',
   engage: '耦合输出', inSync: '同步输入',
   dispense: '出标输出', gap: '间隙检测输入', low: '标签将尽输入', ready: '就绪输入',
@@ -73,11 +79,15 @@ function Picker({ label, value, put, choices, disabled }: {
     options={current || !value ? choices : [{ value, label: value + '（未匹配）' }, ...choices]} disabled={disabled} /></Field>
 }
 
-export function VSimConfig({ config, sequence, sequences, checked, change, disabled, workspaceId, generate, place, setPlace }: Props) {
+export function VSimConfig({ config, sequence, sequences, checked, change, disabled, workspaceId, generate, place, setPlace, sceneInfo, scene }: Props) {
   const taken = useMemo(() => takenNames(config, sequence), [config, sequence])
   const [kind, setKind] = useState<DeviceKind>('cylinder')
   const [infer, setInfer] = useState(false)
   const [more, setMore] = useState(false)
+  const unlinked = !sequences.some(row => row.id === config.sequenceId)
+  const settings = more || unlinked
+  const [node, setNode] = useState<string>()
+  const [binding, setBinding] = useState(false)
   const [checks, setChecks] = useState(false)
   const current = useRef<HTMLButtonElement>(null)
   const { section } = place
@@ -87,7 +97,7 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
   const row = rows[index]
   useEffect(() => { current.current?.scrollIntoView?.({ block: 'nearest' }) }, [section, index])
 
-  const show = (next: Section, at = 0) => setPlace({ section: next, index: at })
+  const show = (next: Section, at = 0) => { setNode(undefined); setPlace({ section: next, index: at }) }
   const replace = <T,>(list: T[], value: T) => list.map((old, i) => i === index ? value : old)
   const add = () => {
     if (section === 'devices') {
@@ -130,17 +140,17 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
   const interlock = section === 'interlocks' ? config.interlocks[index] : undefined
   const fault = section === 'faults' ? config.faults[index] : undefined
 
-  return <div className={styles.stack + ' ' + styles.configTab}>
-    <div className={styles.station}>
-      <Text label="工站名称" value={config.name} put={name => change({ ...config, name })} disabled={disabled} />
-      <Picker label="关联步序" value={config.sequenceId} put={sequenceId => change({ ...config, sequenceId })} disabled={disabled}
-        choices={sequences.map(s => ({ value: s.id, label: s.name }))} />
-      <KitButton className={plc.button} aria-expanded={more} onClick={() => setMore(!more)}>{more ? '收起' : '说明与随机种子'}</KitButton>
-      {more && <>
-        <Text label="说明" value={config.description} put={description => change({ ...config, description })} disabled={disabled} max={500} />
-        <Numeric label="随机种子" step={1} value={config.seed} put={seed => change({ ...config, seed })} disabled={disabled} />
-      </>}
-    </div>
+  const showBinding = binding && !!sceneInfo
+  const bindingIssues = sceneInfo ? reviewBindings(sceneInfo, config).diagnostics.length : 0
+  const selection: Selection | null = device ? { device: device.id, ...(node ? { node } : {}) } : null
+  const pick = (next: Selection | null) => {
+    if (!next) { setNode(undefined); return }
+    const at = config.devices.findIndex(item => keyOf(item.id) === keyOf(next.device))
+    if (at >= 0) setPlace({ section: 'devices', index: at })
+    setNode(next.node)
+  }
+
+  return <div className={styles.configTab}>
     <div className={styles.workspace}>
       <div className={styles.configBar}>
         <div className={plc.segmented} role="group" aria-label="配置内容">
@@ -154,10 +164,19 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
           </>}
           <KitButton className={plc.button} disabled={disabled || rows.length >= 128} onClick={add}>
             <IconPlusOutlineRegular size={14} />{'添加' + sectionNames[section]}</KitButton>
+          <KitButton className={plc.button} aria-expanded={settings} disabled={unlinked} onClick={() => setMore(!more)}>工站设置</KitButton>
         </div>
       </div>
-      {!row ? <p className={styles.blank}>{emptyHints[section]}</p> : <div className={styles.configBody}>
+      {settings && <div className={styles.station}>
+        <Text label="工站名称" value={config.name} put={name => change({ ...config, name })} disabled={disabled} />
+        <Picker label="关联逻辑" value={config.sequenceId} put={sequenceId => change({ ...config, sequenceId })} disabled={disabled}
+          choices={sequences.map(s => ({ value: s.id, label: s.name }))} />
+        <Text label="说明" value={config.description} put={description => change({ ...config, description })} disabled={disabled} max={500} />
+        <Numeric label="随机种子" step={1} value={config.seed} put={seed => change({ ...config, seed })} disabled={disabled} />
+      </div>}
+      <div className={styles.configBody} data-scene={!!scene || undefined}>
         <nav className={styles.configList} aria-label={sectionNames[section] + '列表'}>
+          {!row && <p>{emptyHints[section]}</p>}
           {section === 'devices' ? kinds.map(({ value, label }) => {
             const group = config.devices.map((d, at) => ({ d, at })).filter(entry => entry.d.kind === value)
             return group.length > 0 && <section key={value} aria-label={label}><h4>{label} <small>{group.length}</small></h4>
@@ -165,7 +184,16 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
           }) : <ul>{section === 'faults' ? config.faults.map((f, at) => item(at, f.name || '未命名故障', faultNames[f.kind]))
             : (section === 'quality' ? lists.quality : config.interlocks).map((r, at) => item(at, r.name || '未命名', ''))}</ul>}
         </nav>
-        <section className={styles.configDetail} aria-label={sectionNames[section] + '参数'}>
+        {scene && <div className={styles.configScene}>{scene(selection, pick)}</div>}
+        <section className={styles.configDetail} aria-label={showBinding ? '场景绑定' : sectionNames[section] + '参数'}>
+          {sceneInfo && <div className={plc.segmented + ' ' + styles.detailViews} role="group" aria-label="右侧内容">
+            <button type="button" aria-pressed={!showBinding} onClick={() => setBinding(false)}>参数</button>
+            <button type="button" aria-pressed={showBinding} onClick={() => setBinding(true)}>场景绑定
+              {bindingIssues > 0 && <b className={styles.count} aria-label={bindingIssues + ' 项需检查'}>{bindingIssues}</b>}</button>
+          </div>}
+          {showBinding ? <BindingEditor key={sceneInfo.revision} info={sceneInfo} draft={config} disabled={disabled} change={change}
+            picked={node ?? config.scene.bindings.find(item => keyOf(item.device) === keyOf(device?.id ?? ''))?.node} />
+          : !row ? <p className={plc.muted}>{section === 'devices' && scene ? '添加设备后在这里设置参数。' : '添加后在这里填写。'}</p> : <>
           <div className={styles.sectionHead}>
             <h3>{row.name || '未命名'}{device && <small>{deviceNames[device.kind]}</small>}</h3>
             <KitButton className={plc.button} disabled={disabled} onClick={removeRow}><IconTrashOutlineRegular size={14} />{'移除' + sectionNames[section]}</KitButton>
@@ -185,14 +213,14 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
             {fault && <FaultFields key={fault.id} row={fault} config={config} sequence={sequence} disabled={disabled}
               change={value => change({ ...config, faults: replace(config.faults, value) })} />}
             {(quality || interlock) && <p className={cam.hint}>{emptyHints[section]}</p>}
-          </div>
+          </div></>}
         </section>
-      </div>}
+      </div>
       <section className={styles.waves} aria-label="配置检查">
         <div className={styles.wavesHead}>
           <button type="button" aria-expanded={checks} disabled={!checked?.issues.length} onClick={() => setChecks(!checks)}>
             {!!checked?.issues.length && <IconChevronRightOutlineRegular size={14} />}
-            <span className={checked?.errors ? plc.error : undefined}>{!checked ? '选择一个已保存的步序开始检查'
+            <span className={checked?.errors ? plc.error : undefined}>{!checked ? '选择一个已保存的逻辑开始检查'
               : checked.issues.length ? checked.errors + ' 个错误，' + checked.warnings + ' 个提醒' : '配置通过'}</span></button>
         </div>
         {checks && !!checked?.issues.length && <ul className={styles.checks + ' ' + styles.checkList}>{checked.issues.map((issue, k) => {
@@ -542,14 +570,14 @@ function InferDialog({ sequence, devices, workspaceId, close, accept }: {
     {...(rows.length ? { onConfirm: () => accept(rows) } : {})}>
     <div className={styles.stack}>
       <Picker label="信号来源" value={source} put={v => setSource(v as typeof source)} disabled={false}
-        choices={[{ value: 'sequence', label: '已选步序变量' }, { value: 'points', label: '当前工作区的点表' }]} />
+        choices={[{ value: 'sequence', label: '已选逻辑变量' }, { value: 'points', label: '当前工作区的点表' }]} />
       {source === 'points' && <div className={styles.form}>
         <Picker label="PLC 工程" value={project} put={value => { setProject(value); setFile(''); setFiles([]); setPoints(new Set()); setError('') }}
           choices={[blank, ...projects.map(p => ({ value: p.id, label: p.name }))]} disabled={false} />
         <Picker label="点表" value={file} put={value => { setFile(value); setPoints(new Set()); setError('') }}
           choices={[blank, ...files.map(f => ({ value: f.filename, label: f.filename.replace(/\.points\.json$/, '') }))]} disabled={!project} />
       </div>}
-      <p className={cam.hint}>按 Y_名称_Ext 和 X_名称_Ext 配对，具备缩回成对信号时识别为双电控。点表变量须先带入关联步序。</p>
+      <p className={cam.hint}>按 Y_名称_Ext 和 X_名称_Ext 配对，具备缩回成对信号时识别为双电控。点表变量须先带入关联逻辑。</p>
       {error && <p className={plc.error} role="alert">{error}</p>}
       {rows.length ? <ul className={styles.checks}>{rows.map(d => <li key={d.id}><strong>{d.name} · {valves[d.params.solenoid]}</strong>
         <code>{d.extend} → {d.extended}{d.retract ? ' / ' + d.retract + ' → ' + d.retracted : ''}</code></li>)}</ul>

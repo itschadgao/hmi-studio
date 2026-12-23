@@ -21,7 +21,7 @@ CLAIM_WAIT = 20
 RESULT_LIMIT = 32
 HexId = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 Workspace = Annotated[str, Field(pattern=r"^(?:local|[0-9a-f]{32})$")]
-Target = Literal["overview", "hmi", "plc", "variables", "devices", "connections", "simulation"]
+Target = Literal["overview", "hmi", "plc", "variables", "devices", "connections", "simulation", "plans"]
 Outcome = Literal["opened", "busy", "editing", "dirty", "running", "context_changed",
                   "unsafe_view", "unavailable_workspace", "unavailable_object", "open_failed"]
 MESSAGES = {
@@ -235,7 +235,7 @@ def register(tool, client):
     @tool(read_only=False)
     def hmi_navigate_workbench(target: Target, workspace_id: Workspace | None = None,
                                object_id: str | None = None) -> dict[str, Any]:
-        """请桌面窗口打开项目页面或已保存的画面、PLC、工站。打开工站用 target=simulation，object_id 填工站（vsim）id。先读取当前工作台。省略 workspace_id 时使用窗口当前工作区。省略 object_id 时打开对应清单。queued/claimed 表示待确认，按返回 id 查询结果；命令过期后先核对工作台位置。"""
+        """请桌面窗口打开项目页面或已保存的画面、PLC、工站。打开工站用 target=simulation，object_id 填工站（vsim）id。先读取当前工作台。省略 workspace_id 时使用窗口当前工作区。target=plans 打开项目的实施方案页。省略 object_id 时打开对应清单。queued/claimed 表示待确认，按返回 id 查询结果；命令过期后先核对工作台位置。"""
         body = Navigation(target=target, workspaceId=workspace_id, objectId=object_id)
         return client.request(PATH, "POST", body.model_dump(exclude_none=True))
 

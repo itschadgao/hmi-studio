@@ -55,7 +55,7 @@ export function MergeStation({ api, station, items, close, merged }: {
   return <Dialog open title={'合并到「' + station.name + '」'} confirmLabel={busy ? '正在合并…' : '合并'} onOpenChange={open => { if (!open && !busy) close() }}
     {...(preview && !preview.check.errors && !busy ? { onConfirm: () => void confirm() } : {})}>
     <div className={styles.stack}>
-      <p className={cam.hint}>两个工站描述同一台设备时，可以合成一个，再在「运行」中切换内部步序和外部程序。</p>
+      <p className={cam.hint}>两个工站描述同一台设备时，可以合成一个，再在「运行」中切换内部逻辑和外部程序。</p>
       <label className={cam.field}><span>要并入的工站</span><Select label="要并入的工站" value={source} onChange={setSource} disabled={busy}
         options={[...(source ? [] : [{ value: '', label: '请选择' }]), ...others.map(row => ({ value: row.id, label: row.name }))]} /></label>
       {source && !preview && !error && <p role="status" className={plc.muted}>正在比较两个工站…</p>}
@@ -76,11 +76,11 @@ export function MergeStation({ api, station, items, close, merged }: {
         </>}
         <ul className={styles.mergeList}>
           <li>相同设备 {preview.matched.length} 台{!!preview.addedDevices.length && `，新增 ${preview.addedDevices.join('、')}`}</li>
-          {!!preview.addedSignals.length && <li>步序新增 {preview.addedSignals.length} 个信号：{preview.addedSignals.join('、')}</li>}
-          {!!preview.renamed.length && <li>同一信号改用原步序的名称：{preview.renamed.map(row => row.from + ' → ' + row.to).join('、')}</li>}
+          {!!preview.addedSignals.length && <li>逻辑新增 {preview.addedSignals.length} 个信号：{preview.addedSignals.join('、')}</li>}
+          {!!preview.renamed.length && <li>同一信号改用原逻辑的名称：{preview.renamed.map(row => row.from + ' → ' + row.to).join('、')}</li>}
           {preview.binding && <li>保留 {preview.binding.count} 个外部程序绑定{!!preview.binding.missing.length && `，还需绑定 ${preview.binding.missing.join('、')}`}</li>}
           {preview.notes.map(note => <li key={note}>{note}</li>)}
-          <li>「{preview.source}」{preview.removedSequence && `和步序「${preview.removedSequence}」`}移到回收文件夹</li>
+          <li>「{preview.source}」{preview.removedSequence && `和逻辑「${preview.removedSequence}」`}移到回收文件夹</li>
         </ul>
         {!!preview.check.issues.length && <ul className={styles.mergeList} role={preview.check.errors ? 'alert' : 'status'}>
           {preview.check.issues.slice(0, 6).map((issue, index) => <li key={index} className={issue.level === 'error' ? plc.error : plc.muted}>{issue.text}</li>)}

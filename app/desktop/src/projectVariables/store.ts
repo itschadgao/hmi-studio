@@ -4,7 +4,7 @@ import { canShareSource, createShareClient, type Share } from './share.ts'
 import { hmiFetch } from '../workbench/api/hmiApi.ts'
 import type { Frame, Reading, SourceStore, Profile } from '../linkscope/source.ts'
 import {
-  capacity, compatible, effectiveSignals, external, goodValue, includesShareCode, labelFor, matches, publisher, simulate,
+  capacity, compatible, effectiveSignals, external, feeds, goodValue, includesShareCode, labelFor, matches, publisher, simulate,
   type Clip, type Inventory, type Recording, type Target, type Variable, type VariableLink,
 } from './model.ts'
 
@@ -15,10 +15,12 @@ export type View = Inventory & {
   currentFrame?:Frame|undefined; ready:boolean; busy:boolean; error:string; frames:Frame[]; cursor:number; playing:boolean; rate:number
   clip:Recording|null; history:Clip|null; links:VariableLink[]; issues:Record<string,string>
   feed:Profile|null; online:boolean
+  /** The step sequence of the station that is running in this window. */
+  station:string
 }
 const initial=(workspaceId:string):View=>({
   workspaceId,revision:'',loop:null,line:null,lineForced:{},share:null,sharing:false,variables:[],targets:[],routes:{},warnings:[],captures:[],ready:false,busy:false,error:'',
-  frames:[],cursor:0,playing:false,rate:1,history:null,clip:null,links:[],issues:{},feed:null,online:false,
+  frames:[],cursor:0,playing:false,rate:1,history:null,clip:null,links:[],issues:{},feed:null,online:false,station:'',
 })
 const missing=(timeMs:number):Reading=>({timeMs,q:'bad',value:null})
 const keyFor=(v:Variable)=>JSON.stringify([v.id,v.source,v.signal,v.unit,v.type,v.min,v.max,v.periodMs,v.targets])
@@ -76,7 +78,7 @@ export function createVariables(workspaceId:string, source:SourceStore, request:
         const invalid=!routeFor(v,ref)
         const quality=invalid || unusable || !point || (state.issues[v.id]&&!shared.has(v.id)) ? 'missing' : point.q
         const label=invalid?'绑定已变化':unusable?'历史定义不符':state.issues[v.id] ||
-          (state.history?'回放 · '+state.history.name:shared.has(v.id)?'LinkScope · 双向共享':liveValues[v.id]?'产线仿真':loopLabels.get(v.id)??labelFor(v))
+          (state.history?'回放 · '+state.history.name:shared.has(v.id)?'LinkScope · 双向共享':liveValues[v.id]?'仿真':loopLabels.get(v.id)??labelFor(v))
         links.push({target,variable:v,quality,value:quality==='good'?point!.value:null,label})
       }
     }
@@ -121,8 +123,11 @@ export function createVariables(workspaceId:string, source:SourceStore, request:
         else if(v.source==='replay' && !raw.replay) issues[v.id]='请打开对应的 LinkScope 片段'
         else if(!raw.replay && raw.status!=='live')issues[v.id]='LinkScope 未接收'
       } else if(v.source==='sequence') {
-        if(!v.targets.some(r=>{const t=routeFor(v,r);return !!t&&publisher(t)}))issues[v.id]='步序来源需核对'
-        else if(!outputs.has(v.id))issues[v.id]='等待步序运行'
+        if(!v.targets.some(r=>{const t=routeFor(v,r);return !!t&&publisher(t)}))issues[v.id]='逻辑来源需核对'
+        else if(!outputs.has(v.id))issues[v.id]='等待逻辑运行'
+      } else if(v.source==='station') {
+        if(!v.targets.some(r=>{const t=routeFor(v,r);return !!t&&feeds(v.source,t)}))issues[v.id]='工站来源需核对'
+        else if(!outputs.has(v.id))issues[v.id]='等待工站运行'
       }
     }
     return issues
@@ -137,7 +142,7 @@ export function createVariables(workspaceId:string, source:SourceStore, request:
       return point
     }
     if(replaying)return missing(time)
-    if(v.source==='sequence'){
+    if(v.source==='sequence'||v.source==='station'){
       const result=outputs.get(v.id)
       return result && result.timeMs<=time ? result : missing(time)
     }
@@ -262,7 +267,7 @@ export function createVariables(workspaceId:string, source:SourceStore, request:
     for(const v of state.variables) {
       const item=newItems.get(v.id)
       if(!item||item.source!==v.source||item.type!==v.type||item.unit!==v.unit||item.manual!==v.manual)manual.delete(v.id)
-      if(v.source!=='sequence')continue
+      if(v.source!=='sequence'&&v.source!=='station')continue
       if(!item || keyFor(v)!==keyFor(item))outputs.delete(v.id)
     }
     const refresh=(state.ready && !revised && state.history)
@@ -305,7 +310,7 @@ export function createVariables(workspaceId:string, source:SourceStore, request:
   })
   const save=(variables:Variable[],routes:Record<string,string>,revision:string)=>run(async current=>{
     if(state.share||state.sharing)throw new Error('请先停止变量共享，再修改定义或映射。')
-    if(state.line)throw new Error('请先停止产线仿真，再修改变量定义或映射。')
+    if(state.line)throw new Error('请先停止仿真，再修改变量定义或映射。')
     if(state.loop)throw new Error('请先结束隔离联调，再修改项目变量或映射。')
     if(state.history)throw new Error('请先退出回放再修改项目变量。')
     if(!state.ready || revision!==state.revision)throw new Error('变量表已更新，请重新打开编辑器。')
@@ -328,28 +333,35 @@ export function createVariables(workspaceId:string, source:SourceStore, request:
     playAt=rowAt()!.timeMs;playTime=performance.now()
     notify({playing:true,rate})
   }
-  function publish(sequenceId:string,values:Readonly<Record<string,number|boolean>>) {
+  function publish(sequenceId:string,values:Readonly<Record<string,number|boolean>>,origin:'sequence'|'station'='sequence') {
     if(!state.ready || state.history || state.loop)return
     let changed=false
+    if(origin==='station'&&state.station!==sequenceId)notify({station:sequenceId})
     const writes=new Map<string,Reading>()
     const unshared:Values={}
     for(const v of state.variables) {
-      if(v.source!=='sequence')continue
+      if(v.source!==origin)continue
       for(const ref of v.targets) {
         const t=routeFor(v,ref)
-        if(!t || !publisher(t) || t.owner!==sequenceId)continue
+        if(!t || !feeds(origin,t) || t.owner!==sequenceId)continue
         const value=values[t.ref]
+        const known=outputs.get(v.id)
+        // A running station reports many times a second. The shared copy only needs the changes.
+        const same=origin==='station'&&known?.q==='good'&&known.value===value
         const item:Reading=goodValue(v.type,value)?{timeMs:Date.now(),q:'good',value}:missing(Date.now())
         outputs.set(v.id,item)
-        if(shared.has(v.id))writes.set(v.id,item)
-        else if(liveValues[v.id])unshared[v.id]=item
+        if(!same&&shared.has(v.id))writes.set(v.id,item)
+        else if(!same&&liveValues[v.id])unshared[v.id]=item
         changed=true
       }
     }
     if(writes.size)void client.write(writes)
-    else if(changed)tick(true)
+    // The sampling clock reads station values. A frame for every report would only crowd the window.
+    else if(changed&&(origin==='sequence'||!sampling))tick(true)
     if(Object.keys(unshared).length)void writeLine?.(unshared)
   }
+  /** The last values stay readable after a run, marked as such. */
+  function endStation() {if(state.station)notify({station:''})}
   function sampleShared(unchanged=false){
     const share=state.share
     if(!share)return
@@ -507,7 +519,7 @@ export function createVariables(workspaceId:string, source:SourceStore, request:
     beginLine,acceptLine,endLine,
     startShare,stopShare,assign,pairLinkScope:()=>client.pair(),
     beginLoop,acceptLoop,haltLoop,endLoop,
-    refresh,save,publish,seek,play,pause:()=>notify({playing:false}),
+    refresh,save,publish,endStation,seek,play,pause:()=>notify({playing:false}),
     speed(rate:number){if([.5,1,2].includes(rate))state.playing?play(rate):notify({rate})},
     saveBindings(prefix:string,map:Record<string,string>) {
       return save(state.variables,editRoutes(prefix,map),state.revision)
@@ -528,7 +540,7 @@ export function createVariables(workspaceId:string, source:SourceStore, request:
     open(id:string) {
       return run(async current=>{
         if(!/^[a-f0-9]{12}$/.test(id))throw new Error('片段编号无效。')
-        if(state.line)throw new Error('请先停止产线仿真，再打开历史片段。')
+        if(state.line)throw new Error('请先停止仿真，再打开历史片段。')
         if(state.sharing)throw new Error('请等待共享操作完成。')
         if(state.share&&!(await stopShare()))throw new Error('共享尚未正常结束，请确认后重试。')
         if(!current())return

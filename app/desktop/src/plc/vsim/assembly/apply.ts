@@ -85,7 +85,7 @@ export function sceneParts(parts: Part[], devices: Device[], sequence: Sequence 
   }
   if (ready.some(p => p.rigid) && !ready.some(p => p.rigid?.mode === 'dynamic')) throw new Error('物理场景至少需要一个动态工件。')
   if (!ready.some(p => p.probe)) return { parts: ready, skipped }
-  if (!sequence) throw new Error('请先加载当前仿真的关联步序。')
+  if (!sequence) throw new Error('请先加载当前仿真的关联逻辑。')
   const list = () => ready.flatMap(p => p.probe ? [{ ...p.probe, id: p.id }] : [])
   if (lenient) {
     const all = ready
@@ -95,7 +95,7 @@ export function sceneParts(parts: Part[], devices: Device[], sequence: Sequence 
     if (text) throw new Error(text)
   }
   const issue = checkProbeInputs(list(), sequence, devices).issues[0]
-  if (issue) throw new Error(issue.text + '，请检查空间传感器的步序输入。')
+  if (issue) throw new Error(issue.text + '，请检查空间传感器的逻辑输入。')
   return { parts: ready, skipped }
 }
 

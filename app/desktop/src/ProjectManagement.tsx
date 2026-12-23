@@ -15,13 +15,12 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
     visit: number, onItem: (item: Item) => void,
     refreshWorkspaces: () => Promise<HmiWorkspace[]>, openLinked: (workspace: string, kind: string, id: string, focus?: string) => void,
     createProject: (name: string, parent: string) => void,
-    openMotion: () => void) {
+    openMotion: () => void, addStation: () => void) {
   const [data, setData] = useState<Catalog>()
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
   const [requestedPage, choosePage] = useState<ProjectPage | null>('overview')
   const [deviceVisit, setDeviceVisit] = useState<SupportVisit>()
-  const [lineTarget, setLineTarget] = useState<string | null>(null)
   const [crossRef, setCrossRef] = useState<{ workspaceId: string; source: string; device?: string }>()
   const [directory, setDirectory] = useState('')
   const [request, setRequest] = useState<TreeAction>()
@@ -83,16 +82,11 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
   const inventory = useInventory(tree.localInactive ? undefined : row, projectOnly, refreshKey, visit)
   function setPage(next: ProjectPage | null, folder = '') {
     setDeviceVisit(undefined)
-    setLineTarget(null)
     if (next !== 'group' && next !== 'templates' && next !== 'register') tree.select('')
     setCrossRef(undefined)
     setDirectory(folder)
     setActiveItem(undefined)
     choosePage(next === 'loop' ? 'variables' : next)
-  }
-  function openLine(id='') {
-    setPage('simulation')
-    setLineTarget(id)
   }
   function openConnection(workspaceId: string, source: string, device: string) {
     if (projectOnly || row?.id !== workspaceId || busy) return
@@ -171,7 +165,7 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
     {blocked && <Dialog open title="项目操作尚未结束" cancelLabel="知道了" onOpenChange={() => setBlocked(false)}>
       请等待项目读写完成后再关闭工作台。</Dialog>}
   </>
-  return { tree, createProject, openMotion, openFinding, openLinked, openConnection, openDevice, openLine, lineTarget, crossRef: crossRef?.workspaceId === row?.id ? crossRef : undefined, refreshWorkspaces, assignRegistered, inventory, visit, native, create, onItem, activeItem, setActiveItem, request, setRequest, directory,
+  return { tree, createProject, openMotion, addStation, openFinding, openLinked, openConnection, openDevice, crossRef: crossRef?.workspaceId === row?.id ? crossRef : undefined, refreshWorkspaces, assignRegistered, inventory, visit, native, create, onItem, activeItem, setActiveItem, request, setRequest, directory,
     assigning, setAssigning, picker, setPicker, removal, setRemoval, draftOpen, data, error: error || supportError,
     setError: (value: string) => { setError(value); if (!value) setSupportError('') },
     refreshKey, rows, row, project, projectOnly, page, setPage, activate, navigate, deviceVisit, setDeviceVisit,

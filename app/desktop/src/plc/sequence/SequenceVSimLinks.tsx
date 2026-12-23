@@ -42,8 +42,8 @@ export function SequenceVSimLinks({ sequenceId, locked, open, create }: {
     {error ? <div><p className={plc.error} role="alert">读取引用失败。{error}</p>
       <KitButton className={plc.button} onClick={retry}>重试</KitButton></div>
       : rows === null ? <p className={cam.hint} role="status">正在读取引用…</p>
-        : !rows.length ? <p className={cam.hint}>还没有工站引用此步序。</p>
-          : <ul className={styles.references} aria-label="引用此步序的工站">
+        : !rows.length ? <p className={cam.hint}>还没有工站引用此逻辑。</p>
+          : <ul className={styles.references} aria-label="引用此逻辑的工站">
             {rows.map(row => <li key={row.id}>
               <button type="button" className={styles.reference} onClick={() => open(row.id)}>
                 <strong title={row.name}>{row.name}</strong>
@@ -71,10 +71,10 @@ export function DeleteSequenceDialog({ sequenceId, name, locked, remove, close }
     {error ? <p className={plc.error} role="alert">读取引用失败。{error}</p>
       : rows === null ? <p role="status">正在检查工站引用…</p>
         : rows.length > 0 && <>
-          <p>有 {rows.length} 个工站引用此步序，删除后它们将无法运行。</p>
+          <p>有 {rows.length} 个工站引用此逻辑，删除后它们将无法运行。</p>
           <ul className={styles.deleteReferences}>{rows.slice(0, 5).map(row => <li key={row.id}>{row.name}</li>)}</ul>
         </>}
-    <p>步序文件会移到数据目录 plc\sequences 下的回收文件夹（.trash）。</p>
+    <p>逻辑文件会移到数据目录 plc\sequences 下的回收文件夹（.trash）。</p>
     {failure && <p className={plc.error} role="alert">{failure}</p>}
     <footer>
       <KitButton disabled={busy} onClick={close}>取消</KitButton>

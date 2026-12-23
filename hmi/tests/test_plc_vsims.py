@@ -375,6 +375,17 @@ class VSimRouteTests(RouteFixture, unittest.TestCase):
         self.assertEqual(self.client.post('/api/plc/vsims/check', json=self.config).json()['check']['errors'], 0)
         self.assertFalse((plc.PLC_ROOT / 'vsims').exists())
 
+    def test_rules_are_checked_with_the_station(self):
+        rule = {'id': 'r1', 'output': 'Lamp', 'mode': 'direct', 'on': 'Extra', 'off': ''}
+        sequence = {**SEQ, 'rules': [rule], 'variables': SEQ['variables'] + [
+            {'name': 'Extra', 'type': 'Bool', 'dir': 'input'}, {'name': 'Lamp', 'type': 'Bool', 'dir': 'output'}]}
+        self.assertEqual(self.client.post(f'/api/plc/sequences/{self.sid}', json=sequence).json()['rules'][0]['on'], 'Extra')
+        check = lambda: self.client.post('/api/plc/vsims/check', json=self.config).json()['check']['issues']
+        self.assertEqual([i['text'] for i in check()], ['常驻逻辑使用的输入“Extra”没有设备或信号来源'])
+        rule['on'] = 'Part.Weight > 1'
+        self.client.post(f'/api/plc/sequences/{self.sid}', json=sequence)
+        self.assertIn('Part 属性只能用于工件光电条件和质量规则', [i['text'] for i in check()])
+
     def test_sample_is_copied_and_bound_automatically(self):
         response = self.client.post('/api/plc/vsims?sample=pick-place', json=self.config)
         self.assertEqual(response.status_code, 200, response.text)
@@ -440,6 +451,16 @@ class VSimRouteTests(RouteFixture, unittest.TestCase):
         legacy = self.client.post(endpoint, json=self.config).json()
         self.assertEqual(legacy['scene'], scene)
         self.assertEqual(self.client.get(endpoint + '/scene.glb').content, (_SAMPLE / 'scene.glb').read_bytes())
+
+    def test_save_from_an_outdated_version_is_refused(self):
+        created = self.client.post('/api/plc/vsims', json=self.config).json()
+        endpoint = '/api/plc/vsims/' + created['id']
+        agent = self.client.post(endpoint, json={**self.config, 'name': 'Agent'}).json()
+        old = self.client.post(endpoint, params={'base': created['updatedAt']}, json={**self.config, 'name': '窗口'})
+        self.assertEqual(old.status_code, 409, old.text)
+        self.assertEqual(self.client.get(endpoint).json()['name'], 'Agent')
+        self.client.post(endpoint, params={'base': agent['updatedAt']}, json={**self.config, 'name': '窗口'}).raise_for_status()
+        self.assertEqual(self.client.get(endpoint).json()['name'], '窗口')
 
     def test_new_export_of_the_same_assembly_keeps_manual_changes(self):
         endpoint = '/api/plc/vsims/' + self._create()

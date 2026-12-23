@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend import plc, sequence_engine, sequences
+from backend import plc, sequence_engine, sequences, station_merge
 from tests.test_plc_writes import RoutedClient, with_mcp
 
 CASES = json.loads((Path(__file__).resolve().parent / 'fixtures' / 'sequence_cases.json').read_text(encoding='utf-8'))['cases']
@@ -28,6 +28,16 @@ class SequenceEngineTests(unittest.TestCase):
         self.assertEqual(result['errors'], 6)
         self.assertIn('“Ghost”未定义', next(i['text'] for i in result['issues'] if i['kind'] == 'unknown'))
         self.assertEqual(sorted(result['reachable']), ['s1', 's2', 's3'])
+
+    def test_rule_problems_say_what_to_change(self):
+        seq = next(c['sequence'] for c in CASES if c['name'] == 'rules-broken')
+        texts = [i['text'] for i in sequence_engine.check(seq)['issues'] if i['kind'] == 'conflict']
+        self.assertEqual(texts[0], '重复写输出：「运行」同时由常驻逻辑第 5 条和第 6 条写入，后执行的会覆盖前面的。请只留一处')
+        self.assertIn('常驻逻辑第 7 条和步 10 初始 写入', texts[1])
+
+    def test_rules_make_a_station_program(self):
+        self.assertTrue(station_merge._plain({'steps': SEQ['steps'][:1]}))
+        self.assertFalse(station_merge._plain({'steps': SEQ['steps'][:1], 'rules': [{'id': 'r1'}]}))
 
 
 class SequenceRouteTests(unittest.TestCase):
@@ -102,6 +112,13 @@ class SequenceToolTests(unittest.IsolatedAsyncioTestCase):
         read = await self.call('plc_get_sequence', {'sequence': saved['id']})
         self.assertEqual((read['sequence']['name'], read['check']['errors']), ('q', 0))
         self.assertTrue((await self.mcp.call_tool('plc_get_sequence', {'sequence': 'x'})).is_error)
+        self.assertEqual(read['sequence']['rules'], [])
+        rules = next(c['sequence'] for c in CASES if c['name'] == 'rules-only')
+        saved = await self.call('plc_save_sequence', {'sequence_data': rules, 'dry_run': False})
+        self.assertEqual(saved['check']['errors'], 0)
+        self.assertEqual((await self.call('plc_get_sequence', {'sequence': saved['id']}))['sequence']['rules'], rules['rules'])
+        listed = next(row for row in (await self.call('plc_list_sequences', {}))['sequences'] if row['id'] == saved['id'])
+        self.assertEqual((listed['rules'], listed['steps']), (2, 1))
 
 
 if __name__ == '__main__':

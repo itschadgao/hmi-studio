@@ -20,7 +20,7 @@ BASE = "/api/plc/engineering-assistant"
 READ_ROUTES = {BASE, BASE + "/query"}
 router = APIRouter(prefix=BASE)
 AREAS = {"source": "保存文件", "devices": "设备台账", "io": "IO 点表与打点", "hmi": "画面工程",
-         "connections": "工程关联", "program": "程序框架", "logic": "步序", "simulation": "仿真与 3D", "report": "调试报告"}
+         "connections": "工程关联", "program": "程序框架", "logic": "逻辑", "simulation": "仿真与工站", "report": "调试报告"}
 LEVELS = {"error": "严重", "warning": "需核对", "info": "提示"}
 # Titles shared by the findings and the next-step list.
 NO_TABLE = "未发现可读点表"
@@ -165,7 +165,7 @@ def inspect_devices(devices, conflicts, findings):
                                     "从对象映射核对来源版本与用途，重新选择已变化的来源或解除失效映射。", ref))
         if not record["bindings"]:
             findings.append(finding("info", "devices", "设备尚未映射到工程", label, "台账中未选择关联对象。",
-                                    "如需追踪信号或仿真设备，在对象映射中添加来源。独立登记的设备可保留。", ref))
+                                    "如需追踪信号或工站设备，在对象映射中添加来源。独立登记的设备可保留。", ref))
     return bound
 
 
@@ -217,7 +217,7 @@ def inspect_references(graph, bound, findings):
                                     "打开画面工程并核对已关联的 PLC 工程。", editor(kind, owner, "画面工程")))
         elif kind == "sim" and "GLB 丢失" in text:
             findings.append(finding("error", "simulation", "已应用的 3D 文件不可读", owner, text,
-                                    "恢复对应场景文件，或从装配重新应用后复测。", target("probe", owner, "查看 3D 场景")))
+                                    "恢复对应场景文件，或在工站中重新应用 3D 场景后复测。", target("probe", owner, "查看 3D 场景")))
         else:
             findings.append(finding("error", "source", "部分工程数据未能检查", owner or "项目文件", text,
                                     "核对保存文件的格式和可读性。恢复有效版本后再检查，当前结果不完整。"))
@@ -327,7 +327,7 @@ def next_steps(counts, summary, findings):
     if rows := located(UNTESTED):
         step("test", "完成 IO 打点", where(rows) + " 还有未测的点。", "open", target=plc_target(rows[0]))
     if counts["simulations"] and not counts["reports"]:
-        step("simulate", "运行一次仿真", f"已有 {counts['simulations']} 个仿真，还没有调试报告。", "simulation")
+        step("simulate", "运行一次仿真", f"已有 {counts['simulations']} 个工站，还没有调试报告。", "simulation")
     if summary["warning"]:
         step("warnings", f"核对 {summary['warning']} 项待确认内容", "检查结果中标为「需核对」的项目。", "review")
     return steps
@@ -392,8 +392,8 @@ def handoff(review):
         f"检查时间 {review['checkedAt']} · 项目 {review['workspaceId']} · 版本 {review['revision']}", "",
         "## 做了什么",
         f"检查了 {counts['controllers']} 个 PLC 工程、{counts['points']} 个 IO 点、{counts['screens']} 个画面工程、"
-        f"{counts['devices']} 台登记设备、{counts['sequences']} 套步序、{counts['simulations']} 个仿真、"
-        f"{counts['assemblies']} 个装配、{counts['reports']} 份报告和 {counts['frameworks']} 条程序框架记录。"
+        f"{counts['devices']} 台登记设备、{counts['sequences']} 份逻辑、{counts['simulations']} 个工站、"
+        f"{counts['assemblies']} 个 3D 场景、{counts['reports']} 份报告和 {counts['frameworks']} 条程序框架记录。"
         "程序框架仅核对各 PLC 最近一次的记录和目录。",
         total + "。", "", "## 改动的文件", "本次检查没有改动文件，未执行仿真或写入控制器。", "",
         "## 遗留问题", *(issues or ["- 当前检查范围内未发现问题，不能据此判定已通过现场验收。"

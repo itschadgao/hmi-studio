@@ -6,7 +6,7 @@ import { rowLabel } from './projectTree.ts'
 import type { Management } from './ProjectManagement.tsx'
 import styles from './ProjectInventory.module.css'
 
-const kinds = { cams: '凸轮曲线', vsims: '工站', sequences: '步序', assemblies: '3D 场景', motions: '运动规划',
+const kinds = { cams: '凸轮曲线', vsims: '工站', sequences: '逻辑', assemblies: '3D 场景', motions: '运动规划',
   timings: '时序图', sizings: '伺服选型', 'pid-loops': 'PID 回路' }
 type Entry = { id: string; name: string; kind: keyof typeof kinds; exists?: boolean; copy?: boolean }
 type Review = { review: string; items: Entry[]; files: number; size: number; notes: string[] }
@@ -53,7 +53,7 @@ export function ImportLocal({ hub, row, close }: Props) {
       <strong>导入到「{rowLabel(row)}」</strong>
       <small>{row.path}</small>
       {review ? <>
-        <span>{sizeText(review)}。步序、模型、场景和最近的报告会随仿真一起复制。同编号对象另存为副本。</span>
+        <span>{sizeText(review)}。逻辑、模型、场景和最近的报告会随仿真一起复制。同编号对象另存为副本。</span>
         <div className={styles.choices}>
           {review.items.map(i => <div key={entryKey(i)}>{kinds[i.kind]} · {i.name} <small>{i.id}{i.copy ? ' · 另存副本' : ''}</small></div>)}
           {review.notes.map((note, i) => <p key={i}>{note}</p>)}

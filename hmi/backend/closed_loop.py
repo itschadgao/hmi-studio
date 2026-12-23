@@ -150,7 +150,7 @@ def source_warnings(setup):
             warnings.append('仿真配置或场景已变化，请重新核对')
         sequence = vsims._sequence(setup.sequenceId)
         if not sequence or sequence.get('id') != setup.sequenceId or sequence.get('updated_at') != setup.sequenceUpdatedAt:
-            warnings.append('步序已变化或不存在，请重新核对')
+            warnings.append('逻辑已变化或不存在，请重新核对')
             return warnings
         doc = sequences.Sequence.model_validate(sequence)
         ports = {}
@@ -160,9 +160,9 @@ def source_warnings(setup):
             matches = ports.get(signal.port.lower(), [])
             direction = 'output' if signal.direction == 'command' else 'input'
             if len(matches) != 1 or matches[0].dir != direction or pv.SEQUENCE_TYPES.get(matches[0].type) != signal.type:
-                warnings.append(f'{signal.port} · 步序端口、方向或类型不匹配')
+                warnings.append(f'{signal.port} · 逻辑端口、方向或类型不匹配')
     except (HTTPException, OSError, ValueError, TypeError, KeyError):
-        warnings.append('仿真或步序不可读取，请重新核对')
+        warnings.append('仿真或逻辑不可读取，请重新核对')
     return warnings
 
 

@@ -1,5 +1,5 @@
 import { useProjectApi, useWorkbenchFocus } from '../../WorkbenchContext.tsx'
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useVariableLinks } from '../../projectVariables/useVariables.ts'
 import { AlertDialog, Dialog, KitButton, Select, Tabs, TextField } from '../../ui-kit/index.tsx'
 import {
@@ -21,14 +21,17 @@ import { createSequenceApi, type SequenceSummary } from './sequenceApi.ts'
 import { DeleteSequenceDialog, SequenceVSimLinks } from './SequenceVSimLinks.tsx'
 import { SequenceChartEditor } from './SequenceChartEditor.tsx'
 import { InspectorResize, useSequenceLayout, type SequenceView } from './SequenceLayout.tsx'
-import { SequenceCode } from './SequenceCode.tsx'
+import { ProgramPanel } from './SequenceCode.tsx'
+import { SequenceOverview, StepSummary } from './SequenceOverview.tsx'
 import { CodeView, isPlcSource } from '../CodeView.tsx'
 import { sequenceBindings, type ProjectInput } from './projectInputs.ts'
 import { changeStep, changeTransition, insertStepAfter, orderedSteps, reorderTransition, type EditSequence } from './sequenceEdits.ts'
+import { NumberCommit, TextCommit } from './SequenceFields.tsx'
+import { newRule, RulePanel, RuleTable, type LiveValues } from './SequenceRules.tsx'
 import { useSequenceDocument, type SequenceDocument } from './useSequenceDocument.ts'
 import {
-  check, exportFormats, generate, IDENT, initSim, MAX_STEPS, MAX_TRANSITIONS, MAX_VARIABLES, nextId, normalize, qualifiers,
-  removeStep, renameVariable, SCAN_MS, scan, stepLabel, templates, variableFromPoint, varDirs, varTypes,
+  check, exportFormats, generate, IDENT, initSim, logicOnly, MAX_TRANSITIONS, MAX_VARIABLES, nextId, normalize, qualifiers,
+  removeStep, renameVariable, rulesOf, SCAN_MS, scan, stepLabel, templates, variableFromPoint, varDirs, varTypes,
   type Check, type ExportFormat, type Issue, type Qualifier, type Sequence, type SimState, type Step, type StepAction, type Value, type VarDir, type VarType,
 } from './engine.ts'
 
@@ -44,8 +47,12 @@ export function IconStepSequence({ size = 16 }: { size?: number }) {
 
 type Edit = EditSequence
 type Tab = 'step' | 'variables' | 'check' | 'sim' | 'vsims'
-const viewChoices: [SequenceView, string, string][] = [['chart', '流程图', '编辑步和转移'],
-  ['siemens_scl', 'SCL', '西门子博途代码，随流程图更新'], ['codesys_st', 'ST', 'CODESYS 等 IEC 平台代码，随流程图更新']]
+const viewChoices: [SequenceView, string, string][] = [['map', '总览', '全部状态和转移，只读'], ['rules', '常驻逻辑', '每个扫描周期都执行的逻辑，不分步'],
+  ['chart', '步序', '编辑步和转移']]
+/** The page each program was left on, for this session. */
+const lastView = new Map<string, SequenceView>()
+/** A program opens on its overview, or where the work is while there is nothing to overview yet. */
+const firstView = (seq: Sequence): SequenceView => logicOnly(seq) ? 'rules' : seq.transitions.length ? 'map' : 'chart'
 
 /** Step sequence editor with a chart and a context-sensitive inspector. */
 export function SequenceModule({ workspaceId, initial, onNavigate, registerLeave, ...entry }: PlcNavigation & PlcWorkfileEntry & {
@@ -62,7 +69,7 @@ export function SequenceModule({ workspaceId, initial, onNavigate, registerLeave
   const doc = useSequenceDocument({ locked: !!locked, paused: prompting || removing, onError: setError,
     onSaved: saved => {
       const value = normalize(saved)
-      updateSummary(saved.id, { name: saved.name, steps: saved.steps.length, transitions: saved.transitions.length,
+      updateSummary(saved.id, { name: saved.name, steps: saved.steps.length, transitions: saved.transitions.length, rules: rulesOf(value).length,
         variables: saved.variables.length, errors: check(value).issues.filter(i => i.level === 'error').length, updated_at: saved.updated_at })
     } })
   const { seq, load, clear, setSelected } = doc
@@ -96,9 +103,9 @@ export function SequenceModule({ workspaceId, initial, onNavigate, registerLeave
       const target = initial?.sequenceId === openId ? initial.stepId : undefined
       if (!target) return
       if (data.steps.some(step => step.id === target)) setSelected(target)
-      else setError('此步已从步序中删除。')
+      else setError('此步已从逻辑中删除。')
     }).catch(reason => {
-      if (current) setError(reason instanceof ApiError && reason.status === 404 ? '步序已删除。' : errorText(reason))
+      if (current) setError(reason instanceof ApiError && reason.status === 404 ? '逻辑已删除。' : errorText(reason))
     })
     return () => { current = false }
   }, [openId, initial?.sequenceId, initial?.stepId, sequenceApi, setError, load, clear, setSelected])
@@ -129,31 +136,31 @@ export function SequenceModule({ workspaceId, initial, onNavigate, registerLeave
   return <section className={`${plc.page} ${cam.page} ${styles.page}`} ref={doc.surface} tabIndex={-1} aria-labelledby="sequence-title" onKeyDown={doc.historyShortcut}>
     <header className={plc.header}>
       <div className={plc.heading}>
-        <h1 id="sequence-title">步序</h1>
+        <h1 id="sequence-title">逻辑</h1>
       </div>
       <div className={plc.toolbar}>
         <KitButton className={plc.primary} disabled={!!locked} onClick={() => requestLeave(() => setCreating(true))}>
-          <IconPlusOutlineRegular size={14} />新建步序
+          <IconPlusOutlineRegular size={14} />新建逻辑
         </KitButton>
       </div>
     </header>
-    {locked && <p className={plc.licence} role="status">{locked}。步序可以查看、试运行和复制导出内容，新建、修改和保存导出文件需要在“设置 › 授权”中激活含 IO 点表的授权。</p>}
+    {locked && <p className={plc.licence} role="status">{locked}。逻辑可以查看、试运行和复制导出内容，新建、修改和保存导出文件需要在“设置 › 授权”中激活含 IO 点表的授权。</p>}
     {error && <p className={plc.error} role="alert">{error}</p>}
-    {items === null ? <p className={plc.muted} role="status">正在读取步序…</p>
+    {items === null ? <p className={plc.muted} role="status">正在读取逻辑…</p>
       : items.length === 0 ? <div className={plc.empty}>
         <IconStepSequence size={32} />
-        <strong>还没有步序</strong>
-        <span>从灌装工位模板开始，或建一个空白步序，逐步添加步、动作和转移条件。</span>
-        <KitButton className={plc.primary} disabled={!!locked} onClick={() => setCreating(true)}><IconPlusOutlineRegular size={14} />新建步序</KitButton>
+        <strong>还没有逻辑</strong>
+        <span>从灌装工位模板开始，或建一份空白逻辑，逐步添加步、动作和转移条件。</span>
+        <KitButton className={plc.primary} disabled={!!locked} onClick={() => setCreating(true)}><IconPlusOutlineRegular size={14} />新建逻辑</KitButton>
       </div>
       : <div className={`${cam.shell} ${styles.editorShell}`} data-list-shown={layout.listShown || undefined}
         style={{ '--sq-inspector-width': `${layout.inspectorWidth}px` } as CSSProperties}>
-        {layout.listShown && <nav className={`${plc.libraryNav} ${cam.nav} ${styles.listPane}`} id="sequence-list-pane" aria-label="步序列表">
-          <h2 id="sequence-list">步序（{items.length}）</h2>
+        {layout.listShown && <nav className={`${plc.libraryNav} ${cam.nav} ${styles.listPane}`} id="sequence-list-pane" aria-label="逻辑列表">
+          <h2 id="sequence-list">逻辑（{items.length}）</h2>
           <ul aria-labelledby="sequence-list">{items.map(c => <li key={c.id}>
             <button type="button" aria-current={c.id === openId || undefined} onClick={() => open(c.id)}>
               <IconStepSequence size={16} />
-              <span className={cam.navText}><span>{c.name}</span><small>{c.steps} 步 · {c.variables} 个变量{c.errors ? ` · ${c.errors} 个错误` : ''}</small></span>
+              <span className={cam.navText}><span>{c.name}</span><small>{c.rules ? `${c.rules} 条常驻逻辑 · ` : ''}{c.steps} 步 · {c.variables} 个变量{c.errors ? ` · ${c.errors} 个错误` : ''}</small></span>
             </button>
           </li>)}</ul>
         </nav>}
@@ -162,39 +169,41 @@ export function SequenceModule({ workspaceId, initial, onNavigate, registerLeave
           focusStep={initial?.sequenceId === openId ? initial.stepId : undefined} layout={layout}
           onExport={() => { if (doc.finishInline()) setExportSource(doc.currentDraft()) }} />
           : !openId || error ? <div className={cam.loading}>
-            <Select label="选择步序" value={openId} onChange={open} options={items.map(file => ({ value: file.id, label: file.name }))} />
+            <Select label="选择逻辑" value={openId} onChange={open} options={items.map(file => ({ value: file.id, label: file.name }))} />
           </div> : <p className={`${plc.muted} ${cam.loading}`} role="status">正在读取…</p>}
       </div>}
     {creating && !locked && <NewSequenceDialog close={() => setCreating(false)} create={create} />}
-    {exportSource && <ExportDialog id={openId} seq={exportSource} initial={layout.view === 'chart' ? 'siemens_scl' : layout.view} locked={locked} close={() => setExportSource(null)} />}
+    {exportSource && <ExportDialog id={openId} seq={exportSource} initial={layout.format} locked={locked} close={() => setExportSource(null)} />}
     {removing && seq && <DeleteSequenceDialog sequenceId={openId} name={seq.name} locked={!!locked} remove={remove} close={() => setRemoving(false)} />}
     {prompt}
   </section>
 }
 
 /** The editor of one sequence inside another page, which owns the document and decides when it is read-only. */
-export function SequenceEditor({ doc, seq, locked, licence, notice, focusStep, activeStep, activeFault, workspaceId }: {
+export function SequenceEditor({ doc, seq, locked, licence, notice, focusStep, activeStep, activeFault, live, workspaceId }: {
   doc: SequenceDocument; seq: Sequence; locked: boolean; licence: string; notice?: ReactNode; workspaceId: string
   focusStep: string | undefined; activeStep: string; activeFault: boolean
+  /** Signal values of the running station. */
+  live?: LiveValues | undefined
 }) {
   const layout = useSequenceLayout()
   const [exportSource, setExportSource] = useState<Sequence | null>(null)
-  return <section className={`${cam.page} ${styles.page} ${styles.embedded}`} ref={doc.surface} tabIndex={-1} aria-label="步序编辑" onKeyDown={doc.historyShortcut}>
+  return <section className={`${cam.page} ${styles.page} ${styles.embedded}`} ref={doc.surface} tabIndex={-1} aria-label="逻辑编辑" onKeyDown={doc.historyShortcut}>
     {notice}
     <div className={`${cam.shell} ${styles.editorShell}`} style={{ '--sq-inspector-width': `${layout.inspectorWidth}px` } as CSSProperties}>
       <SequenceWorkspace key={doc.openId} doc={doc} seq={seq} locked={locked} workspaceId={workspaceId} focusStep={focusStep}
-        activeStep={activeStep} activeFault={activeFault} layout={layout}
+        activeStep={activeStep} activeFault={activeFault} live={live} layout={layout}
         onExport={() => { if (doc.finishInline()) setExportSource(doc.currentDraft()) }} />
     </div>
-    {exportSource && <ExportDialog id={doc.openId} seq={exportSource} initial={layout.view === 'chart' ? 'siemens_scl' : layout.view} locked={licence} close={() => setExportSource(null)} />}
+    {exportSource && <ExportDialog id={doc.openId} seq={exportSource} initial={layout.format} locked={licence} close={() => setExportSource(null)} />}
   </section>
 }
 
-function SequenceWorkspace({ doc, seq, locked, page, workspaceId, onExport, focusStep, activeStep = '', activeFault = false, layout }: {
+function SequenceWorkspace({ doc, seq, locked, page, workspaceId, onExport, focusStep, activeStep = '', activeFault = false, live, layout }: {
   doc: SequenceDocument; seq: Sequence; locked: boolean; workspaceId: string; onExport(): void
   /** What only the sequence page offers: its list, deletion, a trial run and the stations that use the sequence. */
   page?: { items: SequenceSummary[]; onOpen(id: string): void; onRemove(): void; navigate: ((link: VSimLink) => void) | undefined }
-  focusStep: string | undefined; activeStep?: string; activeFault?: boolean
+  focusStep: string | undefined; activeStep?: string; activeFault?: boolean; live?: LiveValues | undefined
   layout: ReturnType<typeof useSequenceLayout>
 }) {
   const { openId, selected, setSelected, save, edit, finishInline } = doc
@@ -205,8 +214,12 @@ function SequenceWorkspace({ doc, seq, locked, page, workspaceId, onExport, focu
   const errors = chk.issues.filter(i => i.level === 'error').length
   const level = errors ? 'rigid' : chk.issues.length ? 'soft' : 'ok'
   const choose = (id: string) => { setSelected(id); if (tab !== 'sim') setTab('step') }
-  const inputs = seq.variables.filter(v => v.dir === 'input').length, outputs = seq.variables.filter(v => v.dir === 'output').length
   const [revealStep, setRevealStep] = useState<{ id: string; rename?: boolean } | null>(null)
+  const rules = rulesOf(seq)
+  const [ruleId, setRuleId] = useState(rules[0]?.id ?? '')
+  const [view, showView] = useState<SequenceView>(() => focusStep ? 'chart' : lastView.get(openId) ?? firstView(seq))
+  const setView = (next: SequenceView) => { lastView.set(openId, next); showView(next) }
+  useEffect(() => { if (focusStep) setView('chart') }, [focusStep]) // eslint-disable-line react-hooks/exhaustive-deps
   const [confirm, setConfirm] = useState<{ kind: 'delete'; id: string } | { kind: 'insert'; id: string; along?: string } | null>(null)
   const inherited = useRef(new WeakSet<StepAction>())
 
@@ -291,6 +304,20 @@ function SequenceWorkspace({ doc, seq, locked, page, workspaceId, onExport, focu
     choose(step.id)
     setRevealStep({ id: step.id, rename: true })
   }
+  const chooseRule = (id: string) => { if (!finishInline()) return; setRuleId(id); if (tab !== 'sim') setTab('step') }
+  const addRule = () => {
+    if (locked || !finishInline()) return
+    const rule = newRule(seq)
+    edit(current => ({ ...current, rules: [...rulesOf(current), rule] }))
+    setRuleId(rule.id)
+    setTab('step')
+  }
+  const showIssue = (kind: 'rule' | 'step', id: string) => {
+    if (!finishInline()) return
+    if (kind === 'rule') { setRuleId(id); setView('rules') }
+    else { setSelected(id); setView('chart') }
+    setTab('step')
+  }
   const deleteFromChart = (id: string, confirmed = false) => {
     if (locked || seq.steps.length <= 1) return
     if (!confirmed && seq.transitions.some(transition => transition.to === id)) { setConfirm({ kind: 'delete', id }); return }
@@ -305,54 +332,60 @@ function SequenceWorkspace({ doc, seq, locked, page, workspaceId, onExport, focu
   }
   const confirmingStep = confirm && seq.steps.find(step => step.id === confirm.id)
   const renumber = confirm?.kind === 'insert' ? insertStepAfter(seq, confirm.id, layout.inheritActions, confirm.along) : null
-  const listText = layout.listShown ? '收起步序列表' : '展开步序列表'
+  const sizes: Record<SequenceView, number> = { map: 0, rules: rules.length, chart: logicOnly(seq) ? 0 : seq.steps.length }
+  const saveNote = <span className={cam.saveState} data-state={save}>{save === 'saved' && <IconCheckCircleOutlineRegular size={12} />}{page ? '' : '逻辑'}{saveText}</span>
+  const shownStep = simulating ? sim.step : activeStep
+  const listText = layout.listShown ? '收起逻辑列表' : '展开逻辑列表'
 
   return <>
     <div className={cam.main}>
       <div className={`${cam.mainHead} ${styles.mainHead}`}>
         {page && <KitButton className={`${plc.iconAction} ${styles.listToggle}`} aria-label={listText} aria-expanded={layout.listShown}
           title={listText} onClick={layout.toggleList}><CanvasIcon name={layout.listShown ? 'project-pane-collapse' : 'project-pane-expand'} /></KitButton>}
-        <div className={cam.title}>
+        {page && <div className={`${cam.title} ${styles.pageTitle}`}>
           <h2>{seq.name}</h2>
-          <span>{seq.steps.length} 步 · {seq.transitions.length} 个转移 · 功能块 {seq.blockName}
-            <span className={cam.saveState} data-state={save}>{save === 'saved' && <IconCheckCircleOutlineRegular size={12} />}{page ? '' : '步序'}{saveText}</span></span>
-        </div>
-        {page && <div className={`${cam.narrowPicker} ${styles.sequencePicker}`}><Select label="选择步序" value={openId} onChange={page.onOpen}
+          <span>功能块 {seq.blockName}{saveNote}</span>
+        </div>}
+        {page && <div className={`${cam.narrowPicker} ${styles.sequencePicker}`}><Select label="选择逻辑" value={openId} onChange={page.onOpen}
           options={page.items.map(c => ({ value: c.id, label: c.name }))} /></div>}
+        <div className={`${plc.segmented} ${styles.views}`} role="group" aria-label="逻辑内容">
+          {viewChoices.map(([key, label, title]) => <button key={key} type="button" aria-label={label} aria-pressed={view === key} title={title}
+            onClick={() => { if (!finishInline()) return; setView(key); if (tab === 'check') setTab('step') }}>{label}{sizes[key] ? <span className={styles.viewCount}>{sizes[key]}</span> : null}</button>)}
+        </div>
+        {!page && <div className={styles.embeddedState}>{saveNote}</div>}
         <div className={plc.toolbar}>
-          <div className={plc.segmented} role="group" aria-label="步序视图">
-            {viewChoices.map(([key, label, title]) => <button key={key} type="button" aria-pressed={layout.view === key} title={title}
-              onClick={() => { if (finishInline()) layout.setView(key) }}>{label}</button>)}
-          </div>
-          {!locked && <div className={styles.historyTools} role="group" aria-label="步序编辑历史">
+          {!locked && <div className={styles.historyTools} role="group" aria-label="逻辑编辑历史">
             <KitButton className={plc.iconAction} aria-label="撤销" title="撤销（Ctrl+Z）" disabled={!doc.canUndo} onClick={() => doc.travelHistory('undo')}><CanvasIcon name="undo" /></KitButton>
             <KitButton className={plc.iconAction} aria-label="重做" title="重做（Ctrl+Y 或 Ctrl+Shift+Z）" disabled={!doc.canRedo} onClick={() => doc.travelHistory('redo')}><CanvasIcon name="redo" /></KitButton>
           </div>}
-          {page && <KitButton className={plc.iconAction} aria-label="删除步序" disabled={locked} onClick={page.onRemove}><IconTrashOutlineRegular size={15} /></KitButton>}
+          {page && <KitButton className={plc.iconAction} aria-label="删除逻辑" disabled={locked} onClick={page.onRemove}><IconTrashOutlineRegular size={15} /></KitButton>}
+          <button type="button" className={`${cam.health} ${styles.health}`} data-level={level} aria-pressed={tab === 'check'} title="检查结果" onClick={() => setTab(tab === 'check' ? 'step' : 'check')}>
+            {level === 'ok' ? <IconCheckCircleOutlineRegular size={14} /> : <IconWarningTriangleOutlineRegular size={14} />}
+            {level === 'ok' ? '无问题' : errors ? `${errors} 个错误` : `${chk.issues.length} 个提醒`}</button>
+          <KitButton className={`${plc.button} ${styles.programToggle}`} aria-pressed={layout.programShown} title={layout.programShown ? '收起程序' : '查看生成的 SCL 和 ST'} onClick={layout.toggleProgram}>程序</KitButton>
           <KitButton className={plc.button} onClick={onExport}><IconDownloadOutlineRegular size={14} />导出…</KitButton>
         </div>
       </div>
-      <dl className={`${cam.metrics} ${styles.metrics}`}>
-        <div><dt>步</dt><dd>{seq.steps.length} <small>· 初始 {stepLabel(seq.steps.find(s => s.id === seq.initial))}</small></dd></div>
-        <div><dt>转移</dt><dd>{seq.transitions.length}</dd></div>
-        <div><dt>变量</dt><dd>{seq.variables.length} <small>· 入 {inputs} 出 {outputs}</small></dd></div>
-        <div><dt>检查</dt><dd><button type="button" className={cam.health} data-level={level} onClick={() => setTab('check')}>
-          {level === 'ok' ? <IconCheckCircleOutlineRegular size={14} /> : <IconWarningTriangleOutlineRegular size={14} />}
-          {level === 'ok' ? '无问题' : errors ? `${errors} 个错误` : `${chk.issues.length} 个提醒`}</button></dd></div>
-      </dl>
-      {layout.view !== 'chart' ? <SequenceCode seq={seq} format={layout.view} step={simulating ? sim.step : selected}
-        onCheck={() => setTab('check')} onExport={onExport} /> : <SequenceChartEditor seq={seq} chk={chk} selected={selected} onSelect={choose} active={simulating ? sim.step : activeStep} fault={simulating ? sim.fault : activeFault}
-        focusStep={focusStep} revealStep={revealStep} locked={locked} inherited={inherited.current} edit={edit}
-        onInsert={insert} onFirst={addFirst} onRemove={deleteFromChart} finishInline={finishInline} register={doc.registerInline} />}
+      {view === 'map' ? <SequenceOverview seq={seq} chk={chk} selected={selected} onSelect={choose} onRule={id => { if (finishInline()) showIssue('rule', id) }}
+        active={shownStep} fault={simulating ? sim.fault : activeFault} live={simulating ? sim.values : live} />
+        : view === 'rules' ? <RuleTable seq={seq} chk={chk} selected={ruleId} onSelect={chooseRule} locked={locked}
+          live={simulating ? sim.values : live} {...(locked ? {} : { onAdd: addRule })} />
+        : <SequenceChartEditor seq={seq} chk={chk} selected={selected} onSelect={choose} active={shownStep} fault={simulating ? sim.fault : activeFault}
+          focusStep={focusStep} revealStep={revealStep} locked={locked} inherited={inherited.current} edit={edit}
+          onInsert={insert} onFirst={addFirst} onRemove={deleteFromChart} finishInline={finishInline} register={doc.registerInline} />}
+      {layout.programShown && <ProgramPanel seq={seq} chk={chk} format={layout.format} setFormat={layout.setFormat} rule={view === 'rules' ? ruleId : undefined}
+        step={simulating ? sim.step : selected} onCheck={() => setTab('check')} />}
     </div>
     <InspectorResize width={layout.inspectorWidth} resize={layout.resize} />
-    <aside className={cam.inspector + ' ' + styles.inspector} aria-label="步序属性">
+    <aside className={cam.inspector + ' ' + styles.inspector} aria-label="逻辑属性">
       <Tabs selectedKey={tab} onSelectionChange={key => setTab(key as Tab)} items={[
-        { key: 'step', label: '步', content: <StepPanel seq={seq} chk={chk} id={selected} locked={locked} edit={edit}
+        view === 'map' ? { key: 'step', label: '属性', content: <StepSummary seq={seq} chk={chk} id={selected} locked={locked} onSelect={choose}
+          live={selected === shownStep ? simulating ? sim.values : live : undefined} onEdit={() => { setView('chart'); setRevealStep({ id: selected }) }} /> }
+          : view === 'rules' ? { key: 'step', label: '属性', content: <RulePanel key={ruleId} seq={seq} chk={chk} id={ruleId} locked={locked} edit={edit}
+          register={doc.registerInline} finishInline={finishInline} onSelect={setRuleId} /> } : { key: 'step', label: '属性', content: <StepPanel seq={seq} chk={chk} id={selected} locked={locked} edit={edit}
           onRemove={() => { if (finishInline()) deleteFromChart(selected) }} /> },
         { key: 'variables', label: '变量', content: <VariablesPanel seq={seq} locked={locked} edit={edit} workspaceId={workspaceId} /> },
-        { key: 'check', label: `检查${chk.issues.length ? `（${chk.issues.length}）` : ''}`,
-          content: <CheckPanel seq={seq} chk={chk} onSelect={id => { setSelected(id); setTab('step') }} /> },
+        ...(tab === 'check' ? [{ key: 'check', label: '检查', content: <CheckPanel seq={seq} chk={chk} onSelect={showIssue} /> }] : []),
         ...(page ? [{ key: 'sim', label: '试运行', content: <SimPanel seq={seq} chk={chk} sim={sim} running={running} setRunning={setRunning}
           hold={hold} setHold={setHold} onShowVSims={navigate ? () => setTab('vsims') : undefined}
           projectInputs={useProjectInputs ? bindings.inputs : undefined} projectInputError={projectInputError}
@@ -366,7 +399,7 @@ function SequenceWorkspace({ doc, seq, locked, page, workspaceId, onExport, focu
         ...(navigate ? [{ key: 'vsims', label: '工站', content: <SequenceVSimLinks sequenceId={openId} locked={locked}
           open={vsimId => navigate({ to: 'vsim', vsimId, tab: 'run' })} create={() => navigate({ to: 'vsim', createForSequence: openId })} /> }] : []),
       ]} />
-      <SequenceInspectorFooter layout={layout} locked={locked} />
+      {view === 'chart' && <SequenceInspectorFooter layout={layout} locked={locked} />}
     </aside>
     {confirm?.kind === 'delete' && confirmingStep && <AlertDialog open title={`删除第 ${confirmingStep.no} 步？`} confirmLabel="删除步"
       onOpenChange={open => { if (!open) setConfirm(null) }} onConfirm={() => deleteFromChart(confirmingStep.id, true)}>
@@ -409,110 +442,7 @@ function SequenceInspectorFooter({ layout, locked }: { layout: ReturnType<typeof
   </footer>
 }
 
-// ---------- Step chart ----------
-
-const qualifierText: Record<Qualifier, string> = { N: 'N', S: 'S', R: 'R', P: 'P' }
-
-export function StepChart({ seq, chk, selected, onSelect, active, fault, locked = true, onAdd, focusStep }: {
-  seq: Sequence; chk: Check; selected: string; onSelect(id: string): void; active: string; fault: boolean
-  locked?: boolean; onAdd?(): void; focusStep?: string | undefined
-}) {
-  const ordered = useMemo(() => [...seq.steps].sort((a, b) => a.no - b.no), [seq.steps])
-  const flagged = useMemo(() => {
-    const ids = new Set<string>()
-    for (const i of chk.issues) if (i.level === 'error') ids.add(i.where.kind === 'transition' ? seq.transitions.find(t => t.id === i.where.id)?.from ?? '' : i.where.id)
-    return ids
-  }, [chk, seq.transitions])
-  const chartRef = useRef<HTMLDivElement>(null)
-  const activeRef = useRef<HTMLLIElement>(null)
-  const focusRef = useRef<HTMLButtonElement>(null)
-  useLayoutEffect(() => {
-    focusRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
-    focusRef.current?.focus({ preventScroll: true })
-  }, [focusStep])
-  // Follow the active step inside the chart only. scrollIntoView would also move the page around it.
-  useEffect(() => {
-    const box = chartRef.current, item = activeRef.current?.getBoundingClientRect()
-    if (!box || !item) return
-    const view = box.getBoundingClientRect()
-    if (item.top < view.top || item.height > view.height) box.scrollTop += item.top - view.top - 12
-    else if (item.bottom > view.bottom) box.scrollTop += item.bottom - view.bottom + 12
-  }, [active])
-  return <div ref={chartRef} className={styles.chart}>
-    <ol className={styles.steps} aria-label="步序图">
-      {ordered.map((s, index) => {
-        const outs = seq.transitions.filter(t => t.from === s.id)
-        const next = ordered[index + 1]
-        return <li key={s.id} ref={s.id === active ? activeRef : undefined} className={styles.stepItem}>
-          <button type="button" ref={s.id === focusStep ? focusRef : undefined} className={styles.step}
-            aria-current={s.id === selected || undefined} data-initial={s.id === seq.initial || undefined}
-            data-active={s.id === active || undefined} data-fault={(s.id === active && fault) || undefined} data-flagged={flagged.has(s.id) || undefined}
-            data-unreachable={!chk.reachable.has(s.id) || undefined} onClick={() => onSelect(s.id)}
-            aria-label={`${stepLabel(s)}${s.id === seq.initial ? '，初始步' : ''}${s.id === active ? (fault ? '，超时' : '，活动') : ''}`}>
-            <span className={styles.stepNo}>{s.no}</span>
-            <span className={styles.stepBody}>
-              <strong>{s.name || '（未命名）'}{s.timeout > 0 && <small> · 超时 {s.timeout / 1000} s</small>}</strong>
-              {s.actions.length > 0 ? <span className={styles.actions}>{s.actions.map((a, i) => <span key={i} className={styles.action} data-q={a.qualifier}>
-                <b>{qualifierText[a.qualifier]}</b>{a.target || '?'}{a.qualifier === 'P' && <> := {a.value}</>}</span>)}</span>
-                : <span className={styles.noAction}>无动作</span>}
-            </span>
-          </button>
-          {outs.length > 0 && <ul className={styles.transitions}>
-            {outs.map((t, i) => {
-              const to = seq.steps.find(x => x.id === t.to)
-              const bad = chk.issues.some(x => x.level === 'error' && x.where.kind === 'transition' && x.where.id === t.id)
-              const jump = !to || to.id !== next?.id
-              return <li key={t.id} data-bad={bad || undefined}>
-                <span className={styles.bar} aria-hidden="true" />
-                {outs.length > 1 && <span className={styles.priority} title="优先级">{i + 1}</span>}
-                <code>{t.condition.trim() || 'TRUE'}</code>
-                <button type="button" className={styles.target} data-jump={jump || undefined} disabled={!to} onClick={() => to && onSelect(to.id)}>
-                  {jump ? '↪' : '↓'} {to ? stepLabel(to) : '不存在的步'}</button>
-              </li>
-            })}
-          </ul>}
-        </li>
-      })}
-    </ol>
-    {onAdd && <div className={styles.chartFoot}>
-      <KitButton className={plc.button} disabled={locked || seq.steps.length >= MAX_STEPS} onClick={onAdd}>
-        <IconPlusOutlineRegular size={14} />添加步</KitButton>
-      <span className={cam.hint}>新步接在选中步之后；选中步还没有出口时，会自动连上一条待填条件的转移。</span>
-    </div>}
-  </div>
-}
-
 // ---------- Inspector: step ----------
-
-function TextCommit({ label, value, onCommit, disabled, maxLength, placeholder, mono, hidden }: {
-  label: string; value: string; onCommit(value: string): void; disabled?: boolean; maxLength: number; placeholder?: string; mono?: boolean; hidden?: boolean
-}) {
-  const [text, setText] = useState(value)
-  useEffect(() => setText(value), [value])
-  const commit = () => { if (text !== value) onCommit(text) }
-  return <label className={`${cam.field} ${mono ? styles.mono : ''}`}>{!hidden && <span>{label}</span>}
-    <TextField label={label} value={text} maxLength={maxLength} disabled={!!disabled} onChange={setText} onBlur={commit}
-      {...(placeholder ? { placeholder } : {})}
-      onKeyDown={event => { if (event.key === 'Enter') commit(); if (event.key === 'Escape') setText(value) }} /></label>
-}
-
-function NumberCommit({ label, value, onCommit, disabled, unit, min, max }: {
-  label: string; value: number; onCommit(value: number): void; disabled?: boolean; unit?: string; min: number; max: number
-}) {
-  const shown = String(value)
-  const [text, setText] = useState(shown)
-  useEffect(() => setText(shown), [shown])
-  const commit = () => {
-    const parsed = Number(text.trim())
-    if (text.trim() !== '' && Number.isFinite(parsed) && parsed >= min && parsed <= max) { if (parsed !== value) onCommit(parsed) } else setText(shown)
-  }
-  return <label className={cam.field}><span>{label}</span>
-    <span className={cam.fieldInput}>
-      <TextField label={label} value={text} onChange={setText} disabled={!!disabled} onBlur={commit}
-        onKeyDown={event => { if (event.key === 'Enter') commit(); if (event.key === 'Escape') setText(shown) }} />
-      {unit && <small>{unit}</small>}
-    </span></label>
-}
 
 function StepPanel({ seq, chk, id, locked, edit, onRemove }: {
   seq: Sequence; chk: Check; id: string; locked: boolean; edit: Edit; onRemove(): void
@@ -611,7 +541,8 @@ function VariablesPanel({ seq, locked, edit, workspaceId }: { seq: Sequence; loc
     edit(s => ({ ...s, variables: s.variables.map(v => v.name === name ? { ...v, ...patch } : v) }))
   const used = (name: string) => {
     const re = new RegExp(`(?<![A-Za-z0-9_#])${name}(?![A-Za-z0-9_])`, 'i')
-    return seq.transitions.some(t => re.test(t.condition)) || seq.steps.some(s => s.actions.some(a => a.target.toLowerCase() === name.toLowerCase() || re.test(a.value)))
+    return seq.transitions.some(t => re.test(t.condition)) || seq.steps.some(s => s.actions.some(a => a.target.toLowerCase() === name.toLowerCase() || re.test(a.value))) ||
+      rulesOf(seq).some(r => r.output.toLowerCase() === name.toLowerCase() || re.test(r.on) || re.test(r.off))
   }
   const add = () => {
     let n = seq.variables.length + 1
@@ -620,7 +551,7 @@ function VariablesPanel({ seq, locked, edit, workspaceId }: { seq: Sequence; loc
   }
   return <>
     <div className={cam.panelHead}><h3>变量（{seq.variables.length}）</h3>
-      <span>输入成为功能块的 VAR_INPUT，输出为 VAR_OUTPUT，内部为 VAR。改名会同步改条件和动作。</span></div>
+      <span>输入成为功能块的 VAR_INPUT，输出为 VAR_OUTPUT，内部为 VAR。改名会同步改条件、动作和常驻逻辑。</span></div>
     <ul className={styles.vars}>
       {seq.variables.map((v, i) => <li key={i}>
         <TextCommit label={`变量 ${i + 1} 名称`} hidden mono value={v.name} maxLength={64} disabled={locked}
@@ -700,7 +631,7 @@ function PointImportDialog({ workspaceId, existing, close, add }: {
 
 // ---------- Inspector: check ----------
 
-function CheckPanel({ seq, chk, onSelect }: { seq: Sequence; chk: Check; onSelect(stepId: string): void }) {
+function CheckPanel({ seq, chk, onSelect }: { seq: Sequence; chk: Check; onSelect(kind: 'rule' | 'step', id: string): void }) {
   const errors = chk.issues.filter(i => i.level === 'error')
   const level = errors.length ? 'rigid' : chk.issues.length ? 'soft' : 'ok'
   const stepOf = (i: Issue) => i.where.kind === 'step' ? i.where.id : i.where.kind === 'transition' ? seq.transitions.find(t => t.id === i.where.id)?.from ?? '' : ''
@@ -708,11 +639,11 @@ function CheckPanel({ seq, chk, onSelect }: { seq: Sequence; chk: Check; onSelec
     <div className={cam.verdict} data-level={level}>
       {level === 'ok' ? <IconCheckCircleOutlineRegular size={16} /> : <IconWarningTriangleOutlineRegular size={16} />}
       <div><strong>{level === 'ok' ? '没有问题' : errors.length ? `${errors.length} 个错误需要修正` : '有需要留意的地方'}</strong>
-        <span>{level === 'ok' ? '条件和动作都能生成程序，每一步都到达得了、也离开得了。' : errors.length ? '有错误时不能导出功能块。' : '提醒不影响导出，但通常意味着流程会停住或某个分支走不到。'}</span></div>
+        <span>{level === 'ok' ? rulesOf(seq).length ? '条件和动作都能生成程序，每个输出只由一处写入。' : '条件和动作都能生成程序，每一步都到达得了、也离开得了。' : errors.length ? '有错误时不能导出功能块。' : '提醒不影响导出，但通常意味着流程会停住或某个分支走不到。'}</span></div>
     </div>
     {chk.issues.length > 0 && <ul className={cam.issues}>
       {chk.issues.map((issue, i) => <li key={i} data-kind={issue.level}>
-        <button type="button" onClick={() => { const id = stepOf(issue); if (id) onSelect(id) }}>{issue.text}</button>
+        <button type="button" onClick={() => { const id = stepOf(issue); if (issue.where.kind === 'rule') onSelect('rule', issue.where.id); else if (id) onSelect('step', id) }}>{issue.text}</button>
       </li>)}
     </ul>}
   </>
@@ -789,7 +720,7 @@ function NewSequenceDialog({ close, create }: { close(): void; create(seq: Seque
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const chosen = templates.find(t => t.key === template)!
-  return <Dialog open title="新建步序" confirmLabel={busy ? '正在创建…' : '创建'} onOpenChange={value => { if (!value) close() }}
+  return <Dialog open title="新建逻辑" confirmLabel={busy ? '正在创建…' : '创建'} onOpenChange={value => { if (!value) close() }}
     {...(!busy ? { onConfirm: () => {
       setBusy(true)
       void create({ ...structuredClone(chosen.seq), name: name.trim() || chosen.seq.name }).finally(() => setBusy(false))
@@ -815,7 +746,7 @@ function ExportDialog({ id, seq, initial, locked, close }: { id: string; seq: Se
   const [error, setError] = useState('')
   const output = useMemo(() => generate(seq, format), [seq, format])
   const choose = (next: ExportFormat) => { setFormat(next); setResult(null); setNotice(''); setError('') }
-  return <Dialog open hideActions title="导出步序" onOpenChange={value => { if (!value) close() }}>
+  return <Dialog open hideActions title="导出逻辑" onOpenChange={value => { if (!value) close() }}>
     <div className={cam.exportDialog}>
       <div className={cam.formats} role="radiogroup" aria-label="导出格式">
         {exportFormats.map(f => <button key={f.key} type="button" role="radio" aria-checked={f.key === format} onClick={() => choose(f.key)}>

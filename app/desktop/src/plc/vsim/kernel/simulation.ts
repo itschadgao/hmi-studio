@@ -1,4 +1,4 @@
-import { identifiers, initSim, scan, type Sequence, type SimState, type Value } from '../../sequence/engine.ts'
+import { continuous, identifiers, initSim, rulesOf, scan, timing, type Expr, type Sequence, type SimState, type Value } from '../../sequence/engine.ts'
 import { compileVSim, isButton, type CompiledVSim } from './config.ts'
 import { compileCollisions } from './collisions.ts'
 import { compileSpace, type Reading } from './spatial.ts'
@@ -134,10 +134,29 @@ export class Simulation {
 
   setManual(id: string, on: boolean) { this.machines.setManual(id, on); this.operator = []; this.idleSince = this.t }
 
+  /** The awaited variables, with what a rule needs before it changes the ones it writes. */
+  private sources(names: string[]) {
+    const read = this.machines.reader(this.sim.values, 0)
+    const all = new Set(names.map(keyOf)), parsed = this.checks.sequenceCheck.rules
+    // A set visits what is added to it while it is walked.
+    for (const key of all) for (const r of rulesOf(this.sequence)) {
+      if (keyOf(r.output) !== key) continue
+      const on = parsed.get(r.id + ':on'), off = parsed.get(r.id + ':off')
+      const wanted: Expr[] = []
+      if (this.sim.values[key]) wanted.push(...(off ? clauses(off).filter(c => !test(c, read)) : on ? [on] : []))
+      else {
+        if (on) wanted.push(...clauses(on).filter(c => !test(c, read)))
+        if (off && test(off, read)) wanted.push(...clauses(off).filter(c => test(c, read)))
+      }
+      for (const c of wanted) for (const id of identifiers(c)) all.add(keyOf(id))
+    }
+    return all
+  }
+
   /** Manual signals that are still 0 while a transition out of this step needs them. */
   private manualWaits(waiting: Waiting[]) {
     const found = new Map<string, ManualWait>()
-    for (const name of waiting.flatMap(w => w.variables)) {
+    for (const name of this.sources(waiting.flatMap(w => w.variables))) {
       const device = this.checks.writers.get(keyOf(name))
       const signal = this.config.devices.find(d => d.id === device?.id)
       if (signal?.kind !== 'signal' || signal.params.mode !== 'manual') continue
@@ -313,7 +332,8 @@ export class Simulation {
     // A timed transition, delayed signal, or configured timeout can still advance a stationary machine.
     const horizon = 1e12
     this.operator = []
-    const pending = fired || this.rigid?.some(p=>!p.sleeping&&length(p.velocity)>.0001) ||
+    if (continuous(this.sequence)) return
+    const pending = fired || timing(this.sequence, this.sim) || this.rigid?.some(p=>!p.sleeping&&length(p.velocity)>.0001) ||
       this.spatial?.pending() || this.machines.active() || (this.steps.get(this.sim.step)?.timeout ?? 0) > 0 ||
       this.fault && !this.faultApplied || this.machines.pending(this.t, this.config.scanMs, horizon, this.sim.values, this.stepTime, fault) ||
       (this.checks.outgoing.get(this.sim.step) ?? []).some(tr => tr.refs.some(r => keyOf(r) === 'steptime') &&
@@ -326,7 +346,7 @@ export class Simulation {
       if (this.attended && manual.length && !this.faultApplied) { this.operator = manual; return }
       this.record({ t: this.t, step: this.sim.step, stepNo: this.stepNo, kind: 'deadlock', level: 'error', waiting,
         text: !waiting.length ? '设备静止，当前步没有可执行的转移' : '设备静止，当前步的转移条件一直未满足' +
-          (manual.length ? `。手动信号「${manual.map(m => m.name).join('、')}」为 0，自动检查不会操作手动信号，可在「设备」中改为定时脉冲` : '') })
+          (manual.length ? `。手动信号「${manual.map(m => m.name).join('、')}」为 0，自动检查不会操作手动信号，可在「搭建」中改为定时脉冲` : '') })
       this.stopReason = 'deadlock'
     }
   }
@@ -351,6 +371,7 @@ export class Simulation {
     return {
       status: this.status(MAX_REPORT_ISSUES),
       ...(this.collided ? { collided: true } : {}),
+      ...(continuous(this.sequence) ? { continuous: true } : {}),
       ...(quality ? { quality } : {}),
       trace: { events: this.events.list(), keyframes: this.keyframes.slice(), dropped: this.events.dropped },
       initialValues: this.initialValues, cycleTimes: this.cycleTimes.slice(),

@@ -206,7 +206,7 @@ export function PlcProjectPage({ workspaceId, workspaceName, projectId, back, ch
   return <PlcApiContext.Provider value={pointsApi}>
     <PlcModule key={projectId} projectId={projectId} title={project.name} header={header} overview={overview}
       sections={[
-        { key: '#plan', label: '实施方案', icon: <IconListPenOutlineRegular size={14} />,
+        { key: '#plan', label: '文字方案', icon: <IconListPenOutlineRegular size={14} />,
           content: <PlanPanel workspaceId={workspaceId} projectId={projectId} /> },
         { key: '#devices', label: '设备清单', icon: <IconChecklistOutlineRegular size={14} />,
           content: <DevicesPanel workspaceId={workspaceId} projectId={projectId} locked={locked} /> },

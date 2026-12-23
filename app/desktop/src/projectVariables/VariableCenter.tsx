@@ -4,7 +4,7 @@ import { Dialog, KitButton } from '../ui-kit/index.tsx'
 import { usePlcLicence } from '../plc/PlcModule.tsx'
 import { useDataSource, type Frame, type Reading } from '../linkscope/source.ts'
 import { useVariables } from './useVariables.ts'
-import { capacity, external, formatValue, goodValue, labelFor, newVariable, publisher, qualityNames, sourceNames, targetNames,
+import { capacity, external, feeds, formatValue, goodValue, labelFor, newVariable, qualityNames, sourceNames, targetNames,
   typeNames, type Clip, type Quality, type Target, type Variable } from './model.ts'
 import { Playback } from './SignalFeed.tsx'
 import type { VariableStore, View } from './store.ts'
@@ -64,6 +64,15 @@ const VariableRow=memo(function VariableRow({v,quality,value,issue,selected,shar
   </button>
 })
 
+/** A generated waveform and the value left by a finished run are readable, but not a live reading. */
+function standing(state:View,v:Variable,overlaid:boolean):''|'wave'|'last' {
+  if(overlaid)return ''
+  if(v.source==='simulation')return 'wave'
+  const last=!state.history&&v.source==='station'&&!v.targets.some(ref=>state.targets.some(t=>t.id===ref.id&&t.owner===state.station))
+  return last?'last':''
+}
+const standingNames={wave:'测试波形',last:'上次运行值'}
+
 function Inspector({state,v,targets,locked,shared,open,actions}:{
   state:View; v:Variable; targets:Map<string,Target>; locked:boolean; shared:boolean; open:(m:Modal)=>void; actions:VariableStore['actions']
 }) {
@@ -76,6 +85,7 @@ function Inspector({state,v,targets,locked,shared,open,actions}:{
   const issue=state.issues[v.id]
   const quality=issue&&!shared?'missing':point?.q??'missing'
   const disabled=state.busy||state.sharing||locked
+  const kept=quality==='good'?standing(state,v,shared||stations.length>0||!!slot):''
   const [value,change]=useState('')
   const n=Number(value)
   const invalid=!value.trim()||!goodValue(v.type,n)
@@ -94,14 +104,15 @@ function Inspector({state,v,targets,locked,shared,open,actions}:{
     <div className={styles.reading}>
       <small>{state.history?'回放值':'当前值'}</small>
       <b title={point?.value==null?undefined:String(point.value)}>{quality==='good'?formatValue(point?.value):'—'} <small>{v.unit}</small></b>
-      <span className={styles.status} data-ok={quality==='good'}>{qualityNames[quality]}</span>
+      <span className={styles.status} data-ok={quality==='good'&&!kept} data-kept={!!kept}>{kept?standingNames[kept]:qualityNames[quality]}</span>
     </div>
     <small>{slot?(slot.direction==='command'?'软 PLC 命令':'仿真反馈')+' · '+slot.port:labelFor(v)+(external(v.source)&&v.signal?' · '+v.signal.key:'')}
       {shared&&' · LinkScope 双向共享'}</small>
+    {kept==='wave'&&<small>按周期自动生成，用于检查画面和通讯，不是工站的运行值。</small>}
     {point && !issue && <small>来源时间 {stamp.format(point.timeMs)}</small>}
     {issue&&<p className={styles.warn}>{issue}</p>}
     {stations.map(label=><small key={label}>{label}</small>)}
-    {Object.hasOwn(state.lineForced,v.id)&&<p className={styles.warn}>此点在产线仿真中已强制。写入值将在解除后生效。</p>}
+    {Object.hasOwn(state.lineForced,v.id)&&<p className={styles.warn}>此点在仿真中已强制。写入值将在解除后生效。</p>}
     <Trace frames={state.frames} v={v} cursor={state.cursor}/>
     {(manualSource||shared||stations.length>0)&&editable&&<section className={styles.assignment} aria-label={manualSource?'运行值与初始值':'运行值'}>
       <div className={styles.filters}>
@@ -127,11 +138,11 @@ function Inspector({state,v,targets,locked,shared,open,actions}:{
       <KitButton className="desktop-button" disabled={definitionsLocked} onClick={()=>open({kind:'remove',v})}>移除</KitButton>
     </div>}
     <h4>工程对象 · {v.targets.length}</h4>
-    {v.targets.length===0&&<small>尚未关联。可在编辑时勾选画面变量、PLC 点位和步序变量。</small>}
+    {v.targets.length===0&&<small>尚未关联。可在编辑时勾选画面变量、PLC 点位和逻辑变量。</small>}
     {v.targets.map(ref=>{
       const t=targets.get(ref.id)
       return <div key={ref.id} className={styles.ref}>
-        <span>{t?publisher(t)?'步序来源':targetNames[t.kind]:'工程对象'} · {t?.name??ref.label}</span>
+        <span>{t?feeds(v.source,t)?v.source==='station'?'工站来源':'逻辑来源':targetNames[t.kind]:'工程对象'} · {t?.name??ref.label}</span>
         {t&&<small>{[t.scope,t.nativeType==='switch'?'开关':t.nativeType==='number'?'数值':t.nativeType,t.address].filter(Boolean).join(' · ')}</small>}
         {(!t || t.stamp!==ref.stamp || t.disabled)&&<small className={styles.warn}>来源已变，请重新核对</small>}
       </div>
@@ -190,17 +201,21 @@ export default function VariableCenter({workspaceId}:{workspaceId:string}) {
   const sample=state?.currentFrame
   const readings=sample?.values
   const issues=state?.issues
-  const valid=useMemo(()=>{
-    if(records||!readings||!issues||!items)return 0
-    let count=0
-    for(const v of items)if(readings[v.id]?.q==='good'&&!issues[v.id])count++
-    return count
-  },[items,issues,readings,records])
+  const [valid,waves]=useMemo(()=>{
+    if(records||!readings||!issues||!items||!state)return [0,0]
+    let count=0,generated=0
+    for(const v of items)if(readings[v.id]?.q==='good'&&!issues[v.id]){
+      const kept=standing(state,v,shared.has(v.id)||roles.has(v.id)||loopSlots.has(v.id))
+      if(kept==='wave')generated++
+      else if(!kept)count++
+    }
+    return [count,generated]
+  },[items,issues,readings,records,state?.targets,state?.station,state?.history,shared,roles,loopSlots])
   const begin=useCallback((m:Modal)=>{note('');open(m)},[])
   const edit=useCallback((v:Variable)=>begin({kind:'edit',v}),[begin])
   useEffect(()=>{if(actions&&state?.ready)void actions.refresh()},[actions])
   if(!state || !actions)return <p>请选择已启用自动化工程的项目。</p>
-  if(!state.ready)return <p role="status">{state.error || '正在汇集点表、画面和步序变量…'}</p>
+  if(!state.ready)return <p role="status">{state.error || '正在汇集点表、画面和逻辑变量…'}</p>
   const disabled=!!locked||state.busy||state.sharing||!!state.history||!!state.loop
   const definitionsLocked=disabled||!!state.share||!!state.line
   const sourceInUse=!canShareSource(raw.state.status)||raw.state.busy||!!raw.state.replay||!!raw.state.candidate
@@ -234,7 +249,7 @@ export default function VariableCenter({workspaceId}:{workspaceId:string}) {
       </div>}
       {state.history&&<KitButton className="desktop-button" disabled={state.busy} onClick={()=>void actions.leave()}>退出回放</KitButton>}
     </div>
-    {state.line&&<small>产线仿真已接入 · {state.line.stations.length} 个工位 · 模型周期 {state.line.periodMs} ms。停止仿真后可修改绑定或回放。</small>}
+    {state.line&&<small>仿真已接入 · {state.line.stations.length} 个工位 · 模型周期 {state.line.periodMs} ms。停止仿真后可修改绑定或回放。</small>}
     {(!state.history&&!state.loop||state.share)&&<LinkScopeShare code={state.share?.code} status={state.share?.status}
       count={shared.size} total={state.variables.length} disabled={disabled||sourceInUse} busy={state.sharing} sourceInUse={sourceInUse}
       start={startAll} choose={chooseShare} stop={stopShare}/>}
@@ -242,7 +257,7 @@ export default function VariableCenter({workspaceId}:{workspaceId:string}) {
       <KitButton disabled={!!locked||!sample||state.busy} className="desktop-button" onClick={()=>{name('闭环采样 '+date.format(Date.now()));begin({kind:'record'})}}>留存联调片段</KitButton></div>}
     {state.history && <div className={styles.history}>
       <strong>{state.clip?.loop?'隔离闭环片段':state.clip?'变量片段':'LinkScope 片段'} · {state.history.name}</strong>
-      <small>只读回放 · 切换到画面模拟或步序后仍跟随此游标。当前工程只接收编号、类型和单位一致的变量。</small>
+      <small>只读回放 · 切换到画面模拟或逻辑后仍跟随此游标。当前工程只接收编号、类型和单位一致的变量。</small>
       <Playback state={state} actions={actions}/>
     </div>}
     {locked&&<small>{locked}。可查看已配置的变量和历史记录。</small>}
@@ -267,7 +282,7 @@ export default function VariableCenter({workspaceId}:{workspaceId:string}) {
           </NativeSelect>
         </div>
         <div className={styles.filters}>
-          <small>{message?message+' · ':''}有效 {valid} / {available} · {state.frames.length} 帧</small>
+          <small>{message?message+' · ':''}有效 {valid} / {available}{waves?' · 测试波形 '+waves:''} · {state.frames.length} 帧</small>
           {rows.length>pageSize&&<div className={styles.filters} role="group" aria-label="项目变量分页">
             <KitButton className="desktop-button" disabled={!visiblePage} onClick={()=>showPage(visiblePage-1)}>上一页</KitButton>
             <small>{first+1}–{Math.min(first+pageSize,rows.length)} / {rows.length}</small>
@@ -291,7 +306,7 @@ export default function VariableCenter({workspaceId}:{workspaceId:string}) {
       </div> : <div className={styles.empty}>
         <svg width="48" height="48" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="3" y="5" width="34" height="30" rx="6" stroke="currentColor" strokeWidth="2"/><path d="M3 14H37M14 14V35M7 24H10M18 25H22L25 19L29 30L32 25H34" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/></svg>
         <strong>建立项目共用的变量表</strong>
-        <p>从 {state.targets.filter(t=>!t.disabled).length} 个工程对象{profile?'和 '+profile.signals.length+' 个已选信号':''}中带入变量，或新建一个手动值、仿真波形。画面、步序和 3D 可使用同一个值。</p>
+        <p>从 {state.targets.filter(t=>!t.disabled).length} 个工程对象{profile?'和 '+profile.signals.length+' 个已选信号':''}中带入变量，或新建一个手动值、测试波形。画面、逻辑和 3D 可使用同一个值。</p>
         <KitButton className="desktop-button" disabled={definitionsLocked} onClick={()=>begin({kind:'import'})}>选择带入来源</KitButton>
       </div>}
     </>}

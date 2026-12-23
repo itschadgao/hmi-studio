@@ -1,5 +1,5 @@
-/** Step sequences (SFC with alternative branches): model, ST-style expressions, checks, a scan-by-scan
- *  simulator and CASE state machine generation for TIA SCL and CODESYS ST.
+/** Step sequences (SFC with alternative branches) and the always-on rules beside them: model, ST-style
+ *  expressions, checks, a scan-by-scan simulator and code generation for TIA SCL and CODESYS ST.
  *  hmi/backend/sequence_engine.py keeps the structural checks for agents; keep both in step. */
 
 import pickPlaceSequence from '../../../../../hmi/plc_defaults/vsim/pick_place/sequence.json'
@@ -19,18 +19,38 @@ export const qualifiers: { key: Qualifier; label: string; hint: string }[] = [
 export interface StepAction { qualifier: Qualifier; target: string; value: string }
 export interface Step { id: string; no: number; name: string; comment: string; timeout: number; actions: StepAction[] }
 export interface Transition { id: string; from: string; to: string; condition: string; comment: string }
+export type RuleMode = 'direct' | 'latch' | 'delay' | 'count'
+export const ruleModes: { key: RuleMode; label: string; hint: string }[] = [
+  { key: 'direct', label: '直通', hint: '条件成立时接通，不成立时断开' },
+  { key: 'latch', label: '自锁', hint: '接通后保持，断开条件成立时断开。两个条件同时成立时断开' },
+  { key: 'delay', label: '延时', hint: '条件持续成立到设定时间后接通，不成立时立即断开' },
+  { key: 'count', label: '计数', hint: '条件每次由断变通计一次，计到设定次数后接通，清零条件成立时归零' },
+]
+/** Logic that runs on every scan, whatever the active step is. One rule writes one Bool output. */
+export interface Rule {
+  id: string; output: string; mode: RuleMode; on: string
+  /** Break condition of a latch, or the reset of a counter. */
+  off: string
+  /** Delay in ms. */
+  time: number
+  /** Counts needed to switch on. */
+  limit: number
+  comment: string
+}
 export interface Sequence {
   name: string; description: string; blockName: string; initial: string
   variables: Variable[]; steps: Step[]; transitions: Transition[]
+  /** Runs before the step chart in every scan, in this order. Older files have none. */
+  rules?: Rule[]
 }
 
-export const MAX_STEPS = 200, MAX_TRANSITIONS = 400, MAX_VARIABLES = 300
+export const MAX_STEPS = 200, MAX_TRANSITIONS = 400, MAX_VARIABLES = 300, MAX_RULES = 200
 export const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/
 const KEYWORDS = new Set(['AND', 'OR', 'XOR', 'NOT', 'TRUE', 'FALSE', 'MOD', 'IF', 'THEN', 'ELSE', 'ELSIF', 'END_IF', 'CASE', 'OF', 'END_CASE', 'FOR', 'TO', 'DO', 'WHILE', 'VAR', 'END_VAR'])
 /** Names the generated block declares itself. */
 export const RESERVED = ['Reset', 'Hold', 'Step', 'Fault', 'FaultStep', 'StepTime', 'PrevStep', 'StepTimer', 'Entry', 'Initialized']
 
-export function nextId(prefix: 's' | 't', used: { id: string }[]) {
+export function nextId(prefix: 's' | 't' | 'r', used: { id: string }[]) {
   let n = used.length + 1
   const ids = new Set(used.map(u => u.id))
   while (ids.has(prefix + n)) n++
@@ -45,7 +65,7 @@ export function normalize(raw: any): Sequence {
       .map((a: any) => ({ qualifier: a.qualifier, target: str(a.target), value: str(a.value) })) : [],
   })) : []
   return {
-    name: str(raw?.name, '新步序'), description: str(raw?.description), blockName: str(raw?.blockName) || 'FB_Sequence',
+    name: str(raw?.name, '新逻辑'), description: str(raw?.description), blockName: str(raw?.blockName) || 'FB_Sequence',
     initial: str(raw?.initial) || steps[0]?.id || '',
     variables: Array.isArray(raw?.variables) ? raw.variables.filter((v: any) => v && typeof v.name === 'string').map((v: any) => ({
       name: v.name, type: varTypes.includes(v.type) ? v.type : 'Bool', dir: ['input', 'output', 'static'].includes(v.dir) ? v.dir : 'static',
@@ -54,8 +74,23 @@ export function normalize(raw: any): Sequence {
     steps,
     transitions: Array.isArray(raw?.transitions) ? raw.transitions.filter((t: any) => t && typeof t.id === 'string')
       .map((t: any) => ({ id: t.id, from: str(t.from), to: str(t.to), condition: str(t.condition), comment: str(t.comment) })) : [],
+    rules: Array.isArray(raw?.rules) ? raw.rules.filter((r: any) => r && typeof r.id === 'string' && ruleModes.some(m => m.key === r.mode))
+      .map((r: any) => ({ id: r.id, output: str(r.output), mode: r.mode, on: str(r.on), off: str(r.off),
+        time: Math.max(0, Math.round(Number(r.time) || 0)), limit: Math.max(0, Math.round(Number(r.limit) || 0)), comment: str(r.comment) })) : [],
   }
 }
+
+export const rulesOf = (seq: Sequence): readonly Rule[] => seq.rules ?? []
+/** Only rules: the chart is one bare step, so the program needs no state machine. */
+export const logicOnly = (seq: Sequence) => rulesOf(seq).length > 0 && seq.steps.length === 1 && !seq.transitions.length &&
+  !seq.steps[0]!.actions.length && !seq.steps[0]!.timeout
+/** Rules and no transitions: the program keeps running without cycles, so standing still is not a fault. */
+export const continuous = (seq: Sequence) => rulesOf(seq).length > 0 && !seq.transitions.length
+/** Size of the program in a caption. */
+export const programSize = (seq: Sequence) => [...(rulesOf(seq).length ? [rulesOf(seq).length + ' 条常驻逻辑'] : []),
+  ...(logicOnly(seq) ? [] : [seq.steps.length + ' 步'])].join(' · ')
+/** Which rules use a break or reset condition. */
+export const usesOff = (mode: RuleMode) => mode === 'latch' || mode === 'count'
 
 // ---------- Expressions ----------
 
@@ -221,13 +256,17 @@ export function evaluate(e: Expr, env: (id: string) => Value | undefined): Value
 
 // ---------- Checks ----------
 
-export type Where = { kind: 'step' | 'transition' | 'variable' | 'sequence'; id: string }
+export type Where = { kind: 'step' | 'transition' | 'variable' | 'sequence' | 'rule'; id: string }
 export type IssueKind = 'syntax' | 'unknown' | 'missing' | 'duplicate' | 'initial' | 'target' | 'conflict' | 'name'
   | 'unreachable' | 'deadend' | 'empty' | 'latched' | 'shadowed' | 'type'
 export type Issue = { level: 'error' | 'warn'; kind: IssueKind; text: string; where: Where }
-export type Check = { issues: Issue[]; parsed: Map<string, Expr | null>; values: Map<string, Expr | null>; reachable: Set<string> }
+export type Check = { issues: Issue[]; parsed: Map<string, Expr | null>; values: Map<string, Expr | null>; reachable: Set<string>
+  /** Conditions of the rules, keyed by rule id and 'on' or 'off'. */
+  rules: Map<string, Expr | null> }
 
 export const stepLabel = (s: Step | undefined) => s ? `${s.no} ${s.name}`.trim() : '?'
+/** What engineers call a variable: its comment, or its name when there is none. */
+export const spoken = (v: Variable | undefined, name: string) => v?.comment.trim() || v?.name || name
 
 export function check(seq: Sequence): Check {
   const issues: Issue[] = []
@@ -305,6 +344,40 @@ export function check(seq: Sequence): Check {
   for (const [key, l] of latched) {
     if (l.s && !l.r) add('warn', 'latched', `“${vars.get(key)!.name}”置位后没有任何步复位它（只有 Reset 会复位）`, { kind: 'variable', id: vars.get(key)!.name })
   }
+  const rules = new Map<string, Expr | null>()
+  const writers = new Map<string, number>()
+  rulesOf(seq).forEach((r, i) => {
+    const where: Where = { kind: 'rule', id: r.id }
+    const v = vars.get(r.output.toLowerCase())
+    const what = `常驻逻辑第 ${i + 1} 条「${spoken(v, r.output || '未选输出')}」`
+    if (!v) add('error', 'target', r.output ? `${what}的输出“${r.output}”未定义` : `${what}没有选择输出`, where)
+    else if (v.dir === 'input') add('error', 'target', `${what}不能写输入变量“${v.name}”`, where)
+    else if (v.type !== 'Bool') add('error', 'target', `${what}只能写 Bool 变量，“${v.name}”是 ${v.type}`, where)
+    else {
+      const key = v.name.toLowerCase()
+      const first = writers.get(key), step = seq.steps.find(s => s.actions.some(a => a.target.toLowerCase() === key))
+      if (first !== undefined) add('error', 'conflict', `重复写输出：「${spoken(v, v.name)}」同时由常驻逻辑第 ${first + 1} 条和第 ${i + 1} 条写入，后执行的会覆盖前面的。请只留一处`, where)
+      else writers.set(key, i)
+      if (step) add('error', 'conflict', `重复写输出：「${spoken(v, v.name)}」同时由常驻逻辑第 ${i + 1} 条和步 ${stepLabel(step)} 写入，后执行的会覆盖前面的。请只留一处`, where)
+    }
+    const condition = (key: 'on' | 'off', name: string) => {
+      const src = r[key]
+      if (!src.trim()) return
+      let timed = false
+      try { timed = [...identifiers(parse(src))].some(id => id.toLowerCase() === 'steptime') } catch { /* reported below */ }
+      if (timed) add('error', 'unknown', `${what}的${name}不能用 StepTime，它只表示当前步的时间。请改用延时方式`, where)
+      rules.set(r.id + ':' + key, timed ? null : parseChecked(src, where, `${what}的${name}`, 'boolean'))
+    }
+    if (!r.on.trim()) add('error', 'syntax', `${what}没有填写接通条件`, where)
+    condition('on', '接通条件')
+    if (usesOff(r.mode)) {
+      const name = r.mode === 'latch' ? '断开条件' : '清零条件'
+      if (!r.off.trim()) add('warn', 'latched', `${what}没有${name}，接通后只有 Reset 会断开`, where)
+      condition('off', name)
+    }
+    if (r.mode === 'delay' && r.time <= 0) add('error', 'missing', `${what}的延时须大于 0`, where)
+    if (r.mode === 'count' && r.limit < 1) add('error', 'missing', `${what}的计数次数须不小于 1`, where)
+  })
   // Reachability from the initial step and dead ends.
   const reachable = new Set<string>()
   const stack = steps.has(seq.initial) ? [seq.initial] : []
@@ -317,13 +390,13 @@ export function check(seq: Sequence): Check {
   for (const s of seq.steps) {
     if (steps.has(seq.initial) && !reachable.has(s.id)) add('warn', 'unreachable', `${stepLabel(s)} 从初始步到达不了`, { kind: 'step', id: s.id })
     const outs = seq.transitions.filter(t => t.from === s.id)
-    if (!outs.length) add('warn', 'deadend', `${stepLabel(s)} 没有出口，到这一步后会一直停住`, { kind: 'step', id: s.id })
+    if (!outs.length && !logicOnly(seq)) add('warn', 'deadend', `${stepLabel(s)} 没有出口，到这一步后会一直停住`, { kind: 'step', id: s.id })
     const always = outs.findIndex(t => { const e = parsed.get(t.id); return e?.k === 'lit' && e.v === true })
     if (always >= 0) for (const t of outs.slice(always + 1)) {
       add('warn', 'shadowed', `${stepLabel(s)} → ${stepLabel(steps.get(t.to))} 排在恒为 TRUE 的转移之后，永远不会走到`, { kind: 'transition', id: t.id })
     }
   }
-  return { issues, parsed, values, reachable }
+  return { issues, parsed, values, reachable, rules }
 }
 
 // ---------- Simulation ----------
@@ -331,6 +404,8 @@ export function check(seq: Sequence): Check {
 export interface SimState {
   step: string; prev: string; time: number; fault: boolean; faultStep: number; scans: number
   values: Record<string, Value>
+  /** Timer and counter state of the rules: the last input and the elapsed ms or counts. */
+  rules: Record<string, { on: boolean; n: number }>
   log: { scan: number; text: string }[]
 }
 export const SCAN_MS = 100
@@ -342,7 +417,7 @@ export function initSim(seq: Sequence, keepInputs?: Record<string, Value>): SimS
     const key = v.name.toLowerCase()
     values[key] = v.dir === 'input' && keepInputs && key in keepInputs ? keepInputs[key]! : zero(v)
   }
-  return { step: seq.initial, prev: '', time: 0, fault: false, faultStep: 0, scans: 0, values, log: [] }
+  return { step: seq.initial, prev: '', time: 0, fault: false, faultStep: 0, scans: 0, values, rules: {}, log: [] }
 }
 
 interface ScanOptions {
@@ -350,9 +425,47 @@ interface ScanOptions {
   observe?(transition: string | undefined, read: (name: string) => Value | undefined): void
 }
 
-/** One PLC scan: entry actions, transitions (unless held or faulted), timeout, then N outputs. */
+/** One pass over the rules, in order. A rule sees what the rules above it wrote in this scan. The break
+ *  condition wins over the make condition, timers behave like TON and counters count rising edges. */
+function scanRules(seq: Sequence, chk: Check, s: SimState, dt: number, quiet: boolean) {
+  const rules = rulesOf(seq)
+  if (!rules.length) return
+  s.rules = { ...s.rules }
+  const test = (key: string) => {
+    const e = chk.rules.get(key)
+    try { return !!e && evaluate(e, id => s.values[id.toLowerCase()]) === true } catch { return false }
+  }
+  for (const r of rules) {
+    const key = r.output.toLowerCase(), before = s.values[key]
+    if (typeof before !== 'boolean') continue
+    const on = test(r.id + ':on'), off = usesOff(r.mode) && test(r.id + ':off')
+    let value = on
+    if (r.mode === 'latch') value = !off && (on || before)
+    else if (r.mode !== 'direct') {
+      const last = s.rules[r.id] ?? { on: false, n: 0 }
+      const n = r.mode === 'delay' ? !on ? 0 : last.on ? Math.min(r.time, last.n + dt) : 0
+        : off ? 0 : on && !last.on && last.n < r.limit ? last.n + 1 : last.n
+      s.rules[r.id] = { on, n }
+      value = r.mode === 'delay' ? on && n >= r.time : n >= r.limit
+    }
+    s.values[key] = value
+    if (!quiet && value !== before) {
+      const v = seq.variables.find(x => x.name.toLowerCase() === key)
+      s.log.push({ scan: s.scans, text: `${spoken(v, r.output)} ${value ? '接通' : '断开'}（常驻逻辑）` })
+    }
+  }
+}
+
+/** Rules whose timer is running: time alone will change their output. */
+export const timing = (seq: Sequence, state: SimState) => rulesOf(seq).some(r => {
+  const m = r.mode === 'delay' ? state.rules[r.id] : undefined
+  return !!m?.on && m.n < r.time
+})
+
+/** One PLC scan: rules, entry actions, transitions (unless held or faulted), timeout, then N outputs. */
 export function scan(seq: Sequence, chk: Check, state: SimState, dt = SCAN_MS, hold = false, options?: ScanOptions): SimState {
   const s = { ...state, values: { ...state.values }, log: options?.quiet ? [] : state.log.slice(-49), scans: state.scans + 1 }
+  scanRules(seq, chk, s, dt, !!options?.quiet)
   const step = seq.steps.find(x => x.id === s.step)
   if (!step) return s
   const entry = s.step !== s.prev
@@ -410,8 +523,8 @@ function coerce(v: Value, type: VarType): Value {
 
 export type ExportFormat = 'siemens_scl' | 'codesys_st' | 'steps_csv' | 'alarms_csv'
 export const exportFormats: { key: ExportFormat; label: string; vendor: string }[] = [
-  { key: 'siemens_scl', label: 'SCL 状态机功能块', vendor: '西门子博途' },
-  { key: 'codesys_st', label: 'ST 状态机功能块', vendor: 'CODESYS 等 IEC 平台' },
+  { key: 'siemens_scl', label: 'SCL 功能块', vendor: '西门子博途' },
+  { key: 'codesys_st', label: 'ST 功能块', vendor: 'CODESYS 等 IEC 平台' },
   { key: 'steps_csv', label: '步序文本表 CSV', vendor: '触摸屏文本列表' },
   { key: 'alarms_csv', label: '超时报警表 CSV', vendor: '触摸屏报警' },
 ]
@@ -420,6 +533,53 @@ const comment = (text: string) => text.replace(/\*\)|\(\*|[\r\n]/g, ' ')
 const csvCell = (v: string | number) => { const s = String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
 const time = (ms: number) => `T#${Math.round(ms)}MS`
 const sclType = (t: VarType, scl: boolean) => scl ? t : t.toUpperCase()
+
+/** Names of the timers and counters the block declares for its rules, clear of every other name. */
+function ruleHelpers(seq: Sequence): Map<string, { main: string; edge: string }> {
+  const used = new Set([...RESERVED, ...seq.variables.map(v => v.name)].map(n => n.toLowerCase()))
+  const free = (name: string) => {
+    let result = name
+    for (let n = 2; used.has(result.toLowerCase()); n++) result = name + n
+    used.add(result.toLowerCase())
+    return result
+  }
+  return new Map(rulesOf(seq).filter(r => r.mode === 'delay' || r.mode === 'count').map(r =>
+    [r.id, r.mode === 'delay' ? { main: free(r.output + '_Timer'), edge: '' } : { main: free(r.output + '_Count'), edge: free(r.output + '_Edge') }]))
+}
+
+/** The statements of the rules without indentation. Rules with errors are left out. */
+export function ruleCode(seq: Sequence, chk: Check, scl: boolean, only?: string): string[] {
+  const declared = new Map(seq.variables.map(v => [v.name.toLowerCase(), v]))
+  const broken = new Set(chk.issues.filter(i => i.level === 'error' && i.where.kind === 'rule').map(i => i.where.id))
+  const helpers = ruleHelpers(seq)
+  const v = (name: string) => (scl ? '#' : '') + name
+  const lines: string[] = []
+  rulesOf(seq).forEach((r, i) => {
+    if (broken.has(r.id) || only !== undefined && r.id !== only) return
+    const target = declared.get(r.output.toLowerCase())!, out = v(target.name)
+    const text = (key: string) => {
+      const e = chk.rules.get(r.id + ':' + key)
+      return e ? emit(e, id => v(declared.get(id.toLowerCase())?.name ?? id)) : 'FALSE'
+    }
+    const title = `${i + 1} ${spoken(target, target.name)}（${ruleModes.find(m => m.key === r.mode)!.label}）${r.comment ? '：' + r.comment : ''}`
+    lines.push(scl ? '// ' + comment(title) : `(* ${comment(title)} *)`)
+    const helper = helpers.get(r.id)
+    if (r.mode === 'direct') lines.push(`${out} := ${text('on')};`)
+    else if (r.mode === 'latch') lines.push(...(chk.rules.get(r.id + ':off') ? [`IF ${text('off')} THEN`, `   ${out} := FALSE;`, `ELSIF ${text('on')} THEN`] : [`IF ${text('on')} THEN`]),
+      `   ${out} := TRUE;`, 'END_IF;')
+    else if (r.mode === 'delay') lines.push(`${v(helper!.main)}(IN := ${text('on')}, PT := ${time(r.time)});`, `${out} := ${v(helper!.main)}.Q;`)
+    else {
+      const count = v(helper!.main), edge = v(helper!.edge)
+      const made = emit({ k: 'un', op: 'NOT', e: { k: 'var', name: helper!.edge } }, v)
+      const on = chk.rules.get(r.id + ':on')!
+      const step = `${emit(on, id => v(declared.get(id.toLowerCase())?.name ?? id), BINARY.AND!)} AND ${made} AND ${count} < ${r.limit}`
+      lines.push(...(chk.rules.get(r.id + ':off') ? [`IF ${text('off')} THEN`, `   ${count} := 0;`, `ELSIF ${step} THEN`] : [`IF ${step} THEN`]),
+        `   ${count} := ${count} + 1;`, 'END_IF;',
+        `${edge} := ${text('on')};`, `${out} := ${count} >= ${r.limit};`)
+    }
+  })
+  return lines
+}
 
 export function generate(seq: Sequence, format: ExportFormat): { filename: string; content: string; help: string } {
   const chk = check(seq)
@@ -436,7 +596,7 @@ export function generate(seq: Sequence, format: ExportFormat): { filename: strin
   }
   const errors = chk.issues.filter(i => i.level === 'error')
   const scl = format === 'siemens_scl'
-  if (errors.length) return { filename: block + (scl ? '.scl' : '.st'), content: `步序有 ${errors.length} 个错误，请先在“检查”中修正。`, help: '' }
+  if (errors.length) return { filename: block + (scl ? '.scl' : '.st'), content: `逻辑有 ${errors.length} 个错误，请先修正。`, help: '' }
   const declared = new Map(seq.variables.map(v => [v.name.toLowerCase(), v.name]))
   const ref = (id: string) => {
     const name = id.toLowerCase() === 'steptime' ? 'StepTime' : declared.get(id.toLowerCase()) ?? id
@@ -449,23 +609,31 @@ export function generate(seq: Sequence, format: ExportFormat): { filename: strin
   const decl = (name: string, type: string, note: string) => scl ? `      ${name} : ${type};   // ${comment(note)}` : `    ${name} : ${type}; (* ${comment(note)} *)`
   const section = (kind: string) => push(scl ? `   ${kind}` : kind)
   const end = () => push(scl ? '   END_VAR' : 'END_VAR')
-  const head = `${seq.name}：${seq.steps.length} 步，${seq.transitions.length} 个转移，初始步 ${initial.no}`
-  if (scl) push(`FUNCTION_BLOCK "${block}"`, `TITLE = '${comment(seq.name).replace(/'/g, '')}'`, `{ S7_Optimized_Access := 'TRUE' }`, 'VERSION : 0.1', `// ${comment(head)}`, '// 由 HMI Studio 步序编辑器生成。')
-  else push(`(* ${comment(head)} *)`, '(* 由 HMI Studio 步序编辑器生成。 *)', `FUNCTION_BLOCK ${block}`)
+  const rules = rulesOf(seq), helpers = ruleHelpers(seq), flow = !logicOnly(seq)
+  const head = `${seq.name}：` + [...(rules.length ? [`常驻逻辑 ${rules.length} 条`] : []),
+    ...(flow ? [`${seq.steps.length} 步，${seq.transitions.length} 个转移，初始步 ${initial.no}`] : [])].join('，')
+  if (scl) push(`FUNCTION_BLOCK "${block}"`, `TITLE = '${comment(seq.name).replace(/'/g, '')}'`, `{ S7_Optimized_Access := 'TRUE' }`, 'VERSION : 0.1', `// ${comment(head)}`, '// 由 HMI Studio 逻辑编辑器生成。')
+  else push(`(* ${comment(head)} *)`, '(* 由 HMI Studio 逻辑编辑器生成。 *)', `FUNCTION_BLOCK ${block}`)
   const note = (x: Variable) => [x.comment, x.address].filter(Boolean).join(' ') || x.name
   section('VAR_INPUT')
-  push(decl('Reset', sclType('Bool', scl), '复位：回到初始步，复位全部保持输出'), decl('Hold', sclType('Bool', scl), 'TRUE 时暂停转移'))
+  push(decl('Reset', sclType('Bool', scl), flow ? '复位：回到初始步，复位全部保持输出' : '复位：断开全部输出，计时和计数清零'))
+  if (flow) push(decl('Hold', sclType('Bool', scl), 'TRUE 时暂停转移'))
   for (const x of seq.variables.filter(x => x.dir === 'input')) push(decl(x.name, sclType(x.type, scl), note(x)))
   end()
   section('VAR_OUTPUT')
-  push(decl('Step', sclType('Int', scl), '当前步号'), decl('Fault', sclType('Bool', scl), '步超时'), decl('FaultStep', sclType('Int', scl), '超时的步号，0 = 无'))
+  if (flow) push(decl('Step', sclType('Int', scl), '当前步号'), decl('Fault', sclType('Bool', scl), '步超时'), decl('FaultStep', sclType('Int', scl), '超时的步号，0 = 无'))
   for (const x of seq.variables.filter(x => x.dir === 'output')) push(decl(x.name, sclType(x.type, scl), note(x)))
   end()
   section('VAR')
   for (const x of seq.variables.filter(x => x.dir === 'static')) push(decl(x.name, sclType(x.type, scl), note(x)))
-  push(decl('PrevStep', sclType('Int', scl), '上一周期的步号'), decl('Entry', sclType('Bool', scl), '本周期刚进入当前步'),
-    decl('StepTime', sclType('Time', scl), '当前步已持续时间'), decl('StepTimer', scl ? 'TON_TIME' : 'TON', '步计时'),
-    decl('Initialized', sclType('Bool', scl), '首次运行已初始化'))
+  for (const r of rules) {
+    const helper = helpers.get(r.id), name = spoken(seq.variables.find(x => x.name.toLowerCase() === r.output.toLowerCase()), r.output)
+    if (r.mode === 'delay') push(decl(helper!.main, scl ? 'TON_TIME' : 'TON', name + ' 计时'))
+    else if (r.mode === 'count') push(decl(helper!.main, sclType('DInt', scl), name + ' 计数'), decl(helper!.edge, sclType('Bool', scl), name + ' 上一周期的计数条件'))
+  }
+  if (flow) push(decl('PrevStep', sclType('Int', scl), '上一周期的步号'), decl('Entry', sclType('Bool', scl), '本周期刚进入当前步'),
+    decl('StepTime', sclType('Time', scl), '当前步已持续时间'), decl('StepTimer', scl ? 'TON_TIME' : 'TON', '步计时'))
+  push(decl('Initialized', sclType('Bool', scl), '首次运行已初始化'))
   end()
   if (scl) push('', 'BEGIN')
   const ind = scl ? '   ' : ''
@@ -474,58 +642,65 @@ export function generate(seq: Sequence, format: ExportFormat): { filename: strin
   const clearTimer = `${v('StepTimer')}(IN := FALSE, PT := T#24D);`
   push(`${ind}${scl ? '//' : '(*'} 复位与首次运行${scl ? '' : ' *)'}`,
     `${ind}IF ${v('Reset')} OR NOT ${v('Initialized')} THEN`,
-    `${body}${v('Initialized')} := TRUE; ${v('Step')} := ${initial.no}; ${v('PrevStep')} := 0; ${v('Fault')} := FALSE; ${v('FaultStep')} := 0;`,
-    `${body}${v('StepTime')} := T#0MS; ${v('Entry')} := FALSE;`,
-    `${body}${clearTimer}`,
+    `${body}${v('Initialized')} := TRUE;${flow ? ` ${v('Step')} := ${initial.no}; ${v('PrevStep')} := 0; ${v('Fault')} := FALSE; ${v('FaultStep')} := 0;` : ''}`,
+    ...(flow ? [`${body}${v('StepTime')} := T#0MS; ${v('Entry')} := FALSE;`, `${body}${clearTimer}`] : []),
+    ...rules.flatMap(r => r.mode === 'delay' ? [`${body}${v(helpers.get(r.id)!.main)}(IN := FALSE, PT := ${time(r.time)});`]
+      : r.mode === 'count' ? [`${body}${v(helpers.get(r.id)!.main)} := 0; ${v(helpers.get(r.id)!.edge)} := FALSE;`] : []),
     ...writable.map(x => `${body}${v(x.name)} := ${x.type === 'Bool' ? 'FALSE' : x.type === 'Time' ? 'T#0MS' : x.type === 'Real' ? '0.0' : '0'};`),
     `${ind}END_IF;`,
-    `${ind}IF NOT ${v('Reset')} THEN`,
-    `${body}${v('Entry')} := ${v('Step')} <> ${v('PrevStep')};`,
-    `${body}${v('PrevStep')} := ${v('Step')};`,
-    `${body}${v('StepTimer')}(IN := TRUE, PT := T#24D);`,
-    `${body}${v('StepTime')} := ${v('StepTimer')}.ET;`, '',
-    `${body}CASE ${v('Step')} OF`)
-  for (const s of ordered) {
-    const i2 = body + '   ', i3 = body + '      ', i4 = body + '         '
-    push(`${i2}${s.no}:${scl ? ' //' : ' (*'} ${comment(s.name)}${s.comment ? '：' + comment(s.comment) : ''}${scl ? '' : ' *)'}`)
-    const entryActs = s.actions.map((a, idx) => ({ a, idx })).filter(({ a }) => a.qualifier !== 'N')
-    if (entryActs.length) {
-      push(`${i3}IF ${v('Entry')} THEN`)
-      for (const { a, idx } of entryActs) {
-        const target = v(declared.get(a.target.toLowerCase())!)
-        if (a.qualifier === 'S') push(`${i4}${target} := TRUE;`)
-        else if (a.qualifier === 'R') push(`${i4}${target} := FALSE;`)
-        else push(`${i4}${target} := ${emit(chk.values.get(s.id + ':' + idx)!, ref)};`)
+    `${ind}IF NOT ${v('Reset')} THEN`)
+  if (rules.length) push(`${body}${scl ? '//' : '(*'} 常驻逻辑：每个扫描周期都执行${scl ? '' : ' *)'}`, ...ruleCode(seq, chk, scl).map(line => body + line))
+  if (rules.length && flow) push('', `${body}${scl ? '//' : '(*'} 步序${scl ? '' : ' *)'}`)
+  if (flow) {
+    push(
+      `${body}${v('Entry')} := ${v('Step')} <> ${v('PrevStep')};`,
+      `${body}${v('PrevStep')} := ${v('Step')};`,
+      `${body}${v('StepTimer')}(IN := TRUE, PT := T#24D);`,
+      `${body}${v('StepTime')} := ${v('StepTimer')}.ET;`, '',
+      `${body}CASE ${v('Step')} OF`)
+    for (const s of ordered) {
+      const i2 = body + '   ', i3 = body + '      ', i4 = body + '         '
+      push(`${i2}${s.no}:${scl ? ' //' : ' (*'} ${comment(s.name)}${s.comment ? '：' + comment(s.comment) : ''}${scl ? '' : ' *)'}`)
+      const entryActs = s.actions.map((a, idx) => ({ a, idx })).filter(({ a }) => a.qualifier !== 'N')
+      if (entryActs.length) {
+        push(`${i3}IF ${v('Entry')} THEN`)
+        for (const { a, idx } of entryActs) {
+          const target = v(declared.get(a.target.toLowerCase())!)
+          if (a.qualifier === 'S') push(`${i4}${target} := TRUE;`)
+          else if (a.qualifier === 'R') push(`${i4}${target} := FALSE;`)
+          else push(`${i4}${target} := ${emit(chk.values.get(s.id + ':' + idx)!, ref)};`)
+        }
+        push(`${i3}END_IF;`)
       }
-      push(`${i3}END_IF;`)
+      const outs = seq.transitions.filter(t => t.from === s.id)
+      if (outs.length) {
+        push(`${i3}IF NOT (${v('Fault')} OR ${v('Hold')}) THEN`)
+        outs.forEach((t, idx) => {
+          const to = seq.steps.find(x => x.id === t.to)!
+          push(`${i4}${idx ? 'ELSIF' : 'IF'} ${emit(chk.parsed.get(t.id)!, ref)} THEN`,
+            `${i4}   ${v('Step')} := ${to.no};${scl ? ' //' : ' (*'} → ${comment(to.name)}${t.comment ? '：' + comment(t.comment) : ''}${scl ? '' : ' *)'}`)
+        })
+        push(`${i4}END_IF;`, `${i3}END_IF;`)
+      }
+      if (s.timeout > 0) push(`${i3}IF ${v('StepTime')} >= ${time(s.timeout)} AND ${v('Step')} = ${s.no} AND NOT ${v('Fault')} THEN ${v('Fault')} := TRUE; ${v('FaultStep')} := ${s.no}; END_IF;`)
     }
-    const outs = seq.transitions.filter(t => t.from === s.id)
-    if (outs.length) {
-      push(`${i3}IF NOT (${v('Fault')} OR ${v('Hold')}) THEN`)
-      outs.forEach((t, idx) => {
-        const to = seq.steps.find(x => x.id === t.to)!
-        push(`${i4}${idx ? 'ELSIF' : 'IF'} ${emit(chk.parsed.get(t.id)!, ref)} THEN`,
-          `${i4}   ${v('Step')} := ${to.no};${scl ? ' //' : ' (*'} → ${comment(to.name)}${t.comment ? '：' + comment(t.comment) : ''}${scl ? '' : ' *)'}`)
-      })
-      push(`${i4}END_IF;`, `${i3}END_IF;`)
+    push(`${body}END_CASE;`,
+      `${body}IF ${v('Step')} <> ${v('PrevStep')} THEN`,
+      `${body}   ${clearTimer}`,
+      `${body}END_IF;`)
+    const nOut = new Map<string, number[]>()
+    for (const s of ordered) for (const a of s.actions) if (a.qualifier === 'N') {
+      const name = declared.get(a.target.toLowerCase())!
+      nOut.set(name, [...new Set([...(nOut.get(name) ?? []), s.no])])
     }
-    if (s.timeout > 0) push(`${i3}IF ${v('StepTime')} >= ${time(s.timeout)} AND ${v('Step')} = ${s.no} AND NOT ${v('Fault')} THEN ${v('Fault')} := TRUE; ${v('FaultStep')} := ${s.no}; END_IF;`)
-  }
-  push(`${body}END_CASE;`,
-    `${body}IF ${v('Step')} <> ${v('PrevStep')} THEN`,
-    `${body}   ${clearTimer}`,
-    `${body}END_IF;`)
-  const nOut = new Map<string, number[]>()
-  for (const s of ordered) for (const a of s.actions) if (a.qualifier === 'N') {
-    const name = declared.get(a.target.toLowerCase())!
-    nOut.set(name, [...new Set([...(nOut.get(name) ?? []), s.no])])
-  }
-  if (nOut.size) {
-    push('', `${body}${scl ? '//' : '(*'} N 动作：所在步活动时为 TRUE${scl ? '' : ' *)'}`)
-    for (const [name, nos] of nOut) push(`${body}${v(name)} := ${nos.map(n => `${v('Step')} = ${n}`).join(' OR ')};`)
+    if (nOut.size) {
+      push('', `${body}${scl ? '//' : '(*'} N 动作：所在步活动时为 TRUE${scl ? '' : ' *)'}`)
+      for (const [name, nos] of nOut) push(`${body}${v(name)} := ${nos.map(n => `${v('Step')} = ${n}`).join(' OR ')};`)
+    }
   }
   push(`${ind}END_IF;`, '', 'END_FUNCTION_BLOCK')
-  const scanHelp = '进入步的首个扫描从 StepTime = 0 开始计时。Reset 为 TRUE 时保持初始步并清零输出和内部变量。Hold 为 TRUE 时暂停转移。'
+  const scanHelp = !flow ? '规则按列表顺序每个扫描周期执行一次。Reset 为 TRUE 时断开全部输出，计时和计数清零。'
+    : (rules.length ? '每个扫描周期先执行常驻逻辑，再执行步序，Hold 和步超时不影响常驻逻辑。' : '') + '进入步的首个扫描从 StepTime = 0 开始计时。Reset 为 TRUE 时保持初始步并清零输出和内部变量。Hold 为 TRUE 时暂停转移。'
   return {
     filename: block + (scl ? '.scl' : '.st'), content: lines.join('\r\n') + '\r\n',
     help: (scl ? '在博途中“添加新的外部源文件”导入后“从源生成块”。'
@@ -541,10 +716,31 @@ const st = (id: string, no: number, name: string, actions: StepAction[] = [], ti
 const act = (qualifier: Qualifier, target: string, value = ''): StepAction => ({ qualifier, target, value })
 const tr = (id: string, from: string, to: string, condition: string, comment = ''): Transition => ({ id, from, to, condition, comment })
 
+const rule = (id: string, output: string, mode: RuleMode, on: string, off = '', time = 0, limit = 0): Rule => ({ id, output, mode, on, off, time, limit, comment: '' })
+
 export const templates: { key: string; title: string; hint: string; seq: Sequence }[] = [
   {
     key: 'blank', title: '空白', hint: '一个初始步',
-    seq: { name: '新步序', description: '', blockName: 'FB_Sequence', initial: 's1', variables: [io('Start', 'Bool', 'input', '启动')], steps: [st('s1', 10, '初始')], transitions: [] },
+    seq: { name: '新逻辑', description: '', blockName: 'FB_Sequence', initial: 's1', variables: [io('Start', 'Bool', 'input', '启动')], steps: [st('s1', 10, '初始')], transitions: [] },
+  },
+  {
+    key: 'logic', title: '启停与报警（常驻逻辑）', hint: '自锁启停、指示灯和缺料延时，不分步',
+    seq: {
+      name: '启停与报警', description: '每个扫描周期都执行的逻辑，不分步。', blockName: 'FB_RunLogic', initial: 's1',
+      variables: [
+        io('StartPb', 'Bool', 'input', '启动按钮'), io('StopPb', 'Bool', 'input', '停止按钮'), io('ResetPb', 'Bool', 'input', '复位按钮'),
+        io('EStopOk', 'Bool', 'input', '急停正常'), io('DriveFault', 'Bool', 'input', '变频器故障'), io('FeedPe', 'Bool', 'input', '进料光电'),
+        io('Faulted', 'Bool', 'static', '故障'), io('MotorRun', 'Bool', 'output', '电机运行'),
+        io('GreenLamp', 'Bool', 'output', '运行绿灯'), io('RedLamp', 'Bool', 'output', '故障红灯'), io('YellowLamp', 'Bool', 'output', '缺料黄灯'),
+      ],
+      steps: [st('s1', 10, '初始')], transitions: [],
+      rules: [
+        rule('r1', 'Faulted', 'latch', 'NOT EStopOk OR DriveFault', 'ResetPb AND EStopOk AND NOT DriveFault'),
+        rule('r2', 'MotorRun', 'latch', 'StartPb', 'StopPb OR Faulted'),
+        rule('r3', 'GreenLamp', 'direct', 'MotorRun'), rule('r4', 'RedLamp', 'direct', 'Faulted'),
+        rule('r5', 'YellowLamp', 'delay', 'MotorRun AND NOT FeedPe', '', 10_000),
+      ],
+    },
   },
   { key: 'pick-place', title: '取放工站（示例）', hint: '输送进料、气缸取放及来料报警', seq: normalize(pickPlaceSequence) },
   {
@@ -591,6 +787,7 @@ export function renameVariable(seq: Sequence, from: string, to: string): Sequenc
     variables: seq.variables.map(v => v.name === from ? { ...v, name: to } : v),
     steps: seq.steps.map(s => ({ ...s, actions: s.actions.map(a => ({ ...a, target: a.target.toLowerCase() === from.toLowerCase() ? to : a.target, value: swap(a.value) })) })),
     transitions: seq.transitions.map(t => ({ ...t, condition: swap(t.condition) })),
+    ...(seq.rules ? { rules: seq.rules.map(r => ({ ...r, output: r.output.toLowerCase() === from.toLowerCase() ? to : r.output, on: swap(r.on), off: swap(r.off) })) } : {}),
   }
 }
 

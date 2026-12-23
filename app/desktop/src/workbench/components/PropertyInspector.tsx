@@ -223,7 +223,7 @@ export function PropertyInspector(props: PropertyInspectorProps) {
     {first && !multi && <div className={inspectorStyles.identity}>
       <small>{controlKindLabel(first.kind)}</small>
       <code title={first.id}>{first.id}</code>
-      <KitButton aria-label={t.copyId} onClick={() => { void navigator.clipboard?.writeText(first.id).catch(() => {}) }}>
+      <KitButton className={styles.ghostIcon} aria-label={t.copyId} onClick={() => { void navigator.clipboard?.writeText(first.id).catch(() => {}) }}>
         <IconCopyOutlineRegular size={14} />
       </KitButton>
     </div>}
@@ -248,10 +248,10 @@ export function PropertyInspector(props: PropertyInspectorProps) {
       { key: 'bindings', label: t.bindingActions, content: bindings },
     ]} selectedKey={tab} onSelectionChange={setTab} />}
     {first && !multi && !importedNative && <div className={styles.inspectorTools}>
-      <KitButton disabled={preview} aria-label={t.up} onClick={() => props.onLayerControl(first.id, 1)}><IconChevronUpOutlineRegular size={16} /></KitButton>
-      <KitButton disabled={preview} aria-label={t.down} onClick={() => props.onLayerControl(first.id, -1)}><IconChevronDownOutlineRegular size={16} /></KitButton>
-      <KitButton disabled={preview} aria-label={t.duplicate} onClick={() => props.onDuplicateControl(first.id)}><IconCopyOutlineRegular size={16} /></KitButton>
-      <KitButton disabled={preview} aria-label={t.remove} onClick={() => props.onRemoveControl(first.id)}><IconTrashOutlineRegular size={16} /></KitButton>
+      <KitButton className={styles.ghostIcon} disabled={preview} aria-label={t.up} onClick={() => props.onLayerControl(first.id, 1)}><IconChevronUpOutlineRegular size={16} /></KitButton>
+      <KitButton className={styles.ghostIcon} disabled={preview} aria-label={t.down} onClick={() => props.onLayerControl(first.id, -1)}><IconChevronDownOutlineRegular size={16} /></KitButton>
+      <KitButton className={styles.ghostIcon} disabled={preview} aria-label={t.duplicate} onClick={() => props.onDuplicateControl(first.id)}><IconCopyOutlineRegular size={16} /></KitButton>
+      <KitButton className={styles.ghostIcon} disabled={preview} aria-label={t.remove} onClick={() => props.onRemoveControl(first.id)}><IconTrashOutlineRegular size={16} /></KitButton>
     </div>}
   </aside>
 }

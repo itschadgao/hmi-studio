@@ -66,22 +66,11 @@ it('shows a gallery of the newest projects first and opens cards by keyboard', a
   fireEvent.click(screen.getByRole('button', { name: /新建工程/ }))
   expect(props.onCreate).toHaveBeenCalled()
 })
-it('lists every screen and PLC project under its own entry and exports from the card menu', async () => {
+it('exports from the card menu when the project supports it', async () => {
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })
-  const onOpenPlc = vi.fn(), onExport = vi.fn()
-  const props = fixture({ onExport, kinds: { active: 'hmi', plcProjects: [{ id: 'p1', name: '主控' }], onOpenPlc, onChange: vi.fn() },
+  const onExport = vi.fn()
+  fixture({ onExport,
     projects: projects.slice(0, 2).map((item, i) => ({ ...item, exportable: !i })) })
-  const nav = within(screen.getByRole('navigation', { name: '工作区内容' }))
-  const screens = within(nav.getByRole('list', { name: '全部画面工程列表' }))
-  expect(screens.getAllByRole('button').map(item => item.textContent)).toEqual(['Alpha', 'Zulu'])
-  expect(nav.queryByRole('button', { name: /MCGS|Weintek/ })).toBeNull()
-  fireEvent.click(screens.getByRole('button', { name: 'Zulu' }))
-  expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }))
-  fireEvent.click(within(nav.getByRole('list', { name: '全部 PLC 工程列表' })).getByRole('button', { name: '主控' }))
-  expect(onOpenPlc).toHaveBeenCalledWith('p1')
-  fireEvent.click(nav.getByRole('button', { name: '收起画面列表' }))
-  expect(nav.queryByRole('button', { name: 'Zulu' })).toBeNull()
-  fireEvent.click(nav.getByRole('button', { name: '展开画面列表' }))
   fireEvent.click(screen.getByRole('button', { name: 'Zulu 更多操作' }))
   await screen.findByRole('menuitem', { name: '复制工程' })
   expect(screen.queryByRole('menuitem', { name: '导出…' })).toBeNull()

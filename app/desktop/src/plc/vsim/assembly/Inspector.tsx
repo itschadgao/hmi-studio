@@ -148,7 +148,7 @@ function Detection({part:p,parts,devices,variables,edit}:DetectionProps) {
       {encoder&&spec.measure==='pulses'&&<div className={s.line}>脉冲 / {target?.joint==='rotate'?'转':'mm'}
         <Numeric label="脉冲当量" value={spec.count} set={count=>set({count:Math.round(count)})} min={1}/></div>}
       <small>{hints[spec.kind]}</small>
-      <h3>步序输入</h3>
+      <h3>逻辑输入</h3>
       {(['input','analog'] as const).map(field=>{
         const type=field==='input'?'Bool':'Real', name=spec[field]
         const inputs=variables.filter(v=>v.type===type&&v.dir==='input')
@@ -163,7 +163,7 @@ function Detection({part:p,parts,devices,variables,edit}:DetectionProps) {
           </NativeSelect>
         </label>
       })}
-      {!variables.length&&<small>从关联步序的仿真进入搭建，可选择输入变量。</small>}
+      {!variables.length&&<small>从关联逻辑的仿真进入搭建，可选择输入变量。</small>}
       {!!conflicts.length&&<>
         <label className={s.check}><input type="checkbox" checked={spec.replace} onChange={e=>set({replace:e.target.checked})}/>接替原反馈</label>
         <small>{conflicts.map(v=>v+' 已由 '+writers.get(keyOf(v))+' 写入').join('，')}。应用前请确认或改选变量。</small>

@@ -490,8 +490,10 @@ button, select, textarea { font: inherit; }
 .desktop-line-actions { display: flex; flex: none; gap: 6px; }
 .desktop-tree-gap { flex: none; width: 18px; }
 .desktop-tree .desktop-tree-parts { margin-inline-start: 24px; padding-inline-start: 4px; border-inline-start: 1px solid var(--studio-alias-border-l2); }
-.desktop-tree-line {
-  flex: none; display: inline-grid; place-items: center; width: 29px; height: 19px; border-radius: 4px; font-size: 9px; font-weight: 600;
-  color: var(--studio-alias-label-secondary); background: var(--studio-alias-bg-layer-1);
+.desktop-tree-category { font-weight: 600; }
+.desktop-tree .desktop-nav-item > .desktop-tree-order {
+  flex: none; display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; font-size: 11px; font-weight: 600;
+  font-variant-numeric: tabular-nums; color: var(--studio-alias-label-secondary); background: var(--studio-alias-interactive-bg-hover-solid);
 }
+.desktop-tree [aria-current=page] > .desktop-tree-order { color: var(--studio-specific-hmi-on-accent); background: var(--studio-specific-hmi-accent-fill); }
 .desktop-tree-loose { color: var(--studio-alias-label-secondary); }

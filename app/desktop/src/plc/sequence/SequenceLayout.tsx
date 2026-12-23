@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ProgramFormat } from './SequenceCode.tsx'
 import styles from './Sequence.module.css'
 
 const key = 'hmi-studio:sequence-editor-layout'
 export const MIN_INSPECTOR_WIDTH = 320
 const MAX_INSPECTOR_WIDTH = 560
 const clamp = (width: number) => Math.min(MAX_INSPECTOR_WIDTH, Math.max(MIN_INSPECTOR_WIDTH, width))
-export type SequenceView = 'chart' | 'siemens_scl' | 'codesys_st'
-const views: SequenceView[] = ['chart', 'siemens_scl', 'codesys_st']
-type Preferences = { listShown: boolean; inspectorWidth: number; inheritActions: boolean; view: SequenceView }
-const defaults: Preferences = { listShown: true, inspectorWidth: MIN_INSPECTOR_WIDTH, inheritActions: true, view: 'chart' }
+export type SequenceView = 'map' | 'rules' | 'chart'
+type Preferences = { listShown: boolean; inspectorWidth: number; inheritActions: boolean; programShown: boolean; format: ProgramFormat }
+const defaults: Preferences = { listShown: true, inspectorWidth: MIN_INSPECTOR_WIDTH, inheritActions: true, programShown: false, format: 'siemens_scl' }
 
 export function useSequenceLayout() {
   const [layout, setLayout] = useState<Preferences>(() => {
@@ -18,7 +18,8 @@ export function useSequenceLayout() {
         listShown: typeof value?.listShown === 'boolean' ? value.listShown : defaults.listShown,
         inspectorWidth: typeof value?.inspectorWidth === 'number' ? clamp(value.inspectorWidth) : defaults.inspectorWidth,
         inheritActions: typeof value?.inheritActions === 'boolean' ? value.inheritActions : defaults.inheritActions,
-        view: views.find(view => view === value?.view) ?? defaults.view,
+        programShown: value?.programShown === true,
+        format: value?.format === 'codesys_st' ? 'codesys_st' : defaults.format,
       }
     } catch { return defaults }
   })
@@ -28,14 +29,15 @@ export function useSequenceLayout() {
   return { ...layout,
     toggleList: () => setLayout(current => ({ ...current, listShown: !current.listShown })),
     resize: (width: number) => setLayout(current => current.inspectorWidth === clamp(width) ? current : { ...current, inspectorWidth: clamp(width) }),
-    setView: (view: SequenceView) => setLayout(current => ({ ...current, view })),
+    toggleProgram: () => setLayout(current => ({ ...current, programShown: !current.programShown })),
+    setFormat: (format: ProgramFormat) => setLayout(current => ({ ...current, format })),
     setInheritance: (inheritActions: boolean) => setLayout(current => ({ ...current, inheritActions })),
   }
 }
 
 export function InspectorResize({ width, resize }: { width: number; resize(width: number): void }) {
   const drag = useRef<{ x: number; width: number } | null>(null)
-  return <div className={styles.resize} role="separator" tabIndex={0} aria-label="调整步序属性栏宽度" aria-orientation="vertical"
+  return <div className={styles.resize} role="separator" tabIndex={0} aria-label="调整属性栏宽度" aria-orientation="vertical"
     aria-valuemin={MIN_INSPECTOR_WIDTH} aria-valuemax={MAX_INSPECTOR_WIDTH} aria-valuenow={width}
     onPointerDown={event => {
       if (event.button !== 0) return

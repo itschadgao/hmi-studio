@@ -1,5 +1,5 @@
 import {
-  check as checkSequence, IDENT, identifiers, type Check, type Expr, type Sequence, type Transition, type VarType,
+  check as checkSequence, IDENT, identifiers, rulesOf, usesOff, type Check, type Expr, type Sequence, type Transition, type VarType,
 } from '../../sequence/engine.ts'
 import { parseDeviceExpression } from './expressions.ts'
 import type { CompiledRule, PartPredicate } from './quality.ts'
@@ -82,7 +82,7 @@ export function compileVSim(vsim: VSim, seq: Sequence): CompiledVSim {
   const integer = (n: number, lo: number, hi: number) => Number.isInteger(n) && n >= lo && n <= hi
   valid(!!vsim.name.trim() && vsim.name.length <= 64, 'name', '工站名称须为 1–64 个字符')
   valid(vsim.description.length <= 500, 'description', '说明不可超过 500 个字符')
-  valid(/^[a-f0-9]{12}$/.test(vsim.sequenceId), 'sequenceId', '请选择已保存的步序')
+  valid(/^[a-f0-9]{12}$/.test(vsim.sequenceId), 'sequenceId', '请选择已保存的逻辑')
   valid(integer(vsim.scanMs, 1, 1000), 'scanMs', '扫描周期须为 1–1000 ms 的整数')
   valid(integer(vsim.seed, 0, 0xffffffff), 'seed', '种子须为 0–4294967295 的整数')
   valid(vsim.devices.length <= 128 && vsim.interlocks.length <= 128 && vsim.faults.length <= 128, 'limits', '设备、互锁和故障各最多 128 条')
@@ -95,6 +95,7 @@ export function compileVSim(vsim: VSim, seq: Sequence): CompiledVSim {
   const scopedRows = new Set([
     ...seq.transitions.filter(row => partReference.test(row.condition)).map(row => 'transition:' + row.id),
     ...seq.steps.filter(row => row.actions.some(action => action.qualifier === 'P' && partReference.test(action.value))).map(row => 'step:' + row.id),
+    ...rulesOf(seq).filter(row => partReference.test(row.on) || usesOff(row.mode) && partReference.test(row.off)).map(row => 'rule:' + row.id),
   ])
   if (scopedRows.size) add('reference', 'sequenceId', 'Part 属性只能用于工件光电条件和质量规则')
   for (const issue of sequenceCheck.issues) {
@@ -128,7 +129,7 @@ export function compileVSim(vsim: VSim, seq: Sequence): CompiledVSim {
       if (!key && p.optional) continue
       const v = variables.get(key)
       if (!v) {
-        add('reference', path + '.' + p.path, p.name ? '步序中没有变量“' + p.name + '”' : '请选择步序变量', d.id)
+        add('reference', path + '.' + p.path, p.name ? '逻辑中没有变量“' + p.name + '”' : '请选择逻辑变量', d.id)
         continue
       }
       if ((v.dir === 'input') !== (p.dir === 'write') || !p.types.includes(v.type)) {
@@ -395,26 +396,33 @@ export function compileVSim(vsim: VSim, seq: Sequence): CompiledVSim {
       else valid(finite(fault.factor ?? 2, 1), path + '.factor', '动作时间倍率须不小于 1')
     }
     if (fault.kind === 'defect_rate') valid(finite(fault.rate ?? NaN, 0, 1), path + '.rate', '故障不良率须在 0 至 1 之间')
-    if (fault.alarmSteps?.some(n => !stepNos.has(n))) add('reference', path + '.alarmSteps', '报警步号须存在于所选步序')
+    if (fault.alarmSteps?.some(n => !stepNos.has(n))) add('reference', path + '.alarmSteps', '报警步号须存在于所选逻辑')
   }
 
   const outgoing: CompiledVSim['outgoing'] = new Map()
   const missing = new Set<string>()
-  for (const t of seq.transitions) {
-    const expr = sequenceCheck.parsed.get(t.id)
-    if (!expr) continue
-    const refs = [...identifiers(expr)]
+  const needSource = (refs: string[], what: string) => {
     for (const name of refs) {
       const key = keyOf(name)
       if (variables.get(key)?.dir === 'input' && !writers.has(key) && !spatialInputs.has(key) && !missing.has(key)) {
         missing.add(key)
-        add('input_missing', 'variables.' + key, '转移使用的输入“' + name + '”没有设备或信号来源')
+        add('input_missing', 'variables.' + key, what + '使用的输入“' + name + '”没有设备或信号来源')
       }
     }
+  }
+  for (const t of seq.transitions) {
+    const expr = sequenceCheck.parsed.get(t.id)
+    if (!expr) continue
+    const refs = [...identifiers(expr)]
+    needSource(refs, '转移')
     const list = outgoing.get(t.from)
     const item = { ...t, expr, refs }
     if (list) list.push(item)
     else outgoing.set(t.from, [item])
+  }
+  for (const r of rulesOf(seq)) for (const part of ['on', 'off'] as const) {
+    const expr = sequenceCheck.rules.get(r.id + ':' + part)
+    if (expr) needSource([...identifiers(expr)], '常驻逻辑')
   }
 
   const errors = issues.filter(i => i.level === 'error').length

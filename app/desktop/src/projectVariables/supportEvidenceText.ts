@@ -30,8 +30,9 @@ export function sourceLabel(clip: Recording, variable: Variable) {
       return variable.signal?.mode === 'demo' ? 'LinkScope 演示'
         : variable.signal?.mode === 'live' ? 'LinkScope 采集配置' : 'LinkScope 模式待核对'
     case 'replay': return variable.signal?.mode === 'demo' ? '演示数据回放' : '历史回放'
-    case 'simulation': return '内部仿真'
-    case 'sequence': return '步序模拟输出'
+    case 'simulation': return '测试波形'
+    case 'sequence': return '逻辑模拟输出'
+    case 'station': return '工站运行'
     case 'manual': return '手动赋值'
     default: return '来源待核对'
   }

@@ -42,11 +42,13 @@ function newVariable(name: string, dir: VarDir): Variable {
   return { name, dir, type: 'Bool', comment: '', address: '' }
 }
 
-function expressionDiagnostic(text: string, variables: readonly Variable[], expected?: ExpressionType): Diagnostic | null {
+function expressionDiagnostic(text: string, variables: readonly Variable[], expected?: ExpressionType, timed = true): Diagnostic | null {
   if (!text.trim()) return null
   try {
     const types = new Map(variables.map(v => [v.name.toLowerCase(), variableType(v.type)]))
     const parsed = parse(text)
+    const clock = !timed && spans(text).find(token => token.text.toLowerCase() === stepTime)
+    if (clock) return { ...clock, reason: 'StepTime 只用于步的转移，请改用延时方式' }
     const unknown = [...identifiers(parsed)].find(name => name.toLowerCase() !== stepTime && !types.has(name.toLowerCase()))
     if (unknown) {
       const span = spans(text).find(token => token.text.toLowerCase() === unknown.toLowerCase())!
@@ -79,14 +81,14 @@ function expressionDiagnostic(text: string, variables: readonly Variable[], expe
   }
 }
 
-function choicesForCondition(text: string, caret: number, variables: readonly Variable[]): Completions {
+function choicesForCondition(text: string, caret: number, variables: readonly Variable[], timed: boolean): Completions {
   const span = tokenAt(text, caret)
   const prefix = span.text.slice(0, caret - span.start)
   const choices: Choice[] = varDirs.flatMap(dir => variables.filter(variable => variable.dir === dir.key)
     .map(variable => ({ text: variable.name, label: variable.name, detail: `${dir.label} · ${variable.type}` })))
-  choices.push({ text: 'StepTime', label: 'StepTime', detail: '本步时间' },
-    { text: 'T#2S', label: 'T#2S', detail: '时间常量' }, { text: 'T#500MS', label: 'T#500MS', detail: '时间常量' },
-    ...operators.map(op => ({ text: op, label: op, detail: '表达式' })))
+  if (timed) choices.push({ text: 'StepTime', label: 'StepTime', detail: '本步时间' },
+    { text: 'T#2S', label: 'T#2S', detail: '时间常量' }, { text: 'T#500MS', label: 'T#500MS', detail: '时间常量' })
+  choices.push(...operators.map(op => ({ text: op, label: op, detail: '表达式' })))
   const filtered = choices.filter(choice => matches(choice.text, prefix))
   if (isNewVariable(span.text, variables)) filtered.push(
     { text: span.text, label: `新建输入变量 ${span.text}`, detail: 'Bool', dir: 'input' },
@@ -199,13 +201,16 @@ function EditorActions({ label, disabled, close }: { label: string; disabled: bo
   </div>
 }
 
-export function ConditionEditor({ value, variables, register, commit, close }: {
+export function ConditionEditor({ value, variables, register, commit, close, label = '转移条件', timed = true }: {
+  label?: string
+  /** Whether the condition belongs to a step and can use its time. */
+  timed?: boolean
   value: string; variables: readonly Variable[]; register: RegisterInline; commit(value: string, added: Variable[]): void; close(): void
 }) {
   const [text, setText] = useState(value)
   const [added, setAdded] = useState<Variable[]>([])
   const available = [...variables, ...added]
-  const diagnostic = expressionDiagnostic(text, available, 'boolean')
+  const diagnostic = expressionDiagnostic(text, available, 'boolean', timed)
   const done = useRef(false)
   const save = () => {
     if (diagnostic) return false
@@ -216,8 +221,8 @@ export function ConditionEditor({ value, variables, register, commit, close }: {
     return true
   }
   useInlineDraft(register, text !== value || added.length > 0, save, close)
-  return <form className={styles.inlineEditor} aria-label="编辑转移条件" onSubmit={event => { event.preventDefault(); save() }}>
-    <CompletionInput label="转移条件" value={text} change={setText} options={(input, position) => choicesForCondition(input, position, available)}
+  return <form className={styles.inlineEditor} aria-label={'编辑' + label} onSubmit={event => { event.preventDefault(); save() }}>
+    <CompletionInput label={label} value={text} change={setText} options={(input, position) => choicesForCondition(input, position, available, timed)}
       adopt={choice => { if (choice.dir) setAdded(current => [...current, newVariable(choice.text, choice.dir!)]) }}
       accept={save} cancel={close} diagnostic={diagnostic} maxLength={1000} />
     <EditorActions label="保存条件" disabled={!!diagnostic} close={close} />

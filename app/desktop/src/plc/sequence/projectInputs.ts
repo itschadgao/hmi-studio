@@ -23,7 +23,9 @@ function matchesVariable(variable: Variable, target: VariableLink['target']) {
 }
 
 export function sequenceBindings(seq: Sequence, sequenceId: string, links: readonly VariableLink[]) {
-  const byName = new Map(links.filter(({ target }) => target.kind === 'seq' && target.owner === sequenceId)
+  const byName = new Map(links.filter(({ target, variable }) => target.kind === 'seq' && target.owner === sequenceId
+    // A station run fills these from the sequence itself, so they are not inputs for it.
+    && variable.source !== 'station')
     .map(link => [link.target.ref, link]))
   const outputs = new Set<string>()
   const ownSignals = new Set<string>()
@@ -41,8 +43,8 @@ export function sequenceBindings(seq: Sequence, sequenceId: string, links: reado
     const link = byName.get(name)
     if (!link) continue
     let problem = ''
-    if (!matchesVariable(variable, link.target)) problem = '步序声明已变更，请重新核对绑定'
-    else if (link.variable.source === 'sequence' && ownSignals.has(link.variable.id)) problem = '来源为本步序的输出，请更换来源'
+    if (!matchesVariable(variable, link.target)) problem = '逻辑声明已变更，请重新核对绑定'
+    else if (link.variable.source === 'sequence' && ownSignals.has(link.variable.id)) problem = '来源为本逻辑的输出，请更换来源'
     else if (link.quality !== 'good') problem = qualityText[link.quality]
     else if (link.value === null || !fitsInput(variable.type, link.value)) problem = `值超出 ${variable.type} 范围或类型不符`
     inputs.set(name, { link, value: problem ? null : link.value, problem })

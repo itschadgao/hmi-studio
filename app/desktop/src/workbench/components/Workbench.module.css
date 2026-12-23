@@ -715,7 +715,6 @@
 .statusDimensions { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bar .projectTrigger { max-width: 360px; height: 32px; justify-content: flex-start; font-size: 14px; }
 .bar .projectTrigger strong { min-width: 0; }
-.bar .exportButton { height: 32px; }
 .canvasViewBar {
   display: flex;
   flex: 0 0 38px;
@@ -846,7 +845,10 @@
 .outputTask > strong { font-weight: 500; }
 .outputTask > div { color: var(--hmi-muted); }
 .outputTask > .outputWarning { color: var(--studio-specific-hmi-warn); }
-.outputTask a { color: var(--hmi-accent); }
+.outputTask > .outputPath { overflow-wrap: anywhere; }
+.outputTask > .outputActions { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 5px; }
+.outputTask [role=alert] button { margin-inline-start: 8px; }
+.outputTask summary { width: fit-content; color: var(--hmi-muted); cursor: pointer; }
 .outputTask pre { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (hover: hover) {
   .activityRail button:hover, .pluginEditorTabs button:hover, .rightTabs button:hover, .problemRow:hover {
@@ -931,7 +933,6 @@
 .leftPaneToggle { border: 0; background: transparent; color: var(--hmi-muted); }
 .bar .projectTrigger { height: 28px; font-size: var(--studio-text-body); padding-inline: 6px; }
 .bar .projectTrigger strong { font-weight: 600; }
-.bar .exportButton { height: 28px; }
 .simulateToggle { min-height: 28px; }
 .editorActions { gap: 4px; }
 .titlebarSeparator { width: 0; margin-inline: 4px; }
@@ -1091,13 +1092,13 @@
    corners stay concentric with the 12px dock. */
 .bar :is(.leftPaneToggle, .paneToggle) { width: 28px; min-width: 28px; height: 28px; padding: 0; border-radius: var(--studio-control-radius-sm); }
 .bar .projectTrigger { height: 28px; border-radius: var(--studio-control-radius-sm); }
-.bar :is(.simulateToggle, .exportButton) { height: 28px; min-height: 0; border-radius: var(--studio-control-radius-sm); font-weight: 500; }
+.bar .simulateToggle { height: 28px; min-height: 0; border-radius: var(--studio-control-radius-sm); font-weight: 500; }
 .canvasRegion > .canvasViewBar :is(.btnIcon, .zoomMenu, .viewPreset) { border-radius: var(--studio-control-radius-sm); }
 .paneTabs button { border-radius: var(--studio-control-radius-sm); }
 /* Wizard and import dialogs are dialogs: regular control size. */
 .wizardBody :is(input:not([type="radio"]):not([type="checkbox"]), select) { height: var(--studio-control-height); padding-inline: 10px; border-radius: var(--studio-control-radius); background: var(--studio-alias-bg-layer-1); }
 
-/* T015 title bar cleanup: simulate lives in the canvas dock, export at the foot of the project pane. */
+/* T015 title bar cleanup: simulate and export live in the canvas dock. */
 .canvasRegion > .stage2Toolbar .simulateToggle {
   height: 32px; min-height: 0; padding: 0 12px 0 10px; border-radius: 8px; font-weight: 500;
   color: var(--studio-specific-hmi-success); background: transparent;
@@ -1106,6 +1107,9 @@
 .canvasRegion > .stage2Toolbar .simulateToggle[aria-pressed=true] {
   color: var(--studio-specific-hmi-on-accent); background: var(--studio-specific-hmi-danger);
 }
+/* The dock's only filled button; its right gap equals the 4px above and below it. */
+.canvasRegion > .stage2Toolbar .exportButton { height: 32px; margin-inline: 4px -2px; padding: 0 12px 0 10px; border-radius: 8px; }
+.root[data-compact-header] .canvasRegion > .stage2Toolbar :is(.exportButton, .simulateToggle) { padding: 0; }
 .portalLink { min-width: 0; max-width: 260px; }
 .portalLink > button { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .bar .projectMeta { gap: 6px; }

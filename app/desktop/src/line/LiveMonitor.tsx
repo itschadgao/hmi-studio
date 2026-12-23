@@ -212,7 +212,7 @@ function Variables({ directory, values, stopped, assign }: {
     {filtered.length ? <ul className={styles.variables}>
       {filtered.slice(offset, offset + PAGE_SIZE).map(slot =>
         <VariableRow key={slot.id} slot={slot} reading={values[slot.id]} stopped={stopped} assign={assign}/>)}
-    </ul> : <p className={styles.empty}>{directory.size ? '没有匹配的变量。' : '当前产线未绑定项目变量。'}</p>}
+    </ul> : <p className={styles.empty}>{directory.size ? '没有匹配的变量。' : '当前仿真未绑定项目变量。'}</p>}
     {last > 0 && <Pagination total={filtered.length} page={current} onPage={setPage}/>}
   </section>
 }
@@ -225,8 +225,8 @@ function LineFlow({ live, directory, names }: {
   const links = line?.links ?? []
   const current = Math.min(page, Math.max(0, Math.ceil(links.length / PAGE_SIZE) - 1))
   const offset = current * PAGE_SIZE
-  return <section className={styles.card} aria-label="整线节拍与工站握手">
-    <div className={styles.heading}><h3>整线节拍</h3></div>
+  return <section className={styles.card} aria-label="联合运行节拍与工站握手">
+    <div className={styles.heading}><h3>联合运行节拍</h3></div>
     <div className={styles.lineCycles}>
       <CycleStats count={line?.cycles} last={line?.lastCycleMs} average={line?.avgCycleMs}/>
     </div>
@@ -245,7 +245,7 @@ function LineFlow({ live, directory, names }: {
           </tr>
         })}</tbody>
       </table>
-    </div> : <p className={styles.empty}>{line ? '当前产线未绑定工站握手变量。' : '等待握手数据…'}</p>}
+    </div> : <p className={styles.empty}>{line ? '当前仿真未绑定工站握手变量。' : '等待握手数据…'}</p>}
     {links.length > PAGE_SIZE && <Pagination total={links.length} page={current} onPage={setPage}/>}
   </section>
 }
@@ -293,7 +293,7 @@ export default function LiveMonitor({ live, plan, models, stopped, assign, sourc
     <div className={styles.state}>
       <span data-state={state}>{state}</span>
       {live.reason ? <small>{live.reason}</small> : stopped && !!live.ticks && <small>保留最后一拍读数和姿态</small>}
-      {!!source && !stopped && <small className={styles.source}>控制来源：{source}。关联步序只提供端口，不逐步执行。</small>}
+      {!!source && !stopped && <small className={styles.source}>控制来源：{source}。关联逻辑只提供端口，不执行。</small>}
     </div>
     <RuntimeMetrics live={live} periodMs={plan.periodMs}/>
     <div className={styles.workspace} data-multi={multi}>

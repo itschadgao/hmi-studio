@@ -252,15 +252,15 @@ class Contents:
             _require((info.get("spatial") or {}) == (scene.get("spatial") or {}), "GLB 与已保存空间传感器或刚体定义不符")
             _require(not scene.get("zones") or scene["zones"] == info["zones"], "GLB 干涉区域与配置不符")
             if info.get("assemblyId"):
-                _require(not origin or origin == info["assemblyId"], "场景的装配引用不一致")
+                _require(not origin or origin == info["assemblyId"], "3D 场景引用不一致")
                 origin = info["assemblyId"]
             if not origin:
-                self.notes.append(conf["name"] + " 的 GLB 没有来源编号。如需继续编辑，请另选对应装配。")
+                self.notes.append(conf["name"] + " 的 GLB 没有来源编号。如需继续编辑，请另选对应的 3D 场景。")
         else:
             _require(not (origin or scene.get("bindings") or scene.get("spatial") or scene.get("zones")), "三维配置缺少已应用场景")
         if origin and ID.fullmatch(origin):
             self.library("assemblies", origin, assemblies.Assembly)
-            self.notes.append(conf["name"] + " 同时包含已应用场景和最新保存装配，两者可能不同。")
+            self.notes.append(conf["name"] + " 同时包含已应用场景和最新保存的场景，两者可能不同。")
         for cam in _cam_refs(conf):
             cid = cam["id"]
             if self.include_cam(cid):

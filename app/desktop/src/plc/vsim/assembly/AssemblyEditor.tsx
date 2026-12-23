@@ -82,7 +82,7 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
     const request = new AbortController()
     setSequence(null)
     if(config?.sequenceId) void sequenceApi.get(config.sequenceId,request.signal).then(setSequence).catch(e=>{
-      if(!request.signal.aborted) fail('步序输入读取失败。'+errorText(e))
+      if(!request.signal.aborted) fail('逻辑输入读取失败。'+errorText(e))
     })
     return ()=>request.abort()
   },[config?.sequenceId])
@@ -297,7 +297,7 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
   const askTarget=()=>{
     perform(async()=>{
       const {vsims}=await createVSimApi(workspaceId).list()
-      if(!vsims.length)throw new Error('当前项目还没有工站。请先保存场景，再新建工站并在「3D 场景」选择它。')
+      if(!vsims.length)throw new Error('当前项目还没有工站。请先保存场景，再新建工站并在「搭建」中选择它。')
       setTargets(vsims)
       setTarget((vsims.find(v=>!v.hasScene)??vsims[0]!).id)
       setDialog('apply')
@@ -440,7 +440,7 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
         <NativeSelect aria-label="使用此场景的工站" value={target} onChange={e=>setTarget(e.target.value)}>
           {targets.map(v=><option key={v.id} value={v.id}>{v.name}{v.hasScene?'（替换现有场景）':''}</option>)}
         </NativeSelect></label>}
-      <p>{config||targets?.find(v=>v.id===target)?.hasScene?'将替换工站现有的 3D 场景、绑定和视角。':''}步序与设备配置保留。编号或名称与设备相同的部件会自动绑定。</p>
+      <p>{config||targets?.find(v=>v.id===target)?.hasScene?'将替换工站现有的 3D 场景、绑定和视角。':''}逻辑与设备配置保留。编号或名称与设备相同的部件会自动绑定。</p>
       {!!quiet&&<p>{quiet} 个传感器未选检测目标，仅显示外形。</p>}
       {!!unmatched&&<p>{unmatched} 个独立关节没有对应设备，运行时保持不动。</p>}
     </Dialog>}

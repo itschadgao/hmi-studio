@@ -143,7 +143,7 @@ class Assembly(BaseModel):
                 target = getattr(part, key)
                 while target:
                     if target not in nodes or target in seen or len(seen) >= 32:
-                        raise ValueError("装配或传动引用缺失、循环或超过 32 层")
+                        raise ValueError("安装或传动引用缺失、循环或超过 32 层")
                     if key == "source" and nodes[target].joint == "fixed":
                         raise ValueError("传动源须为运动关节")
                     if key == "parent" and part.rigid and nodes[target].rigid and nodes[target].rigid.mode == "dynamic":
@@ -266,7 +266,7 @@ def _require_unreferenced(doc: Assembly) -> None:
                     or (stored.get("sceneInfo") or {}).get("assemblyId") == doc.id
                     or glb.is_file() and vsim_scene.references_assembly(glb, doc.id)):
                 name = str(stored.get("name") or child.name)[:120]
-                raise HTTPException(409, f"仿真「{name}」仍引用此装配。请先在该仿真中更换关联场景。")
+                raise HTTPException(409, f"工站「{name}」仍在使用此 3D 场景。请先在该工站中更换场景。")
         except (OSError, ValueError, AttributeError, RecursionError) as exc:
             raise HTTPException(409, f"无法核对仿真 {child.name} 的场景引用，请先检查该仿真。") from exc
 
@@ -274,11 +274,11 @@ def _require_unreferenced(doc: Assembly) -> None:
     if part_ids:
         links = engineering_links.read_saved_links(plc.automation_path("engineering-links.json"))
         if any(link.a.id in part_ids or link.b.id in part_ids for link in links.links):
-            raise HTTPException(409, "工程关联中心仍引用此装配的部件，请先解除对应关联。")
+            raise HTTPException(409, "工程关联中心仍引用此场景的部件，请先解除对应关联。")
         _, registry = device_registry.read_registry(plc.automation_path("device-registry.json"))
         for device in registry.devices:
             if any(binding.id in part_ids for binding in device.bindings):
-                raise HTTPException(409, f"设备台账「{device.name}」仍引用此装配的部件，请先解除对应映射。")
+                raise HTTPException(409, f"设备台账「{device.name}」仍引用此场景的部件，请先解除对应映射。")
 
 
 @router.delete("/{ident}")
@@ -300,7 +300,7 @@ def delete_assembly(ident: str, body: DeleteAssembly, request: Request):
             archive = _plain(trash / f"{ident}-{datetime.now():%Y%m%d-%H%M%S-%f}-{secrets.token_hex(4)}.json")
             source.rename(archive)
         except OSError as exc:
-            raise HTTPException(409, "无法将场景移至装配回收目录，请检查目录权限和文件占用。") from exc
+            raise HTTPException(409, "无法将场景移至回收目录，请检查目录权限和文件占用。") from exc
     return {"deleted": ident}
 
 

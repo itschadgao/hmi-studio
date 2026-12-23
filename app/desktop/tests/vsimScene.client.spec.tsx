@@ -34,10 +34,14 @@ function open(file: 'scene.glb' | null = null) {
   const config: StoredVSim = { ...emptyVSim('aaaabbbbcccc'), id: '0123456789ab', updatedAt: '2026-12-11',
     scene: { file, bindings: [] } }
   const importScene = vi.fn(async () => {})
-  const openRun = vi.fn(), change = vi.fn()
+  const openRun = vi.fn(), saveCamera = vi.fn()
   render(<ScenePage config={config} draft={config} controls={null} placements={[]} replay={null} allowEdit allowImport
-    importScene={importScene} saveCamera={vi.fn()} change={change} openRun={openRun} />)
-  return { importScene, openRun, change }
+    importScene={importScene} saveCamera={saveCamera} openRun={openRun} />)
+  return { importScene, openRun, saveCamera }
+}
+async function pickQuality(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: '视图' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name }))
 }
 
 describe('3D page', () => {
@@ -61,7 +65,6 @@ describe('3D page', () => {
     webgl.mockReturnValue({ available: false, highQuality: false })
     const { openRun } = open('scene.glb')
     expect(screen.getByText('此窗口无法使用 WebGL 2')).toBeTruthy()
-    expect(screen.getByText('场景中没有干涉区域，未做干涉检测。')).toBeTruthy()
     expect(screen.queryByLabelText('WebGL 画布')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '打开二维运行' }))
     expect(openRun).toHaveBeenCalledOnce()
@@ -72,43 +75,36 @@ describe('3D page', () => {
     vi.stubGlobal('localStorage', { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value) })
     mockSceneRequest()
     webgl.mockReturnValue({ available: true, highQuality: false })
-    const { change } = open('scene.glb')
-    const quality = screen.getByRole<HTMLSelectElement>('combobox', { name: '画质' })
-    expect(quality.value).toBe('standard')
-    fireEvent.change(quality, { target: { value: 'high' } })
-    expect(change).not.toHaveBeenCalled()
+    const { saveCamera } = open('scene.glb')
+    expect((await screen.findByLabelText('WebGL 画布', undefined, { timeout: 5000 })).getAttribute('data-dpr')).toBe('1')
+    await pickQuality('高画质')
+    expect(saveCamera).not.toHaveBeenCalled()
     cleanup()
     open('scene.glb')
-    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: '画质' }).value).toBe('high')
-    await screen.findByLabelText('WebGL 画布')
+    expect((await screen.findByLabelText('WebGL 画布', undefined, { timeout: 5000 })).getAttribute('data-dpr')).toBe('[1,1.5]')
   })
 
   it('passes a higher pixel ratio to Canvas in high quality without reloading the model', async () => {
     const request = mockSceneRequest()
     webgl.mockReturnValue({ available: true, highQuality: true })
     open('scene.glb')
-    const canvas = await screen.findByLabelText('WebGL 画布')
-    const quality = screen.getByRole('combobox', { name: '画质' })
+    const canvas = await screen.findByLabelText('WebGL 画布', undefined, { timeout: 5000 })
     expect(canvas.getAttribute('data-dpr')).toBe('[1,1.5]')
-    fireEvent.change(quality, { target: { value: 'standard' } })
+    await pickQuality('标准画质')
     expect(canvas.getAttribute('data-dpr')).toBe('1')
-    fireEvent.change(quality, { target: { value: 'high' } })
+    await pickQuality('高画质')
     expect(canvas.getAttribute('data-dpr')).toBe('[1,1.5]')
     expect(screen.getByLabelText('WebGL 画布')).toBe(canvas)
     expect(request).toHaveBeenCalledOnce()
   })
 
-  it('keeps bindings in the panel beside the scene and counts what needs a look', () => {
-    webgl.mockReturnValue({ available: false, highQuality: false })
-    const config: StoredVSim = { ...emptyVSim('aaaabbbbcccc'), id: '0123456789ab', updatedAt: '2026-12-11',
-      scene: { file: 'scene.glb', bindings: [{ node: 'gone', device: 'nobody', role: 'body', axis: 'X', stroke: 0, motion: 'translate' }] },
-      sceneInfo: { revision: 'r1', nodes: [], warnings: [] } as unknown as StoredVSim['sceneInfo'] }
-    render(<ScenePage config={config} draft={config} controls={null} placements={[]} replay={null} allowEdit allowImport
-      importScene={vi.fn()} saveCamera={vi.fn()} change={vi.fn()} openRun={vi.fn()} wave={undefined as never} manual={{}} />)
-    const panel = within(screen.getByRole('complementary', { name: '场景检查' }))
-    expect(panel.queryByText('需检查的绑定')).toBeNull()
-    expect(panel.getByLabelText('1 项需检查')).toBeTruthy()
-    fireEvent.click(panel.getByRole('button', { name: /场景绑定/ }))
-    expect(panel.getByText('gone · 场景中找不到节点')).toBeTruthy()
+  it('shows the selection of the page around it', async () => {
+    mockSceneRequest()
+    webgl.mockReturnValue({ available: true, highQuality: false })
+    const config: StoredVSim = { ...emptyVSim('aaaabbbbcccc'), id: '0123456789ab', updatedAt: '2026-12-11', scene: { file: 'scene.glb', bindings: [] } }
+    render(<ScenePage config={config} draft={config} controls={null} placements={[]} replay={null} allowEdit allowImport picked={{ device: 'x' }} onPick={vi.fn()}
+      importScene={vi.fn()} saveCamera={vi.fn()} openRun={vi.fn()} wave={undefined as never} manual={{}} />)
+    await screen.findByLabelText('WebGL 画布', undefined, { timeout: 5000 })
+    expect(screen.queryByRole('group', { name: '场景信息内容' })).toBeNull()
   })
 })

@@ -107,7 +107,7 @@ function Details({ entry, sources, data, hub, busy, edit, remove }: {
       <dt>{p.name}</dt><dd>{p.value} {p.unit}</dd>
     </div>)}</dl> : <small>可在「编辑设备」中添加参数与单位。</small>}
     <h4>工程与变量映射 <span>{entry.bindings.length}</span></h4>
-    {!entry.bindings.length && <small>还没有映射，可在编辑时选择设备、IO 点、画面或步序变量。</small>}
+    {!entry.bindings.length && <small>还没有映射，可在编辑时选择设备、IO 点、画面或逻辑变量。</small>}
     {entry.bindings.map(b => {
       const n = sources.get(b.id)
       return <div key={b.id} className={styles.mapping}>

@@ -27,7 +27,7 @@ export const examples = [
     key: 'sample',
     scene: 'pick-place' as const,
     label: '取放工站（示例）',
-    hint: '同时创建配套步序和 3D 场景，包含四台设备和三个预置故障。',
+    hint: '同时创建配份逻辑和 3D 场景，包含四台设备和三个预置故障。',
     config,
     sequence,
   },

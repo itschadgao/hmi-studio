@@ -19,7 +19,7 @@ type Data = {
 type Pair = { a: Ref; b: Ref; action: 'confirm' | 'remove' }
 const filters = { all: '全部对象', suggestion: '待确认', manual: '已确认', issue: '需核对' }
 const sections: Record<Mode, string> = { manual: '已确认关联', source: '源工程引用', suggestion: '待确认的匹配' }
-const editors: Record<string, string> = { io: 'PLC 工程', equipment: 'PLC 工程', hmi: '画面工程', seq: '步序',
+const editors: Record<string, string> = { io: 'PLC 工程', equipment: 'PLC 工程', hmi: '画面工程', seq: '逻辑',
   sim: '工站', probe: '3D 回放', part: '3D 场景', axis: '运动规划', servo: '伺服选型' }
 const label = (row: Entry): Ref => ({ id: row.id, label: row.scope + ' · ' + row.name })
 const contains = (x: Entry, query: string) => [x.name, x.scope, x.owner, x.detail, ...x.uses].join(' ').toLowerCase().includes(query.trim().toLowerCase())
@@ -163,7 +163,7 @@ export default function Connections({ hub, workspaceId }: { hub: Management; wor
     {route.length > 0 && !current ? <p role="alert" className={styles.warning}>
       找不到对应的工程对象，请核对来源文件。<button type="button" onClick={reset}>返回列表</button>
     </p> : !current ? <div className={styles.empty}>{data.nodes.length ? '没有符合条件的对象，请调整筛选。' :
-      '当前项目暂无可核对对象。先添加 PLC 点表、画面变量、步序或仿真，再回到这里查看关联。'}</div> :
+      '当前项目暂无可核对对象。先添加 PLC 点表、画面变量、逻辑或仿真，再回到这里查看关联。'}</div> :
     <div className={styles.panes}>
       <div className={styles.list} aria-label="工程对象" role="group">
         {rows.slice(0, max).map(n => <button type="button" key={n.id} aria-pressed={n.id === current.id}

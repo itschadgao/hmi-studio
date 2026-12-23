@@ -6,7 +6,7 @@ export function projectSelection(project: Customer) {
   return 'catalog:' + JSON.stringify([pathKey(project.path), project.config?.project_id ?? ''])
 }
 
-export type ProjectPage = 'overview' | 'assistant' | 'devices' | 'connections' | 'sources' | 'loop' | 'variables' | 'trends' | 'simulation' | 'folders' | 'rules' | 'git' | 'collaboration' | 'plc' | 'handoffs'
+export type ProjectPage = 'overview' | 'plans' | 'assistant' | 'devices' | 'connections' | 'sources' | 'loop' | 'variables' | 'trends' | 'simulation' | 'folders' | 'rules' | 'git' | 'collaboration' | 'plc' | 'handoffs'
   | 'templates' | 'group' | 'register' | 'health' | 'snapshots' | 'analysis' | 'prompts'
 
 export function globalPage(page: ProjectPage) {

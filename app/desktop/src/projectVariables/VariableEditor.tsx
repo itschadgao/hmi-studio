@@ -2,7 +2,7 @@ import { NativeSelect } from '../ui-kit/NativeSelect.tsx'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Dialog, KitButton } from '../ui-kit/index.tsx'
 import type { Profile, Signal } from '../linkscope/source.ts'
-import { accepts, compatible, external, matches, newVariable, pointFor, publisher, reference, sourceNames,
+import { accepts, compatible, external, feeds, matches, newVariable, pointFor, publisher, reference, sourceNames,
   targetNames, typeNames, validateVariable, type Origin, type Target, type Variable } from './model.ts'
 import type { VariableStore, View } from './store.ts'
 import styles from './VariableCenter.module.css'
@@ -44,7 +44,7 @@ export function VariableEditor({state,actions,profile,close,locked,initial}:Edit
   const options=useMemo(()=>profile?.signals.filter(s=>accepts(v.type,s.type) && (v.type!=='bool'||!s.unit))??[],[profile,v.type])
   const rows=useMemo(()=>{
     const needle=v.name.trim().toLowerCase()
-    const score=(t:Target)=>checked.has(t.id)?3:t.name.toLowerCase()===needle?2:publisher(t)?1:0
+    const score=(t:Target)=>checked.has(t.id)?3:t.name.toLowerCase()===needle?2:feeds(v.source,t)?1:0
     return state.targets.filter(t=>(kind==='all' || t.kind===kind) && (compatible(v,t)||checked.has(t.id))
       && matchesTarget(t,query)).sort((a,b)=>score(b)-score(a))
   },[state.targets,checked,kind,v,query])
@@ -52,7 +52,7 @@ export function VariableEditor({state,actions,profile,close,locked,initial}:Edit
   const remove=(id:string)=>v.targets.filter(r=>r.id!==id)
   const changeSource=(source:Origin)=>patch({source,targets:v.targets.filter(r=>{
     const t=catalog.get(r.id)??r.last
-    return !t || !publisher(t) || source==='sequence'
+    return !t || !publisher(t) || source==='sequence' || source==='station'
   })})
   const selectPoint=(key:string)=>{
     const s=options.find(s=>s.key===key)
@@ -99,7 +99,7 @@ export function VariableEditor({state,actions,profile,close,locked,initial}:Edit
           {v.source==='simulation'&&<>
             {v.type!=='bool'&&<div className={styles.pair}>{num('min','下限')}{num('max','上限')}</div>}
             {num('periodMs','周期 (ms)')}
-            <small>{v.type==='bool'?'方波 · 各半个周期为开和关':'三角波 · 在上下限间往返'}，周期 200 至 3600000 ms。</small>
+            <small>自动生成的测试值，不是工站的运行值。{v.type==='bool'?'方波 · 各半个周期为开和关':'三角波 · 在上下限间往返'}，周期 200 至 3600000 ms。</small>
           </>}
           {external(v.source)&&<>
             <label>来源信号<NativeSelect aria-label="来源信号" value={linked?v.signal?.key:''} onChange={e=>selectPoint(e.target.value)}>
@@ -110,7 +110,8 @@ export function VariableEditor({state,actions,profile,close,locked,initial}:Edit
             {v.signal&&!linked&&<small className={styles.warn}>上次选择的 {v.signal.key} 与当前来源不匹配。</small>}
             {linked && !v.unit && v.type!=='bool' && <small>原信号没有单位。可先在「数据源」补录后再核对。</small>}
           </>}
-          {v.source==='sequence' && <small>在工程对象中选一个步序输出或内部变量。仅使用本机步序模拟最近发布的值，跨步序取值不会启动另一个步序。</small>}
+          {v.source==='sequence' && <small>在工程对象中选一个逻辑输出或内部变量。仅使用本机逻辑模拟最近发布的值，跨逻辑取值不会启动另一个逻辑。</small>}
+          {v.source==='station' && <small>在工程对象中选一个逻辑变量，输入、输出和内部变量均可。用这份逻辑的工站在「运行」页以内部逻辑运行时更新，离开后保留上次的值。</small>}
           {editing && initial.unit!==v.unit && <small className={styles.warn}>改变单位后需重新选择使用它的分析通道和 3D 映射。不会换算数值。</small>}
           {v.source==='manual' && <small>初始值随项目保存。临时改值可在变量详情中设置运行值。</small>}
         </section>
@@ -119,7 +120,7 @@ export function VariableEditor({state,actions,profile,close,locked,initial}:Edit
           {checked.size>0 && <div className={styles.tags}>{v.targets.map(ref=>{
             const t=catalog.get(ref.id)
             return <button type="button" key={ref.id} data-invalid={!t||t.stamp!==ref.stamp} title={'移除 '+ref.label}
-              onClick={()=>patch({targets:remove(ref.id)})}>{t&&publisher(t)?'来源 · ':''}{ref.label} ×</button>
+              onClick={()=>patch({targets:remove(ref.id)})}>{t&&feeds(v.source,t)?'来源 · ':''}{ref.label} ×</button>
           })}</div>}
           <div className={styles.filters}>
             <NativeSelect aria-label="工程对象类型" value={kind} onChange={e=>{choose(e.target.value as Kind|'all');more(60)}}>
@@ -136,10 +137,10 @@ export function VariableEditor({state,actions,profile,close,locked,initial}:Edit
                 <input type="checkbox" disabled={!!owner||t.disabled} checked={!!ref&&!stale} onChange={e=>patch({targets:e.target.checked?[...remove(t.id),reference(t)]:remove(t.id)})}/>
                 <span><b>{t.name}</b><small>{t.scope} · {t.detail || t.nativeType}</small>
                   {(owner||stale)&&<small className={styles.warn}>{owner?'已由「'+owner+'」使用':'定义已变化，重新勾选可确认'}</small>}</span>
-                <small>{publisher(t)?'步序来源':targetNames[t.kind]}</small>
+                <small>{feeds(v.source,t)?v.source==='station'?'工站来源':'逻辑来源':targetNames[t.kind]}</small>
               </label>
             })}
-            {!rows.length && <p>没有匹配的已保存对象。仅显示兼容类型，步序 Time 需要整数和 ms。</p>}
+            {!rows.length && <p>没有匹配的已保存对象。仅显示兼容类型，逻辑 Time 需要整数和 ms。</p>}
             {limit<rows.length && <KitButton className="desktop-button" onClick={()=>more(limit+60)}>显示更多（{rows.length-limit}）</KitButton>}
           </div>
         </section>
@@ -155,6 +156,7 @@ export function ImportVariables({state,actions,profile,close,locked,rawReplay}:E
   const [tab,choose]=useState<Kind|'signal'>(profile?'signal':'io')
   const [selected,pick]=useState<Set<string>>(new Set())
   const [reuse,setReuse]=useState(true)
+  const [fromStation,readStation]=useState(false)
   const [query,search]=useState('')
   const [max,show]=useState(80)
   const [revision]=useState(state.revision)
@@ -166,6 +168,7 @@ export function ImportVariables({state,actions,profile,close,locked,rawReplay}:E
     const names=new Set(state.variables.map(v=>v.name.toLowerCase()))
     return items.map(item=>{
       const v=toVariable(item,profile,rawReplay)
+      if(fromStation&&tab==='seq')v.source='station'
       const name=v.name.trim()||'项目变量'
       v.name=name
       let count=1
@@ -173,7 +176,7 @@ export function ImportVariables({state,actions,profile,close,locked,rawReplay}:E
       names.add(v.name.toLowerCase())
       return {v,key:'stamp'in item?item.id:item.key,info:'stamp'in item?item.scope+' · '+item.detail:label(item)}
     })
-  },[state.targets,state.variables,profile,rawReplay,tab])
+  },[state.targets,state.variables,profile,rawReplay,tab,fromStation])
   const q=query.trim().toLowerCase()
   const rows=list.filter(r=>(r.v.name+' '+r.info).toLowerCase().includes(q))
   const picked=list.filter(r=>selected.has(r.key)).map(r=>r.v)
@@ -201,9 +204,13 @@ export function ImportVariables({state,actions,profile,close,locked,rawReplay}:E
           <input type="checkbox" checked={selected.has(key)} onChange={()=>{const next=new Set(selected);if(!next.delete(key))next.add(key);pick(next)}}/>
           <span><b>{v.name}</b><small>{info}</small></span><small>{typeNames[v.type]} · {sourceNames[v.source]}</small>
         </label>)}
-        {rows.length>max&&<KitButton onClick={()=>show(max+80)}>显示更多</KitButton>}
+        {rows.length>max&&<KitButton className="desktop-button" onClick={()=>show(max+80)}>显示更多</KitButton>}
       </div>
-      <small>已选 {picked.length} 项 · 项目容量 {state.variables.length} / 2000。{tab==='signal'?'沿用信号的键、类型和单位。':'默认初始值为关或 0，步序输出由本地模拟发布。'}</small>
+      {tab==='seq'&&<label className={styles.filters}>
+        <input type="checkbox" checked={fromStation} onChange={e=>readStation(e.target.checked)}/>
+        使用工站的运行值，包括光电和到位等输入
+      </label>}
+      <small>已选 {picked.length} 项 · 项目容量 {state.variables.length} / 2000。{tab==='signal'?'沿用信号的键、类型和单位。':tab==='seq'&&fromStation?'工站以内部逻辑运行时更新。':'默认初始值为关或 0，逻辑输出由本地模拟发布。'}</small>
       {inherited.length>0&&<label className={styles.filters}>
         <input type="checkbox" checked={reuse} onChange={e=>setReuse(e.target.checked)}/>
         同时带入 {inherited.length} 个分析和 3D 映射，保留已有项目映射

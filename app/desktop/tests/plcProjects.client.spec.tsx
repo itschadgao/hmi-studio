@@ -42,17 +42,12 @@ describe('PLC projects', () => {
       plcToolbar={<button type="button">新建 PLC 工程</button>}>
       <PlcProjectList projects={[project as never]} error="" locked="" onOpen={vi.fn()} onCreate={vi.fn()} />
     </ProjectHome>)
-    const nav = screen.getByRole('navigation', { name: '工作区内容' })
-    expect(within(nav).getByRole('button', { name: /全部画面工程/ }).getAttribute('aria-current')).toBe('true')
     expect(screen.queryByRole('table', { name: 'PLC 工程' })).toBeNull()
-    fireEvent.click(within(nav).getByRole('button', { name: /全部 PLC 工程/ }))
-    expect(change).toHaveBeenCalledWith('plc')
     rerender(<ProjectHome workspaceName="工作区" projects={[]} loading={false} onOpen={vi.fn()} onDelete={vi.fn()}
       onRename={vi.fn()} onClone={vi.fn()} onRevealProject={vi.fn()} kinds={{ active: 'plc', plcCount: 1, onChange: change }}
       plcToolbar={<button type="button">新建 PLC 工程</button>}>
       {(query: string) => <PlcProjectList projects={[project as never]} error="" locked="" query={query} onOpen={vi.fn()} onCreate={vi.fn()} />}
     </ProjectHome>)
-    expect(within(nav).getByRole('button', { name: /全部 PLC 工程/ }).getAttribute('aria-current')).toBe('true')
     expect(screen.getByRole('region', { name: 'PLC 工程' })).toBeTruthy()
     const row = screen.getByRole('row', { name: /1号线主站/ })
     expect(row.textContent).toContain('3 待命名')

@@ -171,6 +171,17 @@ try {
 
   New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
   $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+  # Startup logs are diagnostics only: keep the latest launches and cap the shared service log.
+  try {
+    Get-ChildItem -LiteralPath $DataDir -File |
+      Where-Object { $_.Name -match '^\d{8}-\d{6}-\d{3}-tauri-(out|err)\.log$' } |
+      Sort-Object Name -Descending | Select-Object -Skip 18 |
+      ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+    $oldLog = Get-Item -LiteralPath (Join-Path $DataDir 'tauri-service.log') -ErrorAction SilentlyContinue
+    if ($oldLog -and $oldLog.Length -gt 1MB) {
+      Move-Item -LiteralPath $oldLog.FullName -Destination (Join-Path $DataDir 'tauri-service.previous.log') -Force
+    }
+  } catch { Write-Verbose "旧日志未清理：$_" }
   $stdout = Join-Path $DataDir "$timestamp-tauri-out.log"
   $stderr = Join-Path $DataDir "$timestamp-tauri-err.log"
   $argv = @((NativeArgument "--root=$root"), (NativeArgument "--data=$DataDir"), "--port=$Port")

@@ -98,16 +98,16 @@ export function createLinkage(vars: VariableStore, line: LineStore, hasDraft: ()
       if (!station || running.length === 1 && running[0]!.vsimId === station) return
       failed('另一个仿真正在运行，请先调用 hmi_stop_line。')
     }
-    if (line.snapshot().busy) failed('整线仿真正在处理其他操作，请稍后重试。')
+    if (line.snapshot().busy) failed('仿真正在处理其他操作，请稍后重试。')
     if (hasDraft()) failed('窗口中有未保存的修改，请用户保存或放弃后再启动。')
     await prepare()
     const doc = await request<LineDoc>(pathFor(vars.workspaceId))
-    if (!doc.plan) failed('项目还没有整线配置，请先用 hmi_save_line_plan 保存。')
+    if (!doc.plan) failed('项目还没有联合运行配置，请先用 hmi_save_line_plan 保存。')
     const { stations } = runningPlan(doc.plan!, station)
-    if (!stations.length) failed(station ? '该工站还没有外部程序绑定，请先用 hmi_save_line_plan 保存。' : '没有参加整线的工位，请用 station_id 指定要运行的工站。')
+    if (!stations.length) failed(station ? '该工站还没有外部程序绑定，请先用 hmi_save_line_plan 保存。' : '没有参加联合运行的工位，请用 station_id 指定要运行的工站。')
     const warnings = warningsFor(doc, stations.map(row => row.vsimId))
-    if (warnings.length) failed('整线绑定需要核对：' + warnings.slice(0, 4).join('；'))
-    if (!await line.actions.start(doc, station)) failed(line.snapshot().error || '整线仿真未能启动。')
+    if (warnings.length) failed('联合运行绑定需要核对：' + warnings.slice(0, 4).join('；'))
+    if (!await line.actions.start(doc, station)) failed(line.snapshot().error || '仿真未能启动。')
     startedPlan = line.snapshot().plan
     hooks.lineStarted?.()
   }
@@ -119,22 +119,22 @@ export function createLinkage(vars: VariableStore, line: LineStore, hasDraft: ()
       if (!await vars.actions.stopShare()) failed(vars.snapshot().error || '变量共享正在处理其他操作，请稍后重试。')
     } else if (command.op === 'start_line') await startLine(command.vsimId ?? '')
     else if (command.op === 'stop_line') {
-      if (line.snapshot().busy) failed('整线仿真正在处理其他操作，请稍后重试。')
+      if (line.snapshot().busy) failed('仿真正在处理其他操作，请稍后重试。')
       await line.actions.stop()
       if (line.snapshot().error) failed(line.snapshot().error)
     } else if (command.op === 'control') {
-      if (!line.snapshot().active) failed('整线仿真未运行，请先调用 hmi_start_line。')
+      if (!line.snapshot().active) failed('仿真未运行，请先调用 hmi_start_line。')
       const { control } = command
       const target = control?.op === 'force' ? control.id : control?.op === 'breakpoint' ? control.point?.id : undefined
       if (target && !line.snapshot().live?.values[target]) {
-        failed('该变量未绑定到整线仿真，不能强制或设断点。需要改变它的值时，请用 LinkScope 的 hmiWrite 写入。')
+        failed('该变量未绑定到仿真，不能强制或设断点。需要改变它的值时，请用 LinkScope 的 hmiWrite 写入。')
       }
-      if (!control || !await line.actions.control(control)) failed(line.snapshot().error || '整线仿真正在处理其他操作，请稍后重试。')
+      if (!control || !await line.actions.control(control)) failed(line.snapshot().error || '仿真正在处理其他操作，请稍后重试。')
     } else if (command.op === 'apply_scene') {
       const { vsimId, assemblyId } = command
-      if (!vsimId || !assemblyId) return failed('缺少工站或装配编号。')
-      if (line.snapshot().active || line.snapshot().busy) failed('整线仿真正在运行，请先调用 hmi_stop_line。')
-      if (hasDraft()) failed('窗口中有未保存的修改，请用户保存或放弃后再使用装配。')
+      if (!vsimId || !assemblyId) return failed('缺少工站或 3D 场景编号。')
+      if (line.snapshot().active || line.snapshot().busy) failed('仿真正在运行，请先调用 hmi_stop_line。')
+      if (hasDraft()) failed('窗口中有未保存的修改，请用户保存或放弃后再使用 3D 场景。')
       // The model exporter is large, so it is loaded on demand.
       const { applyDesign, appliedText } = await import('./plc/vsim/assembly/apply.ts')
       const vsim = await createVSimApi(vars.workspaceId).get(vsimId)

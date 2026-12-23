@@ -22,14 +22,16 @@ const one = (id: string) => '/plc/vsims/' + encodeURIComponent(id)
 export function createVSimApi(workspaceId: string) {
   const request = projectFetch(workspaceId)
   return {
-    list: () => request<{ vsims: VSimSummary[] }>('/plc/vsims'),
+    /** `order` lists the stations in the order parts pass them. */
+    list: () => request<{ vsims: VSimSummary[]; order?: string[] }>('/plc/vsims'),
     references: (sequenceId: string, signal?: AbortSignal) => request<{ vsims: VSimReference[] }>(
       '/plc/vsims?sequenceId=' + encodeURIComponent(sequenceId), 'GET', undefined, signal),
     get: (id: string, signal?: AbortSignal) => request<StoredVSim>(one(id), 'GET', undefined, signal),
     create: (data: VSim, sample?: 'pick-place' | 'filling' | 'flying-saw' | 'labeling') => request<StoredVSim>('/plc/vsims' + (sample ? '?sample=' + sample : ''), 'POST', data),
-    /** `createSignals` names device signals to add to the step sequence in the same save. */
-    save: (id: string, data: VSim, createSignals: string[] = []) =>
-      request<StoredVSim>(one(id), 'POST', createSignals.length ? { ...data, createSignals } : data),
+    /** `createSignals` names device signals to add to the step sequence in the same save.
+     *  `base` is the version the edits started from; a newer stored one answers 409 instead of being overwritten. */
+    save: (id: string, data: VSim, createSignals: string[] = [], base = '') =>
+      request<StoredVSim>(one(id) + (base ? '?base=' + encodeURIComponent(base) : ''), 'POST', createSignals.length ? { ...data, createSignals } : data),
     merge: (id: string, options: { source: string; parameters: 'target' | 'source'; dryRun?: boolean; revision?: string }) =>
       request<MergePreview>(one(id) + '/merge', 'POST', options),
     check: (data: VSim) => request<{ config: VSim | null; check: CheckResult }>('/plc/vsims/check', 'POST', data),

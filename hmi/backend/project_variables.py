@@ -19,7 +19,7 @@ from .storage import atomic_json
 
 router = APIRouter(prefix='/api/plc/project-variables')
 ValueType = Literal['bool', 'int', 'real']
-Source = Literal['manual', 'simulation', 'linkscope', 'replay', 'sequence']
+Source = Literal['manual', 'simulation', 'linkscope', 'replay', 'sequence', 'station']
 ROUTE = re.compile(r'(?:scope:[abcd]|pid:(?:sp|pv|out)|motion:(?:position|target|speed)|vsim:[a-f0-9]{12}:[A-Za-z0-9_.:-]+)')
 IO_TYPES = {'DI': 'bool', 'DO': 'bool', 'AI': 'real', 'AO': 'real'}
 SEQUENCE_TYPES = {'Bool': 'bool', 'Int': 'int', 'DInt': 'int', 'Real': 'real', 'Time': 'int'}
@@ -170,10 +170,10 @@ class VariableFile(Definitions):
     @model_validator(mode='after')
     def validate_publishers(self):
         expected = {item.id: {binding.id for binding in item.targets}
-                    for item in self.variables if item.source == 'sequence'}
+                    for item in self.variables if item.source in ('sequence', 'station')}
         if (self.publishers.keys() != expected.keys()
                 or any(publisher.id not in expected[var] for var, publisher in self.publishers.items())):
-            raise ValueError('步序来源与已保存绑定不一致')
+            raise ValueError('逻辑来源与已保存绑定不一致')
         return self
 
 
@@ -390,13 +390,18 @@ def publisher(target):
     return target['kind'] == 'seq' and target['direction'] != 'input'
 
 
+def feeds(source, target):
+    # A station run also knows the inputs its devices write.
+    return target['kind'] == 'seq' if source == 'station' else publisher(target)
+
+
 def binding_ok(variable, binding, target):
     if not target or target['disabled'] or target['stamp'] != binding.stamp:
         return False
     if target['nativeType'] == 'Time' and variable.unit != 'ms':
         return False
-    if publisher(target):
-        return variable.source == 'sequence' and receives(variable.type, target['type'])
+    if feeds(variable.source, target):
+        return variable.source in ('sequence', 'station') and receives(variable.type, target['type'])
     return receives(target['type'], variable.type)
 
 
@@ -414,7 +419,7 @@ def apply_bindings(change, current, targets):
             if binding_ok(item, binding, target):
                 binding.label = links.identity(target).label
                 binding.last = Target.model_validate(target)
-                if publisher(target):
+                if feeds(item.source, target):
                     sources.append(SequencePublisher(id=binding.id, owner=target['owner']))
                 elif target['kind'] == 'seq':
                     inputs.add(target['owner'])
@@ -424,7 +429,7 @@ def apply_bindings(change, current, targets):
             if (not old_binding or old_binding.stamp != binding.stamp or old.type != item.type
                     or (target and not target['disabled'] and target['stamp'] == binding.stamp)
                     or (old_binding.last and old_binding.last.nativeType == 'Time' and item.unit != 'ms')
-                    or (was_publisher and item.source != 'sequence')):
+                    or (was_publisher and item.source != old.source)):
                 raise HTTPException(422, f'{item.name} 的工程端已变化或类型、方向不兼容，请核对后重新绑定')
             binding.label = old_binding.label
             binding.last = old_binding.last
@@ -432,9 +437,13 @@ def apply_bindings(change, current, targets):
                 sources.append(old_publisher)
         if item.source == 'sequence':
             if len(sources) != 1:
-                raise HTTPException(422, f'{item.name} 须选择一个步序输出或内部变量作为来源')
+                raise HTTPException(422, f'{item.name} 须选择一个逻辑输出或内部变量作为来源')
             if sources[0].owner in inputs:
-                raise HTTPException(422, f'{item.name} 不能同时来自同一步序并绑定该步序的输入')
+                raise HTTPException(422, f'{item.name} 不能同时来自同一逻辑并绑定该逻辑的输入')
+            publishers[item.id] = sources[0]
+        elif item.source == 'station':
+            if len(sources) != 1:
+                raise HTTPException(422, f'{item.name} 须只选择一个逻辑变量，作为工站运行值的来源')
             publishers[item.id] = sources[0]
     return publishers
 

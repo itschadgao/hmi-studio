@@ -108,6 +108,54 @@ async fn pick_workspace(
     .map_err(|error| error.to_string())?
 }
 
+/// Asks where to save, then prints the page (its print layout) to that PDF.
+#[tauri::command]
+async fn save_pdf(
+    window: WebviewWindow,
+    app: AppHandle,
+    session: State<'_, DesktopSession>,
+    name: String,
+) -> Result<Option<String>, String> {
+    if !session.owns(&window) {
+        return Err("PDF 导出仅在画面工坊窗口可用".into());
+    }
+    let name: String = name
+        .chars()
+        .map(|c| if c.is_control() || "\\/:*?\"<>|".contains(c) { '_' } else { c })
+        .take(80)
+        .collect();
+    let parent = window.clone();
+    let path = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_parent(&parent)
+            .set_title("导出 PDF")
+            .set_file_name(format!("{}.pdf", name.trim()))
+            .add_filter("PDF", &["pdf"])
+            .blocking_save_file()
+            .map(|path| path.into_path())
+            .transpose()
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())??;
+    let Some(path) = path else { return Ok(None) };
+    let target = path.to_string_lossy().into_owned();
+    let (done, printed) = std::sync::mpsc::channel();
+    let file = target.clone();
+    window
+        .with_webview(move |view| webview::print_to_pdf(view, &file, done))
+        .map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        printed
+            .recv_timeout(std::time::Duration::from_secs(60))
+            .unwrap_or_else(|_| Err("等待 PDF 生成超时".into()))
+    })
+    .await
+    .map_err(|error| error.to_string())??;
+    Ok(Some(target))
+}
+
 #[tauri::command]
 fn finish_close(
     window: WebviewWindow,
@@ -231,7 +279,8 @@ fn main() {
             get_mcp_config,
             pick_workspace,
             finish_close,
-            window_control
+            window_control,
+            save_pdf
         ])
         .setup(window)
         .build(tauri::generate_context!());

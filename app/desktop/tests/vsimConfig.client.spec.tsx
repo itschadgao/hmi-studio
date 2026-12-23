@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import './ariaEnvironment.client.ts'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { afterEach, expect, it } from 'vitest'
 import { newDevice } from '../src/plc/vsim/deviceDefaults.ts'
 import { emptyVSim } from '../src/plc/vsim/kernel/config.ts'
@@ -15,12 +15,12 @@ const base = (): VSim => {
   return { ...emptyVSim('aaaabbbbcccc'), devices, interlocks: [{ id: 'lock1', name: '门锁', never: '' }] }
 }
 let saved: VSim
-function Page({ checked = null, frozen = false }: { checked?: CheckResult | null; frozen?: boolean }) {
+function Page({ checked = null, frozen = false, scene, sceneInfo }: { checked?: CheckResult | null; frozen?: boolean } & Pick<ComponentProps<typeof VSimConfig>, 'scene' | 'sceneInfo'>) {
   const [config, setConfig] = useState(base)
   const [place, setPlace] = useState<ConfigPlace>({ section: 'devices', index: 0 })
   saved = config
   return <VSimConfig config={config} sequence={null} sequences={[]} checked={checked} workspaceId="local" change={setConfig} disabled={frozen}
-    place={place} setPlace={setPlace} />
+    place={place} setPlace={setPlace} scene={scene} sceneInfo={sceneInfo} />
 }
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
 const list = () => within(screen.getByRole('navigation'))
@@ -65,4 +65,24 @@ it('can still be browsed while the simulation runs', () => {
   expect(field('设备 ID').value).toBe('signal1')
   expect(field('设备 ID').disabled).toBe(true)
   expect(button('移除设备').disabled).toBe(true)
+})
+
+it('selects the device of a part clicked in the scene and shows its binding beside it', () => {
+  const sceneInfo = { revision: 'r1', nodes: [], warnings: [] } as unknown as ComponentProps<typeof VSimConfig>['sceneInfo']
+  render(<Page sceneInfo={sceneInfo} scene={(selection, pick) => <>
+    <output>{selection?.device}</output>
+    <button type="button" onClick={() => pick({ device: 'CYLINDER2', node: 'rod' })}>推杆</button>
+    <button type="button" onClick={() => pick(null)}>空白处</button>
+  </>} />)
+  expect(screen.getByRole('status').textContent).toBe('cylinder1')
+  fireEvent.click(button(/^互锁/))
+  expect(screen.getByRole('status').textContent).toBe('')
+  fireEvent.click(button('推杆'))
+  expect(field('设备 ID').value).toBe('cylinder2')
+  expect(screen.getByRole('status').textContent).toBe('cylinder2')
+  fireEvent.click(button('空白处'))
+  expect(field('设备 ID').value).toBe('cylinder2')
+  fireEvent.click(button(/^场景绑定/))
+  expect(screen.getByRole('region', { name: '场景绑定' })).toBeTruthy()
+  expect(screen.queryByRole('textbox', { name: '设备 ID' })).toBeNull()
 })

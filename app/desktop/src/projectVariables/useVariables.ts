@@ -18,6 +18,21 @@ export function useVariables(workspaceId:string) {
   return {state,actions:store?.actions??null}
 }
 
+/** Hands the values of a station run to the project variables that read them. */
+export function useStationValues(sequenceId:string,values:Readonly<Record<string,number|boolean>>|undefined,running:boolean) {
+  const workspaceId=useWorkspaceId('unassigned')
+  const owner=useContext(VariableContext)
+  const store=owner && owner.workspaceId===workspaceId && workspaceId!=='unassigned'?owner:null
+  useEffect(()=>{store?.ensure()},[store])
+  useEffect(()=>{
+    if(!store)return
+    if(!values){store.actions.endStation();return}
+    store.actions.publish(sequenceId,values,'station')
+    if(!running)store.actions.endStation()
+  },[store,sequenceId,values,running])
+  useEffect(()=>()=>{store?.actions.endStation()},[store,sequenceId])
+}
+
 export function useVariableLinks() {
   const workspaceId=useWorkspaceId('unassigned')
   const owner=useContext(VariableContext)

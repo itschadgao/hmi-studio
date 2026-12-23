@@ -85,7 +85,7 @@ function fixture(items: Variable[], plan: Plan | null = null, preferredId = simI
   const routes = { 'plot:0': items[0]?.id ?? '' }
   let inventory: Inventory = { workspaceId, revision: variableRevision, variables: items, targets: [], routes, warnings: [], captures: [] }
   let rejectNextSave = false
-  const onSaved = vi.fn(), onDirty = vi.fn(), openVariables = vi.fn()
+  const onSaved = vi.fn(), onDirty = vi.fn()
   backend.request.mockImplementation(async (url: string, method = 'GET', data?: Write['data']) => {
     const { pathname: path, searchParams } = new URL(url, 'http://in-memory.invalid')
     if (searchParams.get('workspaceId') !== workspaceId) throw Error('请求越过项目范围')
@@ -120,11 +120,11 @@ function fixture(items: Variable[], plan: Plan | null = null, preferredId = simI
     const [doc, setDoc] = useState(line)
     return <VariableContext.Provider value={store}>
       <Bindings single={single} workspaceId={workspaceId} doc={doc} preferredId={preferredId} locked={locked} onDirty={onDirty}
-        onSaved={saved => { onSaved(saved); setDoc(saved) }} openVariables={openVariables} />
+        onSaved={saved => { onSaved(saved); setDoc(saved) }} />
     </VariableContext.Provider>
   }
   render(<Mounted />)
-  return { model, routes, writes, onSaved, onDirty, openVariables, failOnce: () => { rejectNextSave = true } }
+  return { model, routes, writes, onSaved, onDirty, failOnce: () => { rejectNextSave = true } }
 }
 
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
@@ -134,11 +134,11 @@ const stationSelect = () => screen.getByRole<HTMLSelectElement>('combobox', { na
 const selectStation = (id: string) => fireEvent.change(stationSelect(), { target: { value: id } })
 
 async function addPhoto() {
-  await waitFor(() => expect(button('添加工站').disabled).toBe(false))
-  fireEvent.click(button('添加工站'))
-  const dialog = within(screen.getByRole('dialog', { name: '添加工站' }))
-  fireEvent.change(dialog.getByRole('combobox', { name: '要添加的工站' }), { target: { value: photoId } })
-  fireEvent.click(dialog.getByRole('button', { name: '确认添加工站' }))
+  await waitFor(() => expect(button('加入联合运行…').disabled).toBe(false))
+  fireEvent.click(button('加入联合运行…'))
+  const dialog = within(screen.getByRole('dialog', { name: '加入联合运行' }))
+  fireEvent.change(dialog.getByRole('combobox', { name: '要加入的工站' }), { target: { value: photoId } })
+  fireEvent.click(dialog.getByRole('button', { name: '加入联合运行' }))
   return screen.findByRole<HTMLSelectElement>('combobox', { name: 'Push 项目变量' })
 }
 
@@ -162,8 +162,6 @@ it('selects the preferred scene and exact same-name variables, and manually save
   expect(portSelect('FeedBox').value).toBe(all.find(item => item.name === 'FeedBox')?.id)
   expect(portSelect('Home').value).not.toBe(home.id)
   expect(screen.queryByRole('combobox', { name: /方向/ })).toBeNull()
-  fireEvent.click(button('打开变量中心'))
-  expect(test.openVariables).toHaveBeenCalledOnce()
   enter('Home', home.id)
   fireEvent.change(screen.getByRole('combobox', { name: '模型周期' }), { target: { value: '50' } })
   fireEvent.click(button('保存绑定'))
@@ -206,11 +204,11 @@ it('rechecks scene and sequence revisions immediately before saving and requires
   test.model.config.updatedAt = '2026-12-14T00:01:00.000Z'
   test.model.sequence.updated_at = '2026-12-14T00:02:00.000Z'
   fireEvent.click(button('保存绑定'))
-  await screen.findByText('设备、3D 场景或关联步序已更新，请点击「重新核对」。')
+  await screen.findByText('设备、3D 场景或关联逻辑已更新，请点击「重新核对」。')
   expect(test.writes).toHaveLength(0)
   expect(button('保存绑定').disabled).toBe(true)
   fireEvent.click(button('重新核对'))
-  await screen.findByText('已读取当前仿真和步序，请核对端口后保存。')
+  await screen.findByText('已读取当前仿真和逻辑，请核对端口后保存。')
   fireEvent.click(button('保存绑定'))
   await waitFor(() => expect(test.onSaved).toHaveBeenCalledOnce())
   expect(test.writes[0]?.data.plan?.stations[0]).toMatchObject({ configUpdatedAt: test.model.config.updatedAt, sequenceUpdatedAt: test.model.sequence.updated_at })
@@ -279,10 +277,10 @@ it('adds the photo station, explicitly connects the upstream feedback to Push, a
   expect(stations[1]?.signals.find(slot => slot.port === 'Push')).toEqual(slotFor(producer, 'Push', 'command'))
   expect(stations[1]?.signals.find(slot => slot.port === 'Home')?.name).toBe('光电定位工站 Home')
 
-  await waitFor(() => expect(button('移除当前工站').disabled).toBe(false))
+  await waitFor(() => expect(button('移出联合运行…').disabled).toBe(false))
   selectStation(photoId)
-  fireEvent.click(button('移除当前工站'))
-  fireEvent.click(within(screen.getByRole('dialog', { name: '移除工站' })).getByRole('button', { name: '确认移除工站' }))
+  fireEvent.click(button('移出联合运行…'))
+  fireEvent.click(within(screen.getByRole('dialog', { name: '移出联合运行' })).getByRole('button', { name: '移出联合运行' }))
   await waitFor(() => expect(button('保存绑定').disabled).toBe(false))
   fireEvent.click(button('保存绑定'))
   await waitFor(() => expect(test.onSaved).toHaveBeenCalledTimes(2))
@@ -328,7 +326,7 @@ it('checks a nonfocused station revision before writing variables or changing th
   test.model.sequence.updated_at = '2026-12-14T00:05:00.000Z'
   fireEvent.click(button('补齐项目变量'))
   fireEvent.click(within(screen.getByRole('dialog', { name: '补齐项目变量' })).getByRole('button', { name: '确认并保存绑定' }))
-  await screen.findByText('称重与视觉检测 · 设备、3D 场景或关联步序已更新，请点击「重新核对」。')
+  await screen.findByText('称重与视觉检测 · 设备、3D 场景或关联逻辑已更新，请点击「重新核对」。')
   expect(test.writes).toHaveLength(0)
   expect(button('补齐项目变量').disabled).toBe(true)
 })
@@ -347,7 +345,7 @@ it('caps a plan at eight saved stations and clears the entire binding without wr
   const test = fixture(variables, { periodMs: 20, stations }, '', false, others)
   await screen.findByText('已加入 8 个工站。')
   expect(within(stationSelect()).getAllByRole('option')).toHaveLength(8)
-  expect(button('添加工站').disabled).toBe(true)
+  expect(button('加入联合运行…').disabled).toBe(true)
   await waitFor(() => expect(button('清除绑定').disabled).toBe(false))
   fireEvent.click(button('清除绑定'))
   fireEvent.click(within(screen.getByRole('dialog', { name: '清除设备绑定' })).getByRole('button', { name: '确认清除绑定' }))
@@ -360,7 +358,7 @@ it('does not count looking at an unplanned station as an edit', async () => {
   const test = fixture(items, null, simId, false, [], true)
   await waitFor(() => expect(portSelect('WeightKg').disabled).toBe(false))
   expect(screen.queryByRole('combobox', { name: '工站' })).toBeNull()
-  expect(screen.queryByRole('button', { name: '添加工站' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '加入联合运行…' })).toBeNull()
   await waitFor(() => expect(test.onDirty).toHaveBeenLastCalledWith(false))
   enter('WeightKg', items.find(item => item.name === '其他 WeightKg')!.id)
   await waitFor(() => expect(test.onDirty).toHaveBeenLastCalledWith(true))
@@ -409,7 +407,7 @@ it('never offers a manual button of the model as a new binding', () => {
 it('does not call outdated bindings an unsaved change', async () => {
   const items = allVariables(), station = mapped(scene(), items)
   const test = fixture(items, { periodMs: 20, stations: [{ ...station, configUpdatedAt: '2026-12-01T00:00:00.000Z' }] }, simId, false, [], true)
-  await screen.findByText('设备、3D 场景或关联步序已更新，请点击「重新核对」。')
+  await screen.findByText('设备、3D 场景或关联逻辑已更新，请点击「重新核对」。')
   expect(test.onDirty).toHaveBeenLastCalledWith(false)
   fireEvent.click(button('重新核对'))
   await waitFor(() => expect(test.onDirty).toHaveBeenLastCalledWith(true))

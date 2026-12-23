@@ -61,7 +61,7 @@ describe('technical support evidence from immutable variable captures', () => {
     change('采样场景', '仿真')
     expect(onChange).not.toHaveBeenCalled()
     const preview = screen.getByLabelText('内部证据预览').textContent!
-    for (const token of ['内部仿真', '采样场景 仿真', '强制状态 待核对', '+0 ms 关', '+200 ms 开', '0 Hz', '有效 4 帧', '点时间早 5 ms']) {
+    for (const token of ['测试波形', '采样场景 仿真', '强制状态 待核对', '+0 ms 关', '+200 ms 开', '0 Hz', '有效 4 帧', '点时间早 5 ms']) {
       expect(preview).toContain(token)
     }
     expect(preview).not.toMatch(/不选取的变量|12345|scope:a/)

@@ -32,6 +32,7 @@
         return () => window.removeEventListener('hmi-prepare-close', listener)
       },
       finishClose: ready => void api()('finish_close', { ready }),
+      savePdf: name => api()('save_pdf', { name }),
       windowControl: action => api()('window_control', { action }),
     }),
   })

@@ -260,7 +260,7 @@ def _station(doc: line.Stored, target: str, source: str, names: dict[str, str], 
 
 def _plain(sequence: dict) -> bool:
     """A sequence that only lists signals and has no logic of its own."""
-    return len(sequence.get("steps", [])) <= 1 and not sequence.get("transitions") and \
+    return len(sequence.get("steps", [])) <= 1 and not sequence.get("transitions") and not sequence.get("rules") and \
         not any(step.get("actions") for step in sequence.get("steps", []))
 
 
@@ -279,7 +279,7 @@ def merge(vid: str, body: Merge):
         steps = [vsims._sequence(data["sequenceId"]) for data in stored]
         for data, step in zip(stored, steps, strict=True):
             if step is None:
-                raise HTTPException(422, f"「{data['name']}」的步序不可用，请先修复")
+                raise HTTPException(422, f"「{data['name']}」的逻辑不可用，请先修复")
         configs = []
         for data in stored:
             config, shape = sim.structure(data)
@@ -297,17 +297,17 @@ def merge(vid: str, body: Merge):
             if config["scene"].get("file"):
                 notes.append(f"保留「{stored[0]['name']}」的 3D 场景。「{stored[1]['name']}」的场景移到未归入工站。")
             elif any(key != value.lower() for key, value in [*merger.ids.items(), *merger.names.items()]):
-                notes.append("设备或信号名称有变化，3D 场景没有带入。合并后请在「3D 场景」中重新选择。")
+                notes.append("设备或信号名称有变化，3D 场景没有带入。合并后请在工站的「搭建」中重新选择。")
             else:
                 config["scene"], scene_from = copy.deepcopy(configs[1]["scene"]), folders[1] / vsims.scene.FILE_NAME
                 notes.append(f"使用「{stored[1]['name']}」的 3D 场景。")
         plain = _plain(steps[1])
         if not merger.shared and not plain:
-            notes.append(f"「{steps[1]['name']}」的步和转移不会并入，该步序保留在未归入工站。")
+            notes.append(f"「{steps[1]['name']}」的步、转移和常驻逻辑不会并入，该逻辑保留在未归入工站。")
         others = [row for row in vsims.list_vsims(sequenceId=stored[1]["sequenceId"])["vsims"] if row["id"] not in (vid, body.source)]
         drop_sequence = plain and not merger.shared and not others
         if len(sequence["variables"]) > sequences.MAX_VARIABLES:
-            raise HTTPException(422, f"合并后步序变量将超过 {sequences.MAX_VARIABLES} 个")
+            raise HTTPException(422, f"合并后逻辑变量将超过 {sequences.MAX_VARIABLES} 个")
         checked, check = vsims._checked(config, sequence)
         ports = {sim._key(name): direction for device in sim.VSim.model_validate(checked).devices
                  for _, name, direction, _ in sim.device_ports(device) if name}
@@ -332,7 +332,7 @@ def merge(vid: str, body: Merge):
         if body.dryRun:
             return answer
         if body.revision != revision:
-            raise HTTPException(409, "工站、步序或外部绑定已变化，请重新预览合并结果")
+            raise HTTPException(409, "工站、逻辑或外部绑定已变化，请重新预览合并结果")
         if check["errors"]:
             raise HTTPException(422, next(i["text"] for i in check["issues"] if i["level"] == "error"))
         _apply(vid, body.source, folders, config, sequence, steps, merger, station, doc, scene_from, drop_sequence)

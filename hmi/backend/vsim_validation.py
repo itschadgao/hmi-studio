@@ -576,7 +576,7 @@ def check(config: VSim, seq: dict | None) -> dict:
     valid(1 <= config.scanMs <= 1000, "scanMs", "扫描周期须为 1–1000 ms 的整数")
     valid(0 <= config.seed <= 0xffffffff, "seed", "种子须为 0–4294967295 的整数")
     if not ID.fullmatch(config.sequenceId) or seq is None:
-        add("reference", "sequenceId", "请选择已保存的步序")
+        add("reference", "sequenceId", "请选择已保存的逻辑")
         return result(issues)
 
     variables = {_key(v["name"]): v for v in seq.get("variables", [])}
@@ -585,7 +585,7 @@ def check(config: VSim, seq: dict | None) -> dict:
             add("sequence", "sequenceId", i["text"])
     for statement in [t.get("condition", "") for t in seq.get("transitions", [])] + [
         a.get("value", "") for s in seq.get("steps", []) for a in s.get("actions", []) if a["qualifier"] == "P"
-    ]:
+    ] + [text for _, _, text in sequence_engine.conditions(seq)]:
         if statement.strip():
             if re.search(r"\bPart\.[A-Za-z_]\w*\b", statement, re.I):
                 add("reference", "sequenceId", "Part 属性只能用于工件光电条件和质量规则")
@@ -623,7 +623,7 @@ def check(config: VSim, seq: dict | None) -> dict:
             v = variables.get(key)
             types = port_types(field)
             if not v:
-                add("reference", path + "." + field, f"步序中没有变量“{name}”" if name else "请选择步序变量")
+                add("reference", path + "." + field, f"逻辑中没有变量“{name}”" if name else "请选择逻辑变量")
             elif (v["dir"] == "input") != (direction == "write") or v["type"] not in types:
                 add("reference", path + "." + field, v["name"] + " 的类型或方向不适用于这个端口")
             elif direction == "write":
@@ -866,13 +866,14 @@ def check(config: VSim, seq: dict | None) -> dict:
         if fault.kind == "defect_rate":
             valid(fault.rate is not None and 0 <= fault.rate <= 1, path + ".rate", "故障不良率须在 0 至 1 之间")
         if any(n not in step_nos for n in fault.alarmSteps):
-            add("reference", path + ".alarmSteps", "报警步号须存在于所选步序")
+            add("reference", path + ".alarmSteps", "报警步号须存在于所选逻辑")
 
     missing = set()
-    for t in seq.get("transitions", []):
-        for name in sequence_engine.identifiers(t.get("condition", "")):
+    for what, condition in [("转移", t.get("condition", "")) for t in seq.get("transitions", [])] + \
+            [("常驻逻辑", text) for _, _, text in sequence_engine.conditions(seq)]:
+        for name in sequence_engine.identifiers(condition):
             key = _key(name)
             if variables.get(key, {}).get("dir") == "input" and key not in writers and key not in spatial_inputs and key not in missing:
-                add("input_missing", "variables." + key, f"转移使用的输入“{name}”没有设备或信号来源")
+                add("input_missing", "variables." + key, f"{what}使用的输入“{name}”没有设备或信号来源")
                 missing.add(key)
     return result(issues)

@@ -164,11 +164,23 @@
 .editor [role='dialog'], .editor [role='alertdialog'] { padding: 16px; }
 
 /* References panel */
+.referencesEmpty, .references > p { margin: 0; color: var(--studio-alias-label-secondary); }
+.referencesEmpty { padding: 10px 12px; }
+.references { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px 10px; }
+.references > section { display: grid; grid-template-columns: minmax(120px, 1fr) 3fr; gap: 12px; padding-block: 6px; }
+.references > section + section { border-top: .5px solid var(--studio-alias-border-l2); }
+.references h4 { display: grid; align-content: start; min-width: 0; margin: 0; padding-block: 4px; font: inherit; font-weight: 500; }
+.references h4 > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.references small { font-size: 12px; font-weight: 400; color: var(--studio-alias-label-secondary); }
+.references ul { min-width: 0; margin: 0; padding: 0; list-style: none; }
 .references button {
-  display: grid; grid-template-columns: 1fr 2fr; width: 100%; border: 0; background: transparent; color: inherit;
-  text-align: left; padding: 8px; border-radius: var(--studio-radius-md);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 28px; padding: 4px 8px;
+  border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer;
 }
+.references button > span { min-width: 0; overflow-wrap: anywhere; }
+.references button > small { flex: none; }
 .references button:hover { background: var(--studio-alias-interactive-bg-hover); }
+.references button[aria-current] { background: var(--studio-specific-hmi-accent-soft); }
 
 /* Variable inspector (right pane while the variable table is open) */
 .inspector { display: grid; gap: 4px; min-width: 0; font-size: var(--studio-text-body); color: var(--studio-alias-label-primary); }

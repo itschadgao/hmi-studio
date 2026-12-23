@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { KitButton, NumberField, Select } from '../../ui-kit/index.tsx'
 import { IconChevronRightOutlineRegular, IconPauseOutlineRegular, IconPlayOutlineRegular, IconRefreshOutlineRegular, IconWarningTriangleOutlineRegular } from '../../ui-primitives.ts'
-import { StepChart } from '../sequence/SequenceModule.tsx'
-import { check, stepLabel, type Sequence, type Value, type Variable } from '../sequence/engine.ts'
+import { StateMapView, StepExits } from '../sequence/SequenceOverview.tsx'
+import { RuleTable } from '../sequence/SequenceRules.tsx'
+import { check, continuous, logicOnly, programSize, rulesOf, stepLabel, type Sequence, type Value, type Variable } from '../sequence/engine.ts'
 import plc from '../Plc.module.css'
 import cam from '../cam/Cam.module.css'
 import styles from './VSim.module.css'
@@ -46,14 +47,15 @@ function RunBar({ config, sequence, status, playing, settings, setSettings, acti
       <KitButton className={plc.button} disabled={!started || stopped} onClick={() => action({ type: 'stop' })}>停止</KitButton>
       <KitButton className={plc.button} disabled={!ready || playing || busy} onClick={reset}><IconRefreshOutlineRegular size={14} />复位</KitButton>
       <span className={styles.divider} aria-hidden="true" />
-      <KitButton className={plc.button} disabled={locked} onClick={() => action({ type: 'step' })}>单步</KitButton>
+      <KitButton className={plc.button} disabled={locked || continuous(sequence)} title={continuous(sequence) ? '没有步的转移，请用单扫描' : undefined} onClick={() => action({ type: 'step' })}>单步</KitButton>
       <KitButton className={plc.button} disabled={locked} onClick={() => action({ type: 'scan' })}>单扫描</KitButton>
     </div>
     <dl className={styles.readout}>
       <div><dt>状态</dt><dd role="status" data-testid="vsim-run-state" data-state={status?.stop === 'fault' || status?.stop === 'deadlock' ? 'fault' : playing ? 'on' : undefined}>{state}</dd></div>
-      <div className={styles.readoutStep}><dt>当前步</dt><dd title={stepLabel(step)}>{stepLabel(step)}</dd></div>
+      {logicOnly(sequence) ? <div className={styles.readoutStep}><dt>程序</dt><dd>{programSize(sequence)}</dd></div>
+        : <div className={styles.readoutStep}><dt>当前步</dt><dd title={stepLabel(step)}>{stepLabel(step)}</dd></div>}
       <div><dt>时间</dt><dd data-testid="vsim-clock">{seconds(frame?.t ?? 0)} s</dd></div>
-      <div><dt>循环</dt><dd data-testid="vsim-cycles">{frame?.cycles ?? 0} / {settings.cycles}</dd></div>
+      <div><dt>循环</dt><dd data-testid="vsim-cycles">{continuous(sequence) ? '—' : `${frame?.cycles ?? 0} / ${settings.cycles}`}</dd></div>
     </dl>
     <div className={plc.toolbar}>
       <div className={styles.speed}><Select label="运行速度" value={String(settings.speed)} options={rateOptions} onChange={v => {
@@ -71,7 +73,7 @@ function RunBar({ config, sequence, status, playing, settings, setSettings, acti
       <label className={cam.field}><span>故障注入</span><Select label="故障注入" value={settings.faultId}
         options={[{ value: '', label: '正常运行' }, ...config.faults.map(f => ({ value: f.id, label: f.name }))]}
         onChange={faultId => { reset(); setSettings({ ...settings, faultId }) }} disabled={started || busy} /></label>
-      {started ? <small>复位后可修改</small> : !config.faults.length && <small>还没有故障，可在「设备」页的「故障」中添加</small>}
+      {started ? <small>复位后可修改</small> : !config.faults.length && <small>还没有故障，可在「搭建」的「故障」中添加</small>}
     </div>}
     {!validLimits && <p role="alert" className={plc.error}>循环上限须为 1–200，仿真时间上限须在一个扫描周期至 3600 秒之间。</p>}
   </section>
@@ -80,7 +82,7 @@ function RunBar({ config, sequence, status, playing, settings, setSettings, acti
 export interface RunViewProps {
   wave: IOPoint[]; manual: Readonly<Record<string, boolean>>; openStep?: ((id: string) => void) | undefined
 }
-export type RunPane = 'steps' | 'devices' | 'issues'
+export type RunPane = 'steps' | 'rules' | 'devices' | 'issues'
 
 /** One screen for a run: the machine on the left, one panel at a time on the right, and the waveforms below. */
 export function RunWorkspace({ controls, wave, manual, openStep, stage, frame, replaying = false, selected, onSelect, focusDevice, readings, issues, issueCount, pane, setPane }:
@@ -96,7 +98,10 @@ export function RunWorkspace({ controls, wave, manual, openStep, stage, frame, r
   const chk = useMemo(() => check(sequence), [sequence])
   const failed = status?.stop === 'fault' || status?.stop === 'deadlock'
   useEffect(() => { if (failed) setPane('issues') }, [failed]) // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = !stage && pane === 'devices' ? 'steps' : pane
+  const ruled = rulesOf(sequence).length > 0, bare = logicOnly(sequence)
+  const program = !stage && pane === 'devices' ? 'steps' : pane
+  const shown = program === 'rules' && !ruled ? 'steps' : program === 'steps' && bare ? 'rules' : program
+  const current = frame?.step ?? sequence.initial
   const devices = <DeviceList config={config} frame={frame} manual={manual} selected={selected} onSelect={onSelect} focusDevice={focusDevice}
     toggle={!ready || busy || !!status?.stop ? undefined : (id, value) => action({ type: 'manual', id, value })} />
   const tab = (key: RunPane, label: ReactNode) => <button type="button" aria-pressed={shown === key} onClick={() => setPane(key)}>{label}</button>
@@ -111,10 +116,14 @@ export function RunWorkspace({ controls, wave, manual, openStep, stage, frame, r
       <div className={styles.runStage}>{stage ?? <div className={styles.paneScroll}>{devices}</div>}</div>
       <aside className={styles.runPane} aria-label="运行信息">
         <div className={styles.paneHead}><div className={plc.segmented} role="group" aria-label="运行信息内容">
-          {tab('steps', '步序')}{stage && tab('devices', '设备')}{tab('issues', <>问题{issueCount > 0 && <b className={styles.count}>{issueCount}</b>}</>)}
+          {ruled && tab('rules', '常驻逻辑')}{!bare && tab('steps', '步序')}{stage && tab('devices', '设备')}{tab('issues', <>问题{issueCount > 0 && <b className={styles.count}>{issueCount}</b>}</>)}
         </div></div>
-        {shown === 'steps' ? <StepChart seq={sequence} chk={chk} selected={frame?.step ?? sequence.initial} onSelect={id => openStep?.(id)}
-          active={frame?.step ?? sequence.initial} fault={failed && !replaying} />
+        {shown === 'steps' ? <>
+          <StateMapView compact seq={sequence} chk={chk} selected={current} onSelect={id => openStep?.(id)} active={current} fault={failed && !replaying} />
+          <section className={styles.waiting} aria-label="当前步的出口"><strong>{stepLabel(sequence.steps.find(step => step.id === current))} · 离开条件</strong>
+            <StepExits seq={sequence} chk={chk} id={current} live={frame?.values} /></section>
+        </>
+          : shown === 'rules' ? <RuleTable seq={sequence} chk={chk} selected="" live={frame?.values ?? {}} />
           : <div className={styles.paneScroll}>{shown === 'devices' ? <>{devices}{readings}</> : issues}</div>}
       </aside>
     </div>

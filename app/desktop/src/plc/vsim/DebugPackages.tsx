@@ -10,7 +10,7 @@ type Mode = 'export' | 'import'
 type Design = { id: string; name: string; count: number; revision: string }
 type Archive = { file: string; size: number }
 type Catalog = { project: string; linkId: string; folder: string; packages: Archive[]; assemblies: Design[] }
-const kinds = { vsims: '仿真', sequences: '步序', cams: '凸轮', assemblies: '装配' }
+const kinds = { vsims: '工站', sequences: '逻辑', cams: '凸轮', assemblies: '3D 场景' }
 const states = { current: '报告版本一致', missing: '无报告', unknown: '报告版本未知', stale: '报告已过期' }
 type Entry = { kind: keyof typeof kinds; name: string; id: string; revision: string; copy?: boolean; restoredId?: string
   report?: keyof typeof states; sensors?: number; scene?: boolean }
@@ -78,17 +78,17 @@ export function DebugPackages({ workspaceId, items, locked, close, restored }: {
         <div className={css.path}>{catalog.folder}</div>
         {!review && (exporting ? <>
           <strong>选择本项目的仿真 · 已选 {chosen.length} / 64</strong>
-          <p>仅包含勾选的保存版与所需依赖。仿真与装配均来自当前项目。</p>
+          <p>仅包含勾选的保存版与所需依赖。工站与 3D 场景均来自当前项目。</p>
           {!items.length ? <p>暂无可导出的仿真。</p> : <div className={css.list}>
             {items.map(item => <label key={item.id}><input type="checkbox" checked={chosen.includes(item.id)} disabled={busy}
               onChange={() => setChosen(toggle(chosen, item.id))} />
-              <span>{item.name}<small>{item.sequenceName || '步序缺失'} · {item.id}</small></span>
+              <span>{item.name}<small>{item.sequenceName || '逻辑缺失'} · {item.id}</small></span>
               {item.hasScene && <b>3D</b>}
             </label>)}
           </div>}
           {catalog.assemblies.length > 0 && <details>
-            <summary>附加可编辑装配 · {designs.length} 份</summary>
-            <p>已关联的装配会自动加入。旧场景没有装配编号时可在此补选。</p>
+            <summary>附加可编辑 3D 场景 · {designs.length} 份</summary>
+            <p>已关联的 3D 场景会自动加入。旧工站没有场景编号时可在此补选。</p>
             <div className={css.list}>{catalog.assemblies.map(row => <label key={row.id}>
               <input type="checkbox" disabled={busy} checked={designs.includes(row.id)} onChange={() => setDesigns(toggle(designs, row.id))} />
               <span>{row.name}<small>{row.count} 件 · {row.id}</small></span>

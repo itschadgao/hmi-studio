@@ -23,6 +23,7 @@ from . import plc, sequence_engine
 MAX_STEPS = 200
 MAX_TRANSITIONS = 400
 MAX_VARIABLES = 300
+MAX_RULES = 200
 _ID = re.compile(r"^[0-9a-f]{12}$")
 _PART = r"^[A-Za-z0-9_-]{1,32}$"
 _UNSAFE = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
@@ -69,6 +70,18 @@ class Transition(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class Rule(BaseModel):
+    """One line of always-on logic: it runs on every scan, whatever the active step is."""
+    id: str = Field(pattern=_PART)
+    output: str = Field(default="", max_length=64)
+    mode: Literal["direct", "latch", "delay", "count"] = "direct"
+    on: str = Field(default="", max_length=1000)
+    off: str = Field(default="", max_length=1000)
+    time: int = Field(default=0, ge=0, le=86_400_000)
+    limit: int = Field(default=0, ge=0, le=1_000_000)
+    comment: str = Field(default="", max_length=200)
+
+
 class Sequence(BaseModel):
     name: str = Field(min_length=1, max_length=64)
     description: str = Field(default="", max_length=500)
@@ -77,6 +90,7 @@ class Sequence(BaseModel):
     variables: list[Variable] = Field(default_factory=list, max_length=MAX_VARIABLES)
     steps: list[Step] = Field(min_length=1, max_length=MAX_STEPS)
     transitions: list[Transition] = Field(default_factory=list, max_length=MAX_TRANSITIONS)
+    rules: list[Rule] = Field(default_factory=list, max_length=MAX_RULES)
 
     @field_validator("name")
     @classmethod
@@ -88,7 +102,7 @@ class Sequence(BaseModel):
 
     @model_validator(mode="after")
     def unique_ids(self):
-        for label, items in (("步", self.steps), ("转移", self.transitions)):
+        for label, items in (("步", self.steps), ("转移", self.transitions), ("常驻逻辑", self.rules)):
             ids = [item.id for item in items]
             if len(set(ids)) != len(ids):
                 raise ValueError(f"{label} id 重复")
@@ -107,10 +121,10 @@ class ExportBody(BaseModel):
 
 def _path(sid: str) -> Path:
     if not _ID.match(sid):
-        raise HTTPException(404, "步序不存在")
+        raise HTTPException(404, "逻辑不存在")
     path = sequences_dir() / f"{sid}.json"
     if not path.is_file():
-        raise HTTPException(404, "步序不存在")
+        raise HTTPException(404, "逻辑不存在")
     return path
 
 
@@ -137,7 +151,7 @@ def summary(data: dict) -> dict:
     except (KeyError, TypeError, ValueError):
         errors = 0
     return {"id": data["id"], "name": data["name"], "steps": len(data.get("steps", [])),
-            "transitions": len(data.get("transitions", [])), "variables": len(data.get("variables", [])),
+            "transitions": len(data.get("transitions", [])), "rules": len(data.get("rules", [])), "variables": len(data.get("variables", [])),
             "errors": errors, "description": data.get("description", ""), "updated_at": data.get("updated_at", "")}
 
 

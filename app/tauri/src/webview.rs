@@ -1,13 +1,15 @@
 use serde::Deserialize;
 use serde_json::json;
+use std::sync::mpsc::Sender;
 use tauri::{Url, webview::PlatformWebview};
 use webview2_com::{
     Microsoft::Web::WebView2::Win32::{
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
-        COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_DOCUMENT, ICoreWebView2_22,
+        COREWEBVIEW2_PRINT_ORIENTATION_LANDSCAPE, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+        COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_DOCUMENT, ICoreWebView2_2, ICoreWebView2_7,
+        ICoreWebView2_22, ICoreWebView2Environment6,
         ICoreWebView2File, ICoreWebView2WebMessageReceivedEventArgs2,
     },
-    WebMessageReceivedEventHandler, WebResourceRequestedEventHandler, take_pwstr,
+    PrintToPdfCompletedHandler, WebMessageReceivedEventHandler, WebResourceRequestedEventHandler, take_pwstr,
 };
 use windows_core::{HSTRING, Interface, PWSTR, w};
 
@@ -15,6 +17,46 @@ use windows_core::{HSTRING, Interface, PWSTR, w};
 struct FileRequest {
     hmi_bridge: String,
     id: u32,
+}
+
+/// Prints on the WebView2 UI thread and reports once the file is written.
+pub fn print_to_pdf(view: PlatformWebview, path: &str, done: Sender<Result<(), String>>) {
+    let reply = done.clone();
+    let started = (|| -> windows_core::Result<()> {
+        unsafe {
+            let browser = view.controller().CoreWebView2()?;
+            let settings = browser
+                .cast::<ICoreWebView2_2>()?
+                .Environment()?
+                .cast::<ICoreWebView2Environment6>()?
+                .CreatePrintSettings()?;
+            // A4 landscape in inches. The margins match the @page rule of the print layout.
+            settings.SetOrientation(COREWEBVIEW2_PRINT_ORIENTATION_LANDSCAPE)?;
+            settings.SetPageWidth(8.27)?;
+            settings.SetPageHeight(11.69)?;
+            settings.SetMarginTop(0.47)?;
+            settings.SetMarginBottom(0.55)?;
+            settings.SetMarginLeft(0.51)?;
+            settings.SetMarginRight(0.51)?;
+            settings.SetShouldPrintBackgrounds(true)?;
+            settings.SetShouldPrintHeaderAndFooter(false)?;
+            browser.cast::<ICoreWebView2_7>()?.PrintToPdf(
+                &HSTRING::from(path),
+                &settings,
+                &PrintToPdfCompletedHandler::create(Box::new(move |result, written| {
+                    let _ = reply.send(match result {
+                        Ok(()) if written => Ok(()),
+                        Ok(()) => Err("文件可能正在其他程序中打开，请关闭后重试".into()),
+                        Err(error) => Err(error.message()),
+                    });
+                    Ok(())
+                })),
+            )
+        }
+    })();
+    if let Err(error) = started {
+        let _ = done.send(Err(error.message()));
+    }
 }
 
 pub fn attach(

@@ -109,7 +109,7 @@ function createGateway({ port, instance, proxyToken, rendererToken, license, man
     }
 
     if (decodedPath.startsWith('/api/plc/line/runtime/')) {
-      if (!fromRenderer || !renderer || !rendererToken) return json(response,403,{detail:'只能从桌面工作台运行产线。'})
+      if (!fromRenderer || !renderer || !rendererToken) return json(response,403,{detail:'只能从桌面工作台运行仿真。'})
       const wid=url.searchParams.get('workspaceId')
       if(url.searchParams.size!==1 || !wid || !/^(local|[a-f0-9]{32})$/.test(wid))return json(response,400,{detail:'请指定唯一项目。'})
       return line.serve(decodedPath.slice('/api/plc/line/runtime/'.length),wid,request,response,json)
@@ -133,9 +133,9 @@ function createGateway({ port, instance, proxyToken, rendererToken, license, man
     const workspaceId = url.searchParams.get('workspaceId') || 'local'
     const editingVariables = !['GET', 'HEAD', 'OPTIONS'].includes(request.method) && VARIABLES_PATH.test(decodedPath)
     const editingLine = !['GET','HEAD','OPTIONS'].includes(request.method) &&
-      /^\/api\/plc\/(?:line\/?$|agent-data\/line$|agent-scene\/(?:vsims|assemblies)$|vsims(?:\/|$)|sequences(?:\/|$))/.test(decodedPath)
+      /^\/api\/plc\/(?:line(?:\/order)?\/?$|agent-data\/line$|agent-scene\/(?:vsims|assemblies)$|vsims(?:\/|$)|sequences(?:\/|$))/.test(decodedPath)
     if ((editingLine || editingVariables) && line.locked(workspaceId)) {
-      return json(response,409,{detail:'请先停止产线仿真，再修改变量定义、设备或步序。'})
+      return json(response,409,{detail:'请先停止仿真，再修改变量定义、设备或步序。'})
     }
     if (editingVariables && variableShare.locked(workspaceId)) {
       return json(response, 409, { detail: '请先停止 LinkScope 变量共享，再修改项目变量。' })
@@ -219,7 +219,7 @@ function createGateway({ port, instance, proxyToken, rendererToken, license, man
         // Creating and editing PLC projects, user templates, cam profiles, timing charts, step sequences, servo sizings, PID loops, motion plans and library imports; deleting stays in the window.
         // Importing an MCGS or Weintek project from a local file creates a new HMI project; the original file is only read.
         || request.method === 'POST' && /^\/api\/desktop\/import-(?:mcgs|weintek)$/.test(path)
-        || request.method === 'POST' && /^\/api\/plc\/(?:projects(?:\/[a-f0-9]{12})?|templates(?:\/u[0-9a-f]{10})?|cams(?:\/check|\/[0-9a-f]{12})?|timings(?:\/check|\/[0-9a-f]{12})?|sequences(?:\/check|\/[0-9a-f]{12})?|vsims(?:\/check|\/[0-9a-f]{12}(?:\/merge)?)?|sizings(?:\/check|\/[0-9a-f]{12})?|pid-loops(?:\/check|\/[0-9a-f]{12})?|motions(?:\/check|\/[0-9a-f]{12})?|library\/imports(?:\/[A-Za-z0-9_-]{1,64}\/commit)?|library\/blocks\/[A-Za-z_][A-Za-z0-9_]{0,127}\/meta)$/.test(path)
+        || request.method === 'POST' && /^\/api\/plc\/(?:projects(?:\/[a-f0-9]{12})?|templates(?:\/u[0-9a-f]{10})?|cams(?:\/check|\/[0-9a-f]{12})?|timings(?:\/check|\/[0-9a-f]{12})?|sequences(?:\/check|\/[0-9a-f]{12})?|vsims(?:\/check|\/[0-9a-f]{12}(?:\/merge)?)?|sizings(?:\/check|\/[0-9a-f]{12})?|pid-loops(?:\/check|\/[0-9a-f]{12})?|motions(?:\/check|\/[0-9a-f]{12})?|implementation-plans(?:\/check|\/[0-9a-f]{12})?|library\/imports(?:\/[A-Za-z0-9_-]{1,64}\/commit)?|library\/blocks\/[A-Za-z_][A-Za-z0-9_]{0,127}\/meta)$/.test(path)
       if (!mcpWrite) return json(response, 403, { detail: '请在 HMI Studio 窗口操作' })
       if (!expectedInstance) return json(response, 409, { detail: '请先校验运行中的 APP 实例' })
     }

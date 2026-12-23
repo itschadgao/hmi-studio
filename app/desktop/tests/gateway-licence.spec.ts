@@ -102,6 +102,7 @@ describe('gateway MCP writes for PLC projects', () => {
       '/api/plc/sizings', '/api/plc/sizings/check', '/api/plc/sizings/0123456789ab',
       '/api/plc/pid-loops', '/api/plc/pid-loops/check', '/api/plc/pid-loops/0123456789ab',
       '/api/plc/motions', '/api/plc/motions/check', '/api/plc/motions/0123456789ab',
+      '/api/plc/implementation-plans', '/api/plc/implementation-plans/check', '/api/plc/implementation-plans/0123456789ab',
       '/api/plc/library/imports', '/api/plc/library/imports/abc123/commit', '/api/plc/library/blocks/FB_Motor/meta']) {
       expect([path, (await send(path)).status]).toEqual([path, 503])
     }
@@ -115,6 +116,8 @@ describe('gateway MCP writes for PLC projects', () => {
     expect((await send('/api/plc/sizings/0123456789ab', 'DELETE')).status).toBe(403)
     expect((await send('/api/plc/pid-loops/0123456789ab', 'DELETE')).status).toBe(403)
     expect((await send('/api/plc/motions/0123456789ab', 'DELETE')).status).toBe(403)
+    expect((await send('/api/plc/implementation-plans/0123456789ab', 'DELETE')).status).toBe(403)
+    expect((await send('/api/plc/implementation-plans/0123456789ab/approve')).status).toBe(403)
     expect((await send('/api/plc/library/blocks/FB_Motor', 'DELETE')).status).toBe(403)
     expect((await send('/api/plc/projects/0123456789ab/workfiles/a.points.json', 'DELETE')).status).toBe(403)
     expect((await send('/api/workspaces/new')).status).toBe(403)

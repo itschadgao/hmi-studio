@@ -104,7 +104,7 @@ export function scenarioFor(run: RunResult, name: string, fault?: Fault, violati
   else if (injected === false) outcome = 'incomplete'
   else if (status.stop === 'deadlock') outcome = 'deadlock'
   else if (status.stop === 'fault') outcome = 'issues'
-  else if (status.stop === 'cycles') outcome = fault && (!run.quality || expectAlarm) ? 'unaffected' : 'passed'
+  else if (status.stop === 'cycles' || run.continuous && status.stop === 'duration') outcome = fault && (!run.quality || expectAlarm) ? 'unaffected' : 'passed'
   else outcome = 'incomplete'
   const passed = outcome === 'passed' || outcome === 'alarm' || outcome === 'unaffected' && !expectAlarm
   return { ...(fault ? { id: fault.id, injected: injected ?? true } : {}), name, outcome, passed, t: status.t, cycles: status.cycles, stepNo: status.stepNo, step: status.step,

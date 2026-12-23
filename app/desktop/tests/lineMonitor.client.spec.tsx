@@ -52,7 +52,7 @@ const live: LiveView = {
       width: 10, height: 10, range: 10,
     }] },
   }],
-  events: [{ at: 0, text: '已启动产线仿真。' }, { at: 220, text: '送料启动' }],
+  events: [{ at: 0, text: '已启动仿真。' }, { at: 220, text: '送料启动' }],
   issues: [model.config.name + ' · 称重台超时'], forces: {}, faults: {}, breakpoint: null,
   meter: { lastMs: 3, p95: 4, maxMs: 8, skipped: 2, jitter: 2.5, overruns: 1 },
 }
@@ -209,7 +209,7 @@ describe('line runtime monitor', () => {
     expect(station.getByText('1.800 s')).toBeTruthy()
     expect(station.getByText('2.000 s')).toBeTruthy()
     expect(screen.getByText('该工站无往返计数信号')).toBeTruthy()
-    const line = within(screen.getByRole('region', { name: '整线节拍与工站握手' }))
+    const line = within(screen.getByRole('region', { name: '联合运行节拍与工站握手' }))
     expect(line.getByText('3')).toBeTruthy()
     expect(line.getByText('2.200 s')).toBeTruthy()
     expect(line.getByText('2.400 s')).toBeTruthy()

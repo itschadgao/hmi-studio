@@ -37,7 +37,7 @@ export function VSimTiming({ report, openStep }: { report: DebugReport | null; o
       {!timing.steps.length ? <p className={cam.hint}>暂无已完成的步。</p> : <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每步耗时">
         <table className={plc.table}>
           <thead><tr><th>步</th><th>样本</th><th>最短 (s)</th><th>平均 (s)</th><th>最长 (s)</th><th>等待原因</th>
-            {openStep && <th>步序</th>}</tr></thead>
+            {openStep && <th>逻辑</th>}</tr></thead>
           <tbody>{timing.steps.map(step => <tr key={step.id}>
             <td><strong>{step.no} {step.name}</strong></td><td>{step.count}</td><td>{seconds(step.min)}</td>
             <td>{seconds(step.mean)}</td><td>{seconds(step.max)}</td>

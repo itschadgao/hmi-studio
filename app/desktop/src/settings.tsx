@@ -45,19 +45,19 @@ function McpConfig() {
       }}>{copied ? '已复制' : '复制配置'}</KitButton>
     </div>
     <h3>工程自动化</h3>
-    <p className="settings-note">Agent 可打开项目页面、批量编辑画面、准备变量和设备、搭建 3D 场景与工站。改写画面、变量、设备或整线前，会保留原有记录的历史副本。</p>
+    <p className="settings-note">Agent 可打开项目页面、批量编辑画面、准备变量和设备、搭建 3D 场景与工站。改写画面、变量、设备或联合运行配置前，会保留原有记录的历史副本。</p>
     <p className="settings-note">仅连接可信的本机 Agent。需要逐项确认时，请让 Agent 提交「Agent 草案」。删除和现场写入须在窗口另行确认。</p>
     <div className="settings-row-end">
       <KitButton className="desktop-button" onClick={() => {
-        void navigator.clipboard.writeText('先调用 hmi_automation_guide 和 hmi_get_workbench_context，核对当前工作区及工程 ID。按我指定的目标操作。界面的工站对应 vsim，3D 场景对应 assembly，步序对应 sequence，场景和步序归在使用它们的工站下。同一台设备只建一个工站，新建前用 plc_list_vsims 查重，内部步序和外部程序都用它运行。搭建 3D 场景先调用 plc_list_assembly_models，优先复用设备库模板。读取 plc_get_scene_schema 的 placementExample，用 anchorsMm 和 placements 对齐安装面，不凭外形尺寸猜中心。先定基准、朝向和间隙，Y 向上，单位 mm。随动用 parent，纯传动用 source。先调用 plc_create_assembly 预检，根据 placementReport 核对零位世界坐标、重叠和入地提示，修正后再保存，然后用 hmi_apply_assembly 交给工站使用。外部程序控制工站时，用 hmi_save_line_plan 保存绑定，用 hmi_start_line 传 station_id 单独运行。库中没有符合需求的设备或我明确指定时再自建。写入前先预检，保留最新 revision 和返回的 historyId，写入后重新读取并核对。遇到冲突先停下，不要重放写入。涉及删除、现场写入或未保存编辑时请让我确认。')
+        void navigator.clipboard.writeText('先调用 hmi_automation_guide 和 hmi_get_workbench_context，核对当前工作区及工程 ID。按我指定的目标操作。界面的工站对应 vsim，3D 场景对应 assembly，逻辑对应 sequence，场景和逻辑归在使用它们的工站下。同一台设备只建一个工站，新建前用 plc_list_vsims 查重，内部逻辑和外部程序都用它运行。搭建 3D 场景先调用 plc_list_assembly_models，优先复用设备库模板。读取 plc_get_scene_schema 的 placementExample，用 anchorsMm 和 placements 对齐安装面，不凭外形尺寸猜中心。先定基准、朝向和间隙，Y 向上，单位 mm。随动用 parent，纯传动用 source。先调用 plc_create_assembly 预检，根据 placementReport 核对零位世界坐标、重叠和入地提示，修正后再保存，然后用 hmi_apply_assembly 交给工站使用。外部程序控制工站时，用 hmi_save_line_plan 保存绑定，用 hmi_start_line 传 station_id 单独运行。库中没有符合需求的设备或我明确指定时再自建。写入前先预检，保留最新 revision 和返回的 historyId，写入后重新读取并核对。遇到冲突先停下，不要重放写入。涉及删除、现场写入或未保存编辑时请让我确认。')
           .then(() => setWorkflowCopied(true)).catch(reason => setError(errorText(reason)))
       }}>{workflowCopied ? '已复制自动化提示' : '复制自动化提示'}</KitButton>
     </div>
     <h3>只读联查</h3>
-    <p className="settings-note">连接后，Agent 可读取当前页面、3D 场景编辑稿（含未保存的部件）及选中项，并对照工站已保存的步序和报告。检查过程只读。</p>
+    <p className="settings-note">连接后，Agent 可读取当前页面、3D 场景编辑稿（含未保存的部件）及选中项，并对照工站已保存的逻辑和报告。检查过程只读。</p>
     <div className="settings-row-end">
       <KitButton className="desktop-button" onClick={() => {
-        void navigator.clipboard.writeText('请先用 hmi_get_workbench_context 定位当前工作台。若在 3D 场景编辑页，用 plc_get_assembly 检查选中件的安装、传动与传感器。用 plc_review_vsim 追踪步序等待信号并核对报告版本、报警和覆盖缺口。请区分场景编辑稿与已保存的工站，只给出证据和复测建议，不修改工程。')
+        void navigator.clipboard.writeText('请先用 hmi_get_workbench_context 定位当前工作台。若在 3D 场景编辑页，用 plc_get_assembly 检查选中件的安装、传动与传感器。用 plc_review_vsim 追踪逻辑等待信号并核对报告版本、报警和覆盖缺口。请区分场景编辑稿与已保存的工站，只给出证据和复测建议，不修改工程。')
           .then(() => setReviewCopied(true)).catch(reason => setError(errorText(reason)))
       }}>{reviewCopied ? '已复制检查提示' : '复制 3D 调试检查提示'}</KitButton>
     </div>
@@ -81,7 +81,7 @@ function LinkageAccess() {
         }} />
       <span>允许 Agent 控制仿真联动</span>
     </label>
-    <p id="linkage-access-note" className="settings-note">打开后，Agent 可共享项目变量、连接本机 LinkScope、启停整线仿真和注入故障，不再逐项确认。LinkScope 流程若连接了真实设备，共享变量的变化可能写入设备。关闭后立即停止由 Agent 开启的共享和仿真。</p>
+    <p id="linkage-access-note" className="settings-note">打开后，Agent 可共享项目变量、连接本机 LinkScope、启停仿真和注入故障，不再逐项确认。LinkScope 流程若连接了真实设备，共享变量的变化可能写入设备。关闭后立即停止由 Agent 开启的共享和仿真。</p>
     {error && <p className="desktop-error" role="alert">{error}</p>}
   </>
 }

@@ -47,7 +47,7 @@ export async function linkProjectVariable(store: VariableStore, editor: () => Sc
   const before = store.snapshot()
   if (!projectId) return ''
   if (before.share || before.sharing) return '请先停止变量共享，再关联新变量。'
-  if (before.line || before.loop) return '请先停止产线仿真或隔离联调，再关联新变量。'
+  if (before.line || before.loop) return '请先停止仿真或隔离联调，再关联新变量。'
   if (before.history) return '请先退出历史回放，再关联新变量。'
   if (!await store.actions.refresh()) return store.snapshot().error || '变量中心正忙，请稍后重试。'
   const { variables, targets } = store.snapshot()

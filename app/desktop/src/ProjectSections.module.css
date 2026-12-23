@@ -83,56 +83,15 @@
 .entries button > :first-child { width: 16px; flex: none; text-align: center; color: var(--studio-alias-label-secondary); }
 .entries button > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview pre { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; font-size: inherit; }
-.simulation { container-type: inline-size; display: grid; gap: 12px; align-content: start; }
-.simulation p { margin: 0; overflow-wrap: anywhere; }
-.simToolbar, .simActions, .simLegacy {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-}
-.simSearch { position: relative; flex: 1 1 190px; max-width: 330px; min-width: 0; }
-.simSearch svg {
-  position: absolute; inset-inline-start: 8px; inset-block-start: 50%; transform: translateY(-50%);
-  color: var(--studio-alias-label-secondary); pointer-events: none;
-}
-.simSearch input {
-  box-sizing: border-box; width: 100%; min-height: var(--studio-control-height); padding: 4px 8px 4px 29px;
-  border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-md);
-  background: var(--studio-alias-bg-layer-1); color: inherit; font: inherit;
-}
+.simulation { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.simulation > p { margin: 0; overflow-wrap: anywhere; }
+.simulation > div:last-child { flex: 1; }
 .simLegacy {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
   padding: 8px 10px; border-radius: var(--studio-radius-md); color: var(--studio-alias-label-secondary);
   background: var(--studio-alias-interactive-bg-hover);
 }
-.simLists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 11px; }
-.simGroup { border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-lg); min-width: 0; }
-.simGroupTitle {
-  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px;
-  background: var(--studio-alias-bg-layer-2); border-radius: var(--studio-radius-lg) var(--studio-radius-lg) 0 0;
-}
-.simGroupTitle h4 { margin: 0; font-size: var(--studio-text-body); font-weight: 600; }
-.simGroupTitle small, .simEntry small { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
-.simGroup ul { margin: 0; padding: 0; list-style: none; }
-.simGroup > p { margin: 9px 10px; }
-.simGroup li { border-block-start: 1px solid var(--studio-alias-border-l2); }
-.simEntry {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%;
-  padding: 8px 9px; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; text-align: start;
-}
-.simEntry:enabled:hover { background: var(--studio-alias-interactive-bg-hover); }
-.simEntry:disabled { cursor: default; opacity: .55; }
-.simEntry > span:nth-child(2) { display: grid; }
-.simEntry :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.simEntry strong { font-weight: 600; }
-.simDesignRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.simDesignRow .simEntry strong { white-space: normal; overflow-wrap: anywhere; }
-.simRemove { margin-inline: 4px 8px; }
-.simDesignText { overflow-wrap: anywhere; }
-.simEntry > svg { color: var(--studio-alias-label-secondary); }
-.simEntry:focus-visible, .simSearch input:focus-visible {
-  outline: var(--studio-focus-ring-width) solid var(--studio-focus-ring-color); outline-offset: -2px;
-}
-@container (max-width: 560px) {
-  .simLists { grid-template-columns: minmax(0, 1fr); }
-}
+.lineActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @container (max-width: 630px) {
   .content[data-fill] > div:last-child { min-height: 430px; }
   .fileGrid { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(100px, 38%) minmax(150px, 1fr); }

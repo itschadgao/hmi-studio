@@ -1,9 +1,11 @@
 import { createPortal } from 'react-dom'
 import { useProjectApi, useWorkbenchFocus } from '../../WorkbenchContext.tsx'
+import { useStationValues } from '../../projectVariables/useVariables.ts'
 import { onAgentWrite } from '../../workbenchNavigation.ts'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { CanvasIcon } from '../../workbench/components/icons.tsx'
 import { Dialog, KitButton, Select, Tabs, TextField } from '../../ui-kit/index.tsx'
-import { IconChevronDownOutlineRegular, IconEyeOutlineRegular, IconPlusOutlineRegular, Menu, IconSaveOutlineRegular, IconTrashOutlineRegular, IconWarningTriangleOutlineRegular } from '../../ui-primitives.ts'
+import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconEyeOutlineRegular, IconPlusOutlineRegular, Menu, IconTrashOutlineRegular, IconWarningTriangleOutlineRegular } from '../../ui-primitives.ts'
 import { ApiError } from '../../workbench/api/hmiApi.ts'
 import { errorText } from '../api.ts'
 import { usePlcLicence } from '../PlcModule.tsx'
@@ -12,7 +14,7 @@ import { useOnReturn } from '../useOnReturn.ts'
 import { DebugPackages } from './DebugPackages.tsx'
 import { pendingSignals } from './deviceSignals.ts'
 import { MergeStation } from './MergeStation.tsx'
-import { check as checkSequence, templates, type Sequence } from '../sequence/engine.ts'
+import { check as checkSequence, programSize, rulesOf, templates, type Sequence } from '../sequence/engine.ts'
 import { SequenceEditor } from '../sequence/SequenceModule.tsx'
 import { useSequenceDocument, type SequenceDocument } from '../sequence/useSequenceDocument.ts'
 import { createSequenceApi, type SequenceSummary, type StoredSequence } from '../sequence/sequenceApi.ts'
@@ -27,8 +29,10 @@ import { examples } from './examples.ts'
 import { useLine } from '../../line/controller.ts'
 import { VSimConfig, type ConfigPlace } from './VSimConfig.tsx'
 import { canRunWithLimits, VSimRun, type RunControlsProps, type RunSettings } from './VSimRun.tsx'
+import type { Selection } from './scene/SceneViewport.tsx'
 import { VSimTiming, VSimReport } from './VSimResults.tsx'
 import { useVSimRun } from './useVSimRun.ts'
+import { useStationEdits, type EditState } from './useStationEdits.ts'
 import { createVSimApi, type StoredVSim, type VSimSummary } from './vsimApi.ts'
 
 const SourceScene = lazy(() => import('../../linkscope/SourceScene.tsx'))
@@ -40,10 +44,12 @@ type ExampleSequence = { source: string; id: string; design?: import('./assembly
 type SequenceRevision = Pick<DebugReport, 'sequenceId' | 'sequenceUpdatedAt'>
 const lastRunRevisions = new Map<string, SequenceRevision>()
 
+const saveLabels: Record<EditState, string> = { saved: '配置已保存', dirty: '配置未保存', saving: '正在保存配置…', failed: '配置保存失败', conflict: '配置未保存' }
+
 const missingSequence = (reason: unknown) => reason instanceof ApiError && reason.status === 404
 
 export default function VSimModule({ workspaceId, projectName, onProjectHome, onSources, onLine, designId, partId, initial, registerLeave, onCreated, onVariables, onActive, onDesign }: Pick<PlcNavigation, 'registerLeave'> & {
-  onLine?(id:string):void
+  onLine?(): void
   onVariables?(): void; onActive?(id: string): void; onDesign?: ((id: string) => void) | undefined
   projectName?: string | undefined; onProjectHome?(): void; onSources?(): void
   workspaceId: string; designId?: string | undefined; partId?: string | undefined; initial?: VSimLink | undefined; onCreated?(): void
@@ -56,8 +62,9 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
   const [items, setItems] = useState<VSimSummary[] | null>(null)
   const [sequences, setSequences] = useState<SequenceSummary[]>([])
   const [id, setId] = useState('')
-  const [initialTab, setInitialTab] = useState<VSimTab>(target?.tab ?? 'config')
-  const [config, setConfig] = useState<StoredVSim | null>(null), [draft, setDraft] = useState<VSim | null>(null)
+  const [initialTab, setInitialTab] = useState<VSimTab>(stageTab(target?.tab))
+  const edits = useStationEdits()
+  const { config, draft, dirty, load } = edits
   const [busy, setBusy] = useState(false)
   const [design, setDesign] = useState(designId)
   const [projectDesign, setProjectDesign] = useState(initial && 'startTab' in initial && initial.startTab === 'design')
@@ -79,10 +86,10 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
   }, [building, items, id, onActive])
   const [creating, setCreating] = useState<string | null>(initial && 'newSimulation' in initial ? 'blank' : source), [removing, setRemoving] = useState(false)
   const [external, setExternal] = useState(!!target?.external)
-  const dirty = draft !== config
   const lineDirty = useRef(false)
   const operation = useRef<Promise<void> | null>(null)
-  const savedEdit = useRef<VSim | null>(null)
+  // The autosave runs beside the page. Operations that replace the station wait for it.
+  const writing = useRef<Promise<void> | null>(null)
   // The sequence open in the station saves itself. Leaving, saving and discarding have to include it.
   const sequenceDoc = useRef<Pick<SequenceDocument, 'hasDraft' | 'saving' | 'saveChanges' | 'discard'> | null>(null)
   const [prompting, setPrompting] = useState(false)
@@ -110,7 +117,7 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
     if (!id) return
     const request = new AbortController()
     void vsimApi.get(id, request.signal).then(value => {
-      if (!request.signal.aborted) { setConfig(value); setDraft(value) }
+      if (!request.signal.aborted) load(value)
     }, reason => {
       if (!request.signal.aborted) setError(errorText(reason))
     })
@@ -120,21 +127,21 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
   useEffect(() => onAgentWrite(() => {
     if (design || projectDesign) return
     void refresh().then(rows => {
-      if (!dirty && !lineDirty.current && !operation.current && rows[0] && !rows.some(row => row.id === id)) open(rows[0].id)
+      if (!dirty && !lineDirty.current && !operation.current && !writing.current && rows[0] && !rows.some(row => row.id === id)) open(rows[0].id)
     }, () => {})
   }))
 
   function open(next: string) {
     if (next === id) return
     setInitialTab('config'); setExternal(false); setSceneNote(''); setMergeNote('')
-    setConfig(null); setDraft(null); setId(next); setError(''); setGenerated(new Set())
+    load(null); setId(next); setError(''); setGenerated(new Set())
   }
 
   function update(action: () => Promise<void>) {
     if (operation.current) return operation.current
     if (locked) return Promise.reject(new Error(locked))
     setBusy(true); setError('')
-    const task = Promise.resolve().then(action).finally(() => { operation.current = null; setBusy(false) })
+    const task = Promise.resolve(writing.current).catch(() => {}).then(action).finally(() => { operation.current = null; setBusy(false) })
     operation.current = task
     return task
   }
@@ -176,19 +183,34 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
       catch(e) { await refresh(); setCreating(null); open(value.id); throw e }
     }
     setCreating(null); open(value.id)
-    if(sensorModel)setInitialTab('3d')
     await refresh()
   }).catch(showError)
-  const save = (data: VSim) => update(async () => {
-    const value = await vsimApi.save(id, data, [...generated])
-    setGenerated(new Set())
-    if (config?.name !== value.name) onCreated?.()
-    savedEdit.current = data
-    setConfig(value); setDraft(value)
-    await refresh().catch(showError)
-  })
+  /** Writes the open edits without locking the page. What is typed meanwhile stays and is saved next. */
+  const save = () => {
+    if (operation.current ?? writing.current) return (operation.current ?? writing.current)!
+    const data = edits.current(), base = edits.stored()
+    if (!data || !base || data === base) return Promise.resolve()
+    if (locked) return Promise.reject(new Error(locked))
+    setError(''); edits.setState('saving')
+    const names = [...generated]
+    const task = vsimApi.save(id, data, names, base.updatedAt).then(value => {
+      writing.current = null
+      setGenerated(old => new Set([...old].filter(name => !names.includes(name))))
+      edits.saved(data, value)
+      if (base.name !== value.name) onCreated?.()
+      void refresh().catch(showError)
+    }, reason => {
+      writing.current = null
+      if (edits.stored()?.id === base.id) edits.setState(reason instanceof ApiError && reason.status === 409 ? 'conflict' : 'failed')
+      throw reason
+    })
+    writing.current = task
+    return task
+  }
+  const savable = useRef(false)
+  const saveCamera = (data: VSim) => update(async () => { load(await vsimApi.save(id, data, [], edits.stored()?.updatedAt), true) })
   const adoptScene = (value: StoredVSim) => {
-    if (value.id === id) { setConfig(value); setDraft(value) }
+    if (value.id === id) load(value)
     setItems(previous => previous?.map(row => row.id === value.id ? { ...row, hasScene: true, updatedAt: value.updatedAt,
       assemblyId: value.sceneInfo?.assemblyId ?? '' } : row) ?? null)
     onCreated?.()
@@ -199,6 +221,7 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
   })
   const usedBy = (designId: string) => items?.filter(row => row.id !== id && row.assemblyId === designId).map(row => row.name).join('、') ?? ''
   const applyScene = (designId: string) => update(async () => {
+    const config = edits.stored()
     if (!config) return
     const { applyDesign, appliedText, copyDesign } = await import('./assembly/apply.ts')
     const design = usedBy(designId) && config.sceneInfo?.assemblyId !== designId ? (await copyDesign(workspaceId, designId, config.name)).id : designId
@@ -216,14 +239,15 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
   }).catch(showError)
 
   const { requestLeave, prompt } = usePlcLeave(building ? undefined : registerLeave, {
-    hasDraft: () => lineDirty.current || dirty && savedEdit.current !== draft || !!sequenceDoc.current?.hasDraft(),
-    saving: () => operation.current ?? sequenceDoc.current?.saving() ?? null,
+    hasDraft: () => lineDirty.current || edits.current() !== edits.stored() || !!sequenceDoc.current?.hasDraft(),
+    // Valid edits are written on the way out. Only edits that cannot be saved are asked about.
+    saving: () => operation.current ?? writing.current ?? sequenceDoc.current?.saving() ?? (dirty && savable.current ? save() : null),
     save: async () => {
       if (lineDirty.current) throw new Error('请先在「设备绑定」中点「保存绑定」，或放弃修改。')
       await sequenceDoc.current?.saveChanges()
-      if (draft && dirty) await save(draft)
+      while (edits.current() !== edits.stored()) await save()
     },
-    discard: () => { lineDirty.current = false; sequenceDoc.current?.discard(); setDraft(config); setError('') },
+    discard: () => { lineDirty.current = false; sequenceDoc.current?.discard(); edits.discard(); setError('') },
     pauseAutosave: setPrompting,
   })
   const others = config && draft ? items?.filter(row => row.id !== config.id && row.sequenceId === draft.sequenceId).map(row => row.name) ?? [] : []
@@ -231,10 +255,9 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
   const copySequence = () => update(async () => {
     if (!config) return
     const { id: _id, created_at: _created, updated_at: _updated, ...source } = await sequenceApi.get(config.sequenceId)
-    const copy = await sequenceApi.create({ ...source, name: (config.name + ' 步序').slice(0, 64) })
+    const copy = await sequenceApi.create({ ...source, name: (config.name + ' 逻辑').slice(0, 64) })
     try {
-      const value = await vsimApi.save(id, { ...config, sequenceId: copy.id })
-      setConfig(value); setDraft(value)
+      load(await vsimApi.save(id, { ...config, sequenceId: copy.id }, [], config.updatedAt))
     } catch (reason) {
       await sequenceApi.remove(copy.id).catch(() => {})
       throw reason
@@ -249,7 +272,7 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
     <AssemblyEditor onInventoryChange={onCreated} onDesign={onDesign} designId={design} partId={design ? partId : undefined} config={design || projectDesign ? null : config} newDesign={!!projectDesign}
       projectName={projectName} backToProject={design || projectDesign ? onProjectHome : undefined} registerLeave={registerLeave} locked={!!locked} applied={configs => configs.forEach(adoptScene)}
       close={(applied, vsimId = '', note = '') => {
-        setInitialTab('3d')
+        setInitialTab('config')
         if (applied) { usedFor.current = vsimId; setSceneNote(note) }
         setDesign(undefined); setProjectDesign(false); setBuilding(false)
       }} />
@@ -259,9 +282,12 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
   return <section className={plc.page + ' ' + styles.page} aria-labelledby="vsim-title">
     <header className={plc.header}>
       <div className={plc.heading}>
-        <h1 id="vsim-title" title={shown?.name}>{shown ? shown.name || '未命名工站' : '工站'}</h1>
-        {shown && <span>{sequences.find(row => row.id === shown.sequenceId)?.name ?? '关联步序'} · {shown.scanMs} ms / 扫描 · {''}
-          <span className={cam.saveState} data-state={dirty ? 'dirty' : 'saved'}>{dirty ? '配置未保存' : '配置已保存'}</span></span>}
+        <div className={styles.crumbs}>
+          {onLine && <><button type="button" onClick={() => requestLeave(onLine)}>仿真</button><IconChevronRightOutlineRegular size={14} aria-hidden="true" /></>}
+          <h1 id="vsim-title" title={shown?.name}>{shown ? shown.name || '未命名工站' : '工站'}</h1>
+        </div>
+        {shown && <span>{sequences.find(row => row.id === shown.sequenceId)?.name ?? '关联逻辑'} · {shown.scanMs} ms / 扫描 · {''}
+          <span className={cam.saveState} data-state={edits.state}>{saveLabels[edits.state]}</span></span>}
       </div>
       <div className={plc.toolbar}>
         <div className={plc.toolbar} ref={setActions} />
@@ -269,23 +295,21 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
           anchor={<KitButton className={plc.button} aria-label="更多工站操作" aria-haspopup="menu" aria-expanded={menu} disabled={busy || items === null}
             onClick={() => setMenu(value => !value)}>更多<IconChevronDownOutlineRegular size={14} /></KitButton>}
           items={[
-            ...(onLine && config && (items?.length ?? 0) > 1 ? [{ id: 'line', label: '产线仿真' }] : []),
             ...(onVariables ? [{ id: 'variables', label: '变量中心' }] : []),
             ...((items?.length ?? 0) > 1 && config && !locked ? [{ id: 'merge', label: '合并工站…' }] : []),
             { id: 'packages', label: '调试包…' },
           ]}
           onSelect={key => {
             setMenu(false)
-            if (key === 'line' && config) onLine?.(config.id)
-            else if (key === 'variables') onVariables?.()
+            if (key === 'variables') onVariables?.()
             else if (key === 'merge') requestLeave(() => { setError(''); setMerging(true) })
             else if (key === 'packages') requestLeave(() => { setError(''); setPackages(true) })
           }} />
       </div>
     </header>
     {mergeNote && <p className={plc.notice} role="status">{mergeNote}</p>}
-    {locked && <p className={plc.licence} role="status">{locked}。可查看和运行已有配置。保存配置和报告、导出 Excel 需要 IO 点表授权。</p>}
-    {(missingSource || (error && !createOpen)) && <p className={plc.error} role="alert">{error || '步序已删除。'}</p>}
+    {locked && <p className={plc.licence} role="status">{locked}。可查看和运行已有配置。修改配置、保存报告和导出 Excel 需要 IO 点表授权。</p>}
+    {(missingSource || (error && !createOpen)) && <p className={plc.error} role="alert">{error || '逻辑已删除。'}</p>}
     {items === null ? <p role="status" className={plc.muted}>正在读取工站…</p>
       : !items.length ? <div className={plc.empty}>
         <IconEyeOutlineRegular size={32} /><strong>还没有工站</strong>
@@ -293,18 +317,17 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
         <KitButton className={plc.primary} disabled={!!locked || busy}
           onClick={() => requestLeave(() => { setError(''); setCreating('blank') })}><IconPlusOutlineRegular size={14} />新建工站</KitButton>
       </div> : <div className={styles.shell}>
-        {config && draft && config.id === id ? <VSimDetail key={id} actions={actions} replace={value => { setConfig(value); setDraft(value); setGenerated(new Set()) }} config={config} draft={draft} sequences={sequences} workspaceId={workspaceId}
+        {config && draft && config.id === id ? <VSimDetail key={id} actions={actions} replace={value => { load(value); setGenerated(new Set()); setError('') }} edits={edits} savable={savable} config={config} draft={draft} sequences={sequences} workspaceId={workspaceId}
             dirty={dirty} licence={locked} busy={busy} prompting={prompting} sequenceDoc={sequenceDoc} others={others} copySequence={copySequence}
-            initialStep={initialTab === 'sequence' && target?.vsimId === config.id ? target.stepId : undefined} change={setDraft} generated={generated} generate={names => setGenerated(old => new Set([...old, ...names.map(name => name.toLowerCase())]))} save={data => save(data).catch(showError)}
-            importScene={importScene} applyScene={applyScene} sceneNote={sceneNote} onLine={onLine && (() => requestLeave(() => onLine(config.id)))} usedBy={usedBy} onVariables={onVariables} initialExternal={external}
+            initialStep={initialTab === 'sequence' && target?.vsimId === config.id ? target.stepId : undefined} change={edits.edit} generated={generated} generate={names => setGenerated(old => new Set([...old, ...names.map(name => name.toLowerCase())]))} save={() => save().catch(showError)} saveCamera={data => void saveCamera(data).catch(showError)}
+            importScene={importScene} applyScene={applyScene} sceneNote={sceneNote} onLine={onLine && (() => requestLeave(onLine))} usedBy={usedBy} onVariables={onVariables} initialExternal={external}
             lineDirty={lineDirty} leaveLine={next => { if (lineDirty.current) requestLeave(next); else next() }}
             build={() => requestLeave(() => { setError(''); setBuilding(true) })} remove={() => setRemoving(true)} initialTab={initialTab} onSources={onSources} />
             : <p role="status" className={styles.blank}>{error ? '读取工站失败，请在左侧项目树中重新选择。' : '正在读取工站…'}</p>}
       </div>}
     {merging && items && config && <MergeStation api={vsimApi} station={config} items={items} close={() => setMerging(false)}
       merged={async name => {
-        const value = await vsimApi.get(config.id)
-        setConfig(value); setDraft(value)
+        load(await vsimApi.get(config.id))
         setMerging(false); setSceneNote(''); setMergeNote(`已并入「${name}」。`)
         onCreated?.()
         await refresh().catch(showError)
@@ -316,11 +339,16 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
         void refresh().then(() => open(first)).catch(showError)
       }} />}
     {creating && createOpen && <CreateDialog key={creating} initialSource={creating}
-      sequences={sequences} busy={busy} error={error} close={() => { setCreating(null); setError('') }} create={create} />}
+      sequences={sequences} busy={busy} error={error} close={() => {
+        setCreating(null); setError('')
+        // The dialog came from the line, so there is no station behind it to go back to.
+        if (!id && onLine) onLine()
+        else if (!id && items?.[0]) open(items[0].id)
+      }} create={create} />}
     {prompt}
     {removing && config && <Dialog open title={'删除“' + config.name + '”？'} confirmLabel="删除" onOpenChange={v => { if (!v && !busy) setRemoving(false) }}
       {...(!busy ? { onConfirm: () => void remove() } : {})}>
-      <p>设备配置和最近的报告会移到数据目录的回收文件夹。步序、3D 场景和已导出的 Excel 报告会保留。</p>
+      <p>设备配置和最近的报告会移到数据目录的回收文件夹。逻辑、3D 场景和已导出的 Excel 报告会保留。</p>
       {error && <p role="alert" className={plc.error}>{error}</p>}
     </Dialog>}
   </section>
@@ -344,19 +372,22 @@ function CreateDialog({ sequences, busy, error, close, create, initialSource }: 
           ...sequences.map(s => ({ value: s.id, label: s.name }))]} /></label>
       {source === 'blank' && <label className={cam.field}><span>工站名称</span>
         <TextField label="工站名称" value={name} maxLength={64} disabled={busy} onChange={setName} /></label>}
-      <p className={cam.hint}>{source === 'blank' ? '创建后依次添加设备、选择 3D 场景，再由内部步序或外部程序运行。设备信号自动生成。' : source==='rigid-demo'?'夹爪提升工件后松开，工件在重力下落回承台。光电确认落料后，模组下降。':
-        source==='weigh-demo'?'新建 3D 场景、步序与设备。滑台把 2.5 kg 样箱送至秤台，重量和相机定位合格后退回，可注入相机漏检故障。':
-        source==='spatial-demo'?'新建配套步序和三维滑台。光电触发返回，同时读取激光距离和编码器。':
-        examples.find(example => example.key === source)?.hint ?? '关联已有步序并建立空配置。'}</p>
+      <p className={cam.hint}>{source === 'blank' ? '创建后依次添加设备、选择 3D 场景，再由内部逻辑或外部程序运行。设备信号自动生成。' : source==='rigid-demo'?'夹爪提升工件后松开，工件在重力下落回承台。光电确认落料后，模组下降。':
+        source==='weigh-demo'?'新建 3D 场景、逻辑与设备。滑台把 2.5 kg 样箱送至秤台，重量和相机定位合格后退回，可注入相机漏检故障。':
+        source==='spatial-demo'?'新建配份逻辑和三维滑台。光电触发返回，同时读取激光距离和编码器。':
+        examples.find(example => example.key === source)?.hint ?? '关联已有逻辑并建立空配置。'}</p>
       {busy && <p role="status" className={plc.muted}>正在创建…</p>}
       {error && <p role="alert" className={plc.error}>{error}</p>}
     </div>
   </Dialog>
 }
 
-function VSimDetail({ actions, replace, config, draft, generated, generate, sequences, workspaceId, busy, dirty, licence, prompting, sequenceDoc, others, copySequence, initialStep, change, save: saveConfig, importScene, applyScene, sceneNote, build, onLine, usedBy, onVariables, initialExternal, lineDirty, leaveLine, remove, initialTab, onSources }: {
+function VSimDetail({ edits, savable, saveCamera, actions, replace, config, draft, generated, generate, sequences, workspaceId, busy, dirty, licence, prompting, sequenceDoc, others, copySequence, initialStep, change, save, importScene, applyScene, sceneNote, build, onLine, usedBy, onVariables, initialExternal, lineDirty, leaveLine, remove, initialTab, onSources }: {
   actions: HTMLElement | null; replace(config: StoredVSim): void; config: StoredVSim; draft: VSim; generated: ReadonlySet<string>; generate(names: string[]): void; sequences: SequenceSummary[]; workspaceId: string
-  busy: boolean; dirty: boolean; licence: string; change(config: VSim): void; save(config: VSim): Promise<void>
+  busy: boolean; dirty: boolean; licence: string; change(config: VSim): void; save(): Promise<void>; saveCamera(config: VSim): void
+  edits: ReturnType<typeof useStationEdits>
+  /** The open edits are complete enough to be written. */
+  savable: { current: boolean }
   importScene(path: string): Promise<void>; applyScene(designId: string): Promise<void>; sceneNote: string
   usedBy(designId: string): string; onVariables: (() => void) | undefined; initialExternal: boolean
   /** Device bindings are saved on their own, so leaving them open is confirmed. */
@@ -395,6 +426,7 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
   const saveQueue = useRef(Promise.resolve())
   const sequenceRequest = useRef<AbortController | null>(null)
   const run = useVSimRun()
+  useStationValues(run.sequence?.id ?? draft.sequenceId, run.status?.scans ? run.status.values : undefined, run.playing)
   // The sequence was read after this save of the station. Until then an edit could drop the signals it added.
   const revision = config.updatedAt
   const [synced, setSynced] = useState('')
@@ -410,7 +442,7 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
       if (request.signal.aborted) return
       setSynced(revision)
       setLoaded(null)
-      setSequenceError(missingSequence(reason) ? '关联步序已删除。' : '关联步序不可用。' + errorText(reason))
+      setSequenceError(missingSequence(reason) ? '关联逻辑已删除。' : '关联逻辑不可用。' + errorText(reason))
     })
   }, [draft.sequenceId, revision])
   // A save can add signals to the sequence.
@@ -470,7 +502,7 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
     showStep(step)
   }, [opened])
   const showStep = (stepId: string) => {
-    if (!opened?.steps.some(step => step.id === stepId)) { setError('此步已从步序中删除。'); return false }
+    if (!opened?.steps.some(step => step.id === stepId)) { setError('此步已从逻辑中删除。'); return false }
     doc.setSelected(stepId); setFocusStep(stepId); setError('')
     return true
   }
@@ -482,11 +514,6 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
     next()
   })
   const openStep = (stepId: string) => goTo(() => { if (showStep(stepId)) { setExternal(false); setTab('sequence') } })
-  const save = async (data: VSim) => {
-    try { await doc.saveChanges() }
-    catch (reason) { setError(errorText(reason)); return }
-    await saveConfig(data)
-  }
   const sequenceSaved = doc.save === 'saved'
   const ready = !dirty && sequenceSaved && !!checked && !checked.errors
   const chosenFault = config.faults.find(f => f.id === settings.faultId)
@@ -530,16 +557,42 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
     stepId: tab === 'sequence' ? doc.selected || undefined : run.status?.step, reportStale: report ? stale : undefined })
   const runRevision = run.sequence && { sequenceId: run.sequence.id, sequenceUpdatedAt: run.sequence.updated_at }
   const staleRun = sequenceChanged(runRevision ?? report ?? lastRunRevisions.get(config.id))
-  const canSave = !locked && !busy && !inRun && !lineHere && dirty && !!checked && !checked.errors
-  const saveStation = () => { run.reset(); setSettings(initialSettings); void save(draft) }
+  const canEdit = !locked && !busy && !inRun && !lineHere
+  const canSave = canEdit && dirty && !!checked && !checked.errors
+  useLayoutEffect(() => { savable.current = canSave && !agentChanged; return () => { savable.current = false } })
+  // Edits save themselves. On the other stages the new version is needed at once.
+  const holding = agentChanged || edits.state !== 'dirty' || !canSave || prompting
+  useEffect(() => {
+    if (holding) return
+    const timer = window.setTimeout(() => void save(), tab === 'config' ? 800 : 0)
+    return () => window.clearTimeout(timer)
+  }, [draft, holding, tab])
+  // The backend keeps the version of a station whose behaviour did not change, such as after moving the camera.
+  const savedRevision = useRef(revision)
+  useEffect(() => {
+    if (savedRevision.current === revision) return
+    savedRevision.current = revision
+    run.reset()
+    setSettings(value => value.faultId && !config.faults.some(fault => fault.id === value.faultId) ? { ...value, faultId: '' } : value)
+  }, [revision])
+  const loadLatest = () => {
+    void vsimApi.get(config.id).then(value => { run.reset(); replace(value) }, reason => setError(errorText(reason)))
+  }
+  // Keeps the edits on top of the version another program wrote.
+  const keepMine = () => {
+    void vsimApi.get(config.id).then(value => { setNewer(null); edits.rebase(value) }, reason => setError(errorText(reason)))
+  }
   const panelReady = !busy && ready
   const act = (msg: Parameters<RunControlsProps['action']>[0], restart = false) => {
     if (seq) run.act(msg, config, seq, context, data => commitReport(data, 'run', seq), restart)
   }
   const isRunTab = tab === 'run' && !external
-  // Data from the project and the timing table are views of the run and result steps.
-  const stage = tab === 'source' ? 'run' : tab === 'timing' ? 'report' : tab
-  const portsOnly = !!seq && seq.steps.length > 0 && !seq.transitions.length
+  // Data from the project, the report and the timing table are views of the run step.
+  const stage = tab === 'config' || tab === 'sequence' ? tab : 'run'
+  const results = tab === 'report' || tab === 'timing'
+  const unsaved = checked?.errors ? '改正「搭建」中的错误后' : '修改保存后'
+  const blockedSave = dirty && (!!checked?.errors || edits.state === 'failed' || edits.state === 'conflict')
+  const portsOnly = !!seq && seq.steps.length > 0 && !seq.transitions.length && !rulesOf(seq).length
   const outcomes = report ? [...(report.baseline ? [report.baseline] : []), ...report.scenarios] : []
   const failed = outcomes.filter(row => !row.passed).length
   // Signals of devices that are not saved yet are missing from the sequence.
@@ -548,11 +601,10 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
   const sequenceErrors = useMemo(() => opened ? checkSequence(opened).issues.filter(issue => issue.level === 'error').length : 0, [opened])
   const captions = {
     sequence: doc.save === 'failed' ? '保存失败' : drivenOutside ? '当前未使用' : !draft.sequenceId ? '未选择' : portsOnly ? '未编写（可选）'
-      : sequenceErrors ? sequenceErrors + ' 个错误' : opened ? opened.steps.length + ' 步' : '—',
-    config: checked?.errors ? checked.errors + ' 个错误' : dirty ? '未保存' : !config.devices.length ? '未添加设备' : config.devices.length + ' 台设备',
-    '3d': config.scene.file ? '已选择' : '未选择',
-    run: inRun || lineHere ? '运行中' : run.status?.scans ? '已运行' : portsOnly ? '由外部程序控制' : '待运行',
-    report: !outcomes.length ? '暂无结果' : stale ? '需重新运行' : failed ? failed + ' 项未通过' : '通过',
+      : sequenceErrors ? sequenceErrors + ' 个错误' : opened ? programSize(opened) : '—',
+    config: checked?.errors ? checked.errors + ' 个错误' : (config.devices.length ? config.devices.length + ' 台设备' : '未添加设备') + (config.scene.file ? '' : ' · 缺 3D 场景'),
+    run: inRun || lineHere ? '运行中' : outcomes.length ? stale ? '需重新运行' : failed ? failed + ' 项未通过' : '通过'
+      : run.status?.scans ? '已运行' : portsOnly ? '由外部程序控制' : '待运行',
   }
   const trackless = config.scene.file ? beltsWithoutTrack(config.devices, d => config.scene.bindings.filter(b => b.role === 'path' && keyOf(b.device) === keyOf(d.id)).length > 1) : []
   const openRunStep = !run.sequence || run.sequence.id === draft.sequenceId ? openStep : undefined
@@ -561,99 +613,107 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
     action: msg => act(msg, staleRun && !run.playing && (msg.type === 'run' || msg.type === 'step' || msg.type === 'scan')),
     reset: run.reset, ready: panelReady, busy: !!run.batch,
   } : null
-  const canEditScene = !locked && !busy && !inRun && !lineHere
-  const scene = (view: 'scene' | 'run') => <Suspense fallback={<p className={styles.blank} role="status">正在加载 3D 场景…</p>}>
-    <VSim3D view={view} wave={run.io} manual={run.manual} config={config} draft={draft} controls={controls} replay={run.replay} placements={run.placements} allowEdit={canEditScene}
-      allowImport={canEditScene && !dirty} change={change} openRun={() => setTab('run')} openStep={openRunStep} build={build} usedBy={usedBy}
+  const canEditScene = canEdit
+  const scene = (view: 'scene' | 'run', picked: Selection | null = null, onPick?: (selection: Selection | null) => void) => <Suspense fallback={<p className={styles.blank} role="status">正在加载 3D 场景…</p>}>
+    <VSim3D view={view} {...(onPick ? { picked, onPick } : {})} wave={run.io} manual={run.manual} config={config} draft={draft} controls={controls} replay={run.replay} placements={run.placements} allowEdit={canEditScene}
+      allowImport={canEditScene && !dirty} openRun={() => setTab('run')} openStep={openRunStep} build={build} usedBy={usedBy}
       useDesign={async id => { await applyScene(id); run.reset() }}
       importScene={async path => { await importScene(path); run.reset() }}
       saveCamera={camera => {
         const data = { ...draft, scene: { ...draft.scene, camera } }
         if (dirty) change(data)
-        else void save(data)
+        else saveCamera(data)
       }} />
   </Suspense>
   return <>
     {actions && createPortal(<>
-        <KitButton className={plc.button} disabled={!canSave} onClick={saveStation}><IconSaveOutlineRegular size={14} />保存配置</KitButton>
+        <KitButton className={plc.iconAction} aria-label="撤销配置修改" title="撤销配置修改" disabled={!canEdit || !edits.canUndo} onClick={edits.undo}><CanvasIcon name="undo" /></KitButton>
+        <KitButton className={plc.iconAction} aria-label="重做配置修改" title="重做配置修改" disabled={!canEdit || !edits.canRedo} onClick={edits.redo}><CanvasIcon name="redo" /></KitButton>
         <KitButton className={plc.iconAction} disabled={locked || busy || inRun || lineHere} aria-label="删除当前工站" onClick={remove}><IconTrashOutlineRegular size={15} /></KitButton>
     </>, actions)}
     {(error || run.error || sequenceError) && <p className={plc.error + ' ' + styles.notice} role="alert">{error || run.error || sequenceError}</p>}
-    {agentChanged && dirty && <div className={styles.stale}>
-      <span role="status"><IconWarningTriangleOutlineRegular size={16} />Agent 已更新此工站，现在保存会覆盖它的修改</span>
-      <KitButton className={plc.button} disabled={!idle} onClick={() => { run.reset(); replace(newer!) }}>放弃我的修改并载入</KitButton>
+    {(agentChanged && dirty || edits.state === 'conflict') && <div className={styles.stale}>
+      <span role="status"><IconWarningTriangleOutlineRegular size={16} />Agent 或其他程序已更新此工站，你的修改暂未保存</span>
+      <KitButton className={plc.button} disabled={!idle} onClick={loadLatest}>载入最新版本</KitButton>
+      <KitButton className={plc.button} disabled={!idle} onClick={keepMine}>用我的修改覆盖</KitButton>
     </div>}
-    {sceneNote && tab === '3d' && <p className={plc.notice + ' ' + styles.notice} role="status">{sceneNote}</p>}
-    {(isRunTab || tab === 'report') && (dirty || doc.save === 'failed') && <p className={plc.muted + ' ' + styles.notice}>{dirty ? '保存当前修改后可运行仿真。' : '步序尚未保存，保存成功后可运行仿真。'}</p>}
+    {edits.state === 'failed' && <div className={styles.stale}>
+      <span role="status"><IconWarningTriangleOutlineRegular size={16} />配置没有保存成功，修改仍保留在页面上</span>
+      <KitButton className={plc.button} disabled={!canSave} onClick={() => void save()}>重试</KitButton>
+    </div>}
+    {sceneNote && tab === 'config' && <p className={plc.notice + ' ' + styles.notice} role="status">{sceneNote}</p>}
+    {(isRunTab || results) && (blockedSave || doc.save === 'failed') && <p className={plc.muted + ' ' + styles.notice}>{blockedSave ? unsaved + '可运行仿真。' : '逻辑尚未保存，保存成功后可运行仿真。'}</p>}
     {isRunTab && staleRun && <div className={styles.stale}>
-      <span role="status"><IconWarningTriangleOutlineRegular size={16} />关联步序已修改，当前结果基于旧版本</span>
+      <span role="status"><IconWarningTriangleOutlineRegular size={16} />关联逻辑已修改，当前结果基于旧版本</span>
       <KitButton className={plc.button} disabled={!panelReady || inRun || !canRunWithLimits(config, settings)}
         onClick={() => act({ type: 'run', speed: settings.speed }, true)}>重新运行</KitButton>
     </div>}
     <div className={styles.tabs}><Tabs label="工站步骤" selectedKey={stage} onSelectionChange={key => goTo(() => { setTab(key as VSimTab); setExternal(key === 'run' && (lineHere || (lastExternal.current ?? portsOnly))) })} items={[
-      { key: 'config', label: <StageLabel number={1} title="设备" caption={captions.config} alert={!!checked?.errors} />, content: <VSimConfig config={draft} sequence={seq} sequences={sequences} workspaceId={workspaceId}
-        checked={checked} change={change} generate={generate} disabled={busy || locked || frozen} place={place} setPlace={setPlace} /> },
-      { key: 'sequence', label: <StageLabel number={2} title="步序" caption={captions.sequence} alert={doc.save === 'failed' || !!sequenceErrors && !drivenOutside} />, content: tab === 'sequence' && (
-        !opened ? <p className={styles.blank} role={sequenceError ? undefined : 'status'}>{!draft.sequenceId ? '请先在「设备」中选择关联步序。' : sequenceError ? '请在「设备」中重新选择关联步序。' : '正在读取步序…'}</p>
+      { key: 'config', label: <StageLabel number={1} title="搭建" caption={captions.config} alert={!!checked?.errors} />, content: <VSimConfig config={draft} sequence={seq} sequences={sequences} workspaceId={workspaceId}
+        checked={checked} change={change} generate={generate} disabled={busy || locked || frozen} place={place} setPlace={setPlace} sceneInfo={config.sceneInfo}
+        scene={(selection, pick) => tab === 'config' && scene('scene', selection, pick)} /> },
+      { key: 'sequence', label: <StageLabel number={2} title="逻辑" caption={captions.sequence} alert={doc.save === 'failed' || !!sequenceErrors && !drivenOutside} />, content: tab === 'sequence' && (
+        !opened ? <p className={styles.blank} role={sequenceError ? undefined : 'status'}>{!draft.sequenceId ? '请先在「搭建」的工站设置中选择关联逻辑。' : sequenceError ? '请在「搭建」的工站设置中重新选择关联逻辑。' : '正在读取逻辑…'}</p>
           : <SequenceEditor doc={doc} seq={opened} workspaceId={workspaceId} licence={licence} focusStep={focusStep}
-            locked={locked || busy || frozen || synced !== revision} activeStep={inRun ? run.status?.step ?? '' : ''}
+            locked={locked || busy || frozen || synced !== revision} activeStep={inRun ? run.status?.step ?? '' : ''} live={inRun ? run.status?.values : undefined}
             activeFault={run.status?.stop === 'fault' || run.status?.stop === 'deadlock'}
             notice={<>
-              {frozen && <p className={styles.sequenceNotice} role="status">{lineHere ? '外部程序正在控制工站，停止后可修改步序。' : '仿真正在运行，暂停后可修改步序。'}</p>}
-              {!frozen && drivenOutside && <p className={styles.sequenceNotice}>工站由外部程序控制，当前未使用步序。步序中的变量仍用作设备信号。</p>}
-              {unsavedSignals > 0 && <div className={styles.sequenceNotice}><span>设备新增了 {unsavedSignals} 个信号，保存配置后可在步序中使用。</span>
-                <KitButton className={plc.button} disabled={!canSave} onClick={saveStation}>保存配置</KitButton></div>}
-              {others.length > 0 && <div className={styles.sequenceNotice}><span>另有 {others.length} 个工站在用这份步序（{others.join('、')}），修改会同时影响它们。</span>
-                {!locked && <KitButton className={plc.button} disabled={dirty || busy || frozen || !sequenceSaved} title={dirty ? '请先保存配置' : undefined}
+              {frozen && <p className={styles.sequenceNotice} role="status">{lineHere ? '外部程序正在控制工站，停止后可修改逻辑。' : '仿真正在运行，暂停后可修改逻辑。'}</p>}
+              {!frozen && drivenOutside && <p className={styles.sequenceNotice}>工站由外部程序控制，当前未使用逻辑。逻辑中的变量仍用作设备信号。</p>}
+              {unsavedSignals > 0 && <div className={styles.sequenceNotice}><span>设备新增了 {unsavedSignals} 个信号，{checked?.errors ? '请先改正「搭建」中的错误。' : '自动保存后可在逻辑中使用。'}</span></div>}
+              {others.length > 0 && <div className={styles.sequenceNotice}><span>另有 {others.length} 个工站在用这份逻辑（{others.join('、')}），修改会同时影响它们。</span>
+                {!locked && <KitButton className={plc.button} disabled={dirty || busy || frozen || !sequenceSaved} title={dirty ? '配置尚未保存' : undefined}
                   onClick={() => { if (doc.finishInline()) void doc.saveChanges().then(copySequence).then(run.reset, reason => setError(errorText(reason))) }}>复制一份单独使用</KitButton>}</div>}
             </>} />) },
-      { key: '3d', label: <StageLabel number={3} title="3D 场景" caption={captions['3d']} />, content: tab === '3d' && scene('scene') },
-      { key: 'run', label: <StageLabel number={4} title="运行" caption={captions.run} />, content: stage === 'run' && <div className={styles.stack + (isRunTab && controls ? ' ' + styles.runTab : '')}>
+      { key: 'run', label: <StageLabel number={3} title="运行" caption={captions.run} alert={!!failed && !stale} />, content: stage === 'run' && <div className={styles.stack + (isRunTab && controls ? ' ' + styles.runTab : '')}>
         <div className={styles.driver}>
           <span id="vsim-driver">控制来源</span>
           <div className={plc.segmented} role="group" aria-labelledby="vsim-driver">
-            <button type="button" aria-pressed={tab === 'run' && !external} onClick={() => leaveLine(() => { setExternal(false); setTab('run') })}>内部步序</button>
+            <button type="button" aria-pressed={(tab === 'run' || results) && !external} onClick={() => leaveLine(() => { setExternal(false); setTab('run') })}>内部逻辑</button>
             <button type="button" aria-pressed={tab === 'run' && external} onClick={() => { setExternal(true); setTab('run') }}>外部程序</button>
             <button type="button" aria-pressed={tab === 'source'} onClick={() => leaveLine(() => { setExternal(false); setTab('source') })}>项目数据</button>
           </div>
-          <small>{tab === 'source' ? '按已连接的数据源或录制片段显示设备位置，不运行步序。'
-            : external ? 'PLC、LinkScope 或 Python 通过项目变量控制设备，步序不逐步执行。' : '由关联步序逐步控制设备，不需要其他软件。'}</small>
+          <small>{tab === 'source' ? '按已连接的数据源或录制片段显示设备位置，不运行逻辑。'
+            : external ? 'PLC、LinkScope 或 Python 通过项目变量控制设备，软件里的逻辑不执行。' : '由关联逻辑控制设备，不需要其他软件。'}</small>
+          {tab !== 'source' && !external && <div className={plc.segmented + ' ' + styles.runViews} role="group" aria-label="运行内容">
+            <button type="button" aria-pressed={tab === 'run'} onClick={() => setTab('run')}>仿真</button>
+            <button type="button" aria-pressed={tab === 'report'} onClick={() => setTab('report')}>检查报告
+              {failed > 0 && !stale && <b className={styles.count} aria-label={failed + ' 项未通过'}>{failed}</b>}</button>
+            <button type="button" aria-pressed={tab === 'timing'} onClick={() => setTab('timing')}>每步耗时</button>
+          </div>}
         </div>
         {tab === 'source' ? dirty || inRun
-          ? <p className={styles.blank}>{dirty ? '请保存配置后再使用项目数据驱动 3D。' : '请先暂停离线仿真，或等批量运行结束。'}</p>
+          ? <p className={styles.blank}>{dirty ? unsaved + '可使用项目数据驱动 3D。' : '请先暂停离线仿真，或等批量运行结束。'}</p>
           : <Suspense fallback={<p className={styles.blank} role="status">正在读取项目数据源…</p>}>
-            <SourceScene key={config.id} config={config} workspaceId={workspaceId} locked={locked || busy} onSources={onSources} openScene={() => setTab('3d')} />
+            <SourceScene key={config.id} config={config} workspaceId={workspaceId} locked={locked || busy} onSources={onSources} openScene={() => setTab('config')} />
           </Suspense>
           : external ? dirty || inRun
-            ? <p className={styles.blank}>{dirty ? '请先保存配置，再由外部程序控制。' : '请先暂停内部步序，再切换到外部程序。'}</p>
+            ? <p className={styles.blank}>{dirty ? unsaved + '可由外部程序控制。' : '请先暂停内部逻辑，再切换到外部程序。'}</p>
             : <Suspense fallback={<p className={styles.blank} role="status">正在读取外部运行配置…</p>}>
               <LineStudio workspaceId={workspaceId} preferredId={config.id} refresh={0} station={config} openVariables={() => onVariables?.()}
-                openScene={() => leaveLine(() => { setExternal(false); setTab('3d') })} openLine={onLine} onDirty={trackLine} />
+                openScene={() => leaveLine(() => { setExternal(false); setTab('config') })} openLine={onLine} onDirty={trackLine} />
             </Suspense>
-          : !controls ? <p className={styles.blank}>选择可用的步序后即可运行。</p>
-          : <>
-            {portsOnly && <p className={plc.muted} role="status">步序「{seq.name}」没有转移条件，运行后会停在初始步。<button type="button" className={styles.link} onClick={() => goTo(() => setTab('sequence'))}>编写步序</button>，或改用外部程序控制。</p>}
-            {!config.scene.file && <p className={plc.muted}>还没有 3D 场景，以下为二维显示。<button type="button" className={styles.link} onClick={() => setTab('3d')}>选择 3D 场景</button></p>}
-            {trackless.length > 0 && <p className={plc.muted} role="status">3D 场景中输送带「{trackless.join('、')}」没有对应的输送机模型，看不到带上的工件。<button type="button" className={styles.link} onClick={() => setTab('3d')}>检查 3D 场景</button></p>}
-            {config.scene.file ? scene('run') : <VSimRun {...controls} wave={run.io} manual={run.manual} openStep={openRunStep} />}
-          </>}
-      </div> },
-      { key: 'report', label: <StageLabel number={5} title="结果" caption={captions.report} alert={!!failed} />, content: stage === 'report' && <div className={styles.stack}>
-        <div className={plc.segmented + ' ' + styles.resultViews} role="group" aria-label="结果内容">
-          <button type="button" aria-pressed={tab === 'report'} onClick={() => setTab('report')}>检查报告</button>
-          <button type="button" aria-pressed={tab === 'timing'} onClick={() => setTab('timing')}>每步耗时</button>
-        </div>
-        {tab === 'timing' ? <VSimTiming report={report}
+          : results ? (tab === 'timing' ? <VSimTiming report={report}
           openStep={report?.sequenceId === draft.sequenceId ? openStep : undefined} />
           : <VSimReport report={report} ready={panelReady && !inRun && !!seq}
-            active={run.batch} cancel={run.cancelBatch} exporting={exporting} exportedPath={exported} saveState={stale ? '配置或步序已更新，请重新运行生成报告。' : saved}
+            active={run.batch} cancel={run.cancelBatch} exporting={exporting} exportedPath={exported} saveState={stale ? '配置或逻辑已更新，请重新运行生成报告。' : saved}
             runBatch={() => { if (seq && panelReady) run.scanBatch(config, seq, { cycles: settings.cycles, maxMs: settings.maxMs },
               data => commitReport(data, 'batch', seq)) }}
-            canExport={!locked && !dirty && !stale && !run.playing} exportFile={() => void exportFile()} />}
+            canExport={!locked && !dirty && !stale && !run.playing} exportFile={() => void exportFile()} />)
+          : !controls ? <p className={styles.blank}>选择可用的逻辑后即可运行。</p>
+          : <>
+            {portsOnly && <p className={plc.muted} role="status">逻辑「{seq.name}」没有转移条件，运行后会停在初始步。<button type="button" className={styles.link} onClick={() => goTo(() => setTab('sequence'))}>编写逻辑</button>，或改用外部程序控制。</p>}
+            {!config.scene.file && <p className={plc.muted}>还没有 3D 场景，以下为二维显示。<button type="button" className={styles.link} onClick={() => setTab('config')}>选择 3D 场景</button></p>}
+            {trackless.length > 0 && <p className={plc.muted} role="status">3D 场景中输送带「{trackless.join('、')}」没有对应的输送机模型，看不到带上的工件。<button type="button" className={styles.link} onClick={() => setTab('config')}>检查 3D 场景</button></p>}
+            {config.scene.file ? scene('run') : <VSimRun {...controls} wave={run.io} manual={run.manual} openStep={openRunStep} />}
+          </>}
       </div> },
     ]} /></div>
   </>
 }
+
+/** Links written before the stages were merged still name the scene. */
+const stageTab = (tab: VSimTab = 'config'): VSimTab => tab === '3d' ? 'config' : tab
 
 function StageLabel({ number, title, caption, alert = false }: { number: number; title: string; caption: ReactNode; alert?: boolean }) {
   return <span className={styles.stage}><i aria-hidden="true">{number}</i><span><strong>{title}</strong> <small data-alert={alert || undefined}>{caption}</small></span></span>

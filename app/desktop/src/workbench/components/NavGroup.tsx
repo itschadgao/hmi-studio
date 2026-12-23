@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { IconChevronRightOutlineRegular } from '../../ui-primitives.ts'
 
-export type NavGroupId = 'hmi' | 'plc' | 'motion' | 'files' | 'team'
+export type NavGroupId = 'files' | 'team'
 type Choices = Partial<Record<NavGroupId, boolean>>
 
 const key = (kind: string) => 'hmi-studio:nav-groups:' + kind
 const owner: Record<string, NavGroupId> = {
-  simulation: 'motion', folders: 'files', analysis: 'files', git: 'files', health: 'files', snapshots: 'files', plc: 'files',
+  folders: 'files', analysis: 'files', git: 'files', health: 'files', snapshots: 'files', plc: 'files',
   prompts: 'team', rules: 'team', collaboration: 'team', handoffs: 'team',
 }
 
@@ -39,7 +39,7 @@ export function useNavGroups(kind: string, page: string | null, relevant: Record
 }
 
 export function NavGroup({ id, label, groups, children }: {
-  id: Exclude<NavGroupId, 'hmi' | 'plc'>; label: string; groups: ReturnType<typeof useNavGroups>; children: ReactNode
+  id: NavGroupId; label: string; groups: ReturnType<typeof useNavGroups>; children: ReactNode
 }) {
   const open = groups.isOpen(id)
   return <>

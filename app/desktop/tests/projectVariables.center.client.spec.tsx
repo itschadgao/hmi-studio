@@ -40,7 +40,7 @@ const plc: Target = {
 }
 const sequence: Target = {
   id: 'seq-out', stamp: 'seq-stamp1', kind: 'seq', owner: 'seq1', ref: 'response',
-  name: '工步反馈', nativeType: 'Real', address: '', direction: 'output', scope: '步序工程', detail: '',
+  name: '工步反馈', nativeType: 'Real', address: '', direction: 'output', scope: '逻辑工程', detail: '',
   type: 'real', disabled: false,
 }
 const disposers: Array<() => void> = []
@@ -203,7 +203,10 @@ describe('project variable center interactions', () => {
     field(editor().getByRole('spinbutton', { name: '下限' }), '10')
     field(editor().getByRole('spinbutton', { name: '上限' }), '30')
     await save()
-    expect(row(/监控压力/).textContent).toContain('内部仿真')
+    expect(row(/监控压力/).textContent).toContain('测试波形')
+    expect(inspector().getByText(/不是工站的运行值/)).toBeTruthy()
+    expect(inspector().queryByText('有效')).toBeNull()
+    expect(screen.getByText(/有效 0 \/ 1 · 测试波形 1/)).toBeTruthy()
     expect(input.store.snapshot().links[0]?.value).toBe(10)
     await act(async () => { await vi.advanceTimersByTimeAsync(200) })
     expect(input.store.snapshot().links[0]?.value).toBe(30)
@@ -287,12 +290,12 @@ describe('project variable center interactions', () => {
     expect(within(row(/已到位/)).getByText('关')).toBeTruthy()
     expect(within(row(/已到位/)).getByText('机构反馈')).toBeTruthy()
     expect(within(row(/已到位/)).getByText('仿真强制')).toBeTruthy()
-    expect(inspector().getByText(/此点在产线仿真中已强制/)).toBeTruthy()
+    expect(inspector().getByText(/此点在仿真中已强制/)).toBeTruthy()
 
     await act(async () => { input.store.actions.acceptLine(values, true) })
     expect(within(row(/已到位/)).getByText('关')).toBeTruthy()
     expect(within(row(/已到位/)).queryByText('仿真强制')).toBeNull()
-    expect(inspector().queryByText(/此点在产线仿真中已强制/)).toBeNull()
+    expect(inspector().queryByText(/此点在仿真中已强制/)).toBeNull()
   })
 
   it('filters a fixed directory, keeps a typed runtime value through an external write, and revokes sharing before replay', async () => {
@@ -375,7 +378,17 @@ describe('project variable center interactions', () => {
     await press(editor().getByRole('checkbox', { name: /工步反馈/ }))
     await press(editor().getByRole('button', { name: '确认带入' }))
     expect(input.store.snapshot().variables[2]).toMatchObject({ name: '工步反馈', source: 'sequence', targets: [reference(sequence)] })
-    expect(inspector().getByText('等待步序运行')).toBeTruthy()
+    expect(inspector().getByText('等待逻辑运行')).toBeTruthy()
+
+    await press(inspector().getByRole('button', { name: '编辑变量与绑定' }))
+    field(editor().getByRole('combobox', { name: '数值来源' }), 'station')
+    await save()
+    expect(inspector().getByText('等待工站运行')).toBeTruthy()
+    act(() => { input.store.actions.publish(sequence.owner, { [sequence.ref]: sequence.type === 'bool' ? true : 7 }, 'station') })
+    await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+    expect(inspector().getByText('有效')).toBeTruthy()
+    act(() => { input.store.actions.endStation() })
+    expect(inspector().getByText('上次运行值')).toBeTruthy()
   })
 
   it('captures the current window, confirms switching away from live LinkScope, and retains it after removal', async () => {

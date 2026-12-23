@@ -150,7 +150,7 @@ def _simulation(selection, frame, step, watch, detail):
         frame = None
     steps = {s["id"] for s in (seq or {}).get("steps", [])}
     if step and step not in steps:
-        raise HTTPException(422, "请使用已关联步序中的步 id")
+        raise HTTPException(422, "请使用已关联逻辑中的步 id")
     if not step and frame and frame.stepId in steps:
         step = frame.stepId
     review = commissioning_review.review(config, seq, report, step)
@@ -211,12 +211,12 @@ def _findings(data):
         subject = s.get("name", "仿真") + " · " + s["id"]
         state = s["state"]
         if state in ("unavailable", "relinked"):
-            add(subject, "关联步序已更换" if state == "relinked" else "仿真不存在或无法核对",
-                "在画面工坊核对所选仿真与步序，再生成摘要。", "error")
+            add(subject, "关联逻辑已更换" if state == "relinked" else "仿真不存在或无法核对",
+                "在画面工坊核对所选仿真与逻辑，再生成摘要。", "error")
             continue
         if state != "current" or not s["cases"]:
             label = {"stale": "报告过期", "unknown": "报告版本未知", "missing": "未保存报告", "current": "没有测试用例"}
-            add(subject, " · ".join([label[state], *s["reasons"]]), "用当前配置与步序重新运行基准和故障测试，保存新报告。")
+            add(subject, " · ".join([label[state], *s["reasons"]]), "用当前配置与逻辑重新运行基准和故障测试，保存新报告。")
         if s["failed"]:
             add(subject, ("当前" if state == "current" else "历史") + f'报告有 {s["failed"]} 项失败',
                 "按失败用例复现，检查等待条件、输入反馈与超时设置。", "error" if state == "current" else "warning")
@@ -224,8 +224,8 @@ def _findings(data):
             add(subject, f'报告未覆盖 {s["missedSteps"]} 步、{s["missedTransitions"]} 条转移', "核对未覆盖编号，补充场景后再检查覆盖率。")
         design = s["assembly"] or {}
         if design and design["state"] != "saved":
-            add(subject, "装配来源未确认、源文件缺失或保存修订已变化", "在工站的「3D 场景」核对场景是否已使用，重新保存仿真并更新摘要。")
-        for label, check in [("装配", design.get("check")), ("仿真", s["check"]), ("步序", s.get("sequenceCheck"))]:
+            add(subject, "3D 场景来源未确认、源文件缺失或保存修订已变化", "在工站的「搭建」核对 3D 场景是否已使用，重新保存仿真并更新摘要。")
+        for label, check in [("3D 场景", design.get("check")), ("仿真", s["check"]), ("逻辑", s.get("sequenceCheck"))]:
             if check and check["issues"]:
                 item = check["issues"][0]
                 add(subject, f'{label}校验有 {check["errors"]} 个错误、{check["warnings"]} 个提醒。' + item.get("text", ""),

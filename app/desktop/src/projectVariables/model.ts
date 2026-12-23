@@ -1,8 +1,8 @@
 import type { Frame, Profile, Reading, Signal, SourceInfo } from '../linkscope/source.ts'
 
-export const sourceNames = { manual:'手动赋值', simulation:'内部仿真', linkscope:'LinkScope', replay:'历史回放', sequence:'步序输出' }
+export const sourceNames = { manual:'手动赋值', simulation:'测试波形', linkscope:'LinkScope', replay:'历史回放', sequence:'逻辑输出', station:'工站运行' }
 export const typeNames = { bool:'开关', int:'整数', real:'实数' }
-export const targetNames = { io:'PLC 点表', hmi:'画面变量', seq:'步序变量' }
+export const targetNames = { io:'PLC 点表', hmi:'画面变量', seq:'逻辑变量' }
 export type Origin = keyof typeof sourceNames
 export type Target = {
   id:string; stamp:string; kind:keyof typeof targetNames; owner:string; ref:string; name:string
@@ -26,10 +26,13 @@ export type VariableLink = {
 }
 export const external = (s:Origin) => s==='linkscope'||s==='replay'
 export const publisher = (t:Target) => t.kind==='seq' && t.direction!=='input'
+/** Whether the object supplies the variable. A station run also knows the inputs its devices write. */
+export const feeds = (source:Origin,t:Target) => source==='station' ? t.kind==='seq' : publisher(t)
 export const accepts = (type:Signal['type'], input:Signal['type']) => type===input || (type==='real' && input==='int')
 export function compatible(v:Variable,t:Target) {
   if (t.disabled || t.nativeType==='Time' && v.unit!=='ms') return false
-  return publisher(t) ? v.source==='sequence' && accepts(v.type,t.type) : accepts(t.type,v.type)
+  if (feeds(v.source,t)) return (v.source==='sequence'||v.source==='station') && accepts(v.type,t.type)
+  return !publisher(t) && accepts(t.type,v.type)
 }
 export function reference(t:Target):TargetRef {
   return {id:t.id,stamp:t.stamp,label:(t.scope+' · '+t.name).slice(0,320)}
@@ -65,16 +68,17 @@ export function validateVariable(v:Variable,items:Variable[],targets:Map<string,
   if(external(v.source) && !v.signal)return '请选择一个已核对的来源信号。'
   if(v.signal && (!accepts(v.type,v.signal.type)||v.signal.unit!==v.unit))return '来源信号与当前类型或单位不符，请重新选点。'
   const used=v.targets.map(ref=>targets.get(ref.id)??ref.last).filter((t):t is Target=>!!t)
-  if(used.some(t=>publisher(t)&&used.some(other=>other.kind==='seq' && other.owner===t.owner && other.direction==='input')))return '同一个变量不能把步序输出接回自身输入。'
+  if(v.source!=='station' && used.some(t=>publisher(t)&&used.some(other=>other.kind==='seq' && other.owner===t.owner && other.direction==='input')))return '同一个变量不能把逻辑输出接回自身输入。'
   let outputs=0
   for(const ref of v.targets) {
     const t=targets.get(ref.id)
     if(t && t.stamp===ref.stamp) {
       if(!compatible(v,t)) return ref.label+' 的类型或方向不兼容，请核对引用。'
-      if(publisher(t))outputs++
-    } else if(ref.last && publisher(ref.last) && items.some(old=>old.id===v.id&&old.targets.some(r=>r.id===ref.id && r.stamp===ref.stamp)))outputs++
+      if(feeds(v.source,t))outputs++
+    } else if(ref.last && feeds(v.source,ref.last) && items.some(old=>old.id===v.id&&old.targets.some(r=>r.id===ref.id && r.stamp===ref.stamp)))outputs++
   }
-  if(v.source==='sequence' && outputs!==1) return '请在「步序变量」中选择一个输出或内部变量作为来源。'
+  if(v.source==='sequence' && outputs!==1) return '请在「逻辑变量」中选择一个输出或内部变量作为来源。'
+  if(v.source==='station' && outputs!==1) return '请在「逻辑变量」中只选择一个变量，作为工站运行值的来源。'
   return ''
 }
 export function simulate(v:Variable,elapsed:number) {

@@ -187,7 +187,8 @@ function DesktopApp() {
   const plcLink = entry && entry.workspaceId === current?.id ? entry.link : undefined
   const [pendingProject, setPendingProject] = useState<{ target: WorkspaceTarget; row: ProjectRow }>()
   const management = useProjectManagement(workspaces, current, chooseProject, () => runtime.goodbye(), () => setSummary(true),
-    moduleVisit, openItem, refreshWorkspaces, openLinked, createProject, openMotion)
+    moduleVisit, openItem, refreshWorkspaces, openLinked, createProject, openMotion,
+    () => { if (management.row) addToProject('sim', management.row) })
   const managementClose = management.handleClose
   const only = management.projectOnly
   const visibleWorkspaces = useMemo(() => management.tree.localHidden
@@ -758,11 +759,12 @@ function DesktopApp() {
   const hasDraft = useRef<() => boolean>(() => false)
   hasDraft.current = () => management.draftOpen || runtime.hasDraft() || leave.current?.blocked() === 'dirty'
   // What an agent does shows up in the window: the running line, or the scene it just built.
+  function openLine() { management.setPage('simulation'); showView('projects') }
   /** One station runs on its own page. Several stations share the line page. */
   function showLine() {
     const models = line.snapshot().models
     if (models.length === 1 && simulationWorkspace) showView('plc-vsim', { to: 'vsim', vsimId: models[0]!.config.id, tab: 'run', external: true })
-    else { management.openLine(); showView('projects') }
+    else openLine()
   }
   const reveal = useRef<{ lineStarted(): void; sceneApplied(vsimId: string): void }>(null!)
   reveal.current = {
@@ -889,7 +891,7 @@ function DesktopApp() {
       dragWindow={dragWindow} goHome={goHome} selectModule={selectModule} settings={() => openSettings()}
       selectWorkspace={workspace => chooseProject(workspace, 'overview')}
       activePage={homePage ? management.page : null} projectPage={openHomePage}
-      openLine={() => afterLeaving(() => { management.openLine(); showView('projects') })}
+      openLine={() => afterLeaving(openLine)}
       addWorkspace={action => afterLeaving(() => {
         if (action === 'new') setCreating(true)
         else if (action === 'group') void chooseGroupFolder()
@@ -949,7 +951,7 @@ function DesktopApp() {
           <VSimModule designId={plcLink.to === 'part' ? plcLink.id : undefined} partId={plcLink.to === 'part' ? plcLink.partId : undefined}
             key={simulationWorkspace.id + ':' + moduleVisit} workspaceId={simulationWorkspace.id}
             projectName={management.row ? rowLabel(management.row) : simulationWorkspace.name} onProjectHome={() => openHomePage('simulation')} onSources={() => openHomePage('sources')}
-            onLine={id=>afterLeaving(()=>{management.openLine(id);showView('projects')})}
+            onLine={() => afterLeaving(openLine)}
             onCreated={management.inventory.refresh} onActive={onActive} onDesign={onDesign}
             onVariables={() => openHomePage('variables')}
             initial={plcLink.to === 'vsim' ? plcLink : undefined} registerLeave={registerPlcLeave} />

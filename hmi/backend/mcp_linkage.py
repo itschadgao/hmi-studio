@@ -235,7 +235,7 @@ def register(tool, client):
 
     @tool()
     def hmi_linkage_status(workspace_id: Workspace, include_values: bool = False) -> dict[str, Any]:
-        """查询仿真联动：用户是否已授权、变量共享与 LinkScope 连接、整线仿真、可注入的故障。missingSteps 列出还缺的步骤。include_values=true 时附运行中变量的当前值。"""
+        """查询仿真联动：用户是否已授权、变量共享与 LinkScope 连接、仿真状态、可注入的故障。missingSteps 列出还缺的步骤。include_values=true 时附运行中变量的当前值。"""
         return send("status", workspace_id, values=include_values)
 
     @tool(read_only=False)
@@ -251,22 +251,22 @@ def register(tool, client):
 
     @tool(read_only=False)
     def hmi_start_line(workspace_id: Workspace, station_id: ItemId | None = None) -> dict[str, Any]:
-        """启动已保存的整线仿真。station_id 填工站（vsim）id 时只运行该工站，窗口打开它的「运行」页。省略时运行全部参加整线的工位。工站自己的步序不参与，由外部程序按绑定的变量控制。先用 hmi_get_line_plan 确认绑定没有失效。只运行本机模型，运行期间不能修改变量、步序和仿真。"""
+        """启动已保存的仿真。station_id 填工站（vsim）id 时只运行该工站，窗口打开它的「运行」页。省略时运行全部参加联合运行的工位。工站自己的逻辑不参与，由外部程序按绑定的变量控制。先用 hmi_get_line_plan 确认绑定没有失效。只运行本机模型，运行期间不能修改变量、逻辑和仿真。"""
         return send("start_line", workspace_id, vsimId=station_id)
 
     @tool(read_only=False)
     def hmi_stop_line(workspace_id: Workspace) -> dict[str, Any]:
-        """停止整线仿真。用户在窗口启动的仿真也会停止，反馈变量随之失效。"""
+        """停止仿真。用户在窗口启动的仿真也会停止，反馈变量随之失效。"""
         return send("stop_line", workspace_id)
 
     @tool(read_only=False)
     def hmi_save_line_report(workspace_id: Workspace) -> dict[str, Any]:
-        """把整线仿真的当前读数、工位节拍和近期事件存为诊断报告。运行中和停止后均可保存。返回 report.id，全文用 hmi_line_reports 读取。"""
+        """把仿真的当前读数、工位节拍和近期事件存为诊断报告。运行中和停止后均可保存。返回 report.id，全文用 hmi_line_reports 读取。"""
         return send("save_report", workspace_id)
 
     @tool(read_only=False)
     def hmi_apply_assembly(workspace_id: Workspace, vsim_id: ItemId, assembly_id: ItemId) -> dict[str, Any]:
-        """把已保存的装配设为工站的 3D 场景，相当于在工站的「3D 场景」点「使用」。只保存装配时工站的 3D 画面是空白，场景在项目树中列在「未归入工站」，需要再调用本工具。需要仿真联动授权，未授权时请用户在窗口点「使用」。部件按编号、名称或类型自动绑定设备，建议部件 id 与设备 id 相同。返回的 hiddenParts 列出没有输送机模型的输送带，运行时看不到其工件，需补模型后重新调用。会替换工站原有场景。设备端口没有变化时，外部程序绑定继续有效。"""
+        """把已保存的装配设为工站的 3D 场景，相当于在工站的「搭建」点「使用」。只保存装配时工站的 3D 画面是空白，场景在项目树中列在「未归入工站」，需要再调用本工具。需要仿真联动授权，未授权时请用户在窗口点「使用」。部件按编号、名称或类型自动绑定设备，建议部件 id 与设备 id 相同。返回的 hiddenParts 列出没有输送机模型的输送带，运行时看不到其工件，需补模型后重新调用。会替换工站原有场景。设备端口没有变化时，外部程序绑定继续有效。"""
         return send("apply_scene", workspace_id, vsimId=vsim_id, assemblyId=assembly_id)
 
     @tool(read_only=False)
@@ -276,7 +276,7 @@ def register(tool, client):
                          variable_id: ItemId | None = None, value: bool | int | float | None = None,
                          station_id: ItemId | None = None, fault_id: FaultId | None = None,
                          test: Literal["rise", "fall", "change", "gte", "lte"] | None = None) -> dict[str, Any]:
-        """调试运行中的整线仿真。force 需要 variable_id 和 value，release 解除强制。inject_fault 需要 station_id 和 fault_id，可选项见 hmi_linkage_status 的 availableFaults，为空时需先在工站的 faults 中配置故障并重新启动仿真，clear_fault 只需 station_id。set_breakpoint 需要 variable_id 和 test，gte、lte 另需 value。step 仅在暂停时有效。"""
+        """调试运行中的仿真。force 需要 variable_id 和 value，release 解除强制。inject_fault 需要 station_id 和 fault_id，可选项见 hmi_linkage_status 的 availableFaults，为空时需先在工站的 faults 中配置故障并重新启动仿真，clear_fault 只需 station_id。set_breakpoint 需要 variable_id 和 test，gte、lte 另需 value。step 仅在暂停时有效。"""
         if action == "force" and value is None:
             raise ValueError("force 需要 value，解除强制请用 release")
         if action == "inject_fault" and fault_id is None:

@@ -1,0 +1,39 @@
+.root { flex: none; min-width: 0; }
+/* The space at the end holds the arrow of a full row. */
+.flow { display: flex; flex-wrap: wrap; gap: 10px 30px; margin: 0; padding: 0 22px 0 0; list-style: none; }
+.flow > li { position: relative; flex: 0 1 196px; min-width: 160px; }
+/* The arrow shows the way parts take, also across a line break. */
+.flow > li:not(:last-child)::after {
+  content: ''; position: absolute; inset-block-start: calc(50% - 4px); inset-inline-end: -19px; width: 7px; height: 7px;
+  border: solid var(--studio-alias-label-secondary); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg);
+}
+.flow > li[draggable=true] { cursor: grab; }
+.flow > li[data-dragged] { opacity: .5; }
+.flow > li[data-over]::before {
+  content: ''; position: absolute; inset-block: 0; width: 3px; border-radius: 2px; background: var(--studio-specific-hmi-accent);
+}
+.flow > li[data-over=before]::before { inset-inline-start: -16px; }
+.flow > li[data-over=after]::before { inset-inline-end: -16px; }
+.card {
+  display: flex; align-items: center; height: 100%; box-sizing: border-box;
+  border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-lg); background: var(--studio-alias-bg-layer-1);
+}
+.card:hover { background: var(--studio-alias-interactive-bg-hover); }
+.open {
+  flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 8px 0 8px 12px; border: 0; background: none;
+  color: inherit; font: inherit; text-align: start; cursor: inherit;
+}
+.open:focus-visible { outline: 2px solid var(--studio-focus-ring-color); outline-offset: -2px; border-radius: var(--studio-radius-lg); }
+.open i {
+  flex: none; display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; font-style: normal; font-weight: 600;
+  font-size: var(--studio-text-footnote); font-variant-numeric: tabular-nums; background: var(--studio-alias-interactive-bg-hover-solid);
+}
+.open > span { min-width: 0; display: grid; gap: 2px; }
+.open strong { font-weight: 600; overflow-wrap: anywhere; }
+.open small { display: flex; align-items: center; gap: 5px; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); font-variant-numeric: tabular-nums; }
+.open small[data-tone]::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--studio-alias-border-l4, currentColor); }
+.open small[data-tone=on]::before { background: var(--studio-specific-hmi-success); }
+.open small[data-tone=warn]::before { background: var(--studio-specific-hmi-warn); }
+.open small[data-tone=error]::before { background: var(--studio-specific-hmi-danger); }
+.more { flex: none; margin-inline: 2px 6px; }
+.status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

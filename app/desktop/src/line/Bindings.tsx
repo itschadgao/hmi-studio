@@ -23,7 +23,6 @@ type Props = {
   locked: boolean
   onSaved: (doc: LineDoc) => void
   onDirty: (dirty: boolean) => void
-  openVariables: () => void
 }
 
 type Preview = ReturnType<typeof findLineBindings> & { revision: string; plan: Plan }
@@ -52,7 +51,7 @@ export default function Bindings(props: Props) {
   return <BindingEditor key={JSON.stringify([props.workspaceId, props.doc.revision, props.preferredId])} {...props} />
 }
 
-function BindingEditor({ workspaceId, single = false, doc, preferredId, locked, onSaved, onDirty, openVariables }: Props) {
+function BindingEditor({ workspaceId, single = false, doc, preferredId, locked, onSaved, onDirty }: Props) {
   const { state: vars, actions } = useVariables(workspaceId)
   const store = useContext(VariableContext)
   const [drafts, setDrafts] = useState(() => initialDrafts(doc, preferredId, locked, single))
@@ -74,7 +73,7 @@ function BindingEditor({ workspaceId, single = false, doc, preferredId, locked, 
   const getModel = useMemo(() => async (id: string, signal: AbortSignal): Promise<Model> => {
     const config = await vsims.get(id, signal)
     const sequence = await sequences.get(config.sequenceId, signal)
-    if (config.id !== id || sequence.id !== config.sequenceId) throw Error('仿真与步序来源不一致，请重新核对。')
+    if (config.id !== id || sequence.id !== config.sequenceId) throw Error('仿真与逻辑来源不一致，请重新核对。')
     return { config, sequence }
   }, [vsims, sequences])
 
@@ -246,7 +245,7 @@ function BindingEditor({ workspaceId, single = false, doc, preferredId, locked, 
         return { ...draft, stamp: sceneStamp(model), choices }
       }))
       if (fresh.size && [...fresh.values()].every(result => result.model && !scenePorts(result.model).error)) {
-        setOperation({ message: '已读取当前仿真和步序，请核对端口后保存。' })
+        setOperation({ message: '已读取当前仿真和逻辑，请核对端口后保存。' })
       }
     })
   }
@@ -268,7 +267,7 @@ function BindingEditor({ workspaceId, single = false, doc, preferredId, locked, 
       return old && changed.has(draft.id) ? { ...draft, stamp: old } : draft
     }))
     const names = stations.filter(station => changed.has(station.id)).map(station => station.name)
-    throw Error(`${names.join('、')} · 设备、3D 场景或关联步序已更新或无法读取，请重新核对设备绑定。`)
+    throw Error(`${names.join('、')} · 设备、3D 场景或关联逻辑已更新或无法读取，请重新核对设备绑定。`)
   }
 
   function currentVariables() {
@@ -375,19 +374,18 @@ function BindingEditor({ workspaceId, single = false, doc, preferredId, locked, 
       {!single && <button type="button" disabled={!editable || !availableStations.length || drafts.length >= maxStations} onClick={() => {
         setAddition(availableStations.length === 1 ? availableStations[0]!.id : '')
         confirm({ kind: 'add' })
-      }}>添加工站</button>}
-      {!single && active && <button type="button" disabled={!editable} onClick={() => confirm({ kind: 'remove', id: active.id })}>移除当前工站</button>}
+      }}>加入联合运行…</button>}
+      {!single && active && <button type="button" disabled={!editable} onClick={() => confirm({ kind: 'remove', id: active.id })}>移出联合运行…</button>}
       <button type="button" disabled={busy || loading} onClick={recheck}>重新核对</button>
-      {!single && <button type="button" disabled={busy} onClick={openVariables}>打开变量中心</button>}
     </div>
 
     {list && !list.length && <p className={styles.note}>还没有工站。请先新建工站，再重新核对。</p>}
     {drafts.length >= maxStations && <p className={styles.note}>已加入 8 个工站。</p>}
-    {loading && <p role="status" className={styles.note}>正在读取仿真与关联步序…</p>}
+    {loading && <p role="status" className={styles.note}>正在读取仿真与关联逻辑…</p>}
     {(!vars?.ready || vars.history) && <p className={styles.note}>{vars?.error || (vars?.history ? '请先退出回放再编辑绑定。' : '正在读取项目变量。')}</p>}
     {listError && <p role="alert" className={styles.warning}>{listError}</p>}
     {stations.map(station => {
-      const problem = station.error || (station.changed ? '设备、3D 场景或关联步序已更新，请点击「重新核对」。' : '')
+      const problem = station.error || (station.changed ? '设备、3D 场景或关联逻辑已更新，请点击「重新核对」。' : '')
       return problem && <p role="alert" key={station.id} className={styles.warning}>
         {stations.length > 1 && `${station.name} · `}{problem}
       </p>
@@ -473,20 +471,20 @@ function BindingEditor({ workspaceId, single = false, doc, preferredId, locked, 
       </footer>
     </Dialog>}
     {confirmation?.kind === 'clear' && <Dialog open title="清除设备绑定" onOpenChange={open => { if (!open) confirm(null) }}
-      confirmLabel="确认清除绑定" onConfirm={clear}><p>{single || stations.length === 1 ? '清除后可重新选择项目变量。' : '产线内全部工站的绑定都会清除。'}已创建的项目变量将保留。</p></Dialog>}
-    {confirmation?.kind === 'add' && <Dialog open title="添加工站" onOpenChange={open => { if (!open) confirm(null) }} hideActions>
-      <label className={styles.picker}>要添加的工站<NativeSelect value={addition} onChange={event => setAddition(event.currentTarget.value)}>
+      confirmLabel="确认清除绑定" onConfirm={clear}><p>{single || stations.length === 1 ? '清除后可重新选择项目变量。' : '全部工站的绑定都会清除。'}已创建的项目变量将保留。</p></Dialog>}
+    {confirmation?.kind === 'add' && <Dialog open title="加入联合运行" onOpenChange={open => { if (!open) confirm(null) }} hideActions>
+      <label className={styles.picker}>要加入的工站<NativeSelect value={addition} onChange={event => setAddition(event.currentTarget.value)}>
         <option value="">请选择工站</option>
         {availableStations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </NativeSelect></label>
       <footer className={styles.actions}>
         <button type="button" onClick={() => confirm(null)}>取消</button>
-        <button className={styles.primary} type="button" disabled={!addition || !editable} onClick={() => addStation(addition)}>确认添加工站</button>
+        <button className={styles.primary} type="button" disabled={!addition || !editable} onClick={() => addStation(addition)}>加入联合运行</button>
       </footer>
     </Dialog>}
-    {confirmation?.kind === 'remove' && <Dialog open title="移除工站" onOpenChange={open => { if (!open) confirm(null) }}
-      confirmLabel="确认移除工站" onConfirm={() => removeStation(confirmation.id)}>
-      <p>保存绑定后，「{removalName}」退出产线。已保存的绑定会保留，仍可在工站页单独运行。</p>
+    {confirmation?.kind === 'remove' && <Dialog open title="移出联合运行" onOpenChange={open => { if (!open) confirm(null) }}
+      confirmLabel="移出联合运行" onConfirm={() => removeStation(confirmation.id)}>
+      <p>保存绑定后，「{removalName}」退出联合运行。已保存的绑定会保留，仍可在工站页单独运行。</p>
       {proposed.connections.some(({ from }) => from.stationId === confirmation.id) && <p>其他工站将继续读取已选变量，该工站停止产生反馈后，请核对这些变量的来源。</p>}
     </Dialog>}
   </section>

@@ -443,30 +443,56 @@ function Editable({
     </div>
   )
 }
+/** Every use of the variables in scope: those of the selected controls or table row, or the whole project when nothing is selected. */
 export function References({ useWorkbench, useVariable, locate }: Props) {
   const state = useWorkbench((s) => s),
     variable = useVariable((s) => s)
-  if (!state.project) return null
-  const refs = buildVariableReferences(state.project).filter((r) =>
-    state.editor.key === 'variables' ? r.variableId === variable : state.selectedIds.includes(r.controlId),
+  const project = state.project
+  if (!project) return null
+  const all = buildVariableReferences(project)
+  const inTable = state.editor.key === 'variables'
+  const picked = inTable && project.variables.some((v) => v.id === variable)
+  const scoped = inTable ? picked : state.selectedIds.length > 0
+  const wanted = new Set(
+    picked ? [variable] : all.filter((r) => state.selectedIds.includes(r.controlId)).map((r) => r.variableId),
   )
+  const groups = new Map<string, typeof all[number][]>()
+  for (const ref of all) {
+    if (scoped && !wanted.has(ref.variableId)) continue
+    groups.set(ref.variableId, [...(groups.get(ref.variableId) ?? []), ref])
+  }
+  if (!groups.size) return <p className={styles.referencesEmpty}>{!scoped ? t.refsNone : inTable ? t.notUsed : t.refsControlNone}</p>
+  const scope = { workspaceId: state.workspaceId, projectId: project.id }
   return (
     <div className={styles.references}>
-      {refs.length
-        ? refs.map((r) => (
-            <KitButton
-              key={r.pageId + r.controlId + r.kind}
-              onClick={() =>
-                locate({ workspaceId: state.workspaceId, projectId: state.project!.id }, r.pageId, r.controlId)
-              }
-            >
-              <span>{state.project!.variables.find((v) => v.id === r.variableId)?.name ?? r.variableId}</span>
-              <span>
-                {r.pageName} / {r.controlName} · {r.kind === 'binding' ? t.binding : t.actionVariable}
-              </span>
-            </KitButton>
-          ))
-        : t.empty}
+      <p>{!scoped ? t.refsAll(groups.size) : inTable ? t.refsVariable : t.refsControl}</p>
+      {[...groups].map(([id, refs]) => {
+        const name = project.variables.find((v) => v.id === id)?.name ?? id
+        return (
+          <section key={id} aria-label={name}>
+            <h4>
+              <span title={name}>{name}</span>
+              <small>{t.usedBy(refs.length)}</small>
+            </h4>
+            <ul>
+              {refs.map((r) => (
+                <li key={r.controlId + r.kind}>
+                  <button
+                    type="button"
+                    aria-current={(!inTable && state.selectedIds.includes(r.controlId)) || undefined}
+                    onClick={() => locate(scope, r.pageId, r.controlId)}
+                  >
+                    <span>
+                      {r.pageName} / {r.controlName}
+                    </span>
+                    <small>{r.kind === 'binding' ? t.binding : t.actionVariable}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
     </div>
   )
 }

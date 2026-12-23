@@ -186,7 +186,7 @@ describe('isolated closed-loop workspace', () => {
   it('requires a saved scene revision and confirmed variable completion, then refuses replay and a foreign publication', async () => {
     const test = fixture([feed], { ...emptySetup(), vsimId: sceneId, configUpdatedAt: '2026-12-12T02:00:00Z',
       sequenceId, sequenceUpdatedAt: savedAt, signals: [slotFor(feed, 'FeedBox', 'command')] }, scene())
-    await screen.findByText('仿真或步序有变化，请点击「重新核对」并检查映射。')
+    await screen.findByText('仿真或逻辑有变化，请点击「重新核对」并检查映射。')
     await waitFor(() => expect(button('重新核对').disabled).toBe(false))
     expect(button('保存共享配置').disabled).toBe(true)
     expect(button('发布目录').disabled).toBe(true)

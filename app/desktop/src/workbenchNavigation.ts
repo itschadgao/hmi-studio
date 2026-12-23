@@ -1,7 +1,7 @@
 import { ApiError, hmiFetch } from './workbench/api/hmiApi.ts'
 
 const path = '/workbench-context/navigation'
-type Target = 'overview' | 'hmi' | 'plc' | 'variables' | 'devices' | 'connections' | 'simulation'
+type Target = 'overview' | 'hmi' | 'plc' | 'variables' | 'devices' | 'connections' | 'simulation' | 'plans'
 export type NavigationCommand = {
   id: string; target: Target; workspaceId: string; objectId: string | null; revision: string; expiresAt: number
 }

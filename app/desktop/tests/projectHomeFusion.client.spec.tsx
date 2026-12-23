@@ -19,25 +19,30 @@ function stubStorage() {
 beforeEach(stubStorage)
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-const assembly: Item = { kind: 'design', id: 'd1', name: '装配', detail: '', location: '' }
 /** File, collaboration and simulation tools start collapsed unless the project already uses them. */
 const openGroup = (name: string) => fireEvent.click(screen.getByRole('button', { name, expanded: false }))
 
-function Example({ name, only = false, simulations, workspaceId = 'workspace', openLinked, openItem }: {
+/** Pages that manage every file of one kind open from the inventory on the overview. */
+const openManage = async (name: string) => {
+  fireEvent.click(screen.getByRole('button', { name: '管理工程' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name }))
+}
+
+function Example({ name, only = false, simulations, workspaceId = 'workspace', openLinked, addStation, refreshed = vi.fn() }: {
   name: string; only?: boolean; simulations?: Item[]; workspaceId?: string
-  openLinked?: Management['openLinked']; openItem?: Management['onItem']
+  openLinked?: Management['openLinked']; addStation?: () => void; refreshed?: () => void
 }) {
   const [page, setPage] = useState<ProjectPage | null>('overview')
   const [kind, setKind] = useState<'hmi' | 'plc'>('hmi')
   const project = { path: 'H:/' + name, config: { name, components: ['hmi', 'plc'] }, handoff_count: 1 }
   const hub = { project, projectOnly: only, page, setPage,
     row: { id: workspaceId, name, project, available: simulations !== undefined },
-    inventory: simulations && { items: simulations, pending: [], errors: [], loading: false, refresh: vi.fn() },
-    openLinked, onItem: openItem,
+    inventory: simulations && { items: simulations, pending: [], errors: [], loading: false, refresh: refreshed },
+    openLinked, addStation,
     data: { projects: [project] }, busy: false, refreshKey: 1, reload: vi.fn() } as unknown as Management
   return <ProjectContext.Provider value={hub}>
     <ProjectHome workspaceName="hmi" loading={false} projects={[]}
-      kinds={{ active: kind, onChange: setKind, plcProjects: [{ id: 'p1', name: '主控' }, { id: 'p2', name: '辅机' }], onOpenPlc: () => {} }}
+      kinds={{ active: kind, onChange: setKind, plcProjects: [{ id: 'p1', name: '主控' }, { id: 'p2', name: '辅机' }] }}
       onDelete={() => {}} onRename={() => {}} onOpen={() => {}} onRevealProject={() => {}} onClone={() => {}}>
       <span>当前工作区的两份点表</span>
     </ProjectHome>
@@ -50,8 +55,8 @@ it('keeps the project identity and the same HMI navigation while selecting indiv
   expect(await screen.findByText('overview · H:/一号线')).toBeTruthy()
   expect(nav.queryByRole('button', { name: /规范中心/ })).toBeNull()
   openGroup('Agent 与协作')
-  for (const [label, result] of [['全部 PLC 工程','当前工作区的两份点表'],['规范中心','rules · H:/一号线'],
-    ['协作','collaboration · H:/一号线'],['全部画面工程','新建第一个工程']]) {
+  for (const [label, result] of [['规范中心','rules · H:/一号线'],
+    ['协作','collaboration · H:/一号线']]) {
     fireEvent.click(nav.getByRole('button', { name: new RegExp('^' + label) }))
     expect(await screen.findByText(result)).toBeTruthy()
     expect(screen.getByRole('heading', { name: '一号线' })).toBeTruthy()
@@ -62,98 +67,61 @@ it('keeps the project identity and the same HMI navigation while selecting indiv
 it('does not expose the previous HMI workspace when a project has no working directory', async () => {
   render(<Example name="未配置" only />)
   const nav = within(screen.getByRole('navigation', { name: '工作区内容' }))
-  expect(nav.queryByRole('button', { name: /全部 PLC 工程/ })).toBeNull()
-  expect(nav.queryByRole('button', { name: /全部画面工程/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: '管理工程' })).toBeNull()
   expect(nav.queryByRole('button', { name: /^工站/ })).toBeNull()
   expect(screen.getByRole('button', { name: '启用画面与 PLC' })).toBeTruthy()
   expect(await screen.findByText('overview · H:/未配置')).toBeTruthy()
 })
 
-it('opens a project-scoped simulation and assembly and keeps creation in the sidebar wizard', async () => {
-  const workspaceId = 'a'.repeat(32)
-  const simulation: Item = { kind: 'sim', id: 'pick-place', name: '取放工站', detail: '包装步序', location: '项目目录' }
-  const openLinked = vi.fn(), openItem = vi.fn()
-  const api = vi.fn(async (url: string) => {
-    if (url.endsWith('/license/status')) return Response.json({ valid: true, products: ['plc'] })
-    expect(url).toBe('/api/hmi/plc/assemblies?workspaceId=' + workspaceId)
-    return Response.json({ items: [{ id: 'a1', name: '送料机构', count: 7, revision: 1 }] })
-  })
-  vi.stubGlobal('fetch', api)
-  render(<Example name="包装线" simulations={[simulation]} workspaceId={workspaceId}
-    openLinked={openLinked} openItem={openItem} />)
-  const nav = within(screen.getByRole('navigation', { name: '工作区内容' }))
-  fireEvent.click(nav.getByRole('button', { name: /^工站\s*1/ }))
-  const section = within(screen.getByRole('region', { name: '工站' }))
-  expect(nav.getByRole('button', { name: /^工站/ }).hasAttribute('aria-current')).toBe(true)
-  const search = section.getByRole('searchbox', { name: '搜索工站与 3D 场景' })
-  fireEvent.change(search, { target: { value: '包装步序' } })
-  fireEvent.click(section.getByRole('button', { name: '取放工站' }))
-  expect(openItem).toHaveBeenCalledWith(simulation)
-  fireEvent.change(search, { target: { value: '' } })
-  fireEvent.click(await section.findByRole('button', { name: '送料机构' }))
-  expect(openLinked).toHaveBeenCalledWith(workspaceId, 'part', 'a1')
-  expect(section.queryByRole('button', { name: /新建工站|3D 场景/ })).toBeNull()
-  expect(section.getByRole('button', { name: '变量中心' })).toBeTruthy()
-})
+const workspaceId = 'a'.repeat(32)
+const stations = [
+  { id: 'a'.repeat(12), name: '上料', hasScene: true }, { id: 'b'.repeat(12), name: '检测', hasScene: false }, { id: 'c'.repeat(12), name: '装箱', hasScene: true },
+]
+const bound = (vsimId: string) => ({ vsimId, sceneRevision: '', configUpdatedAt: 'x', sequenceId: 'd'.repeat(12), sequenceUpdatedAt: 'x', signals: [] })
 
-it('shows the empty project entry and ignores late assemblies from the previously selected project', async () => {
-  const first = 'a'.repeat(32), second = 'b'.repeat(32)
-  let resolveFirst: ((response: Response) => void) | undefined
-  vi.stubGlobal('fetch', vi.fn((url: string) => {
-    if (url.endsWith('/license/status')) return Promise.resolve(Response.json({ valid: false }))
-    if (url.endsWith(first)) return new Promise<Response>(resolve => { resolveFirst = resolve })
-    expect(url.endsWith(second)).toBe(true)
-    return Promise.resolve(Response.json({ items: [] }))
+it('shows the stations of a line in order, opens one and saves a new order', async () => {
+  let order = stations.map(row => row.id).reverse()
+  const posted: string[][] = []
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/license/status')) return Response.json({ valid: true, products: ['plc'] })
+    const path = url.replace('/api/hmi/plc', '').split('?')[0]
+    if (path === '/vsims') return Response.json({ vsims: stations, order })
+    if (path === '/line/order') { posted.push(order = JSON.parse(init!.body as string).order); return Response.json({ workspaceId, order }) }
+    if (path === '/line') return Response.json({ workspaceId, revision: '0'.repeat(64), warnings: ['检测 过期'], stationWarnings: { [stations[1]!.id]: ['检测 过期'] },
+      plan: { periodMs: 20, stations: [bound(stations[2]!.id), bound(stations[1]!.id), { ...bound(stations[0]!.id), inLine: false }] } })
+    return Response.json({ detail: '未模拟' }, { status: 404 })
   }))
-  const view = render(<Example name="包装线" simulations={[assembly]} workspaceId={first} />)
-  fireEvent.click(screen.getByRole('button', { name: /^工站\s*0/ }))
-  expect(resolveFirst).toBeDefined()
-  view.rerender(<Example name="灌装线" simulations={[assembly]} workspaceId={second} />)
-  expect(await screen.findByText('当前项目暂无 3D 场景。')).toBeTruthy()
-  await act(async () => resolveFirst?.(Response.json({ items: [{ id: 'old', name: '旧项目装配', count: 1, revision: 1 }] })))
-  expect(screen.queryByText('旧项目装配')).toBeNull()
-  expect(screen.getByText(/添加工程 → 工站/)).toBeTruthy()
-  expect(screen.queryByRole('button', { name: '新建工站' })).toBeNull()
+  const openLinked = vi.fn(), addStation = vi.fn(), refreshed = vi.fn()
+  const item: Item = { kind: 'sim', id: stations[0]!.id, name: '上料', detail: '', location: '' }
+  render(<Example name="包装线" simulations={[item]} workspaceId={workspaceId} openLinked={openLinked} addStation={addStation} refreshed={refreshed} />)
+  await openManage('仿真')
+  const flow = within(await screen.findByRole('list', { name: '工站流程' }, { timeout: 5000 }))
+  const cards = () => flow.getAllByRole('listitem').map(row => row.textContent)
+  expect(cards()).toEqual(['1装箱已就绪', '2检测绑定需核对', '3上料未加入联合运行'])
+  fireEvent.click(flow.getByRole('button', { name: /检测绑定/ }))
+  expect(openLinked).toHaveBeenCalledWith(workspaceId, 'sim', stations[1]!.id)
+  fireEvent.click(screen.getByRole('button', { name: '工站' }))
+  expect(addStation).toHaveBeenCalledOnce()
+  // A line with outdated bindings cannot start.
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: '联合运行' }).disabled).toBe(true)
+  fireEvent.click(flow.getByRole('button', { name: '上料 更多操作' }))
+  expect((await screen.findByRole<HTMLButtonElement>('menuitem', { name: '后移' })).disabled).toBe(true)
+  expect(screen.getByRole('menuitem', { name: '加入联合运行…' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('menuitem', { name: '前移' }))
+  await waitFor(() => expect(refreshed).toHaveBeenCalledOnce())
+  expect(posted).toEqual([[stations[2]!.id, stations[0]!.id, stations[1]!.id]])
+  expect(cards()).toEqual(['1装箱已就绪', '2上料未加入联合运行', '3检测绑定需核对'])
 })
 
-it('confirms a scoped assembly deletion and refreshes a stale revision before retrying', async () => {
-  const workspaceId='a'.repeat(32), id='b'.repeat(12), name='包装输送与长行程零件检查装配'.repeat(3)
-  const list='/api/hmi/plc/assemblies?workspaceId='+workspaceId
-  const target='/api/hmi/plc/assemblies/'+id+'?workspaceId='+workspaceId
-  let revision='before', removed=false
-  const request=vi.fn(async (url: string, init: RequestInit) => {
-    if (url.endsWith('/license/status')) return Response.json({ valid: true, products: ['plc'] })
-    if (url==='/api/hmi/plc/closed-loop?workspaceId='+workspaceId) {
-      return Response.json({workspaceId,reports:[],warnings:[]})
-    }
-    if (url===list) return Response.json({ items: removed ? [] : [{id,name,count:4,revision}] })
-    expect(url).toBe(target)
-    expect(init.method).toBe('DELETE')
-    if (JSON.parse(init.body as string).revision!==revision) {
-      return Response.json({detail:'场景已在其他窗口更新，请刷新后重新确认。'},{status:409})
-    }
-    removed=true
-    return Response.json({deleted:id})
-  })
-  vi.stubGlobal('fetch',request)
-  render(<Example name="包装线" simulations={[assembly]} workspaceId={workspaceId} />)
-  fireEvent.click(screen.getByRole('button',{name:/^工站\s*0/}))
-  const remove=()=>screen.findByRole('button',{name:'删除场景 '+name})
-  fireEvent.click(await remove())
-  let confirm=within(screen.getByRole('alertdialog',{name:'删除 3D 场景？'}))
-  fireEvent.click(confirm.getByRole('button',{name:'取消'}))
-  expect(request.mock.calls.some(([url])=>url===target)).toBe(false)
-  fireEvent.click(await remove())
-  revision='after'
-  confirm=within(screen.getByRole('alertdialog',{name:'删除 3D 场景？'}))
-  fireEvent.click(confirm.getByRole('button',{name:'删除场景'}))
-  expect((await screen.findByRole('alert')).textContent).toContain('场景已在其他窗口更新')
-  await waitFor(()=>expect(request.mock.calls.filter(([url])=>url===list)).toHaveLength(2))
-  fireEvent.click(await remove())
-  confirm=within(screen.getByRole('alertdialog',{name:'删除 3D 场景？'}))
-  fireEvent.click(confirm.getByRole('button',{name:'删除场景'}))
-  await waitFor(()=>expect(screen.getByText('当前项目暂无 3D 场景。')).toBeTruthy())
-  expect(request.mock.calls.filter(([url])=>url===target)).toHaveLength(2)
+it('offers the first station when the line is empty', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/plc/vsims') ? Response.json({ vsims: [], order: [] })
+    : url.includes('/plc/line') ? Response.json({ workspaceId, revision: '0'.repeat(64), warnings: [], plan: null })
+    : Response.json({ valid: true, products: ['plc'] })))
+  const addStation = vi.fn()
+  render(<Example name="包装线" simulations={[{ kind: 'sim', id: 'gone', name: '旧工站', detail: '', location: '' }]} workspaceId={workspaceId} addStation={addStation} />)
+  await openManage('仿真')
+  fireEvent.click(await screen.findByRole('button', { name: '新建工站' }, { timeout: 5000 }))
+  expect(addStation).toHaveBeenCalledOnce()
 })
 
 it('locks handoff reads to the current project, even for identical filenames', async () => {
@@ -269,15 +237,16 @@ it('groups related pages behind one entry and switches between them in the heade
   expect(nav.getByRole('button', { name: '设备与检查' }).getAttribute('aria-current')).toBe('true')
 })
 
-it('opens simulation tools for projects that use them and remembers an explicit choice', () => {
+it('leaves the engineering files to the project tree and opens their lists from the overview', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ detail: '未就绪' }, { status: 503 })))
-  const item: Item = { kind: 'sim', id: 's1', name: '检测台', detail: '', location: '' }
-  const view = render(<Example name="包装线" simulations={[item]} />)
-  const motion = () => screen.getByRole('button', { name: '运动与仿真' })
-  expect(motion().getAttribute('aria-expanded')).toBe('true')
-  fireEvent.click(motion())
-  expect(within(screen.getByRole('navigation', { name: '工作区内容' })).queryByRole('button', { name: /^工站/ })).toBeNull()
-  view.unmount()
-  render(<Example name="包装线" simulations={[item]} />)
-  expect(motion().getAttribute('aria-expanded')).toBe('false')
+  render(<Example name="包装线" simulations={[]} />)
+  const nav = within(screen.getByRole('navigation', { name: '工作区内容' }))
+  expect(nav.getAllByRole('button').map(item => item.textContent)).toEqual(['项目概览', '实施方案', '变量与数据', '设备与检查', '文件与版本', 'Agent 与协作'])
+  await openManage('PLC 工程')
+  expect(screen.getByText('当前工作区的两份点表')).toBeTruthy()
+  const overview = nav.getByRole('button', { name: '项目概览' })
+  expect(overview.hasAttribute('aria-current')).toBe(true)
+  fireEvent.click(overview)
+  await openManage('画面工程')
+  expect(screen.getByText('新建第一个工程')).toBeTruthy()
 })

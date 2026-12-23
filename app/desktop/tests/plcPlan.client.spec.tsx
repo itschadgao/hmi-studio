@@ -65,13 +65,13 @@ describe('plan panels', () => {
   it('shows the plan an agent saved, or how to get one', async () => {
     backend({ plan: '# 实施方案\n\n| 类型 | 数量 |\n| --- | --- |\n| 变频电机 | 3 |' })
     render(<PlanPanel workspaceId="local" projectId="0123456789ab" />)
-    const body = await screen.findByRole('article', { name: '实施方案内容' })
+    const body = await screen.findByRole('article', { name: '文字方案内容' })
     expect(within(body).getByRole('cell', { name: '变频电机' })).toBeTruthy()
     expect(screen.getByText(/保留 2 个旧版本/)).toBeTruthy()
     cleanup()
     backend()
     render(<PlanPanel workspaceId="local" projectId="0123456789ab" />)
-    expect(await screen.findByText('还没有实施方案')).toBeTruthy()
+    expect(await screen.findByText('还没有文字方案')).toBeTruthy()
   })
 
   it('detects devices from the point tables, edits and saves them with the version seen', async () => {
