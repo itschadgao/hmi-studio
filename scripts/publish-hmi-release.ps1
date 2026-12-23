@@ -2,9 +2,10 @@
 # 把已签名的版本发布到 GitHub。需要 GitHub CLI（gh），并由发布负责人自己运行过 gh auth login。
 # -CleanupOnly 用于公开后清理中断时，只补做旧版附件清理。
 # 先传到草稿，下载回来逐个核对后才公开。公开后删除更早版本的附件，保留发布条目、更新说明和标签。
+# -KeepOlder 只发布，不删除旧版附件，确认后再用 -CleanupOnly 清理。
 # -Legacy 另在旧发行仓库发一次，供 0.4.14 及更早版本升级。
 [CmdletBinding()]
-param([switch]$Legacy, [switch]$CleanupOnly)
+param([switch]$Legacy, [switch]$CleanupOnly, [switch]$KeepOlder)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new()
 $root = Split-Path -Parent $PSScriptRoot
@@ -44,6 +45,7 @@ foreach ($attempt in 1..5) {
   Start-Sleep -Seconds 5
 }
 if ($LASTEXITCODE -or $latest -ne $tag) { throw "新版已公开，但最新版显示为 $latest，旧版附件没有清理。请稍后加 -CleanupOnly 重试。" }
+if ($KeepOlder) { Write-Host "已发布 https://github.com/$repository/releases/tag/$tag，旧版附件未清理"; return }
 $older = gh api "repos/$repository/releases?per_page=100" | ConvertFrom-Json
 if ($LASTEXITCODE) { throw '新版已公开，但读取旧版列表失败，旧版附件没有清理。' }
 foreach ($release in $older) {
