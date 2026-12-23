@@ -43,20 +43,23 @@ export type Item = { kind: ItemKind; id: string; name: string; detail: string; l
   parts?: { sequence: string; design: string } }
 
 export type TreeNode = { item: Item; children: Item[] }
-/** Groups scenes and sequences under the stations that use them. Without a station the list stays flat. */
+/** Puts each scene under the stations that use it. A station's steps open with the station, so they get no row.
+ * Without a station the list stays flat. */
 export function stationTree(items: readonly Item[]) {
   if (!items.some(item => item.kind === 'sim')) return { nodes: items.map((item): TreeNode => ({ item, children: [] })), loose: [] as Item[] }
   const used = new Set<Item>()
   const nodes: TreeNode[] = []
   for (const item of items) {
     if (item.kind === 'design' || item.kind === 'sequence') continue
-    const children = item.parts ? items.filter(part => part.kind === 'design' && part.id === item.parts!.design
+    const parts = item.parts ? items.filter(part => part.kind === 'design' && part.id === item.parts!.design
       || part.kind === 'sequence' && part.id === item.parts!.sequence) : []
-    children.forEach(part => used.add(part))
-    nodes.push({ item, children })
+    parts.forEach(part => used.add(part))
+    nodes.push({ item, children: parts.filter(part => part.kind === 'design') })
   }
   return { nodes, loose: items.filter(item => (item.kind === 'design' || item.kind === 'sequence') && !used.has(item)) }
 }
+/** The first station that runs a sequence. Its page shows the steps. */
+export const stationOf = (items: readonly Item[], sequenceId: string) => items.find(item => item.kind === 'sim' && !item.missing && item.parts?.sequence === sequenceId)
 /** A line connects stations, so it only means something from the second one on. */
 export const hasLine = (items: readonly Item[]) => items.filter(item => item.kind === 'sim').length > 1
 export type CreateKind = 'hmi' | 'plc' | 'import'

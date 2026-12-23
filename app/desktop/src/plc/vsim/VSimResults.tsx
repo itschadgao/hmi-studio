@@ -46,7 +46,7 @@ export function VSimTiming({ report, openStep }: { report: DebugReport | null; o
               {step.reason.devices.length ? <small className={plc.sub}>{step.reason.devices.map(d => deviceNames.get(d) ?? d).join('、')}</small> : null}
             </> : <span title={step.reason?.condition}>{step.reason?.condition || empty}</span>}</td>
             {openStep && <td><KitButton className={plc.button} onClick={() => openStep(step.id)}
-              aria-label={`在步序中打开第 ${step.no} 步`}>在步序中打开</KitButton></td>}
+              aria-label={`查看第 ${step.no} 步`}>查看此步</KitButton></td>}
           </tr>)}</tbody>
         </table>
       </div>}

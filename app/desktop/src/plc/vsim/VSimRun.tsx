@@ -79,9 +79,13 @@ export function VSimRun({ wave, manual, openStep, scene, ...controls }: RunContr
   const stopped = !!status?.stop
   const current = status?.step ?? sequence.initial
   const chosen = sequence.steps.find(step => step.id === selected) ?? sequence.steps.find(step => step.id === current)
+  const chart = <section className={styles.sequenceBox}>
+    <div className={styles.sequenceHead}><h3>步序图</h3><span>{openStep ? '点一步可查看和修改' : sequence.steps.length + ' 步'}</span></div>
+    <StepChart seq={sequence} chk={chk} selected={chosen?.id ?? ''} onSelect={openStep ?? setSelected} active={current} fault={status?.stop === 'fault' || status?.stop === 'deadlock'} />
+  </section>
   return <div className={styles.stack}>
-    {scene ?? <VSimRunControls {...controls} reset={() => { setSelected(''); reset() }} />}
-    <div className={styles.monitorGrid}>
+    {scene ? <div className={styles.sceneAndSteps}><div className={styles.sceneSide}>{scene}</div>{chart}</div> : <VSimRunControls {...controls} reset={() => { setSelected(''); reset() }} />}
+    <div className={styles.monitorGrid} data-single={!!scene || undefined}>
       <section className={styles.section}>
         <div className={styles.sectionHead}><h3>设备与工件</h3>{status && <small className={plc.muted}>已放料 {status.parts.filter(p => 'free' in p.at).length}</small>}</div>
         {!config.devices.length && <p className={cam.hint}>这个工站未配置设备。</p>}
@@ -96,13 +100,7 @@ export function VSimRun({ wave, manual, openStep, scene, ...controls }: RunContr
           </li>)}
         </ul>
       </section>
-      <section className={styles.sequenceBox}>
-        <div className={styles.sequenceHead}><h3>步序图</h3>
-          {chosen && openStep ? <KitButton className={plc.button} onClick={() => openStep(chosen.id)}
-            aria-label={`在步序中打开第 ${chosen.no} 步`}>在步序中打开</KitButton> : <span>{sequence.steps.length} 步</span>}
-        </div>
-        <StepChart seq={sequence} chk={chk} selected={chosen?.id ?? ''} onSelect={setSelected} active={current} fault={status?.stop === 'fault' || status?.stop === 'deadlock'} />
-      </section>
+      {!scene && chart}
     </div>
     <Waveforms sequence={sequence} status={status} wave={wave} />
     {!scene && <section className={styles.section}>
@@ -116,7 +114,7 @@ export function VSimRun({ wave, manual, openStep, scene, ...controls }: RunContr
                 <span>{seconds(issue.t, 3)} s · {issue.text}</span>
               </button>
               {openStep && issue.step && issue.stepNo > 0 && <KitButton className={plc.button} onClick={() => openStep(issue.step)}
-                aria-label={`在步序中打开第 ${issue.stepNo} 步`}>在步序中打开</KitButton>}
+                aria-label={`查看第 ${issue.stepNo} 步`}>查看此步</KitButton>}
             </div>
             {issue.waiting?.length ? <ul>{issue.waiting.map(w => <li key={w.transition}><code>{w.condition}</code>{w.variables.length > 0 && <span> 等待 {w.variables.join('、')}</span>}</li>)}</ul> : null}
           </li>)}</ul>}

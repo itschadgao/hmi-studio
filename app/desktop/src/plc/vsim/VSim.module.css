@@ -26,11 +26,11 @@
 .tabs { display: flex; flex: 1; min-height: 0; min-width: 0; container: views / inline-size; }
 .tabs :global(.hmi-tabs) { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; }
 .tabs :global(.hmi-tabs) > [role=tablist] {
-  flex: none; align-self: center; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  box-sizing: border-box; width: calc(100% - 32px); max-width: 860px; margin: 12px 0 8px;
+  flex: none; align-self: center; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  box-sizing: border-box; width: calc(100% - 32px); max-width: 980px; margin: 12px 0 8px;
 }
 .tabs :global(.hmi-tabs) > [role=tablist] > [role=tab] { min-width: 0; height: auto; min-height: 44px; padding: 5px 8px; white-space: normal; }
-@container views (max-width: 440px) {
+@container views (max-width: 560px) {
   .tabs :global(.hmi-tabs) > [role=tablist] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container views (max-width: 245px) {
@@ -49,9 +49,6 @@
 .sectionHead, .sequenceHead { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .form, .runOptions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; min-width: 0; }
 .form :global(.hmi-field), .runOptions :global(.hmi-field) { max-width: 100%; }
-.sequenceField { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; min-width: 0; }
-.sequenceField > label { flex: 1 1 120px; }
-.sequenceField > button { flex: none; }
 .numberField { min-width: 0; }
 .numberField :global(.hmi-number) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .numberField :global(.hmi-field) { width: 100%; box-sizing: border-box; font-variant-numeric: tabular-nums; }
@@ -126,6 +123,19 @@
 .metrics dd { margin: 0; font-size: var(--studio-text-title3); font-weight: 650; overflow-wrap: anywhere; }
 .monitorGrid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
 .monitorGrid > .section { align-content: start; max-height: 332px; overflow: auto; }
+.monitorGrid[data-single] { grid-template-columns: minmax(0, 1fr); }
+/* The chart stays in view beside the scene while the scene's own panels scroll. */
+.sceneAndSteps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 340px); gap: 12px; align-items: start; }
+.sceneSide { min-width: 0; container-type: inline-size; }
+.sceneAndSteps > .sequenceBox { position: sticky; top: 0; max-height: max(400px, calc(100vh - 320px)); }
+@container views (max-width: 760px) {
+  .sceneAndSteps { grid-template-columns: minmax(0, 1fr); }
+  .sceneAndSteps > .sequenceBox { position: static; max-height: 332px; }
+}
+.sequenceNotice {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 0; padding: 6px 8px 6px 10px;
+  border: 1px solid var(--vsim-hairline); border-radius: var(--studio-radius-md); background: var(--studio-alias-bg-layer-2);
+}
 .sequenceBox { display: flex; flex-direction: column; max-height: 332px; padding: 0; overflow: hidden; }
 .sequenceHead { padding: 10px 12px; border-bottom: 1px solid var(--vsim-hairline); }
 .sequenceHead > span { color: var(--studio-alias-label-secondary); }

@@ -7,6 +7,9 @@
 .editorShell.editorShell { grid-template-columns: minmax(0, 1fr) 6px var(--sq-inspector-width); }
 .editorShell.editorShell[data-list-shown] { grid-template-columns: 196px minmax(0, 1fr) 6px var(--sq-inspector-width); }
 .editorShell:not([data-list-shown]) .sequencePicker { display: block; }
+/* Inside a station the editor fills the stage and drops the frame's shadow. */
+.embedded { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; height: 100%; min-height: 480px; outline: none; }
+.embedded > .editorShell { box-shadow: none; border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-md); }
 .mainHead { flex-wrap: wrap; gap: 8px; }
 .sequencePicker { max-width: min(100%, 214px); }
 .sequencePicker :global(.hmi-field) { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -32,13 +35,11 @@
   .editorShell.editorShell, .editorShell.editorShell[data-list-shown] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(340px, 1fr) auto; }
   .editorShell .resize { display: none; }
   .editorShell .inspector { max-height: 420px; border-top: 1px solid var(--studio-alias-border-l2); }
+  .embedded > .editorShell { flex: none; min-height: 800px; }
 }
 .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @container (max-width: 1020px) { .metrics.metrics > div:nth-child(4) { display: grid; } }
 .mono :global(.hmi-field) { font-family: var(--studio-font-mono, ui-monospace, Consolas, monospace); font-size: 12.5px; }
-.returnButton {
-  display: inline-block; min-width: 0; max-width: min(250px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
 .inspector :global(.hmi-tabs) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .inspector :global([role=tablist]) { display: flex; margin: 10px 12px 0; }
 .inspector :global([role=tab]) { flex: 1 0 auto; padding-inline: 7px; text-align: center; white-space: nowrap; }
@@ -70,8 +71,8 @@
 :global(.hmi-dialog footer) .deleteAction:last-child:not(:first-child):hover { background: var(--studio-alias-interactive-bg-hover-solid); }
 
 .chart { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px 12px; }
-.steps { display: grid; margin: 0; padding: 0; list-style: none; max-width: 720px; }
-.stepItem { display: grid; position: relative; }
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; max-width: 720px; }
+.stepItem { display: grid; grid-template-columns: minmax(0, 1fr); position: relative; }
 /* The rail joins every step to the next one. */
 .stepItem:not(:last-child)::before { content: ''; position: absolute; left: 27px; top: 20px; bottom: -20px; width: 1.5px; background: var(--sq-rail); }
 
@@ -110,7 +111,7 @@
 .action[data-q=R] b { color: var(--studio-specific-hmi-warn, #b26a00); }
 .noAction { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-caption); }
 
-.transitions { display: grid; gap: 2px; margin: 0; padding: 6px 0 10px 0; list-style: none; }
+.transitions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 6px 0 10px 0; list-style: none; }
 .transitions li { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 24px; padding-left: 18px; font-size: var(--studio-text-footnote); }
 .bar { flex: none; width: 20px; height: 2.5px; border-radius: 2px; background: var(--studio-alias-label-primary); }
 .transitions li[data-bad] .bar { background: var(--studio-specific-hmi-danger); }

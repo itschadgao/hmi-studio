@@ -22,7 +22,7 @@ import { LineBanner } from './line/LineBanner.tsx'
 import { observeNavigation, onAgentWrite, opened, type NavigationCommand, type NavigationControls, type NavigationOutcome } from './workbenchNavigation.ts'
 import { PmRequest, PmSummary } from './PmWorkspace.tsx'
 import { ProjectContext, useProjectManagement, type Removal } from './ProjectManagement.tsx'
-import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, revealDeliverables, type AddKind, type EngineeringKind, type Group, type Item } from './projectTree.ts'
+import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, revealDeliverables, stationOf, type AddKind, type EngineeringKind, type Group, type Item } from './projectTree.ts'
 import { AssignProject, RemoveRegistration, folderRemoval, projectsInside } from './ProjectInventory.tsx'
 import { SupportWorkbench } from './SupportProject.tsx'
 import deviceStyles from './DeviceSupport.module.css'
@@ -336,7 +336,9 @@ function DesktopApp() {
     }
     afterLeaving(() => {
       if (runtime.route.getSnapshot()?.workspace.id !== workspace) return
-      if (kind === 'seq') showView('plc-sequence', { to: 'sequence', sequenceId: id, ...(focus ? { stepId: focus } : {}) })
+      const station = kind === 'seq' && simulationWorkspace ? stationOf(management.inventory.items, id) : undefined
+      if (station) showView('plc-vsim', { to: 'vsim', vsimId: station.id, tab: 'sequence', ...(focus ? { stepId: focus } : {}) })
+      else if (kind === 'seq') showView('plc-sequence', { to: 'sequence', sequenceId: id, ...(focus ? { stepId: focus } : {}) })
       else if (kind === 'servo') showView('plc-sizing', { to: kind, id })
       else if (kind === 'axis') showView('plc-motion', { to: kind, id })
       else if (simulationWorkspace && kind === 'part') showView('plc-vsim', { to: kind, id, ...(focus ? { partId: focus } : {}) })
@@ -351,9 +353,11 @@ function DesktopApp() {
     afterLeaving(() => {
       if (!item.directory && runtime.route.getSnapshot()?.workspace.id !== focusedWorkspace.id) return
       management.setPage(item.directory ? 'folders' : simulation ? 'simulation' : 'overview', item.directory)
-      management.setActiveItem(item)
+      const station = item.kind === 'sequence' && simulationWorkspace ? stationOf(management.inventory.items, item.id) : undefined
+      management.setActiveItem(station ?? item)
       if (item.directory) { showView('projects'); return }
       if (only || !current || current.id !== focusedWorkspace.id) return
+      if (station) { showView('plc-vsim', { to: 'vsim', vsimId: station.id, tab: 'sequence' }); return }
       if (isEditor(item.kind)) { showView(editorViews[item.kind], { to: 'workfile', id: item.id }); return }
       if (item.kind === 'design') { showView('plc-vsim', { to: 'part', id: item.id }); return }
       if (item.kind === 'sim') { showView('plc-vsim', { to: 'vsim', vsimId: item.id }); return }
@@ -948,7 +952,7 @@ function DesktopApp() {
             onLine={id=>afterLeaving(()=>{management.openLine(id);showView('projects')})}
             onCreated={management.inventory.refresh} onActive={onActive} onDesign={onDesign}
             onVariables={() => openHomePage('variables')}
-            initial={plcLink.to === 'vsim' ? plcLink : undefined} onNavigate={navigatePlc} registerLeave={registerPlcLeave} />
+            initial={plcLink.to === 'vsim' ? plcLink : undefined} registerLeave={registerPlcLeave} />
         </Suspense> : <div className="desktop-loading" role="status">
           当前项目不可用，请返回工程主页重新选择。
           <KitButton className="desktop-button" onClick={goHome}>返回工程主页</KitButton>

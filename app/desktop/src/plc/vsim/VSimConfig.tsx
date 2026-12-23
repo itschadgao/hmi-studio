@@ -16,7 +16,7 @@ import { VSimCamPicker } from './VSimCamPicker.tsx'
 type Choice = { value: string; label: string }
 type Props = {
   config: VSim; sequence: Sequence | null; sequences: SequenceSummary[]; checked: CheckResult | null; workspaceId: string
-  change(config: VSim): void; disabled: boolean; openSequence?: (() => void) | undefined
+  change(config: VSim): void; disabled: boolean
   /** Reports signal names made up here. They join the step sequence when the station is saved. */
   generate?: ((names: string[]) => void) | undefined
 }
@@ -60,7 +60,7 @@ function Picker({ label, value, put, choices, disabled }: {
     options={current || !value ? choices : [{ value, label: value + '（未匹配）' }, ...choices]} disabled={disabled} /></Field>
 }
 
-export function VSimConfig({ config, sequence, sequences, checked, change, disabled, workspaceId, openSequence, generate }: Props) {
+export function VSimConfig({ config, sequence, sequences, checked, change, disabled, workspaceId, generate }: Props) {
   const taken = useMemo(() => takenNames(config, sequence), [config, sequence])
   const [kind, setKind] = useState<DeviceKind>('cylinder')
   const [infer, setInfer] = useState(false)
@@ -72,11 +72,8 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
       <h3>基本参数</h3>
       <div className={styles.form}>
         <Text label="工站名称" value={config.name} put={name => change({ ...config, name })} disabled={disabled} />
-        <div className={styles.sequenceField}>
-          <Picker label="关联步序" value={config.sequenceId} put={sequenceId => change({ ...config, sequenceId })} disabled={disabled}
-            choices={sequences.map(s => ({ value: s.id, label: s.name }))} />
-          {openSequence && <KitButton className={plc.button} disabled={!config.sequenceId} onClick={openSequence}>在步序中打开</KitButton>}
-        </div>
+        <Picker label="关联步序" value={config.sequenceId} put={sequenceId => change({ ...config, sequenceId })} disabled={disabled}
+          choices={sequences.map(s => ({ value: s.id, label: s.name }))} />
         <Numeric label="随机种子" step={1} value={config.seed} put={seed => change({ ...config, seed })} disabled={disabled} />
         <div className={styles.full}><Text label="说明" value={config.description} put={description => change({ ...config, description })} disabled={disabled} max={500} /></div>
       </div>

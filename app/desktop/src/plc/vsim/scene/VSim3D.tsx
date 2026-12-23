@@ -355,7 +355,7 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
                 {issue.waiting?.flatMap(item => item.variables).length ? <code>{[...new Set(issue.waiting.flatMap(item => item.variables))].join('、')}</code> : null}
               </button>
                 {openStep && issue.step && issue.stepNo > 0 && <KitButton className={plc.button} onClick={() => openStep(issue.step)}
-                  aria-label={`在步序中打开第 ${issue.stepNo} 步`}>在步序中打开</KitButton>}
+                  aria-label={`查看第 ${issue.stepNo} 步`}>查看此步</KitButton>}
               </li>
             })}</ul> : <p>{status?.stop ? '本次运行未发现问题。' : '检查结果随扫描更新。'}</p>}
             {problem && !problem.collision && !selectedDevice && <p>该问题未关联到可聚焦的部件。</p>}

@@ -67,17 +67,12 @@ function mockBackend({ deleted = false, lock = false, extra = 0, report = null }
   return { data, fetch }
 }
 
-it('opens the requested step, focuses it and returns to the originating simulation', async () => {
+it('opens the requested step on the sequence page and focuses it', async () => {
   mockBackend()
-  const navigate = vi.fn<(link: PlcLink) => void>()
-  render(<SequenceModule workspaceId="local" onNavigate={navigate}
-    initial={{ to: 'sequence', sequenceId: sid, stepId: 's50', from: { vsimId: vid, name: '干涉演示' } }} />)
+  render(<SequenceModule workspaceId="local" initial={{ to: 'sequence', sequenceId: sid, stepId: 's50' }} />)
   const chart = await screen.findByRole('list', { name: '步序图' })
   const selected = within(chart).getByRole('button', { name: /^50 /, current: true })
-  expect(selected.getAttribute('aria-current')).toBe('true')
   expect(document.activeElement).toBe(selected)
-  fireEvent.click(button('返回「干涉演示」'))
-  expect(navigate).toHaveBeenLastCalledWith({ to: 'vsim', vsimId: vid, tab: 'run' })
 })
 
 it('shows reference outcomes and navigates with the selected sequence for a new simulation', async () => {
@@ -133,62 +128,131 @@ it('preselects an existing sequence in the create dialog and honours the licence
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-it('keeps edits on cancel or failure, saves before jumping, and discards via the sidebar guard', async () => {
+const stage = (name: string) => screen.getByRole('tab', { name: new RegExp('^\\d?' + name) })
+const saves = (fetch: ReturnType<typeof mockBackend>['fetch'], path: string) => fetch.mock.calls
+  .filter(([url, request]) => url.endsWith(path) && request?.method === 'POST').map(([, request]) => JSON.parse(String(request!.body)))
+const firstStep = source.steps.find(step => step.no === 10)!
+const renameStep = (to: string) => {
+  fireEvent.doubleClick(screen.getByRole('list', { name: '步序图' }).querySelector(`[data-row-key="step:${firstStep.id}"]`)!)
+  const field = screen.getByRole('textbox', { name: '第 10 步名称' })
+  fireEvent.change(field, { target: { value: to } })
+  return field
+}
+
+it('edits the steps inside the station without the page-only tools and saves them on their own', async () => {
+  const { data, fetch } = mockBackend()
+  render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: vid, tab: 'sequence', stepId: 's50' }} />)
+  const chart = await screen.findByRole('list', { name: '步序图' })
+  await waitFor(() => expect(within(chart).getByRole('button', { name: /^50 /, current: true })).toBeTruthy())
+  for (const name of ['试运行', '工站']) expect(screen.queryByRole('tab', { name, exact: true })).toBeNull()
+  for (const name of ['删除步序', '收起步序列表', '展开步序列表']) expect(screen.queryByRole('button', { name })).toBeNull()
+  expect(screen.getByText(/另有 1 个工站在用这份步序（装配试验台）/)).toBeTruthy()
+  fireEvent.keyDown(renameStep('等待新启动'), { key: 'Enter' })
+  await waitFor(() => expect(data.sequence.steps.find(step => step.no === 10)!.name).toBe('等待新启动'), { timeout: 3000 })
+  expect(saves(fetch, '/vsims/' + vid)).toHaveLength(0)
+  expect(screen.getByText('配置已保存')).toBeTruthy()
+})
+
+it('takes over the text being typed when the stage changes and asks before leaving with open edits', async () => {
   const { data } = mockBackend()
-  const navigate = vi.fn<(link: PlcLink) => void>()
   let leave: Parameters<RegisterPlcLeave>[0] | undefined
   const register: RegisterPlcLeave = request => { leave = request; return () => { leave = undefined } }
-  render(<VSimModule workspaceId="local" onNavigate={navigate} registerLeave={register} />)
+  render(<VSimModule workspaceId="local" registerLeave={register} initial={{ to: 'vsim', vsimId: vid, tab: 'sequence' }} />)
+  await screen.findByRole('list', { name: '步序图' })
+  renameStep('改名一')
+  fireEvent.click(stage('运行'))
+  await waitFor(() => expect(data.sequence.steps.find(step => step.no === 10)!.name).toBe('改名一'))
+  fireEvent.click(stage('步序'))
+  renameStep('改名二')
+  const go = vi.fn()
+  act(() => leave?.(go))
+  await screen.findByRole('dialog', { name: title })
+  fireEvent.click(button('放弃'))
+  expect(go).toHaveBeenCalledWith(false)
+  expect(data.sequence.steps.find(step => step.no === 10)!.name).toBe('改名一')
+})
+
+it('keeps edits on cancel or failure and discards via the sidebar guard', async () => {
+  const { data } = mockBackend()
+  let leave: Parameters<RegisterPlcLeave>[0] | undefined
+  const register: RegisterPlcLeave = request => { leave = request; return () => { leave = undefined } }
+  render(<VSimModule workspaceId="local" registerLeave={register} />)
   await screen.findByText('配置通过')
   enter('工站名称', '修改后的取放工站')
-  fireEvent.click(button('在步序中打开'))
-  await screen.findByRole('dialog', { name: title })
-  fireEvent.click(button('取消'))
-  expect(navigate).not.toHaveBeenCalled()
-  expect(data.config.name).toBe(config.name)
-
-  data.failedSave = true
-  fireEvent.click(button('在步序中打开'))
-  await screen.findByRole('dialog', { name: title })
-  fireEvent.click(button('保存'))
-  await screen.findByText('配置保存失败')
-  expect(navigate).not.toHaveBeenCalled()
-  data.failedSave = false
-  fireEvent.click(button('保存'))
-  await waitFor(() => expect(navigate).toHaveBeenCalledWith({
-    to: 'sequence', sequenceId: sid, from: { vsimId: vid, name: '修改后的取放工站' },
-  }))
-  expect(data.config.name).toBe('修改后的取放工站')
-  enter('工站名称', '只改在内存中')
   const sidebar = vi.fn()
   // This is the same guard the desktop sidebar registers.
   act(() => leave?.(sidebar))
   await screen.findByRole('dialog', { name: title })
+  fireEvent.click(button('取消'))
+  expect(sidebar).not.toHaveBeenCalled()
+  expect(data.config.name).toBe(config.name)
+
+  data.failedSave = true
+  act(() => leave?.(sidebar))
+  await screen.findByRole('dialog', { name: title })
+  fireEvent.click(button('保存'))
+  await screen.findByText('配置保存失败')
+  expect(sidebar).not.toHaveBeenCalled()
+  data.failedSave = false
+  fireEvent.click(button('保存'))
+  await waitFor(() => expect(sidebar).toHaveBeenCalledWith(true))
+  expect(data.config.name).toBe('修改后的取放工站')
+  enter('工站名称', '只改在内存中')
+  act(() => leave?.(sidebar))
+  await screen.findByRole('dialog', { name: title })
   fireEvent.click(button('放弃'))
-  expect(sidebar).toHaveBeenCalledWith(false)
+  expect(sidebar).toHaveBeenLastCalledWith(false)
   expect(data.config.name).toBe('修改后的取放工站')
 })
 
-it('reports a deleted sequence without navigating away from the simulation', async () => {
-  mockBackend({ deleted: true })
-  const navigate = vi.fn()
-  render(<VSimModule workspaceId="local" onNavigate={navigate} />)
-  fireEvent.click(await screen.findByRole('button', { name: '在步序中打开' }))
-  await screen.findByText('步序已删除。', { exact: true })
-  expect(navigate).not.toHaveBeenCalled()
+it('gives a station its own copy of a shared sequence', async () => {
+  const { fetch } = mockBackend()
+  const respond = fetch.getMockImplementation()!
+  const copyId = 'ccccddddeeee'
+  let copy: unknown
+  fetch.mockImplementation(async (url, request) => {
+    if (url.endsWith('/sequences') && request?.method === 'POST') {
+      copy = { ...JSON.parse(String(request.body)), id: copyId, created_at: original, updated_at: original }
+      return new Response(JSON.stringify(copy))
+    }
+    if (url.endsWith('/sequences/' + copyId)) return new Response(JSON.stringify(copy))
+    return respond(url, request)
+  })
+  render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: vid, tab: 'sequence' }} />)
+  fireEvent.click(await screen.findByRole('button', { name: '复制一份单独使用' }))
+  await screen.findByRole('heading', { name: config.name + ' 步序' })
+  expect(saves(fetch, '/vsims/' + vid)).toMatchObject([{ sequenceId: copyId }])
+  expect(saves(fetch, '/sequences/' + sid)).toHaveLength(0)
+  expect(screen.queryByText(/个工站在用这份步序/)).toBeNull()
 })
 
-it('opens the linked tab for a chosen simulation and routes a timing row by step id', async () => {
+it('says that signals of an unsaved device are not in the sequence yet', async () => {
+  mockBackend()
+  render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: vid }} />)
+  await screen.findByText('配置通过')
+  fireEvent.click(button('添加设备'))
+  fireEvent.click(stage('步序'))
+  expect(await screen.findByText(/设备新增了 \d+ 个信号，保存配置后可在步序中使用/)).toBeTruthy()
+})
+
+it('reports a deleted sequence and keeps the station open', async () => {
+  mockBackend({ deleted: true })
+  render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: vid, tab: 'sequence' }} />)
+  await screen.findByText('关联步序已删除。')
+  expect(screen.getByText('请在「设备」中重新选择关联步序。')).toBeTruthy()
+})
+
+it('opens the linked tab for a chosen simulation and shows the step of a timing row', async () => {
   const report = createReport(config, source, simulate(config, source, { cycles: 1 }))
   mockBackend({ report })
-  const navigate = vi.fn()
-  render(<VSimModule workspaceId="local" onNavigate={navigate} initial={{ to: 'vsim', vsimId: otherId, tab: 'timing' }} />)
+  render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: otherId, tab: 'timing' }} />)
   expect(await screen.findByRole('heading', { name: '装配试验台' })).toBeTruthy()
   const table = await screen.findByRole('region', { name: '每步耗时' })
-  fireEvent.click(within(table).getByRole('button', { name: '在步序中打开第 50 步' }))
-  await waitFor(() => expect(navigate).toHaveBeenCalledWith({
-    to: 'sequence', sequenceId: sid, stepId: 's50', from: { vsimId: otherId, name: '装配试验台' },
-  }))
+  await waitFor(() => expect(stage('步序').textContent).toMatch(/\d+ 步/))
+  fireEvent.click(within(table).getByRole('button', { name: '查看第 50 步' }))
+  expect(stage('步序').getAttribute('aria-selected')).toBe('true')
+  const selected = within(await screen.findByRole('list', { name: '步序图' })).getByRole('button', { name: /^50 /, current: true })
+  expect(document.activeElement).toBe(selected)
 })
 
 it('remembers an unreported scan across a visit and reruns from the current sequence in 3D', async () => {

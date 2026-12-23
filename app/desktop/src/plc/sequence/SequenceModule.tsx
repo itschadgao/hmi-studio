@@ -1,5 +1,5 @@
 import { useProjectApi, useWorkbenchFocus } from '../../WorkbenchContext.tsx'
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useVariableLinks } from '../../projectVariables/useVariables.ts'
 import { AlertDialog, Dialog, KitButton, Select, Tabs, TextField } from '../../ui-kit/index.tsx'
 import {
@@ -25,7 +25,7 @@ import { SequenceCode } from './SequenceCode.tsx'
 import { CodeView, isPlcSource } from '../CodeView.tsx'
 import { sequenceBindings, type ProjectInput } from './projectInputs.ts'
 import { changeStep, changeTransition, insertStepAfter, orderedSteps, reorderTransition, type EditSequence } from './sequenceEdits.ts'
-import type { InlineDraft, RegisterInline } from './SequenceInlineEditors.tsx'
+import { useSequenceDocument, type SequenceDocument } from './useSequenceDocument.ts'
 import {
   check, exportFormats, generate, IDENT, initSim, MAX_STEPS, MAX_TRANSITIONS, MAX_VARIABLES, nextId, normalize, qualifiers,
   removeStep, renameVariable, SCAN_MS, scan, stepLabel, templates, variableFromPoint, varDirs, varTypes,
@@ -42,10 +42,8 @@ export function IconStepSequence({ size = 16 }: { size?: number }) {
   </svg>
 }
 
-type SaveState = 'saved' | 'dirty' | 'saving' | 'failed'
 type Edit = EditSequence
 type Tab = 'step' | 'variables' | 'check' | 'sim' | 'vsims'
-const historyLimit = 120
 const viewChoices: [SequenceView, string, string][] = [['chart', '流程图', '编辑步和转移'],
   ['siemens_scl', 'SCL', '西门子博途代码，随流程图更新'], ['codesys_st', 'ST', 'CODESYS 等 IEC 平台代码，随流程图更新']]
 
@@ -57,174 +55,53 @@ export function SequenceModule({ workspaceId, initial, onNavigate, registerLeave
   const listFiles = useCallback(() => sequenceApi.list().then(result => result.sequences), [sequenceApi])
   const { items, openId, setOpenId, creating, setCreating, locked, error, setError, refresh, updateSummary, inventoryChanged } =
     usePlcWorkfiles(listFiles, { ...entry, initialId: initial?.sequenceId ?? entry.initialId })
-  const [seq, setSeq] = useState<Sequence | null>(null)
-  const [selected, setSelected] = useState('')
-  const [save, setSave] = useState<SaveState>('saved')
   const [exportSource, setExportSource] = useState<Sequence | null>(null)
   const [removing, setRemoving] = useState(false)
-  const pending = useRef<{ id: string; seq: Sequence } | null>(null)
-  const written = useRef<{ id: string; seq: Sequence; updatedAt: string } | null>(null)
-  const writing = useRef<Promise<void> | null>(null)
-  const inline = useRef<InlineDraft | null>(null)
-  const history = useRef<{ past: Sequence[]; future: Sequence[] }>({ past: [], future: [] })
-  const surface = useRef<HTMLElement>(null)
-  const historyFocus = useRef<{ stepId: string } | null>(null)
+  const [prompting, setPrompting] = useState(false)
   const layout = useSequenceLayout()
-  const registerInline: RegisterInline = useCallback(draft => {
-    inline.current = draft
-    return () => { if (inline.current === draft) inline.current = null }
-  }, [])
-  const finishInline = () => {
-    if (!inline.current) return true
-    if (!inline.current.save()) return false
-    inline.current = null
-    return true
-  }
+  const doc = useSequenceDocument({ locked: !!locked, paused: prompting || removing, onError: setError,
+    onSaved: saved => {
+      const value = normalize(saved)
+      updateSummary(saved.id, { name: saved.name, steps: saved.steps.length, transitions: saved.transitions.length,
+        variables: saved.variables.length, errors: check(value).issues.filter(i => i.level === 'error').length, updated_at: saved.updated_at })
+    } })
+  const { seq, load, clear, setSelected } = doc
 
   // An agent may have saved sequences meanwhile; reload the open one unless it has unsaved edits.
   useOnReturn(() => {
-    void refresh(pending.current || writing.current ? openId : undefined)
-    if (written.current?.id !== openId || pending.current || writing.current || inline.current) return
-    const snapshot = written.current
-    void sequenceApi.get(openId).then(data => {
-      if (written.current !== snapshot || pending.current || writing.current || inline.current || data.updated_at === snapshot.updatedAt) return
-      const value = normalize(data)
-      history.current = { past: [], future: [] }
-      written.current = { id: openId, seq: value, updatedAt: data.updated_at }
-      setSeq(value)
-      setSelected(id => value.steps.some(step => step.id === id) ? id : value.initial)
-    }).catch(() => {})
+    const busy = !!doc.saving() || doc.hasDraft()
+    void refresh(busy ? openId : undefined)
+    if (busy || doc.openId !== openId) return
+    void sequenceApi.get(openId).then(load).catch(() => {})
   })
 
-  const flush = useCallback(() => {
-    if (writing.current) return writing.current
-    const job = pending.current
-    if (!job) return Promise.resolve()
-    pending.current = null
-    setSave('saving')
-    const request = sequenceApi.save(job.id, job.seq).then(saved => {
-      setSave(pending.current ? 'dirty' : 'saved')
-      const value = normalize(saved)
-      written.current = { id: job.id, seq: JSON.stringify(value) === JSON.stringify(job.seq) ? job.seq : value, updatedAt: saved.updated_at }
-      const errors = check(value).issues.filter(i => i.level === 'error').length
-      updateSummary(saved.id, { name: saved.name, steps: saved.steps.length, transitions: saved.transitions.length,
-        variables: saved.variables.length, errors, updated_at: saved.updated_at })
-    }).catch(reason => {
-      pending.current ??= job
-      setSave('failed')
-      throw reason
-    }).finally(() => { writing.current = null })
-    writing.current = request
-    return request
-  }, [sequenceApi, updateSummary])
-  const saveChanges = async () => {
-    if (locked) throw new Error(locked)
-    if (!finishInline()) throw new Error('请先修正步序图上的编辑，或取消本次编辑。')
-    while (pending.current || writing.current) await flush()
-    setError('')
-  }
   const { requestLeave, prompt } = usePlcLeave(registerLeave, {
-    hasDraft: () => !!pending.current || !!inline.current,
-    saving: () => writing.current,
-    save: saveChanges,
-    discard: () => {
-      inline.current?.cancel()
-      inline.current = null
-      pending.current = null
-      history.current = { past: [], future: [] }
-      const previous = written.current?.seq
-      if (previous) {
-        setSeq(previous)
-        setSelected(id => previous.steps.some(step => step.id === id) ? id : previous.initial)
-      }
-      setSave('saved'); setError('')
+    hasDraft: doc.hasDraft, saving: doc.saving,
+    save: async () => {
+      if (locked) throw new Error(locked)
+      await doc.saveChanges()
+      setError('')
     },
+    discard: () => { doc.discard(); setError('') },
+    pauseAutosave: setPrompting,
   })
 
   useEffect(() => {
-    written.current = null
-    history.current = { past: [], future: [] }
-    setSeq(null)
+    clear()
     if (!openId) return
     let current = true
     void sequenceApi.get(openId).then(data => {
       if (!current) return
-      const next = normalize(data)
+      load(data)
       const target = initial?.sequenceId === openId ? initial.stepId : undefined
-      const targetStep = next.steps.find(step => step.id === target)
-      written.current = { id: openId, seq: next, updatedAt: data.updated_at }
-      setSeq(next)
-      setSelected(targetStep?.id ?? next.initial)
-      setSave('saved')
-      if (target && !targetStep) setError('此步已从步序中删除。')
+      if (!target) return
+      if (data.steps.some(step => step.id === target)) setSelected(target)
+      else setError('此步已从步序中删除。')
     }).catch(reason => {
       if (current) setError(reason instanceof ApiError && reason.status === 404 ? '步序已删除。' : errorText(reason))
     })
     return () => { current = false }
-  }, [openId, initial?.sequenceId, initial?.stepId, sequenceApi, setError])
-
-  const prompting = !!prompt
-  useEffect(() => {
-    if (save !== 'dirty' || prompting || removing) return
-    const timer = window.setTimeout(() => void flush().catch(reason => setError(errorText(reason))), 600)
-    return () => window.clearTimeout(timer)
-  }, [seq, save, prompting, removing, flush])
-  useEffect(() => () => { void flush().catch(() => {}) }, [flush])
-  useLayoutEffect(() => {
-    const restore = historyFocus.current
-    historyFocus.current = null
-    const root = surface.current
-    if (!restore || !root || root.contains(document.activeElement)) return
-    const steps = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-row-key^="step:"]'))
-    const target = steps.find(step => step.dataset.rowKey === `step:${restore.stepId}`) ?? steps.find(step => step.hasAttribute('aria-current')) ?? steps[0]
-    if (target) target.focus()
-    else root.focus()
-  }, [seq])
-
-  const currentDraft = () => pending.current?.seq ?? seq
-  const queue = (value: Sequence) => {
-    pending.current = { id: openId, seq: value }
-    setSeq(value)
-    setSelected(id => value.steps.some(step => step.id === id) ? id : value.initial)
-    setSave('dirty')
-    setError('')
-  }
-  const edit: Edit = next => {
-    const current = currentDraft()
-    if (locked || !current || written.current?.id !== openId) return
-    const value = typeof next === 'function' ? next(current) : next
-    if (value === current) return
-    history.current.past = [...history.current.past.slice(1 - historyLimit), current]
-    history.current.future = []
-    queue(value)
-  }
-
-  const travelHistory = (direction: 'undo' | 'redo') => {
-    if (locked || written.current?.id !== openId || !finishInline()) return
-    const current = currentDraft()
-    if (!current) return
-    const { past, future } = history.current
-    const value = direction === 'undo' ? past.pop() : future.pop()
-    if (!value) return
-    const active = document.activeElement
-    if (active instanceof HTMLElement && surface.current?.contains(active)) {
-      const key = active.dataset.rowKey ?? ''
-      const source = key.startsWith('transition:') ? current.transitions.find(transition => transition.id === key.slice('transition:'.length))?.from : undefined
-      historyFocus.current = { stepId: source ?? selected }
-    }
-    if (direction === 'undo') future.push(current)
-    else past.push(current)
-    queue(value)
-  }
-  const historyShortcut = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || (!event.ctrlKey && !event.metaKey)) return
-    const target = event.target
-    if (target instanceof HTMLElement && target.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable=true]')) return
-    const key = event.key.toLowerCase()
-    if (key !== 'z' && key !== 'y') return
-    event.preventDefault()
-    travelHistory(key === 'y' || event.shiftKey ? 'redo' : 'undo')
-  }
+  }, [openId, initial?.sequenceId, initial?.stepId, sequenceApi, setError, load, clear, setSelected])
 
   const open = (id: string) => {
     if (id !== openId) requestLeave(() => { setError(''); setOpenId(id) })
@@ -241,15 +118,15 @@ export function SequenceModule({ workspaceId, initial, onNavigate, registerLeave
     } catch (reason) { setError(errorText(reason)) }
   }
   const remove = async () => {
-    await writing.current?.catch(() => {})
+    await doc.saving()?.catch(() => {})
     await sequenceApi.remove(openId)
-    pending.current = null
-    setRemoving(false); setSeq(null); setError('')
+    doc.discard(); clear()
+    setRemoving(false); setError('')
     await refresh()
     inventoryChanged()
   }
 
-  return <section className={`${plc.page} ${cam.page} ${styles.page}`} ref={surface} tabIndex={-1} aria-labelledby="sequence-title" onKeyDown={historyShortcut}>
+  return <section className={`${plc.page} ${cam.page} ${styles.page}`} ref={doc.surface} tabIndex={-1} aria-labelledby="sequence-title" onKeyDown={doc.historyShortcut}>
     <header className={plc.header}>
       <div className={plc.heading}>
         <h1 id="sequence-title">步序</h1>
@@ -280,13 +157,10 @@ export function SequenceModule({ workspaceId, initial, onNavigate, registerLeave
             </button>
           </li>)}</ul>
         </nav>}
-        {seq && written.current?.id === openId ? <SequenceWorkspace key={openId} seq={seq} selected={selected} setSelected={setSelected} save={save} locked={locked}
-          items={items} openId={openId} onOpen={open} edit={edit} workspaceId={workspaceId}
-          focusStep={initial?.sequenceId === openId ? initial.stepId : undefined} from={initial?.from} navigate={navigate}
-          layout={layout} canUndo={history.current.past.length > 0} canRedo={history.current.future.length > 0} onHistory={travelHistory}
-          finishInline={finishInline} registerInline={registerInline}
-          onExport={() => { if (finishInline()) setExportSource(currentDraft()) }}
-          onRemove={() => setRemoving(true)} />
+        {seq && doc.openId === openId ? <SequenceWorkspace key={openId} doc={doc} seq={seq} locked={!!locked}
+          page={{ items, onOpen: open, navigate, onRemove: () => setRemoving(true) }} workspaceId={workspaceId}
+          focusStep={initial?.sequenceId === openId ? initial.stepId : undefined} layout={layout}
+          onExport={() => { if (doc.finishInline()) setExportSource(doc.currentDraft()) }} />
           : !openId || error ? <div className={cam.loading}>
             <Select label="选择步序" value={openId} onChange={open} options={items.map(file => ({ value: file.id, label: file.name }))} />
           </div> : <p className={`${plc.muted} ${cam.loading}`} role="status">正在读取…</p>}
@@ -298,14 +172,33 @@ export function SequenceModule({ workspaceId, initial, onNavigate, registerLeave
   </section>
 }
 
-function SequenceWorkspace({ seq, selected, setSelected, save, locked, items, openId, onOpen, edit, workspaceId, onExport, onRemove,
-  focusStep, from, navigate, layout, canUndo, canRedo, onHistory, finishInline, registerInline }: {
-  seq: Sequence; selected: string; setSelected(id: string): void; save: SaveState; locked: string; workspaceId: string
-  items: SequenceSummary[]; openId: string; onOpen(id: string): void; edit: Edit; onExport(): void; onRemove(): void
-  focusStep: string | undefined; from: SequenceLink['from']; navigate: ((link: VSimLink) => void) | undefined
-  layout: ReturnType<typeof useSequenceLayout>; canUndo: boolean; canRedo: boolean; onHistory(direction: 'undo' | 'redo'): void
-  finishInline(): boolean; registerInline: RegisterInline
+/** The editor of one sequence inside another page, which owns the document and decides when it is read-only. */
+export function SequenceEditor({ doc, seq, locked, licence, notice, focusStep, activeStep, activeFault, workspaceId }: {
+  doc: SequenceDocument; seq: Sequence; locked: boolean; licence: string; notice?: ReactNode; workspaceId: string
+  focusStep: string | undefined; activeStep: string; activeFault: boolean
 }) {
+  const layout = useSequenceLayout()
+  const [exportSource, setExportSource] = useState<Sequence | null>(null)
+  return <section className={`${cam.page} ${styles.page} ${styles.embedded}`} ref={doc.surface} tabIndex={-1} aria-label="步序编辑" onKeyDown={doc.historyShortcut}>
+    {notice}
+    <div className={`${cam.shell} ${styles.editorShell}`} style={{ '--sq-inspector-width': `${layout.inspectorWidth}px` } as CSSProperties}>
+      <SequenceWorkspace key={doc.openId} doc={doc} seq={seq} locked={locked} workspaceId={workspaceId} focusStep={focusStep}
+        activeStep={activeStep} activeFault={activeFault} layout={layout}
+        onExport={() => { if (doc.finishInline()) setExportSource(doc.currentDraft()) }} />
+    </div>
+    {exportSource && <ExportDialog id={doc.openId} seq={exportSource} initial={layout.view === 'chart' ? 'siemens_scl' : layout.view} locked={licence} close={() => setExportSource(null)} />}
+  </section>
+}
+
+function SequenceWorkspace({ doc, seq, locked, page, workspaceId, onExport, focusStep, activeStep = '', activeFault = false, layout }: {
+  doc: SequenceDocument; seq: Sequence; locked: boolean; workspaceId: string; onExport(): void
+  /** What only the sequence page offers: its list, deletion, a trial run and the stations that use the sequence. */
+  page?: { items: SequenceSummary[]; onOpen(id: string): void; onRemove(): void; navigate: ((link: VSimLink) => void) | undefined }
+  focusStep: string | undefined; activeStep?: string; activeFault?: boolean
+  layout: ReturnType<typeof useSequenceLayout>
+}) {
+  const { openId, selected, setSelected, save, edit, finishInline } = doc
+  const navigate = page?.navigate
   const chk = useMemo(() => check(seq), [seq])
   const [tab, setTab] = useState<Tab>('step')
   const saveText = { saved: '已保存', dirty: '有改动', saving: '正在保存…', failed: '保存失败' }[save]
@@ -321,8 +214,8 @@ function SequenceWorkspace({ seq, selected, setSelected, save, locked, items, op
   const [sim, setSim] = useState<SimState>(() => initSim(seq))
   const simRef = useRef(sim)
   const [running, setRunning] = useState(false)
-  useWorkbenchFocus({ tab, sequenceId: openId, stepId: tab === 'sim' ? sim.step : selected,
-    vsimId: from?.vsimId, running, dirty: save !== 'saved' })
+  // Inside a station the station reports what is on screen.
+  useWorkbenchFocus(page ? { tab, sequenceId: openId, stepId: tab === 'sim' ? sim.step : selected, running, dirty: save !== 'saved' } : undefined)
   const [hold, setHold] = useState(false)
   const [useProjectInputs, setUseProjectInputs] = useState(true)
   const { links, ready, error: variableError, publish } = useVariableLinks()
@@ -417,27 +310,25 @@ function SequenceWorkspace({ seq, selected, setSelected, save, locked, items, op
   return <>
     <div className={cam.main}>
       <div className={`${cam.mainHead} ${styles.mainHead}`}>
-        <KitButton className={`${plc.iconAction} ${styles.listToggle}`} aria-label={listText} aria-expanded={layout.listShown}
-          title={listText} onClick={layout.toggleList}><CanvasIcon name={layout.listShown ? 'project-pane-collapse' : 'project-pane-expand'} /></KitButton>
+        {page && <KitButton className={`${plc.iconAction} ${styles.listToggle}`} aria-label={listText} aria-expanded={layout.listShown}
+          title={listText} onClick={layout.toggleList}><CanvasIcon name={layout.listShown ? 'project-pane-collapse' : 'project-pane-expand'} /></KitButton>}
         <div className={cam.title}>
           <h2>{seq.name}</h2>
           <span>{seq.steps.length} 步 · {seq.transitions.length} 个转移 · 功能块 {seq.blockName}
-            <span className={cam.saveState} data-state={save}>{save === 'saved' && <IconCheckCircleOutlineRegular size={12} />}{saveText}</span></span>
+            <span className={cam.saveState} data-state={save}>{save === 'saved' && <IconCheckCircleOutlineRegular size={12} />}{page ? '' : '步序'}{saveText}</span></span>
         </div>
-        <div className={`${cam.narrowPicker} ${styles.sequencePicker}`}><Select label="选择步序" value={openId} onChange={onOpen}
-          options={items.map(c => ({ value: c.id, label: c.name }))} /></div>
+        {page && <div className={`${cam.narrowPicker} ${styles.sequencePicker}`}><Select label="选择步序" value={openId} onChange={page.onOpen}
+          options={page.items.map(c => ({ value: c.id, label: c.name }))} /></div>}
         <div className={plc.toolbar}>
           <div className={plc.segmented} role="group" aria-label="步序视图">
             {viewChoices.map(([key, label, title]) => <button key={key} type="button" aria-pressed={layout.view === key} title={title}
               onClick={() => { if (finishInline()) layout.setView(key) }}>{label}</button>)}
           </div>
           {!locked && <div className={styles.historyTools} role="group" aria-label="步序编辑历史">
-            <KitButton className={plc.iconAction} aria-label="撤销" title="撤销（Ctrl+Z）" disabled={!canUndo} onClick={() => onHistory('undo')}><CanvasIcon name="undo" /></KitButton>
-            <KitButton className={plc.iconAction} aria-label="重做" title="重做（Ctrl+Y 或 Ctrl+Shift+Z）" disabled={!canRedo} onClick={() => onHistory('redo')}><CanvasIcon name="redo" /></KitButton>
+            <KitButton className={plc.iconAction} aria-label="撤销" title="撤销（Ctrl+Z）" disabled={!doc.canUndo} onClick={() => doc.travelHistory('undo')}><CanvasIcon name="undo" /></KitButton>
+            <KitButton className={plc.iconAction} aria-label="重做" title="重做（Ctrl+Y 或 Ctrl+Shift+Z）" disabled={!doc.canRedo} onClick={() => doc.travelHistory('redo')}><CanvasIcon name="redo" /></KitButton>
           </div>}
-          {from && navigate && <KitButton className={plc.button + ' ' + styles.returnButton} title={`返回「${from.name}」`}
-            onClick={() => navigate({ to: 'vsim', vsimId: from.vsimId, tab: 'run' })}>返回「{from.name}」</KitButton>}
-          <KitButton className={plc.iconAction} aria-label="删除步序" disabled={!!locked} onClick={onRemove}><IconTrashOutlineRegular size={15} /></KitButton>
+          {page && <KitButton className={plc.iconAction} aria-label="删除步序" disabled={locked} onClick={page.onRemove}><IconTrashOutlineRegular size={15} /></KitButton>}
           <KitButton className={plc.button} onClick={onExport}><IconDownloadOutlineRegular size={14} />导出…</KitButton>
         </div>
       </div>
@@ -450,19 +341,19 @@ function SequenceWorkspace({ seq, selected, setSelected, save, locked, items, op
           {level === 'ok' ? '无问题' : errors ? `${errors} 个错误` : `${chk.issues.length} 个提醒`}</button></dd></div>
       </dl>
       {layout.view !== 'chart' ? <SequenceCode seq={seq} format={layout.view} step={simulating ? sim.step : selected}
-        onCheck={() => setTab('check')} onExport={onExport} /> : <SequenceChartEditor seq={seq} chk={chk} selected={selected} onSelect={choose} active={simulating ? sim.step : ''} fault={simulating && sim.fault}
-        focusStep={focusStep} revealStep={revealStep} locked={!!locked} inherited={inherited.current} edit={edit}
-        onInsert={insert} onFirst={addFirst} onRemove={deleteFromChart} finishInline={finishInline} register={registerInline} />}
+        onCheck={() => setTab('check')} onExport={onExport} /> : <SequenceChartEditor seq={seq} chk={chk} selected={selected} onSelect={choose} active={simulating ? sim.step : activeStep} fault={simulating ? sim.fault : activeFault}
+        focusStep={focusStep} revealStep={revealStep} locked={locked} inherited={inherited.current} edit={edit}
+        onInsert={insert} onFirst={addFirst} onRemove={deleteFromChart} finishInline={finishInline} register={doc.registerInline} />}
     </div>
     <InspectorResize width={layout.inspectorWidth} resize={layout.resize} />
     <aside className={cam.inspector + ' ' + styles.inspector} aria-label="步序属性">
       <Tabs selectedKey={tab} onSelectionChange={key => setTab(key as Tab)} items={[
-        { key: 'step', label: '步', content: <StepPanel seq={seq} chk={chk} id={selected} locked={!!locked} edit={edit}
+        { key: 'step', label: '步', content: <StepPanel seq={seq} chk={chk} id={selected} locked={locked} edit={edit}
           onRemove={() => { if (finishInline()) deleteFromChart(selected) }} /> },
-        { key: 'variables', label: '变量', content: <VariablesPanel seq={seq} locked={!!locked} edit={edit} workspaceId={workspaceId} /> },
+        { key: 'variables', label: '变量', content: <VariablesPanel seq={seq} locked={locked} edit={edit} workspaceId={workspaceId} /> },
         { key: 'check', label: `检查${chk.issues.length ? `（${chk.issues.length}）` : ''}`,
           content: <CheckPanel seq={seq} chk={chk} onSelect={id => { setSelected(id); setTab('step') }} /> },
-        { key: 'sim', label: '试运行', content: <SimPanel seq={seq} chk={chk} sim={sim} running={running} setRunning={setRunning}
+        ...(page ? [{ key: 'sim', label: '试运行', content: <SimPanel seq={seq} chk={chk} sim={sim} running={running} setRunning={setRunning}
           hold={hold} setHold={setHold} onShowVSims={navigate ? () => setTab('vsims') : undefined}
           projectInputs={useProjectInputs ? bindings.inputs : undefined} projectInputError={projectInputError}
           projectInputsReady={ready && !variableError}
@@ -471,11 +362,11 @@ function SequenceWorkspace({ seq, selected, setSelected, save, locked, items, op
           onManualInput={(name, value) => {
             const previous = simRef.current
             applySimulation({ ...previous, values: { ...previous.values, [name]: value } })
-          }} onScan={advance} onReset={() => { setRunning(false); applySimulation(initSim(seq, simRef.current.values), true) }} /> },
-        ...(navigate ? [{ key: 'vsims', label: '工站', content: <SequenceVSimLinks sequenceId={openId} locked={!!locked}
+          }} onScan={advance} onReset={() => { setRunning(false); applySimulation(initSim(seq, simRef.current.values), true) }} /> }] : []),
+        ...(navigate ? [{ key: 'vsims', label: '工站', content: <SequenceVSimLinks sequenceId={openId} locked={locked}
           open={vsimId => navigate({ to: 'vsim', vsimId, tab: 'run' })} create={() => navigate({ to: 'vsim', createForSequence: openId })} /> }] : []),
       ]} />
-      <SequenceInspectorFooter layout={layout} locked={!!locked} />
+      <SequenceInspectorFooter layout={layout} locked={locked} />
     </aside>
     {confirm?.kind === 'delete' && confirmingStep && <AlertDialog open title={`删除第 ${confirmingStep.no} 步？`} confirmLabel="删除步"
       onOpenChange={open => { if (!open) setConfirm(null) }} onConfirm={() => deleteFromChart(confirmingStep.id, true)}>
@@ -532,14 +423,22 @@ export function StepChart({ seq, chk, selected, onSelect, active, fault, locked 
     for (const i of chk.issues) if (i.level === 'error') ids.add(i.where.kind === 'transition' ? seq.transitions.find(t => t.id === i.where.id)?.from ?? '' : i.where.id)
     return ids
   }, [chk, seq.transitions])
+  const chartRef = useRef<HTMLDivElement>(null)
   const activeRef = useRef<HTMLLIElement>(null)
   const focusRef = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     focusRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     focusRef.current?.focus({ preventScroll: true })
   }, [focusStep])
-  useEffect(() => { activeRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [active])
-  return <div className={styles.chart}>
+  // Follow the active step inside the chart only. scrollIntoView would also move the page around it.
+  useEffect(() => {
+    const box = chartRef.current, item = activeRef.current?.getBoundingClientRect()
+    if (!box || !item) return
+    const view = box.getBoundingClientRect()
+    if (item.top < view.top || item.height > view.height) box.scrollTop += item.top - view.top - 12
+    else if (item.bottom > view.bottom) box.scrollTop += item.bottom - view.bottom + 12
+  }, [active])
+  return <div ref={chartRef} className={styles.chart}>
     <ol className={styles.steps} aria-label="步序图">
       {ordered.map((s, index) => {
         const outs = seq.transitions.filter(t => t.from === s.id)
