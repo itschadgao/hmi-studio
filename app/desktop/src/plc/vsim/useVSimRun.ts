@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { StoredSequence } from '../sequence/sequenceApi.ts'
 import type { Sequence } from '../sequence/engine.ts'
 import type { DebugReport } from './kernel/analysis.ts'
+import { isButton } from './kernel/config.ts'
 import type { RunOptions, RunStatus, ScenePlacement, VSim } from './kernel/model.ts'
 import type { IOPoint, Replay, WorkerReply, WorkerRequest } from './workerMessages.ts'
 
@@ -43,7 +44,8 @@ export function useVSimRun() {
     if (restart) reset()
     setError('')
     if (action.type === 'manual') {
-      setManual(value => ({ ...value, [action.id]: action.value }))
+      // A running simulation releases a button itself. Before the run the press is kept for the start.
+      if (!worker.current || !isButton(config, action.id)) setManual(value => ({ ...value, [action.id]: action.value }))
       if (!worker.current) return
     }
     try {
@@ -66,6 +68,7 @@ export function useVSimRun() {
         worker.current = session
         session.postMessage({ type: 'init', config, sequence: source, options } satisfies WorkerRequest)
         if (!restart) for (const [id, value] of Object.entries(manual)) session.postMessage({ type: 'manual', id, value } satisfies WorkerRequest)
+        setManual(value => Object.fromEntries(Object.entries(value).filter(([id]) => !isButton(config, id))))
       }
       if (action.type === 'run' || action.type === 'step') setPlaying(true)
       worker.current.postMessage(action)

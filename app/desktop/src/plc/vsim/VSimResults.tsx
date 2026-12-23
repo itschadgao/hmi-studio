@@ -178,7 +178,7 @@ function QualitySection({ quality, picker }: { quality: QualityReport; picker?: 
         <table className={plc.table}>
           <thead><tr><th>工件</th><th>时间 (s)</th><th>出口</th><th>属性</th><th>判定</th></tr></thead>
           <tbody>{quality.rows.slice(current * size, (current + 1) * size).map(row => <tr key={row.part}>
-            <td><code>{row.part}</code></td><td>{seconds(row.t, 3)}</td><td>{row.exit === 'reject' ? '剔除位' : '出料口'}</td>
+            <td><code>{row.part}</code></td><td>{seconds(row.t, 3)}</td><td>{row.exit === 'reject' ? '剔除位' : row.exit === 'sort' ? '分拣口' : '出料口'}</td>
             <td>{Object.entries(row.attrs).map(([attr, value]) =>
               attr + ' = ' + (typeof value === 'boolean' ? value ? '是' : '否' : valueLabel(value))).join(' · ') || empty}</td>
             <td>{row.exit === 'reject' ? row.falseReject ? '误剔除' : '剔除' : <span className={styles.verdict} data-pass={!row.failed.length}>

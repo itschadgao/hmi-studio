@@ -19,8 +19,8 @@
   margin: 8px 16px 0; padding: 6px 8px 6px 10px; border-radius: var(--studio-radius-md);
   border: 1px solid var(--vsim-hairline); background: var(--studio-alias-bg-layer-2);
 }
-.stale > span { display: flex; align-items: center; gap: 7px; }
-.stale > span svg { flex: none; color: var(--studio-specific-hmi-warn); }
+.stale > span, .operator > span { display: flex; align-items: center; gap: 7px; }
+.stale > span svg, .operator > span svg { flex: none; color: var(--studio-specific-hmi-warn); }
 .blank { padding: 18px; margin: 0; color: var(--studio-alias-label-secondary); }
 
 .tabs { display: flex; flex: 1; min-height: 0; min-width: 0; container: views / inline-size; }
@@ -39,16 +39,16 @@
 .tabs :global([role=tabpanel]) { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 4px 16px 16px; }
 
 .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.section, .runHeader, .sequenceBox {
+.section {
   display: grid; gap: 10px; min-width: 0; padding: 12px;
   border: 1px solid var(--vsim-hairline); border-radius: var(--studio-radius-md);
 }
-.section h3, .sequenceHead h3 { margin: 0; font-size: var(--studio-text-body); font-weight: 650; }
+.section h3 { margin: 0; font-size: var(--studio-text-body); font-weight: 650; }
 .section h4 { margin: 0; font-size: var(--studio-text-footnote); font-weight: 600; }
 .section h3 small, .section h4 small { margin-inline-start: 4px; font-weight: 500; color: var(--studio-alias-label-secondary); }
-.sectionHead, .sequenceHead { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-.form, .runOptions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; min-width: 0; }
-.form :global(.hmi-field), .runOptions :global(.hmi-field) { max-width: 100%; }
+.sectionHead { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; min-width: 0; }
+.form :global(.hmi-field) { max-width: 100%; }
 .numberField { min-width: 0; }
 .numberField :global(.hmi-number) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .numberField :global(.hmi-field) { width: 100%; box-sizing: border-box; font-variant-numeric: tabular-nums; }
@@ -68,10 +68,6 @@
   height: 146px; display: flex; border-radius: var(--studio-radius-sm);
   border: 1px solid var(--vsim-hairline);
 }
-.groups, .group { display: grid; gap: 6px; min-width: 0; }
-.group { grid-template-rows: min-content; }
-.groups { grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr)); align-items: start; }
-.group:has(details[open]) { grid-column: 1 / -1; }
 .record { min-width: 0; border: 1px solid var(--vsim-hairline); border-radius: var(--studio-radius-md); }
 .record summary {
   min-height: 34px; padding: 6px 10px; cursor: pointer;
@@ -79,10 +75,12 @@
 }
 .record summary > strong { margin-inline-end: 10px; font-weight: 600; }
 .record summary > code, .record summary > span { color: var(--studio-alias-label-secondary); }
-.recordBody { min-width: 0; display: grid; gap: 10px; padding: 10px; }
+.record > .recordBody { padding: 10px; }
+.recordBody { min-width: 0; display: grid; gap: 10px; }
+.recordBody h4 { margin: 8px 0 0; font-size: var(--studio-text-body); font-weight: 650; }
+.recordBody .form { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }
 .inlineRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; align-items: end; gap: 6px; }
 .recordBody .inlineRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr) auto; margin-top: 7px; }
-.rowEnd { display: flex; justify-content: flex-end; }
 
 .checks, .machines, .waitList { margin: 0; padding: 0; list-style: none; }
 .checks > li { display: grid; gap: 3px; padding: 6px 8px; overflow-wrap: anywhere; }
@@ -103,45 +101,130 @@
 .issueRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .issueRow > .issueButton { flex: 1 1 240px; }
 
-.runHeader { padding: 12px 12px 0; }
-.runOptions { grid-template-columns: minmax(72px, .75fr) minmax(82px, 1fr) minmax(108px, 1fr) minmax(170px, 2fr); }
-.compactRun {
-  display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 12px; padding: 8px;
-  border: 1px solid var(--vsim-hairline); border-radius: var(--studio-radius-md);
-}
-.compactRun .runOptions {
-  flex: 1 1 390px; grid-template-columns: minmax(64px, .65fr) minmax(76px, .75fr) minmax(92px, .85fr) minmax(124px, 1.4fr); gap: 8px;
-}
-.compactRun > p { flex-basis: 100%; }
 .metrics {
   display: grid; grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr)); font-variant-numeric: tabular-nums;
   margin: 0; border: 1px solid var(--vsim-hairline); border-radius: var(--studio-radius-md);
 }
-.runHeader .metrics { border: 0; border-top: 1px solid var(--vsim-hairline); border-radius: 0; }
 .metrics > div { display: grid; gap: 4px; padding: 8px 10px; min-width: 0; }
 .metrics dt, .metrics dd small { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); font-weight: 400; }
 .metrics dd { margin: 0; font-size: var(--studio-text-title3); font-weight: 650; overflow-wrap: anywhere; }
-.monitorGrid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
-.monitorGrid > .section { align-content: start; max-height: 332px; overflow: auto; }
-.monitorGrid[data-single] { grid-template-columns: minmax(0, 1fr); }
-/* The chart stays in view beside the scene while the scene's own panels scroll. */
-.sceneAndSteps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 340px); gap: 12px; align-items: start; }
-.sceneSide { min-width: 0; container-type: inline-size; }
-.sceneAndSteps > .sequenceBox { position: sticky; top: 0; max-height: max(400px, calc(100vh - 320px)); }
-@container views (max-width: 760px) {
-  .sceneAndSteps { grid-template-columns: minmax(0, 1fr); }
-  .sceneAndSteps > .sequenceBox { position: static; max-height: 332px; }
-}
 .sequenceNotice {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 0; padding: 6px 8px 6px 10px;
   border: 1px solid var(--vsim-hairline); border-radius: var(--studio-radius-md); background: var(--studio-alias-bg-layer-2);
 }
-.sequenceBox { display: flex; flex-direction: column; max-height: 332px; padding: 0; overflow: hidden; }
-.sequenceHead { padding: 10px 12px; border-bottom: 1px solid var(--vsim-hairline); }
-.sequenceHead > span { color: var(--studio-alias-label-secondary); }
-.machines > li {
-  min-height: 39px; padding: 6px 0; display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--vsim-hairline);
+/* Settings. The list and the fields scroll separately inside one frame. */
+.configTab { height: 100%; min-height: 460px; }
+.station { flex: none; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; gap: 8px 12px; }
+.station :global(.hmi-field) { max-width: 100%; }
+.configBar { flex: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--vsim-hairline); }
+.configBar + .blank { flex: 1; }
+.configBody { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / clamp(200px, 26%, 280px) minmax(0, 1fr); }
+.configList { min-width: 0; overflow: auto; padding: 8px; border-inline-end: 1px solid var(--vsim-hairline); }
+.configList h4 { margin: 0; padding: 4px 8px; font-size: var(--studio-text-footnote); font-weight: 600; color: var(--studio-alias-label-secondary); }
+.configList h4 small { font-weight: 400; }
+.configList section + section { margin-top: 8px; }
+.configList ul { margin: 0; padding: 0; list-style: none; }
+.configList button {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px; padding: 4px 8px; border: 0; border-radius: var(--studio-radius-sm);
+  background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
 }
+.configList button:hover { background: var(--vsim-soft); }
+.configList button[aria-current] { background: var(--studio-specific-hmi-accent-soft); }
+.configList strong { font-weight: 500; overflow-wrap: anywhere; }
+.configList button > small { margin-inline-start: auto; min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--studio-alias-label-secondary); }
+.configList i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--studio-specific-hmi-warn); }
+.configList i[data-level=error] { background: var(--studio-specific-hmi-danger); }
+.configDetail { min-width: 0; overflow: auto; display: grid; align-content: start; gap: 10px; padding: 12px 16px 16px; }
+.configDetail h3 { margin: 0; font-size: var(--studio-text-title3); font-weight: 650; overflow-wrap: anywhere; }
+.configDetail h3 small { margin-inline-start: 8px; font-size: var(--studio-text-footnote); font-weight: 400; color: var(--studio-alias-label-secondary); }
+.rowChecks { border-radius: var(--studio-radius-md); background: var(--vsim-soft); }
+.expression { display: grid; gap: 10px; max-width: 640px; }
+.expression :global(.hmi-field) { width: 100%; max-width: 100%; }
+.checkList { max-height: 150px; overflow: auto; padding: 0 8px 8px; }
+.wavesHead > button:disabled { cursor: default; background: none; }
+/* Run view. One frame fills the tab, so only the panel on the right scrolls. */
+.runTab { height: 100%; min-height: 540px; gap: 8px; }
+.workspace {
+  flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid var(--vsim-hairline); border-radius: var(--studio-radius-md);
+}
+.runBar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 8px 10px; border-bottom: 1px solid var(--vsim-hairline); }
+.runBar > p { flex-basis: 100%; margin: 0; }
+.divider { width: 1px; height: 18px; margin-inline: 2px; background: var(--vsim-hairline); }
+.readout { flex: 1 1 320px; display: flex; align-items: baseline; gap: 4px 18px; min-width: 0; margin: 0; font-variant-numeric: tabular-nums; }
+.readout > div { flex: none; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.readout dt { flex: none; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
+.readout dd { margin: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.readout dd[data-state=on] { color: var(--vsim-accent); }
+.readout dd[data-state=fault] { color: var(--studio-specific-hmi-danger); }
+.readout > .readoutStep { flex: 0 1 auto; min-width: 0; }
+.speed { width: 76px; }
+.speed :global(.hmi-field) { width: 100%; }
+.runSettings {
+  flex-basis: 100%; display: grid; grid-template-columns: 110px 110px minmax(150px, 260px) auto; align-items: end; gap: 8px 12px;
+  padding-top: 8px; border-top: 1px solid var(--vsim-hairline);
+}
+.runSettings > small { padding-bottom: 6px; color: var(--studio-alias-label-secondary); }
+.runSettings :global(.hmi-field) { max-width: 100%; }
+.operator {
+  flex: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 6px 10px; border-bottom: 1px solid var(--vsim-hairline); background: var(--vsim-soft);
+}
+.runBody { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(280px, 31%, 380px); }
+.runStage { min-width: 0; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
+.runPane { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-inline-start: 1px solid var(--vsim-hairline); }
+.paneHead { flex: none; padding: 8px 10px; border-bottom: 1px solid var(--vsim-hairline); }
+.paneHead > div { display: flex; }
+.paneHead button { flex: 1; justify-content: center; }
+.count {
+  min-width: 16px; padding: 0 4px; border-radius: 8px; box-sizing: border-box; text-align: center; line-height: 16px;
+  font-size: var(--studio-text-caption); font-weight: 600; color: var(--studio-alias-label-primary); background: var(--studio-alias-interactive-bg-hover-solid);
+}
+.paneScroll { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 12px; }
+.waves { flex: none; min-width: 0; border-top: 1px solid var(--vsim-hairline); }
+.wavesHead > button {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px; padding: 0 10px; border: 0; background: none;
+  color: inherit; font: inherit; font-weight: 600; text-align: start; cursor: pointer;
+}
+.wavesHead > button:hover { background: var(--vsim-soft); }
+.wavesHead svg, .disclose svg { flex: none; color: var(--studio-alias-label-secondary); }
+.wavesHead > button[aria-expanded=true] svg, .disclose[aria-expanded=true] svg { transform: rotate(90deg); }
+.waveBody { position: relative; min-width: 0; padding: 0 12px 10px; }
+.waveFilter { position: absolute; inset: -30px 8px auto auto; }
+.waveBody .waveWrap { max-height: 170px; }
+/* Keep a usable scene above open waveforms. The tab scrolls in a short window. */
+.workspace:has(> .waves[data-open]) { min-height: 620px; }
+@container views (max-width: 1020px) {
+  .readout { order: 1; flex-basis: 100%; }
+  .runSettings, .runBar > p { order: 2; }
+  .runBar > .readout + div { margin-inline-start: auto; }
+}
+@container views (max-width: 760px) {
+  .configTab { height: auto; }
+  .station { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .station > label, .station > div { width: 100%; }
+  .configBody { grid-template: auto auto / minmax(0, 1fr); }
+  .configList { max-height: 220px; border-inline-end: 0; border-block-end: 1px solid var(--vsim-hairline); }
+  .runTab { height: auto; }
+  .workspace { flex: none; }
+  .runBody { grid-template: auto auto / minmax(0, 1fr); }
+  .runStage { height: 380px; }
+  .runPane { max-height: 420px; border-inline-start: 0; border-block-start: 1px solid var(--vsim-hairline); }
+  .readout { flex-wrap: wrap; }
+  .runSettings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.machines > li + li { border-top: 1px solid var(--vsim-hairline); }
+.machineRow { min-height: 39px; padding: 6px 0; display: flex; align-items: center; gap: 6px; }
+.disclose { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--studio-radius-sm); background: none; color: inherit; cursor: pointer; }
+.disclose:hover { background: var(--vsim-soft); }
+.machineDetail { display: grid; justify-items: start; gap: 8px; padding: 0 0 10px 30px; }
+.io { display: grid; gap: 2px; width: 100%; margin: 0; }
+.io > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 26px; }
+.io dt { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.io dt small { color: var(--studio-alias-label-secondary); }
+.io dd { margin: 0; min-width: 24px; padding: 2px 4px; text-align: center; border-radius: var(--studio-radius-sm); background: var(--vsim-soft); font-variant-numeric: tabular-nums; }
+.io dd[data-on] { color: var(--studio-specific-hmi-on-accent); background: var(--studio-specific-hmi-accent-fill); }
 .deviceReadout { display: grid; gap: 5px; flex: 1; min-width: 0; }
 .deviceLine { display: flex; justify-content: flex-start; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .deviceLine strong { font-weight: 600; overflow-wrap: anywhere; }
@@ -188,11 +271,9 @@
 :where(.page) :where(button, summary, [tabindex="0"]):focus-visible { outline: 2px solid var(--studio-focus-ring-color); outline-offset: 1px; }
 
 @container (max-width: 790px) {
-  .monitorGrid { grid-template-columns: 1fr; }
-  .form, .runOptions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (max-width: 650px) {
-  .compactRun .runOptions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tabs :global([role=tabpanel]) { padding-inline: 8px; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .axisTicks { padding-inline-start: 121px; }

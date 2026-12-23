@@ -72,6 +72,13 @@ describe('spatial sensing in device coordinates',()=>{
     expect(r.value).toBeCloseTo(26.4)
     parts[0]!.attrs={ok:true}
     expect(sense(s,parts,[belt]).raw).toBe(true)
+    // The same place on the second half of a longer line sees only the workpieces that reached it.
+    s.targets[0]!.belt={...s.targets[0]!.belt!,start:.5,end:1}
+    expect(sense(s,parts,[belt]).hit).toBe('')
+    parts[3]!.at={device:'Feed',s:775}
+    expect(sense(s,parts,[belt])).toMatchObject({hit:'p4'})
+    expect(sense(s,parts,[belt]).value).toBeCloseTo(26.4)
+    s.targets[0]!.belt={device:'Feed',node:'flag',span:.528,surface:.174,side:.04}
     s.probes[0]!.kind='weight'
     expect(sense(s,parts,[belt]).value).toBe(1.2)
     const paths:Binding[]=[0,1].map(i=>({device:'Feed',node:'flag_path_00'+i,role:'path',motion:'translate',axis:'X',stroke:0}))

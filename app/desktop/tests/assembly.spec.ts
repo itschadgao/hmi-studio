@@ -175,6 +175,25 @@ describe('assembly meshes',()=>{
     } finally {drawing.dispose();bank.dispose()}
   })
 
+  it('numbers one path through every section of a belt and splits its length between them',async()=>{
+    const [second,first]=[600,0].map(x=>createPart('conveyor',[x,0,0],{device:'Feed',joint:'fixed',stroke:0,moving:''}))
+    const probe=createPart('sensor',undefined,{probe:{...instrumentProbe('photo'),items:true,target:second!.id}})
+    const belt:Conveyor={kind:'conveyor',id:'Feed',name:'Feed',run:'Push',params:{speed:100,length:1128,partLength:300,exit:'stop',sensors:[],spawn:null}}
+    const bank=new Assets()
+    vi.spyOn(bank,'load').mockImplementation(item=>catalog(item.kind))
+    const drawing=await assemble([second!,first!,probe],bank,[belt])
+    try {
+      const xs=[first!.id+'_path_000',first!.id+'_path_001',second!.id+'_path_002',second!.id+'_path_003']
+        .map(name=>drawing.scene.getObjectByName(name)!.getWorldPosition(new Vector3()).x)
+      ;[-.264,.264,.336,.864].forEach((x,i)=>expect(xs[i]).toBeCloseTo(x))
+      const track=drawing.spatial!.targets[0]!.belt!
+      expect(track).toMatchObject({side:.2,length:.3})
+      expect(drawing.scene.getObjectByName(first!.id+'_path_000')!.position.y).toBeCloseTo(.274)
+      expect(track.start).toBeCloseTo(600/1128)
+      expect(track.end).toBe(1)
+    } finally {drawing.dispose();bank.dispose()}
+  })
+
   it('moves the suction head with its carriage and rotates only the pallet load',async()=>{
     const bank=new Assets()
     vi.spyOn(bank,'load').mockImplementation(item=>catalog(item.kind))

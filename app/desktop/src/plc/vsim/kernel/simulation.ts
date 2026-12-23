@@ -1,5 +1,5 @@
 import { identifiers, initSim, scan, type Sequence, type SimState, type Value } from '../../sequence/engine.ts'
-import { compileVSim, type CompiledVSim } from './config.ts'
+import { compileVSim, isButton, type CompiledVSim } from './config.ts'
 import { compileCollisions } from './collisions.ts'
 import { compileSpace, type Reading } from './spatial.ts'
 import { Machines } from './devices.ts'
@@ -8,7 +8,7 @@ import { length, type BodyPose } from './rigid.ts'
 import { clauses, mayBecomeTrue, test, type ReadValue } from './expressions.ts'
 import {
   DEFAULT_CYCLES, DEFAULT_RUN_MS, isViolation, keyOf, MAX_RUN_MS, TRACE_LIMIT, type Collision, type Fault, type Keyframe, type RunIssue, type RunOptions,
-  type PlacementEvent, type RunResult, type RunStatus, type ScenePlacement, type StopReason, type TraceEvent, type VSim, type Waiting, type WaitReason,
+  type ManualWait, type PlacementEvent, type RunResult, type RunStatus, type ScenePlacement, type StopReason, type TraceEvent, type VSim, type Waiting, type WaitReason,
 } from './model.ts'
 
 class History<T> {
@@ -73,6 +73,8 @@ export class Simulation {
   private sim: SimState
   private t = 0
   private idleSince = 0
+  private readonly attended: boolean
+  private operator: ManualWait[] = []
   private nextKeyframe = 100
   private stopReason: StopReason | null = null
   private faultApplied = false
@@ -99,6 +101,7 @@ export class Simulation {
     this.varNames = new Map(sequence.variables.map(v => [keyOf(v.name), v.name]))
     this.maxCycles = Math.max(1, Math.trunc(options.cycles || DEFAULT_CYCLES))
     this.maxTime = Math.min(MAX_RUN_MS, Math.max(config.scanMs, Math.trunc(options.maxMs || DEFAULT_RUN_MS)))
+    this.attended = !!options.attended
     if (options.fault) {
       this.fault = config.faults.find(f => f.id === options.fault?.id)
       if (!this.fault) throw new Error('请先配置要注入的故障')
@@ -126,7 +129,25 @@ export class Simulation {
   get violations() { return this.hasViolations }
   get injected() { return this.faultApplied }
 
-  setManual(id: string, on: boolean) { this.machines.setManual(id, on) }
+  /** Manual signals the current step needs from the operator. Time should stand still until one changes. */
+  get held() { return this.operator.length > 0 }
+
+  setManual(id: string, on: boolean) { this.machines.setManual(id, on); this.operator = []; this.idleSince = this.t }
+
+  /** Manual signals that are still 0 while a transition out of this step needs them. */
+  private manualWaits(waiting: Waiting[]) {
+    const found = new Map<string, ManualWait>()
+    for (const name of waiting.flatMap(w => w.variables)) {
+      const device = this.checks.writers.get(keyOf(name))
+      const signal = this.config.devices.find(d => d.id === device?.id)
+      if (signal?.kind !== 'signal' || signal.params.mode !== 'manual') continue
+      const state = this.machines.state(signal.id)
+      if (state?.kind === 'signal' && !state.value) found.set(signal.id, { id: signal.id, name: signal.name })
+    }
+    // A button would drop back while the operator is still setting the switches, so it comes last.
+    const button = (id: string) => isButton(this.config, id) ? 1 : 0
+    return [...found.values()].sort((a, b) => button(a.id) - button(b.id))
+  }
 
   private readonly emit = (event: TraceEvent) => {
     this.events.push(event)
@@ -291,6 +312,7 @@ export class Simulation {
   private checkDeadlock(fired: string | undefined, read: ReadValue, fault?: Fault) {
     // A timed transition, delayed signal, or configured timeout can still advance a stationary machine.
     const horizon = 1e12
+    this.operator = []
     const pending = fired || this.rigid?.some(p=>!p.sleeping&&length(p.velocity)>.0001) ||
       this.spatial?.pending() || this.machines.active() || (this.steps.get(this.sim.step)?.timeout ?? 0) > 0 ||
       this.fault && !this.faultApplied || this.machines.pending(this.t, this.config.scanMs, horizon, this.sim.values, this.stepTime, fault) ||
@@ -299,8 +321,12 @@ export class Simulation {
     if (pending) this.idleSince = this.t
     else if (this.t - this.idleSince >= Math.max(1000, 10 * this.config.scanMs)) {
       const waiting = this.waiting()
+      const manual = this.manualWaits(waiting)
+      // An injected fault must still show whether the sequence raises an alarm.
+      if (this.attended && manual.length && !this.faultApplied) { this.operator = manual; return }
       this.record({ t: this.t, step: this.sim.step, stepNo: this.stepNo, kind: 'deadlock', level: 'error', waiting,
-        text: waiting.length ? '设备静止，当前步的转移条件一直未满足' : '设备静止，当前步没有可执行的转移' })
+        text: !waiting.length ? '设备静止，当前步没有可执行的转移' : '设备静止，当前步的转移条件一直未满足' +
+          (manual.length ? `。手动信号「${manual.map(m => m.name).join('、')}」为 0，自动检查不会操作手动信号，可在「设备」中改为定时脉冲` : '') })
       this.stopReason = 'deadlock'
     }
   }
@@ -311,7 +337,8 @@ export class Simulation {
   status(limit = 100): RunStatus {
     return { ...this.frame(this.t), step: this.sim.step, stepNo: this.stepNo, stepTime: this.stepTime, scans: this.sim.scans,
       cycles: this.cycles, values: this.sim.values, issues: this.issues.recent(limit, () => true), stop: this.stopReason,
-      faultName: this.fault?.name ?? null, waiting: this.waiting(), dropped: this.events.dropped }
+      faultName: this.fault?.name ?? null, waiting: this.waiting(), dropped: this.events.dropped,
+      ...(this.held ? { operator: this.operator } : {}) }
   }
 
   recentIO(window = 4000): Extract<TraceEvent, { type: 'io' }>[] {

@@ -280,6 +280,18 @@ class VSimRouteTests(RouteFixture, unittest.TestCase):
         self.assertTrue({'devices.Doser.params.flow', 'devices.Doser.params.conveyor', 'quality.fill_amount.expr'} <=
                         {issue['path'] for issue in checked['issues']})
 
+    def test_sorting_and_push_button_options_survive_saving(self):
+        body = copy.deepcopy(self.process_config(_FILLING))
+        pusher = next(d for d in body['devices'] if d['kind'] == 'cylinder' and d['params'].get('reject'))
+        pusher['params']['reject']['use'] = 'sort'
+        body['devices'].append({'kind': 'signal', 'id': 'StartButton', 'name': '启动按钮', 'input': '', 'params': {'mode': 'manual', 'release': 500}})
+        saved = self.client.post('/api/plc/vsims/check', json=body).json()['config']['devices']
+        self.assertEqual(next(d for d in saved if d['id'] == pusher['id'])['params']['reject']['use'], 'sort')
+        self.assertEqual(saved[-1]['params'], {'mode': 'manual', 'release': 500})
+        body['devices'][-1]['params']['release'] = 0
+        issues = self.client.post('/api/plc/vsims/check', json=body).json()['check']['issues']
+        self.assertIn('devices.StartButton.params.release', {issue['path'] for issue in issues})
+
     def test_filling_workbook_keeps_each_part_and_numeric_summary(self):
         endpoint = '/api/plc/vsims/' + self._create() + '/report'
         report = fake_report(self.sid)

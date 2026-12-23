@@ -307,7 +307,8 @@ export function removeBranch(parts: Part[], id: string) {
   }))
 }
 export function compatible(p: Part, d: Device) {
-  if (p.joint === 'fixed') return d.kind === 'sensor' || d.kind === 'signal' || d.kind === 'doser' || d.kind === 'labeler'
+  // Workpieces need the track, not the drive shaft, so a fixed belt section still belongs to its conveyor.
+  if (p.joint === 'fixed') return d.kind === 'conveyor' && !!conveyorTrack(p) || d.kind === 'sensor' || d.kind === 'signal' || d.kind === 'doser' || d.kind === 'labeler'
   if (d.kind === 'gripper') return p.kind === 'gripper'
   return ['axis', 'follower', 'cylinder', 'conveyor'].includes(d.kind)
 }

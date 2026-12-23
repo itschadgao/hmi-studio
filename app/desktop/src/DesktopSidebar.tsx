@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { ProjectContext } from './ProjectManagement.tsx'
-import { canAddEngineering, canDeleteItem, engineeringKinds, hasDeliverables, hasLine, itemTypes, rowLabel, stationTree, type AddKind, type Group, type Item } from './projectTree.ts'
+import { canAddEngineering, canDeleteItem, engineeringKinds, hasDeliverables, hasLine, itemTypes, ownerOf, rowLabel, stationTree, type AddKind, type Group, type Item } from './projectTree.ts'
 import { KindMark } from './ProjectInventory.tsx'
 import { SupportIcon } from './SupportProject.tsx'
 import type { ProjectPage, ProjectRow } from './projectCatalog.ts'
@@ -89,7 +89,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
   const hub = useContext(ProjectContext)
   const [folded, setFolded] = useState<string[]>([])
   const [hideChildren, setHideChildren] = useState(false)
-  const [opened, setOpened] = useState<Record<string, boolean>>({})
+  const [showLoose, setShowLoose] = useState(false)
   const chosenGroup = hub?.tree.selected.id
   const hidden = hub?.tree.localHidden
   const actions: readonly MenuEntry[] = hidden ? [
@@ -158,10 +158,11 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
     </button>} items={actions} onSelect={choose} />
 
   const tree = useMemo(() => stationTree(hub?.inventory.items ?? []), [hub?.inventory.items])
-  const nested = !!tree.loose.length || tree.nodes.some(node => node.children.length)
-  const isActive = (child: Item) => hub?.activeItem?.id === child.id && hub.activeItem.kind === child.kind
-  const looseOpen = opened.loose || tree.loose.some(isActive)
-  const toggleOpen = (id: string, open: boolean) => setOpened(state => ({ ...state, [id]: !open }))
+  const nested = !!tree.loose.length
+  // A scene opened from the project page has no row of its own, so its station is marked.
+  const shownItem = hub?.activeItem && (ownerOf(hub.inventory.items, hub.activeItem) ?? hub.activeItem)
+  const isActive = (child: Item) => shownItem?.id === child.id && shownItem.kind === child.kind
+  const looseOpen = showLoose || tree.loose.some(isActive)
   const treeEntry = (row: ProjectRow, child: Item) => <>
     <button type="button" className="desktop-nav-item" disabled={busy || child.missing} aria-current={isActive(child) ? 'page' : undefined}
       title={itemTypes[child.kind] + ' · ' + child.name + ' · ' + child.detail}
@@ -204,7 +205,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
           ...(hub?.row && !hub.tree.browsing && canAddEngineering(hub.row) ? [
             { id: 'add', label: '添加工程到「' + rowLabel(hub.row) + '」', submenu: addEntries },
           ] : []),
-          ...(!hub?.tree.browsing && hub ? hub.inventory.items.map(item => ({
+          ...(!hub?.tree.browsing && hub ? [...tree.nodes, ...tree.loose].map(item => ({
             id: 'item:' + item.kind + ':' + item.id, label: itemTypes[item.kind] + ' · ' + item.name, disabled: !!item.missing,
           })) : []),
           ...(hub ? hub.tree.groups.flatMap(group => [
@@ -278,22 +279,9 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
                     }}><IconEllipsisOutlineRegular size={16} /></button>
                 </div>
                 {active && !hideChildren && hub && !item.supportId && <ul className="desktop-tree-children" aria-label={label + ' 的工程'}>
-                  {tree.nodes.map(({ item: child, children }) => {
-                    const id = child.kind + child.id
-                    // The station on screen shows its scene and steps until it is folded by hand.
-                    const open = children.some(isActive) || (opened[id] ?? isActive(child))
-                    return <li key={id}>
-                      <div className="desktop-tree-item">
-                        {nested && (children.length ? <button type="button" className="desktop-tree-expand" disabled={busy} aria-expanded={open}
-                          aria-label={(open ? '收起 ' : '展开 ') + child.name} onClick={() => toggleOpen(id, open)}>{open ? '⌄' : '›'}</button>
-                          : <span className="desktop-tree-gap" />)}
-                        {treeEntry(item, child)}
-                      </div>
-                      {open && !!children.length && <ul className="desktop-tree-parts" aria-label={child.name + ' 的组成'}>
-                        {children.map(part => <li key={part.kind + part.id} className="desktop-tree-item">{treeEntry(item, part)}</li>)}
-                      </ul>}
-                    </li>
-                  })}
+                  {tree.nodes.map(child => <li key={child.kind + child.id} className="desktop-tree-item">
+                    {nested && <span className="desktop-tree-gap" />}{treeEntry(item, child)}
+                  </li>)}
                   {hasLine(hub.inventory.items) && <li className="desktop-tree-item">{nested && <span className="desktop-tree-gap" />}
                     <button type="button" className="desktop-nav-item" disabled={busy} title="把多个工站连接起来运行"
                       aria-current={view === 'projects' && activePage === 'simulation' && hub.lineTarget != null ? 'page' : undefined}
@@ -301,9 +289,9 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
                   {!!tree.loose.length && <li>
                     <div className="desktop-tree-item">
                       <button type="button" className="desktop-tree-expand" disabled={busy} aria-expanded={looseOpen}
-                        aria-label={(looseOpen ? '收起' : '展开') + '未归入工站的内容'} onClick={() => toggleOpen('loose', looseOpen)}>{looseOpen ? '⌄' : '›'}</button>
+                        aria-label={(looseOpen ? '收起' : '展开') + '未归入工站的内容'} onClick={() => setShowLoose(!looseOpen)}>{looseOpen ? '⌄' : '›'}</button>
                       <button type="button" className="desktop-nav-item desktop-tree-loose" disabled={busy} title="没有工站使用的步序和 3D 场景"
-                        onClick={() => toggleOpen('loose', looseOpen)}><span className="desktop-tree-label">未归入工站（{tree.loose.length}）</span></button>
+                        onClick={() => setShowLoose(!looseOpen)}><span className="desktop-tree-label">未归入工站（{tree.loose.length}）</span></button>
                     </div>
                     {looseOpen && <ul className="desktop-tree-parts" aria-label="未归入工站">
                       {tree.loose.map(part => <li key={part.kind + part.id} className="desktop-tree-item">{treeEntry(item, part)}</li>)}

@@ -9,11 +9,11 @@ import { initSim, stepLabel } from '../../sequence/engine.ts'
 import { ports } from '../kernel/config.ts'
 import { compileSpace, sensorTypes } from '../kernel/spatial.ts'
 import { length } from '../kernel/rigid.ts'
-import { issueNames, keyOf, stopNames, type CameraPose, type RunIssue, type ScenePlacement, type VSim } from '../kernel/model.ts'
-import { DeviceReadout, seconds, valueLabel, VSimRunControls, type RunControlsProps } from '../VSimRun.tsx'
+import { issueNames, keyOf, type CameraPose, type RunIssue, type ScenePlacement, type VSim } from '../kernel/model.ts'
+import { DeviceReadout, runState, RunWorkspace, seconds, valueLabel, type RunControlsProps, type RunPane, type RunViewProps } from '../VSimRun.tsx'
 import type { Replay } from '../workerMessages.ts'
 import { createVSimApi, type StoredVSim } from '../vsimApi.ts'
-import { BindingEditor } from './BindingEditor.tsx'
+import { BindingEditor, reviewBindings } from './BindingEditor.tsx'
 import { ScenePicker } from './ScenePicker.tsx'
 import { issueDevice } from './bindings.ts'
 import { prepareReplay } from './replay.ts'
@@ -35,7 +35,8 @@ function readQuality(): SceneQuality | null {
 }
 
 export default function VSim3D({ config, draft, controls, placements, replay, allowEdit, allowImport, importScene, saveCamera, change, openRun, openStep,
-  view = 'scene', useDesign, usedBy, build }: {
+  view = 'scene', useDesign, usedBy, build, wave, manual }: {
+  wave: RunViewProps['wave']; manual: RunViewProps['manual']
   /** `scene` chooses and binds the scene. `run` plays the simulation in it. */
   view?: 'scene' | 'run'
   useDesign?: ((id: string) => Promise<void>) | undefined; usedBy?: ((id: string) => string) | undefined; build?: (() => void) | undefined
@@ -52,7 +53,9 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
   const [replacePath, setReplacePath] = useState('')
   const [picking, setPicking] = useState(false)
   const running = view === 'run'
+  const [pane, setPane] = useState<RunPane>('steps')
   const [selection, setSelection] = useState<Selection | null>(null)
+  const [binding, setBinding] = useState(false)
   useWorkbenchFocus({ selectedDeviceId: selection?.device, selectedNode: selection?.node })
   const [command, setCommand] = useState<CameraCommand | null>(null)
   const [viewportReady, setViewportReady] = useState(false)
@@ -139,7 +142,7 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
     } finally { changingScreen.current = false }
   }
 
-  const select = useCallback((item: Selection | null) => { setSelection(item); setProblem(null) }, [])
+  const select = useCallback((item: Selection | null) => { setSelection(item); setProblem(null); if (item) setPane('devices') }, [])
   const focus = useCallback((item: Selection) => {
     select(item)
     setCommand(previous => ({ number: (previous?.number ?? 0) + 1, selection: item }))
@@ -199,39 +202,14 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
     }}>{importButton}</ScenePicker> : importButton
   const step = sequence?.steps.find(item => item.id === frame.step)
   const speed = controls?.settings.speed
-  const state = canSeek && seek !== null ? '回放' : status?.stop ? stopNames[status.stop] : playing ? '运行中' : status?.scans ? '已暂停' : '待运行'
   const vsimApi = useProjectApi(createVSimApi)
   const url = vsimApi.sceneUrl(config.id, config.sceneInfo?.revision)
 
-  return <div className={styles.page}>
-    <input ref={fileInput} type="file" hidden accept=".glb,model/gltf-binary" aria-label="选择本机 GLB 文件"
-      onChange={event => { void choose(event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
-    {fileError && <p className={plc.error} role="alert">{fileError}</p>}
-    {!hasScene ? <section className={styles.empty} aria-labelledby="vsim-scene-empty">
-      <h3 id="vsim-scene-empty">暂无 3D 场景</h3>
-      <p>选择一个 3D 场景，部件会按编号和名称自动绑定到设备。没有场景也可以运行，只是看不到 3D 画面。</p>
-      {choosing && <p role="status">正在生成场景…</p>}
-      {!allowImport && allowEdit && <p>保存当前配置后即可选择。</p>}
-      {picker}
-    </section> : <>
-      {!running && <div className={styles.sourceBar}>
-        <span><strong>{assemblyId ? '项目 3D 场景' : '来自 GLB 文件'}</strong>
-          <small>{choosing ? '正在生成场景…' : `${config.scene.bindings.length} 个绑定。${assemblyId ? '编辑后保存即生效，已调整的绑定和视角会保留。' : '更换场景会重建绑定并重置视角。'}`}</small></span>
-        <div className={plc.toolbar}>
-          {build && !!assemblyId && <KitButton className={plc.button} disabled={!allowImport || choosing} onClick={build}>编辑场景</KitButton>}
-          {useDesign ? <KitButton className={plc.button} disabled={!allowImport || choosing} onClick={() => setPicking(true)}>更换场景…</KitButton> : importButton}
-        </div>
-      </div>}
-      {running && controls && <VSimRunControls {...controls} compact action={action => {
-        if (action.type === 'run' || action.type === 'scan' || action.type === 'step') clearReplay()
-        controls.action(action)
-      }} reset={() => { controls.reset(); clearReplay() }} />}
-      <div className={styles.workbench}>
-        <dialog open ref={viewer} className={styles.viewer} aria-label="3D 场景"
+  const viewerPane = <dialog open ref={viewer} className={styles.viewer} aria-label="3D 场景"
           role={fullScreen ? 'dialog' : 'region'} onCancel={event => {
             if (fullScreen) { event.preventDefault(); void toggleFullScreen(false) }
           }}>
-          <div className={styles.viewToolbar}>
+          {!running && <div className={styles.viewToolbar}>
             <div className={plc.toolbar}>
               <KitButton className={plc.button} disabled={!viewportReady} onClick={() => {
                 setCommand(previous => ({ number: (previous?.number ?? 0) + 1 }))
@@ -254,16 +232,23 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
                 </NativeSelect>
               </label>}
             </div>
-          </div>
+          </div>}
           {screenError && <p className={styles.sceneNotice + ' ' + plc.error} role="alert">{screenError}</p>}
-            {!config.scene.zones?.length && <p className={styles.sceneNotice}>{config.scene.spatial?.physics
+          {!running && !config.scene.zones?.length && <p className={styles.sceneNotice}>{config.scene.spatial?.physics
               ?'已启用刚体接触。未配置独立的干涉报警区域。':'场景中没有干涉区域，未做干涉检测。'}</p>}
           <div className={styles.viewport} role="region" aria-label="3D 场景视口">
-            {running && <dl className={styles.overlay}>
-              <div><dt>当前步</dt><dd>{stepLabel(step)}</dd></div>
-              <div><dt>仿真时间</dt><dd data-testid="vsim-scene-clock">{seconds(frame.t, 3)} s</dd></div>
-              <div><dt>循环</dt><dd>{frame.cycles} <small>/ {controls?.settings.cycles ?? '—'}</small></dd></div>
-              <div><dt>速度</dt><dd>{speed === 'fast' ? '最快' : speed ? speed + '×' : '—'}</dd></div>
+            {running && <div className={styles.viewTools}>
+              <KitButton className={plc.button} disabled={!viewportReady} onClick={() => setCommand(previous => ({ number: (previous?.number ?? 0) + 1 }))}>适合全部</KitButton>
+              <KitButton className={plc.button} disabled={!viewportReady} onClick={() => void toggleFullScreen(!fullScreen)}>{fullScreen ? '退出全屏' : '全屏'}</KitButton>
+            </div>}
+            {/* The run bar sits outside the dialog, so its readings move here in full screen. */}
+            {running && (fullScreen || collisions.length > 0) && <dl className={styles.overlay} data-compact={!fullScreen || undefined}>
+              {fullScreen && <>
+                <div><dt>状态</dt><dd>{canSeek && seek !== null ? '回放' : runState(status, playing)}</dd></div>
+                <div><dt>当前步</dt><dd>{stepLabel(step)}</dd></div>
+                <div><dt>仿真时间</dt><dd>{seconds(frame.t, 3)} s</dd></div>
+                <div><dt>循环</dt><dd>{frame.cycles} <small>/ {controls?.settings.cycles ?? '—'}</small></dd></div>
+              </>}
               {collisions.length > 0 && <div className={styles.collisionState}>
                 <dt>干涉</dt><dd>{collisions.length === 1 ? collisions[0]!.devices.join(' × ') : collisions.length + ' 组干涉'}</dd>
               </div>}
@@ -281,19 +266,17 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
             </Suspense>}
           </div>
           {running && <div className={styles.timeline}>
-            <div className={styles.timelineHeading}>
-              <div><strong>回放时间轴</strong><span className={styles.playbackState} data-testid="vsim-scene-state">{state}</span></div>
-              <KitButton className={plc.button} disabled={!nextIssue || !status?.scans} onClick={() => { if (nextIssue) locate(nextIssue) }}>下一条问题</KitButton>
-            </div>
+            <span title="拖动回放历史状态，暂停后可用">回放</span>
             <input type="range" aria-label="回放时间" aria-valuetext={seconds(frame.t, 3) + ' 秒'} disabled={!canSeek}
               min={prepared?.start ?? 0} max={prepared?.end ?? Math.max(frame.t, 1)} step={1}
               value={frame.t} onChange={event => {
                 setSeek(event.currentTarget.valueAsNumber); setProblem(null); setPendingProblem(null)
               }} />
-            <div className={styles.timelineTimes}><span>{seconds(prepared?.start ?? 0)} s</span><span>{seconds(prepared?.end ?? frame.t)} s</span></div>
+            <span data-testid="vsim-scene-clock">{seconds(frame.t)} / {seconds((canSeek ? prepared.end : status?.t) ?? 0)} s</span>
+            <KitButton className={plc.button} disabled={!nextIssue || !status?.scans} onClick={() => { if (nextIssue) { setPane('issues'); locate(nextIssue) } }}>下一条问题</KitButton>
           </div>}
         </dialog>
-        <aside className={styles.inspector} aria-label="场景检查">
+  const readings = <>
           {running&&draft.scene.spatial?.physics&&<section className={styles.inspectorSection} aria-label="刚体物理">
             <h3>刚体物理 <small>重力 {draft.scene.spatial.physics.gravity} m/s²</small></h3>
             {!frame.rigid&&<p>运行后显示工件高度、速度和接触状态。</p>}
@@ -320,28 +303,14 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
               </div>
             })}
           </section>}
-          <section className={styles.inspectorSection}>
-            <h3>部件与 IO</h3>
-            {available.length > 0 ? <>
-              <Select label="查看设备" value={selectedDevice?.id ?? ''} options={[{ value: '', label: '选择设备' },
-                ...available.map(device => ({ value: device.id, label: device.name }))]}
-                onChange={device => select(device ? { device } : null)} />
-              {selectedDevice ? <>
-                <div className={styles.selectedDevice}>
-                  <DeviceReadout device={selectedDevice} status={frame} />
-                  {selection?.node && <code title={selection.node}>{selection.node}</code>}
-                </div>
-                <div className={plc.toolbar}><KitButton className={plc.button} disabled={!viewportReady}
-                  onClick={() => focus({ device: selectedDevice.id })}>聚焦设备</KitButton></div>
-                <dl className={styles.io}>{ports(selectedDevice).filter(port => port.name).map(port => <div key={port.path}>
-                  <dt title={port.name}><code>{port.name}</code><small>{port.dir === 'write' ? '输入' : '输出'}</small></dt>
-                  <dd data-on={frame.values[keyOf(port.name!)] === true || undefined}>{valueLabel(frame.values[keyOf(port.name!)])}</dd>
-                </div>)}</dl>
-              </> : <p>点选视口中的部件，或从列表选择设备。</p>}
-            </> : <p>{running ? '到「3D 场景」中关联设备。' : '到下方的场景绑定中关联设备。'}</p>}
-          </section>
-          {running && <section className={styles.inspectorSection}>
-            <h3>运行问题 <small>{issues.length}</small></h3>
+  </>
+  if (running && hasScene && controls) return <RunWorkspace controls={{ ...controls, action: action => {
+    if (action.type === 'run' || action.type === 'scan' || action.type === 'step') clearReplay()
+    controls.action(action)
+  }, reset: () => { controls.reset(); clearReplay() } }} wave={wave} manual={manual} openStep={openStep} stage={viewerPane}
+    frame={frame} replaying={canSeek && seek !== null} selected={selection?.device ?? ''} onSelect={device => select(device ? { device } : null)}
+    focusDevice={viewportReady ? device => focus({ device }) : undefined} readings={readings} pane={pane} setPane={setPane} issueCount={issues.length}
+    issues={<div className={styles.runIssues}>
             {issues.length ? <ul className={styles.issues} aria-label="3D 运行问题">{issues.map((issue, i) => {
               const active = selectedProblem === issueKey(issue)
               return <li key={i}><button type="button" aria-pressed={active} data-error={issue.level === 'error' || undefined}
@@ -359,10 +328,62 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
               </li>
             })}</ul> : <p>{status?.stop ? '本次运行未发现问题。' : '检查结果随扫描更新。'}</p>}
             {problem && !problem.collision && !selectedDevice && <p>该问题未关联到可聚焦的部件。</p>}
-          </section>}
-        </aside>
+      {!config.scene.zones?.length && <p>{config.scene.spatial?.physics ? '已启用刚体接触。未配置独立的干涉报警区域。' : '场景中没有干涉区域，未做干涉检测。'}</p>}
+    </div>} />
+  const showBinding = binding && !!config.sceneInfo
+  const bindingIssues = config.sceneInfo ? reviewBindings(config.sceneInfo, draft).diagnostics.length : 0
+  return <div className={styles.page}>
+    <input ref={fileInput} type="file" hidden accept=".glb,model/gltf-binary" aria-label="选择本机 GLB 文件"
+      onChange={event => { void choose(event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
+    {fileError && <p className={plc.error} role="alert">{fileError}</p>}
+    {!hasScene ? <section className={styles.empty} aria-labelledby="vsim-scene-empty">
+      <h3 id="vsim-scene-empty">暂无 3D 场景</h3>
+      <p>选择一个 3D 场景，部件会按编号和名称自动绑定到设备。没有场景也可以运行，只是看不到 3D 画面。</p>
+      {choosing && <p role="status">正在生成场景…</p>}
+      {!allowImport && allowEdit && <p>保存当前配置后即可选择。</p>}
+      {picker}
+    </section> : <>
+      <div className={styles.workbench}><div className={styles.sourceBar}>
+        <span><strong>{assemblyId ? '项目 3D 场景' : '来自 GLB 文件'}</strong>
+          <small>{choosing ? '正在生成场景…' : `${config.scene.bindings.length} 个绑定。${assemblyId ? '编辑后保存即生效，已调整的绑定和视角会保留。' : '更换场景会重建绑定并重置视角。'}`}</small></span>
+        <div className={plc.toolbar}>
+          {build && !!assemblyId && <KitButton className={plc.button} disabled={!allowImport || choosing} onClick={build}>编辑场景</KitButton>}
+          {useDesign ? <KitButton className={plc.button} disabled={!allowImport || choosing} onClick={() => setPicking(true)}>更换场景…</KitButton> : importButton}
+        </div>
       </div>
-      {!running && config.sceneInfo && <BindingEditor key={config.sceneInfo.revision} info={config.sceneInfo} draft={draft} disabled={!allowEdit} change={change} />}
+      <div className={styles.sceneBody}>
+        <div className={styles.stage}>{viewerPane}</div>
+        <aside className={styles.inspector} aria-label="场景检查">
+          <div className={styles.inspectorHead}><div className={plc.segmented} role="group" aria-label="场景信息内容">
+            <button type="button" aria-pressed={!showBinding} onClick={() => setBinding(false)}>部件与 IO</button>
+            <button type="button" aria-pressed={showBinding} disabled={!config.sceneInfo} onClick={() => setBinding(true)}>场景绑定
+              {bindingIssues > 0 && <b className={styles.count} aria-label={bindingIssues + ' 项需检查'}>{bindingIssues}</b>}</button>
+          </div></div>
+          <div className={styles.inspectorScroll}>
+          {showBinding && config.sceneInfo ? <BindingEditor key={config.sceneInfo.revision} info={config.sceneInfo} draft={draft} disabled={!allowEdit} change={change} picked={selection?.node} /> : <>
+          {readings}
+          <section className={styles.inspectorSection}>
+            {available.length > 0 ? <>
+              <Select label="查看设备" value={selectedDevice?.id ?? ''} options={[{ value: '', label: '选择设备' },
+                ...available.map(device => ({ value: device.id, label: device.name }))]}
+                onChange={device => select(device ? { device } : null)} />
+              {selectedDevice ? <>
+                <div className={styles.selectedDevice}>
+                  <DeviceReadout device={selectedDevice} status={frame} />
+                  {selection?.node && <code title={selection.node}>{selection.node}</code>}
+                </div>
+                <div className={plc.toolbar}><KitButton className={plc.button} disabled={!viewportReady}
+                  onClick={() => focus({ device: selectedDevice.id })}>聚焦设备</KitButton></div>
+                <dl className={styles.io}>{ports(selectedDevice).filter(port => port.name).map(port => <div key={port.path}>
+                  <dt title={port.name}><code>{port.name}</code><small>{port.dir === 'write' ? '输入' : '输出'}</small></dt>
+                  <dd data-on={frame.values[keyOf(port.name!)] === true || undefined}>{valueLabel(frame.values[keyOf(port.name!)])}</dd>
+                </div>)}</dl>
+              </> : <p>点选视口中的部件，或从列表选择设备。</p>}
+            </> : <p>到「场景绑定」中关联设备。</p>}
+          </section></>}
+          </div>
+        </aside>
+      </div></div>
     </>}
     {picking && <Dialog open title="更换 3D 场景" onOpenChange={open => { if (!open) setPicking(false) }}>{picker}</Dialog>}
     {!!replacePath && <Dialog open title="更换当前 GLB？" confirmLabel="更换" onOpenChange={open => { if (!open) setReplacePath('') }}

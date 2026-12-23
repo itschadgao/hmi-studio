@@ -135,6 +135,8 @@ class LinkageTests(unittest.IsolatedAsyncioTestCase):
                      {"action": "inject_fault", "station_id": STATION}, {"action": "pause", "value": 1},
                      {"action": "set_breakpoint", "variable_id": VARIABLE, "test": "gte"}):
             self.assertTrue((await self.mcp.call_tool("hmi_control_line", {"workspace_id": "local", **args})).is_error, args)
+        refused = await self.mcp.call_tool("hmi_control_line", {"workspace_id": "local", "action": "inject_fault", "station_id": STATION})
+        self.assertIn("还没有配置故障", str(refused.content))
 
 
 if __name__ == "__main__":

@@ -73,6 +73,8 @@ export class Machines {
   private readonly traveled = new Set<string>()
   private readonly quality: QualityLog | undefined
   private departures: PartDeparture[] = []
+  /** When each pressed push button drops back. */
+  private readonly releases = new Map<string, number>()
   private nextPart = 1
   private randomState: number
 
@@ -107,7 +109,11 @@ export class Machines {
 
   setManual(id: string, on: boolean) {
     const m = this.byId.get(keyOf(id))
-    if (m?.kind === 'signal' && m.config.params.mode === 'manual') this.manual.set(keyOf(id), on)
+    if (m?.kind !== 'signal' || m.config.params.mode !== 'manual') return
+    this.manual.set(keyOf(id), on)
+    // The time starts at the next scan, so even a short press is seen once.
+    if (on && m.config.params.release) this.releases.set(keyOf(id), Infinity)
+    else this.releases.delete(keyOf(id))
   }
 
   private belt(id: string): Belt | undefined {
@@ -131,9 +137,9 @@ export class Machines {
       problem('quality', part.id + ' 未通过「' + rule.name + '」' + (values.length ? '（' + values.join('，') + '）' : ''),
         device, 'quality:' + part.id + ':' + rule.id, part.id)
     }
-    if (result.falseReject) problem('false_reject', part.id + ' 满足全部质量规则却被剔除', device, 'reject:' + part.id, part.id)
-    if (exit === 'reject' || result.failed.length || result.labelFailed) {
-      this.departures.push({ t, part: copyPart(part), device, action: exit === 'reject' ? 'reject' : 'quality' })
+    if (result.falseReject) problem('false_reject', part.id + ' 满足全部质量规则却被剔除。这里若是分拣口，请把气缸的「推出用途」改为「分拣」', device, 'reject:' + part.id, part.id)
+    if (exit !== 'output' || result.failed.length || result.labelFailed) {
+      this.departures.push({ t, part: copyPart(part), device, action: exit === 'output' ? 'quality' : 'reject' })
     }
   }
 
@@ -288,9 +294,9 @@ export class Machines {
     if (!belt) return
     belt.parts = belt.parts.filter(part => {
       if (Math.abs(beltPosition(part) - site.at) > site.tolerance + 1e-9) return true
-      this.finish(part, 'reject', t, m.config.id, problem)
+      this.finish(part, site.use ?? 'reject', t, m.config.id, problem)
       this.parts.delete(part.id)
-      emit({ t, type: 'part', action: 'reject', part: part.id, device: m.config.id })
+      emit({ t, type: 'part', action: site.use === 'sort' ? 'remove' : 'reject', part: part.id, device: m.config.id })
       return false
     })
   }
@@ -525,7 +531,12 @@ export class Machines {
       const disabled = fault?.kind === 'never' && (keyOf(fault.target) === keyOf(m.config.input) ||
         (m.kind === 'signal' && keyOf(fault.target) === keyOf(m.config.id)))
       let on = false
-      if (!disabled && p?.mode === 'manual') on = this.manual.get(keyOf(m.config.id)) ?? false
+      if (!disabled && p?.mode === 'manual') {
+        const key = keyOf(m.config.id), due = this.releases.get(key)
+        if (due === Infinity) this.releases.set(key, t + p.release!)
+        else if (due !== undefined && t >= due) { this.releases.delete(key); this.manual.set(key, false) }
+        on = this.manual.get(key) ?? false
+      }
       else if (!disabled && p?.mode === 'pulse') {
         const elapsed = t - p.at
         on = elapsed >= 0 && (p.every > 0 ? elapsed % p.every : elapsed) < p.width
@@ -574,6 +585,7 @@ export class Machines {
     for (const m of this.all) {
       if (m.kind === 'signal' || m.kind === 'sensor') {
         if (fault?.kind === 'never' && [m.config.id, m.config.input].some(s => keyOf(s) === keyOf(fault.target))) continue
+        if (m.kind === 'signal' && this.releases.has(keyOf(m.config.id))) return true
         if (m.state.value !== m.desired && m.due > t && m.due <= horizon) return true
         const p = m.kind === 'signal' ? m.config.params : undefined
         if (p?.mode === 'pulse') {

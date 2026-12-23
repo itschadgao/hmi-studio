@@ -266,7 +266,7 @@ def register(tool, client):
 
     @tool(read_only=False)
     def hmi_apply_assembly(workspace_id: Workspace, vsim_id: ItemId, assembly_id: ItemId) -> dict[str, Any]:
-        """把已保存的装配设为工站的 3D 场景，相当于在工站的「3D 场景」点「使用」。只保存装配时工站的 3D 画面是空白，场景在项目树中列在「未归入工站」，需要再调用本工具。需要仿真联动授权，未授权时请用户在窗口点「使用」。部件按编号、名称或类型自动绑定设备，建议部件 id 与设备 id 相同。会替换工站原有场景。设备端口没有变化时，外部程序绑定继续有效。"""
+        """把已保存的装配设为工站的 3D 场景，相当于在工站的「3D 场景」点「使用」。只保存装配时工站的 3D 画面是空白，场景在项目树中列在「未归入工站」，需要再调用本工具。需要仿真联动授权，未授权时请用户在窗口点「使用」。部件按编号、名称或类型自动绑定设备，建议部件 id 与设备 id 相同。返回的 hiddenParts 列出没有输送机模型的输送带，运行时看不到其工件，需补模型后重新调用。会替换工站原有场景。设备端口没有变化时，外部程序绑定继续有效。"""
         return send("apply_scene", workspace_id, vsimId=vsim_id, assemblyId=assembly_id)
 
     @tool(read_only=False)
@@ -276,11 +276,12 @@ def register(tool, client):
                          variable_id: ItemId | None = None, value: bool | int | float | None = None,
                          station_id: ItemId | None = None, fault_id: FaultId | None = None,
                          test: Literal["rise", "fall", "change", "gte", "lte"] | None = None) -> dict[str, Any]:
-        """调试运行中的整线仿真。force 需要 variable_id 和 value，release 解除强制。inject_fault 需要 station_id 和 fault_id，可选项见 hmi_linkage_status，clear_fault 只需 station_id。set_breakpoint 需要 variable_id 和 test，gte、lte 另需 value。step 仅在暂停时有效。"""
+        """调试运行中的整线仿真。force 需要 variable_id 和 value，release 解除强制。inject_fault 需要 station_id 和 fault_id，可选项见 hmi_linkage_status 的 availableFaults，为空时需先在工站的 faults 中配置故障并重新启动仿真，clear_fault 只需 station_id。set_breakpoint 需要 variable_id 和 test，gte、lte 另需 value。step 仅在暂停时有效。"""
         if action == "force" and value is None:
             raise ValueError("force 需要 value，解除强制请用 release")
         if action == "inject_fault" and fault_id is None:
-            raise ValueError("inject_fault 需要 fault_id，解除故障请用 clear_fault")
+            raise ValueError("inject_fault 需要 fault_id，可选项见 hmi_linkage_status 的 availableFaults。列表为空表示工站还没有配置故障，"
+                             "请先停止仿真，用 plc_save_vsim 在 faults 中添加并保存，再启动仿真。解除故障请用 clear_fault")
         if action == "set_breakpoint" and (variable_id is None or test is None):
             raise ValueError("set_breakpoint 需要 variable_id 和 test")
         used = {"force": {"variable_id", "value"}, "release": {"variable_id"},

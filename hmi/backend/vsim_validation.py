@@ -38,6 +38,10 @@ class ConveyorSite(BaseModel):
     tolerance: Mm
 
 
+class PushSite(ConveyorSite):
+    use: Literal["sort"] | None = None
+
+
 class CutSite(BaseModel):
     strip: Reference
     carriage: Reference | None = None
@@ -50,7 +54,7 @@ class CylinderParams(BaseModel):
     tRetract: Ms
     stroke: Mm
     sensorBand: Scalar = 0.02
-    reject: ConveyorSite | None = None
+    reject: PushSite | None = None
     cut: CutSite | None = None
 
 
@@ -215,6 +219,7 @@ class Follower(DeviceBase):
 
 class Manual(BaseModel):
     mode: Literal["manual"]
+    release: Ms | None = None
 
 
 class Pulse(BaseModel):
@@ -748,6 +753,10 @@ def check(config: VSim, seq: dict | None) -> dict:
             speed = p.speed.follow if isinstance(p.speed, FollowLabelSpeed) else p.speed.fixed
             param(speed > 0, "speed", "请选择大于 0 的出标速度或跟随比例")
             part_attributes.update(("labeled", "labeloffset", "labelslip"))
+        elif isinstance(d, Signal) and isinstance(p, Manual):
+            if p.release is not None:
+                param(p.release > 0, "release", "松开时间须大于 0")
+                short(p.release, "release", "松开时间")
         elif isinstance(d, Signal) and isinstance(p, Pulse):
             param(p.at >= 0, "at", "开始时间不得为负数")
             param(p.width > 0, "width", "脉宽须大于 0")
@@ -820,8 +829,8 @@ def check(config: VSim, seq: dict | None) -> dict:
             if p.items:
                 belt = target and target.belt
                 if not (belt and isinstance(devices.get(_key(belt.device)), Conveyor) and
-                        all(any(b.node == f"{p.target}_path_00{i}" and b.role == "path" and _key(b.device) == _key(belt.device)
-                                for b in config.scene.bindings) for i in (0, 1))):
+                        sum(b.node.startswith(f"{p.target}_path_") and b.role == "path" and _key(b.device) == _key(belt.device)
+                            for b in config.scene.bindings) >= 2):
                     add("reference", "scene.spatial", f"{p.name} 须选择已绑定且路径完整的输送机")
             if p.kind == "encoder" and not any(b.node == target.node and b.motion == target.motion and
                                                _driven(b, devices.get(_key(b.device))) for b in config.scene.bindings):

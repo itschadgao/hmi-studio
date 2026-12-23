@@ -150,6 +150,45 @@ describe('diagnostics and fault injection', () => {
     expect(run.status.issues.map(i => i.kind)).toEqual(['input_missing', 'deadlock'])
     expect(run.status.issues.at(-1)?.waiting?.[0]?.variables).toEqual(['Missing'])
   })
+  it('stands still for manual signals in an attended run and still ends when nothing can help', () => {
+    const switches = ['Estop', 'Start'].map(id => ({ kind: 'signal', id, name: id, input: 'X_' + id, params: { mode: 'manual' } }) as Device)
+    const seq = sequence([variable('X_Estop', 'input'), variable('X_Start', 'input'), variable('Never', 'input')], [], ['X_Estop AND X_Start', 'Never OR NOT X_Estop'])
+    const config = { ...base(), devices: switches }
+    const unattended = simulate(config, seq).status
+    expect(unattended.stop).toBe('deadlock')
+    expect(unattended.issues.at(-1)?.text).toContain('手动信号「Estop、Start」为 0')
+    const run = new Simulation(config, seq, { attended: true })
+    const settle = () => { for (let i = 0; i < 500 && !run.stopped && !run.held; i++) run.tick() }
+    settle()
+    expect(run.status()).toMatchObject({ stop: null, operator: [{ id: 'Estop' }, { id: 'Start' }] })
+    run.setManual('Estop', true)
+    settle()
+    expect(run.status().operator).toEqual([{ id: 'Start', name: 'Start' }])
+    run.setManual('Start', true)
+    settle()
+    // The emergency stop is already on, so switching it on cannot release this step.
+    expect(run.status()).toMatchObject({ stop: 'deadlock', stepNo: 20 })
+    expect(run.status().operator).toBeUndefined()
+  })
+  it('releases a push button after its time and asks for switches first', () => {
+    const start = { kind: 'signal', id: 'Start', name: '启动', input: 'X_Start', params: { mode: 'manual', release: 200 } } as Device
+    const estop = { kind: 'signal', id: 'Estop', name: '急停', input: 'X_Estop', params: { mode: 'manual' } } as Device
+    const inputs = [variable('X_Estop', 'input'), variable('X_Start', 'input')]
+    const config = { ...base(), devices: [start, estop] }
+    const run = new Simulation(config, sequence(inputs, [], ['X_Start AND X_Estop', 'NOT X_Start']), { attended: true, cycles: 1 })
+    const settle = () => { for (let i = 0; i < 500 && !run.stopped && !run.held; i++) run.tick() }
+    settle()
+    expect(run.status().operator?.map(signal => signal.id)).toEqual(['Estop', 'Start'])
+    run.setManual('Estop', true)
+    settle()
+    run.setManual('Start', true)
+    settle()
+    // The second step waits for the button to come up again, which nobody has to do.
+    expect(run.status()).toMatchObject({ stop: 'cycles', values: { x_start: false, x_estop: true } })
+    const edges = run.recentIO().filter(event => event.name.toLowerCase() === 'x_start').map(event => [event.value, event.t])
+    expect(edges.map(([value]) => value)).toEqual([true, false])
+    expect(Number(edges[1]![1]) - Number(edges[0]![1])).toBe(200)
+  })
   it('waits for StepTime, periodic signals, manual commands and delayed followers as configured', () => {
     const timer = simulate(base(), sequence([], [], ['StepTime >= T#1S400MS', 'TRUE']), { cycles: 1 })
     expect(timer.status.stop).toBe('cycles')

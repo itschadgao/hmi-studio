@@ -1,5 +1,5 @@
 import { Box3, Matrix4, Vector3 } from 'three'
-import { degrees, library, matchInstrument, pose, round, type Part, type Vec } from './engine.ts'
+import { conveyorTrack, degrees, library, matchInstrument, pose, round, type Part, type Vec } from './engine.ts'
 
 // Local millimetres, before scale. Keep this convention in sync with assembly_placement.py.
 export const anchorNames = {
@@ -69,6 +69,54 @@ export function worldBounds(parts: Part[], part: Part) {
   const frame=baseFrame(parts,part).scale(new Vector3().setScalar(part.scale))
   const bounds=new Box3(new Vector3(...box.min),new Vector3(...box.max)).applyMatrix4(frame)
   return {min:vector(bounds.min),max:vector(bounds.max)}
+}
+
+interface Ends { part: Part; from: Vector3; to: Vector3 }
+function trackEnds(parts: Part[], part: Part): Ends {
+  const track=conveyorTrack(part)!, frame=baseFrame(parts,part)
+  const at=(side:number)=>new Vector3(side*track.span*500,track.surface*1000,0).applyMatrix4(frame)
+  return {part,from:at(-1),to:at(1)}
+}
+/** Sections butted together. The gap covers the frame and pulley beyond each track end. */
+const joined=(a:Ends,b:Ends)=>{
+  const gap=Math.min(a.from.distanceTo(a.to),b.from.distanceTo(b.to))/4
+  return a.to.distanceTo(b.from)<=gap||b.to.distanceTo(a.from)<=gap
+}
+/** The candidates that continue the line of `seed`, directly or through each other. */
+export function adjoining(parts: Part[], seed: Part[], candidates: Part[]) {
+  const line=seed.map(p=>trackEnds(parts,p)), found:Part[]=[]
+  let rest=candidates.map(p=>trackEnds(parts,p))
+  for(const section of line) {
+    const next=rest.filter(item=>joined(section,item))
+    rest=rest.filter(item=>!next.includes(item))
+    line.push(...next); found.push(...next.map(item=>item.part))
+  }
+  return found
+}
+export interface BeltSection { index: number; start: number; end: number }
+/** Orders the sections that share a conveyor and gives each its share of the whole length, gaps included. */
+export function beltSections(parts: Part[]) {
+  const groups=new Map<string,Ends[]>()
+  for(const p of parts) if(p.device&&!p.source&&conveyorTrack(p)) groups.set(p.device,[...groups.get(p.device)??[],trackEnds(parts,p)])
+  const result=new Map<string,BeltSection>()
+  for(const group of groups.values()) {
+    const lead=(a:Ends)=>Math.min(...group.filter(b=>b!==a).map(b=>b.to.distanceTo(a.from)))
+    let current=group.reduce((best,item)=>lead(item)>lead(best)?item:best)
+    const rest=new Set(group), stops:{id:string;start:number;end:number}[]=[]
+    let distance=0
+    for(;;) {
+      rest.delete(current)
+      const start=distance
+      distance+=current.from.distanceTo(current.to)
+      stops.push({id:current.part.id,start,end:distance})
+      if(!rest.size)break
+      const next=[...rest].reduce((best,item)=>item.from.distanceTo(current.to)<best.from.distanceTo(current.to)?item:best)
+      distance+=next.from.distanceTo(current.to)
+      current=next
+    }
+    stops.forEach(({id,start,end},index)=>result.set(id,{index,start:start/distance,end:end/distance}))
+  }
+  return result
 }
 
 // Resolve a single current edit. Only the returned local position is persisted.

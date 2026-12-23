@@ -2,12 +2,15 @@ import { createSequenceApi } from '../../sequence/sequenceApi.ts'
 import type { Sequence } from '../../sequence/engine.ts'
 import { checkProbeInputs } from '../kernel/config.ts'
 import { keyOf, type Device } from '../kernel/model.ts'
+import { beltsWithoutTrack } from '../scene/bindings.ts'
 import { createVSimApi, type StoredVSim } from '../vsimApi.ts'
 import { compatible, conveyorTrack, drive, type Part } from './engine.ts'
 import { readDesign, saveDesign, storeModel } from './files.ts'
 import { Assets, exportGLB } from './geometry.ts'
+import { adjoining } from './placement.ts'
 
-const movable = (p: Part) => p.joint !== 'fixed' && !p.source
+/** Parts that need a device: independent joints, and belts even when their drive shaft is fixed. */
+export const drivable = (p: Part) => !p.source && !p.probe && (p.joint !== 'fixed' || !!conveyorTrack(p))
 const family = (p: Part) => conveyorTrack(p) ? 'conveyor' : p.kind === 'gripper' ? 'gripper' : p.joint === 'translate' ? 'linear' : ''
 const deviceFamily = (d: Device) => d.kind === 'cylinder' || d.kind === 'axis' || d.kind === 'follower' ? 'linear' : d.kind
 
@@ -16,7 +19,7 @@ export function autoBind(parts: Part[], devices: Device[]) {
   const valid = (p: Part) => devices.some(d => d.id === p.device && compatible(p, d))
   const chosen = new Map<string, Device>()
   const taken = new Set(parts.filter(valid).map(p => p.device))
-  const open = () => parts.filter(p => movable(p) && !valid(p) && !chosen.has(p.id))
+  const open = () => parts.filter(p => drivable(p) && !valid(p) && !chosen.has(p.id))
   const free = () => devices.filter(d => !taken.has(d.id))
   const pair = (p: Part, d: Device) => { chosen.set(p.id, d); taken.add(d.id) }
   const fits = (p: Part, d: Device) => compatible(p, d) && (!family(p) || family(p) === deviceFamily(d))
@@ -28,7 +31,19 @@ export function autoBind(parts: Part[], devices: Device[]) {
   }
   for (const kind of ['conveyor', 'gripper', 'linear']) {
     const left = open().filter(p => family(p) === kind), rest = free().filter(d => deviceFamily(d) === kind)
+    // Butted belt sections count as one conveyor, unless they may continue one that is already bound.
+    const owned = parts.filter(p => conveyorTrack(p) && !p.source && (valid(p) || chosen.has(p.id)))
+    if (kind === 'conveyor' && left.length > 1 && rest.length === 1 && !adjoining(parts, owned, left).length && adjoining(parts, left.slice(0, 1), left.slice(1)).length === left.length - 1) {
+      for (const p of left) pair(p, rest[0]!)
+    }
     if (left.length === 1 && rest.length === 1 && compatible(left[0]!, rest[0]!)) pair(left[0]!, rest[0]!)
+  }
+  // Further sections of a bound belt join it once every conveyor has a model.
+  if (!free().some(d => d.kind === 'conveyor')) {
+    for (const d of devices.filter(d => d.kind === 'conveyor')) {
+      const seed = parts.filter(p => conveyorTrack(p) && !p.source && (chosen.get(p.id)?.id ?? p.device) === d.id)
+      for (const p of adjoining(parts, seed, open().filter(p => family(p) === 'conveyor'))) pair(p, d)
+    }
   }
   return {
     parts: chosen.size ? parts.map(p => chosen.has(p.id) ? { ...p, device: chosen.get(p.id)!.id } : p) : parts,
@@ -45,7 +60,7 @@ function probeIssue(parts: Part[], p: Part, devices: Device[]) {
   if (sensor.kind === 'encoder' && (!target || target.joint === 'fixed' || !drive(parts, target).driver.device || !drive(parts, target).amount)) {
     return p.name + ' 须选择已绑定设备的运动轴。'
   }
-  if (sensor.items && (!target || !conveyorTrack(target) || target.source || target.joint === 'fixed' || !target.stroke ||
+  if (sensor.items && (!target || !conveyorTrack(target) || target.source ||
     !devices.some(d => d.kind === 'conveyor' && d.id === target.device))) return p.name + ' 须选择已绑定的输送机。'
   return ''
 }
@@ -84,14 +99,15 @@ export function sceneParts(parts: Part[], devices: Device[], sequence: Sequence 
   return { parts: ready, skipped }
 }
 
-export type Applied = { config: StoredVSim; name: string; bound: { part: string; device: string }[]; unbound: string[]; skipped: string[] }
+export type Applied = { config: StoredVSim; name: string; bound: { part: string; device: string }[]; unbound: string[]; skipped: string[]; hiddenParts: string[] }
 
 /** What the operator should know after a design became the scene of a simulation. */
-export function appliedText({ name, bound, unbound, skipped }: Omit<Applied, 'config'>) {
+export function appliedText({ name, bound, unbound, skipped, hiddenParts }: Omit<Applied, 'config'>) {
   return [`已使用 3D 场景「${name}」。`,
     bound.length ? `按编号、名称或类型自动绑定 ${bound.length} 个部件（${bound.slice(0, 4).map(b => b.part + ' → ' + b.device).join('、')}${bound.length > 4 ? ' 等' : ''}）。` : '',
     unbound.length ? `${unbound.length} 个运动部件没有对应设备，保持不动。` : '',
-    skipped.length ? `${skipped.length} 个传感器未设检测目标或输入，仅显示外形。` : ''].join('')
+    skipped.length ? `${skipped.length} 个传感器未设检测目标或输入，仅显示外形。` : '',
+    hiddenParts.length ? `输送带「${hiddenParts.join('、')}」没有对应的输送机模型，运行时看不到带上的工件。请添加输送机并绑定该设备，较长的输送带可用多段首尾相接。` : ''].join('')
 }
 
 /** Turns a saved design into the scene of a saved simulation. The design itself is not changed. */
@@ -100,14 +116,15 @@ export async function applyDesign(workspaceId: string, designId: string, vsim: S
     readDesign(designId, workspaceId),
     vsim.sequenceId ? createSequenceApi(workspaceId).get(vsim.sequenceId).catch(() => null) : null,
   ])
-  if (!layout.parts.length) throw new Error('这个 3D 场景还没有部件，请先在 3D 搭建中添加。')
+  if (!layout.parts.length) throw new Error('这个 3D 场景还没有部件，请先点「编辑场景」添加。')
   const matched = autoBind(layout.parts, vsim.devices)
   const { parts, skipped } = sceneParts(matched.parts, vsim.devices, sequence, true)
   const assets = new Assets(workspaceId)
   try {
     const stored = await storeModel(workspaceId, await exportGLB(parts, assets, vsim.devices, layout.id, layout.physics), layout.name.trim() || '3D 场景')
     const config = await createVSimApi(workspaceId).importScene(vsim.id, stored.file, layout.id)
-    return { config, name: layout.name, bound: matched.bound, unbound: parts.filter(p => movable(p) && !p.device).map(p => p.name), skipped }
+    return { config, name: layout.name, bound: matched.bound, unbound: parts.filter(p => drivable(p) && !p.device).map(p => p.name), skipped,
+      hiddenParts: beltsWithoutTrack(vsim.devices, d => parts.some(p => p.device === d.id && !p.source && conveyorTrack(p))) }
   } finally { assets.dispose() }
 }
 

@@ -3,10 +3,11 @@ import type { Device } from '../kernel/model.ts'
 import { sampleSpace, type SpatialScene } from '../kernel/spatial.ts'
 import { conveyorTrack, drive, progress, type Part, type Vec } from './engine.ts'
 import type { Rig } from './geometry.ts'
+import { beltSections } from './placement.ts'
 import { earth, type PhysicsOptions } from '../kernel/rigid.ts'
 
 /** Persist only the rigid coordinate frames, never visual geometry or a recorded animation. */
-export function makeSpatial(parts: Part[], rigs: Map<string,Rig>,options:PhysicsOptions=earth):SpatialScene|undefined {
+export function makeSpatial(parts: Part[], rigs: Map<string,Rig>,options:PhysicsOptions=earth,sections=beltSections(parts),item={length:.04,side:.04}):SpatialScene|undefined {
   if(!parts.some(p=>p.probe||p.rigid))return
   const result:SpatialScene={probes:[],targets:[],links:[]}
   if(parts.some(p=>p.rigid))result.physics={...options,bodies:[],grips:[]}
@@ -39,8 +40,9 @@ export function makeSpatial(parts: Part[], rigs: Map<string,Rig>,options:Physics
       }
       if(!parts.some(t=>t.probe&&(t.probe.target==='*'||t.probe.target===p.id)))continue
       const track=conveyorTrack(p)
-      const belt=track&&p.device&&p.joint!=='fixed'&&!p.source
-        ? {device:p.device,...track,side:.04}:undefined
+      const section=sections.get(p.id)
+      const belt=track&&section
+        ? {device:p.device,...track,side:item.side,...(item.length>item.side?{length:item.length}:{}),...(section.end-section.start<1?{start:section.start,end:section.end}:{})}:undefined
       if(belt)include(rig.base)
       result.targets.push({...shape,id:p.id,name:p.name,mass:p.mass??1,motion:p.joint,...(belt?{belt:{...belt,node:rig.base.name}}:{})})
     }

@@ -92,7 +92,7 @@ it('opens a project-scoped simulation and assembly and keeps creation in the sid
   fireEvent.change(search, { target: { value: '' } })
   fireEvent.click(await section.findByRole('button', { name: '送料机构' }))
   expect(openLinked).toHaveBeenCalledWith(workspaceId, 'part', 'a1')
-  expect(section.queryByRole('button', { name: /新建工站|3D 搭建/ })).toBeNull()
+  expect(section.queryByRole('button', { name: /新建工站|3D 场景/ })).toBeNull()
   expect(section.getByRole('button', { name: '变量中心' })).toBeTruthy()
 })
 

@@ -20,7 +20,7 @@ type Pair = { a: Ref; b: Ref; action: 'confirm' | 'remove' }
 const filters = { all: '全部对象', suggestion: '待确认', manual: '已确认', issue: '需核对' }
 const sections: Record<Mode, string> = { manual: '已确认关联', source: '源工程引用', suggestion: '待确认的匹配' }
 const editors: Record<string, string> = { io: 'PLC 工程', equipment: 'PLC 工程', hmi: '画面工程', seq: '步序',
-  sim: '工站', probe: '3D 回放', part: '3D 搭建', axis: '运动规划', servo: '伺服选型' }
+  sim: '工站', probe: '3D 回放', part: '3D 场景', axis: '运动规划', servo: '伺服选型' }
 const label = (row: Entry): Ref => ({ id: row.id, label: row.scope + ' · ' + row.name })
 const contains = (x: Entry, query: string) => [x.name, x.scope, x.owner, x.detail, ...x.uses].join(' ').toLowerCase().includes(query.trim().toLowerCase())
 const pageSize = 60

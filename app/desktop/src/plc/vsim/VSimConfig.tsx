@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Dialog, KitButton, NumberField, Select, TextField } from '../../ui-kit/index.tsx'
-import { IconPlusOutlineRegular, IconTrashOutlineRegular } from '../../ui-primitives.ts'
+import { IconChevronRightOutlineRegular, IconPlusOutlineRegular, IconTrashOutlineRegular } from '../../ui-primitives.ts'
 import { createPlcApi, createPlcProjectsApi, errorText, type PlcProject, type WorkfileSummary } from '../api.ts'
 import type { Sequence } from '../sequence/engine.ts'
 import type { SequenceSummary } from '../sequence/sequenceApi.ts'
@@ -8,7 +8,7 @@ import plc from '../Plc.module.css'
 import cam from '../cam/Cam.module.css'
 import styles from './VSim.module.css'
 import { ports } from './kernel/config.ts'
-import { DEFAULT_RELEASE_AT, deviceNames, faultNames, issueNames, keyOf, partSpawn, type CheckResult, type Device, type DeviceKind, type Fault, type Interlock, type VSim } from './kernel/model.ts'
+import { DEFAULT_RELEASE_AT, deviceNames, faultNames, issueNames, keyOf, partSpawn, type CheckIssue, type CheckResult, type Device, type DeviceKind, type Fault, type Interlock, type VSim } from './kernel/model.ts'
 import { inferCylinders, newDevice, unusedId } from './deviceDefaults.ts'
 import { nameSignals, signalName, takenNames } from './deviceSignals.ts'
 import { VSimCamPicker } from './VSimCamPicker.tsx'
@@ -19,6 +19,17 @@ type Props = {
   change(config: VSim): void; disabled: boolean
   /** Reports signal names made up here. They join the step sequence when the station is saved. */
   generate?: ((names: string[]) => void) | undefined
+  place: ConfigPlace; setPlace(place: ConfigPlace): void
+}
+type Section = 'devices' | 'quality' | 'interlocks' | 'faults'
+/** What the settings page shows. The station keeps it while other tabs are open. */
+export type ConfigPlace = { section: Section; index: number }
+const sectionNames: Record<Section, string> = { devices: '设备', quality: '质量规则', interlocks: '互锁', faults: '故障' }
+const emptyHints: Record<Section, string> = {
+  devices: '选择设备类型后添加，输入输出信号会自动生成，保存时加到步序。步序里已有信号时，可在设备中改选，或按点名识别气缸。',
+  quality: '按工件属性判定出口质量，例如 Part.fill >= 495 AND Part.fill <= 505。',
+  interlocks: '填写禁止成立的表达式，例如 CylX.moving AND CylZ.pos > 0.05。互斥输出可写作 Y_Ext AND Y_Ret。',
+  faults: '保存故障后，可在运行时单独注入，也可执行故障扫描。',
 }
 
 const blank = { value: '', label: '请选择' }
@@ -26,8 +37,10 @@ const kinds = Object.entries(deviceNames).map(([value, label]) => ({ value, labe
 const variant = <T extends string>(choice: string, _captions: Record<T, string>): T => choice as T
 const options = <T extends string>(captions: Record<T, string>) => Object.entries<string>(captions).map(([value, label]) => ({ value, label }))
 const valves = { single: '单电控', double: '双电控' } as const
+const pushes = { reject: '剔除不良品', sort: '分拣' } as const
 const jaws = { jaw: '夹爪', vacuum: '吸盘' } as const
 const ends = { remove: '移出带面', stop: '停在末端' } as const
+const presses = { switch: '保持', button: '按下后自动松开' } as const
 const modes = { manual: '手动', pulse: '定时脉冲', follow: '表达式跟随' } as const
 const expects = { alarm: '必须报警', any: '允许正常完成' } as const
 const portNames: Record<string, string> = {
@@ -60,119 +73,141 @@ function Picker({ label, value, put, choices, disabled }: {
     options={current || !value ? choices : [{ value, label: value + '（未匹配）' }, ...choices]} disabled={disabled} /></Field>
 }
 
-export function VSimConfig({ config, sequence, sequences, checked, change, disabled, workspaceId, generate }: Props) {
+export function VSimConfig({ config, sequence, sequences, checked, change, disabled, workspaceId, generate, place, setPlace }: Props) {
   const taken = useMemo(() => takenNames(config, sequence), [config, sequence])
   const [kind, setKind] = useState<DeviceKind>('cylinder')
   const [infer, setInfer] = useState(false)
-  const quality = config.quality ?? []
-  const replace = <T,>(rows: T[], index: number, value: T) => rows.map((old, i) => i === index ? value : old)
-  const remove = <T,>(rows: T[], index: number) => rows.filter((_, i) => i !== index)
-  return <div className={styles.stack}>
-    <section className={styles.section}>
-      <h3>基本参数</h3>
-      <div className={styles.form}>
-        <Text label="工站名称" value={config.name} put={name => change({ ...config, name })} disabled={disabled} />
-        <Picker label="关联步序" value={config.sequenceId} put={sequenceId => change({ ...config, sequenceId })} disabled={disabled}
-          choices={sequences.map(s => ({ value: s.id, label: s.name }))} />
+  const [more, setMore] = useState(false)
+  const [checks, setChecks] = useState(false)
+  const current = useRef<HTMLButtonElement>(null)
+  const { section } = place
+  const lists = { devices: config.devices, quality: config.quality ?? [], interlocks: config.interlocks, faults: config.faults }
+  const rows = lists[section]
+  const index = Math.min(place.index, rows.length - 1)
+  const row = rows[index]
+  useEffect(() => { current.current?.scrollIntoView?.({ block: 'nearest' }) }, [section, index])
+
+  const show = (next: Section, at = 0) => setPlace({ section: next, index: at })
+  const replace = <T,>(list: T[], value: T) => list.map((old, i) => i === index ? value : old)
+  const add = () => {
+    if (section === 'devices') {
+      const { device, names } = nameSignals(newDevice(kind, config.devices), generate ? taken : new Set())
+      generate?.(names)
+      change({ ...config, devices: [...config.devices, generate ? device : newDevice(kind, config.devices)] })
+    } else if (section === 'quality') {
+      change({ ...config, quality: [...lists.quality, { id: unusedId('quality', lists.quality), name: '新质量规则', expr: '' }] })
+    } else if (section === 'interlocks') {
+      change({ ...config, interlocks: [...config.interlocks, { id: unusedId('lock', config.interlocks), name: '新互锁', never: 'FALSE' }] })
+    } else {
+      change({ ...config, faults: [...config.faults, { id: unusedId('fault', config.faults), name: '新故障', kind: 'stuck_off', target: '', expect: 'alarm' }] })
+    }
+    show(section, rows.length)
+  }
+  const removeRow = () => {
+    change({ ...config, [section]: rows.filter((_, i) => i !== index) })
+    show(section, Math.max(0, Math.min(index, rows.length - 2)))
+  }
+  const issuesOf = (part: Section, id: string) => (checked?.issues ?? []).filter(issue =>
+    issue.path?.startsWith(part + '.' + id + '.') || issue.path === part + '.' + id
+      || part === 'devices' && !!issue.device && !/^(quality|interlocks|faults)\./.test(issue.path ?? '') && keyOf(issue.device) === keyOf(id))
+  const locate = (issue: CheckIssue): (() => void) | undefined => {
+    for (const part of Object.keys(sectionNames) as Section[]) {
+      const at = lists[part].findIndex(item => issuesOf(part, item.id).includes(issue))
+      if (at >= 0) return () => show(part, at)
+    }
+    return undefined
+  }
+  const item = (at: number, title: string, note: string) => {
+    const problems = issuesOf(section, rows[at]!.id)
+    const level = problems.some(issue => issue.level === 'error') ? 'error' : problems.length ? 'warn' : undefined
+    return <li key={at}><button type="button" ref={at === index ? current : undefined} aria-current={at === index || undefined} onClick={() => show(section, at)}>
+      <strong>{title}</strong>{level && <i data-level={level} role="img" aria-label={level === 'error' ? '有错误' : '有提醒'} />}<small>{note}</small>
+    </button></li>
+  }
+  const problems = row ? issuesOf(section, row.id) : []
+  const device = section === 'devices' ? config.devices[index] : undefined
+  const quality = section === 'quality' ? lists.quality[index] : undefined
+  const interlock = section === 'interlocks' ? config.interlocks[index] : undefined
+  const fault = section === 'faults' ? config.faults[index] : undefined
+
+  return <div className={styles.stack + ' ' + styles.configTab}>
+    <div className={styles.station}>
+      <Text label="工站名称" value={config.name} put={name => change({ ...config, name })} disabled={disabled} />
+      <Picker label="关联步序" value={config.sequenceId} put={sequenceId => change({ ...config, sequenceId })} disabled={disabled}
+        choices={sequences.map(s => ({ value: s.id, label: s.name }))} />
+      <KitButton className={plc.button} aria-expanded={more} onClick={() => setMore(!more)}>{more ? '收起' : '说明与随机种子'}</KitButton>
+      {more && <>
+        <Text label="说明" value={config.description} put={description => change({ ...config, description })} disabled={disabled} max={500} />
         <Numeric label="随机种子" step={1} value={config.seed} put={seed => change({ ...config, seed })} disabled={disabled} />
-        <div className={styles.full}><Text label="说明" value={config.description} put={description => change({ ...config, description })} disabled={disabled} max={500} /></div>
-      </div>
-    </section>
-    <section className={styles.section}>
-      <div className={styles.sectionHead}>
-        <h3>设备 <small>{config.devices.length}</small></h3>
+      </>}
+    </div>
+    <div className={styles.workspace}>
+      <div className={styles.configBar}>
+        <div className={plc.segmented} role="group" aria-label="配置内容">
+          {(Object.keys(sectionNames) as Section[]).map(key => <button type="button" key={key} aria-pressed={section === key} onClick={() => { if (section !== key) show(key) }}>
+            {sectionNames[key]}{lists[key].length > 0 && <b className={styles.count}>{lists[key].length}</b>}</button>)}
+        </div>
         <div className={plc.toolbar}>
-          <KitButton className={plc.button} disabled={disabled || !sequence} onClick={() => setInfer(true)}>识别气缸…</KitButton>
-          <Select label="添加设备类型" value={kind} onChange={v => setKind(v as DeviceKind)} options={kinds} disabled={disabled} />
-          <KitButton className={plc.button} disabled={disabled || config.devices.length >= 128}
-            onClick={() => {
-              const { device, names } = nameSignals(newDevice(kind, config.devices), generate ? taken : new Set())
-              generate?.(names)
-              change({ ...config, devices: [...config.devices, generate ? device : newDevice(kind, config.devices)] })
-            }}>
-            <IconPlusOutlineRegular size={14} />添加设备
-          </KitButton>
+          {section === 'devices' && <>
+            <KitButton className={plc.button} disabled={disabled || !sequence} onClick={() => setInfer(true)}>识别气缸…</KitButton>
+            <Select label="添加设备类型" value={kind} onChange={v => setKind(v as DeviceKind)} options={kinds} disabled={disabled} />
+          </>}
+          <KitButton className={plc.button} disabled={disabled || rows.length >= 128} onClick={add}>
+            <IconPlusOutlineRegular size={14} />{'添加' + sectionNames[section]}</KitButton>
         </div>
       </div>
-      {!config.devices.length && <p className={cam.hint}>选择设备类型后添加，输入输出信号会自动生成，保存时加到步序。步序里已有信号时，可在设备中改选，或按点名识别气缸。</p>}
-      <div className={styles.groups}>
-        {kinds.map(({ value, label }) => {
-          const rows = config.devices.map((d, index) => ({ d, index })).filter(row => row.d.kind === value)
-          if (!rows.length) return null
-          return <section className={styles.group} key={value} aria-label={label}>
-            <h4>{label} <small>{rows.length}</small></h4>
-            {rows.map(({ d, index }) => <details className={styles.record} key={index}>
-              <summary><strong>{d.name || '未命名设备'}</strong><code>{d.id}</code></summary>
-              <div className={styles.recordBody}>
-                <DeviceFields device={d} all={config.devices} sequence={sequence} disabled={disabled} workspaceId={workspaceId} taken={taken} generate={generate}
-                  change={value => change({ ...config, devices: replace(config.devices, index, value) })} />
-                <div className={styles.rowEnd}><KitButton className={plc.button} disabled={disabled}
-                  onClick={() => change({ ...config, devices: remove(config.devices, index) })}>
-                  <IconTrashOutlineRegular size={14} />移除设备
-                </KitButton></div>
-              </div>
-            </details>)}
-          </section>
-        })}
-      </div>
-    </section>
-    <section className={styles.section} aria-labelledby="vsim-quality-rules">
-      <div className={styles.sectionHead}>
-        <h3 id="vsim-quality-rules">质量规则 <small>{quality.length}</small></h3>
-        <KitButton className={plc.button} disabled={disabled || quality.length >= 128} onClick={() => change({
-          ...config, quality: [...quality, { id: unusedId('quality', quality), name: '新质量规则', expr: '' }],
-        })}><IconPlusOutlineRegular size={14} />添加质量规则</KitButton>
-      </div>
-      {!quality.length && <p className={cam.hint}>按工件属性判定出口质量，例如 Part.fill &gt;= 495 AND Part.fill &lt;= 505。</p>}
-      {quality.map((row, i) => <div className={styles.inlineRow} key={row.id}>
-        <Text label="规则名称" value={row.name} put={name => change({ ...config, quality: replace(quality, i, { ...row, name }) })} disabled={disabled} />
-        <Text label="合格条件" value={row.expr} put={expr => change({ ...config, quality: replace(quality, i, { ...row, expr }) })}
-          disabled={disabled} max={1000} placeholder="Part.ok" />
-        <KitButton className={plc.iconAction} aria-label={'移除质量规则 ' + row.name} disabled={disabled}
-          onClick={() => change({ ...config, quality: remove(quality, i) })}><IconTrashOutlineRegular size={14} /></KitButton>
-      </div>)}
-    </section>
-    <section className={styles.section}>
-      <div className={styles.sectionHead}>
-        <h3>互锁 <small>{config.interlocks.length}</small></h3>
-        <KitButton className={plc.button} disabled={disabled || config.interlocks.length >= 128} onClick={() => change({
-          ...config, interlocks: [...config.interlocks, { id: unusedId('lock', config.interlocks), name: '新互锁', never: 'FALSE' }],
-        })}><IconPlusOutlineRegular size={14} />添加互锁</KitButton>
-      </div>
-      {!config.interlocks.length && <p className={cam.hint}>填写禁止成立的表达式，例如 CylX.moving AND CylZ.pos &gt; 0.05。互斥输出可写作 Y_Ext AND Y_Ret。</p>}
-      {config.interlocks.map((row, i) => <div className={styles.inlineRow} key={i}>
-        <InterlockFields row={row} disabled={disabled} change={value => change({ ...config, interlocks: replace(config.interlocks, i, value) })} />
-        <KitButton className={plc.iconAction} aria-label={'移除互锁 ' + row.name} disabled={disabled}
-          onClick={() => change({ ...config, interlocks: remove(config.interlocks, i) })}><IconTrashOutlineRegular size={14} /></KitButton>
-      </div>)}
-    </section>
-    <section className={styles.section}>
-      <div className={styles.sectionHead}>
-        <h3>故障 <small>{config.faults.length}</small></h3>
-        <KitButton className={plc.button} disabled={disabled || config.faults.length >= 128} onClick={() => change({
-          ...config, faults: [...config.faults, { id: unusedId('fault', config.faults), name: '新故障', kind: 'stuck_off', target: '', expect: 'alarm' }],
-        })}><IconPlusOutlineRegular size={14} />添加故障</KitButton>
-      </div>
-      {!config.faults.length && <p className={cam.hint}>保存故障后，可在运行时单独注入，也可执行故障扫描。</p>}
-      {config.faults.map((row, index) => <details className={styles.record} key={index}>
-        <summary><strong>{row.name}</strong><span>{faultNames[row.kind]}{row.target ? ' · ' + row.target : ''}</span></summary>
-        <div className={styles.recordBody}>
-          <FaultFields row={row} config={config} sequence={sequence} disabled={disabled}
-            change={value => change({ ...config, faults: replace(config.faults, index, value) })} />
-          <div className={styles.rowEnd}><KitButton className={plc.button} disabled={disabled}
-            onClick={() => change({ ...config, faults: remove(config.faults, index) })}><IconTrashOutlineRegular size={14} />移除故障</KitButton></div>
+      {!row ? <p className={styles.blank}>{emptyHints[section]}</p> : <div className={styles.configBody}>
+        <nav className={styles.configList} aria-label={sectionNames[section] + '列表'}>
+          {section === 'devices' ? kinds.map(({ value, label }) => {
+            const group = config.devices.map((d, at) => ({ d, at })).filter(entry => entry.d.kind === value)
+            return group.length > 0 && <section key={value} aria-label={label}><h4>{label} <small>{group.length}</small></h4>
+              <ul>{group.map(({ d, at }) => item(at, d.name || '未命名设备', d.id))}</ul></section>
+          }) : <ul>{section === 'faults' ? config.faults.map((f, at) => item(at, f.name || '未命名故障', faultNames[f.kind]))
+            : (section === 'quality' ? lists.quality : config.interlocks).map((r, at) => item(at, r.name || '未命名', ''))}</ul>}
+        </nav>
+        <section className={styles.configDetail} aria-label={sectionNames[section] + '参数'}>
+          <div className={styles.sectionHead}>
+            <h3>{row.name || '未命名'}{device && <small>{deviceNames[device.kind]}</small>}</h3>
+            <KitButton className={plc.button} disabled={disabled} onClick={removeRow}><IconTrashOutlineRegular size={14} />{'移除' + sectionNames[section]}</KitButton>
+          </div>
+          {problems.length > 0 && <ul className={styles.checks + ' ' + styles.rowChecks} aria-label="当前项的检查结果">{problems.map((issue, i) =>
+            <li key={i} data-error={issue.level === 'error' || undefined}><strong>{issueNames[issue.kind]}</strong><span>{issue.text}</span></li>)}</ul>}
+          <div className={styles.recordBody} key={section + index}>
+            {device && <DeviceFields device={device} all={config.devices} sequence={sequence} disabled={disabled} workspaceId={workspaceId} taken={taken} generate={generate}
+              change={value => change({ ...config, devices: replace(config.devices, value) })} />}
+            {quality && <div className={styles.expression}>
+              <Text label="规则名称" value={quality.name} put={name => change({ ...config, quality: replace(lists.quality, { ...quality, name }) })} disabled={disabled} />
+              <Text label="合格条件" value={quality.expr} put={expr => change({ ...config, quality: replace(lists.quality, { ...quality, expr }) })}
+                disabled={disabled} max={1000} placeholder="Part.ok" />
+            </div>}
+            {interlock && <div className={styles.expression}><InterlockFields row={interlock} disabled={disabled}
+              change={value => change({ ...config, interlocks: replace(config.interlocks, value) })} /></div>}
+            {fault && <FaultFields key={fault.id} row={fault} config={config} sequence={sequence} disabled={disabled}
+              change={value => change({ ...config, faults: replace(config.faults, value) })} />}
+            {(quality || interlock) && <p className={cam.hint}>{emptyHints[section]}</p>}
+          </div>
+        </section>
+      </div>}
+      <section className={styles.waves} aria-label="配置检查">
+        <div className={styles.wavesHead}>
+          <button type="button" aria-expanded={checks} disabled={!checked?.issues.length} onClick={() => setChecks(!checks)}>
+            {!!checked?.issues.length && <IconChevronRightOutlineRegular size={14} />}
+            <span className={checked?.errors ? plc.error : undefined}>{!checked ? '选择一个已保存的步序开始检查'
+              : checked.issues.length ? checked.errors + ' 个错误，' + checked.warnings + ' 个提醒' : '配置通过'}</span></button>
         </div>
-      </details>)}
-    </section>
-    <section className={styles.section} aria-labelledby="vsim-validation">
-      <h3 id="vsim-validation">配置检查</h3>
-      {checked ? <><p className={checked.errors ? plc.error : cam.hint}>{checked.issues.length ? checked.errors + ' 个错误，' + checked.warnings + ' 个提醒' : '配置通过'}</p>
-        <ul className={styles.checks}>{checked.issues.map((i, k) => <li key={k} data-error={i.level === 'error' || undefined}>
-          <strong>{issueNames[i.kind]}</strong><span>{i.device ? i.device + ' · ' : ''}{i.text}</span></li>)}</ul>
-      </> : <p className={cam.hint}>选择一个已保存的步序开始检查。</p>}
-    </section>
+        {checks && !!checked?.issues.length && <ul className={styles.checks + ' ' + styles.checkList}>{checked.issues.map((issue, k) => {
+          const go = locate(issue)
+          const text = <><strong>{issueNames[issue.kind]}</strong><span>{issue.device ? issue.device + ' · ' : ''}{issue.text}</span></>
+          return <li key={k} data-error={issue.level === 'error' || undefined}>
+            {go ? <button type="button" className={styles.issueButton} onClick={go}>{text}</button> : text}</li>
+        })}</ul>}
+      </section>
+    </div>
     {infer && sequence && <InferDialog sequence={sequence} devices={config.devices} workspaceId={workspaceId} close={() => setInfer(false)}
-      accept={rows => { change({ ...config, devices: [...config.devices, ...rows].slice(0, 128) }); setInfer(false) }} />}
+      accept={found => {
+        change({ ...config, devices: [...config.devices, ...found].slice(0, 128) }); setInfer(false)
+        if (found.length) show('devices', config.devices.length)
+      }} />}
   </div>
 }
 
@@ -209,12 +244,16 @@ function DeviceFields({ device: d, all, sequence, change, disabled, workspaceId,
           {pick('电控方式', p.solenoid, options(valves), v => set({ solenoid: variant(v, valves) }))}
           {number('伸出 (ms)', p.tExtend, tExtend => set({ tExtend }))}{number('缩回 (ms)', p.tRetract, tRetract => set({ tRetract }))}
           {number('行程 (mm)', p.stroke, stroke => set({ stroke }))}{number('到位端区比例', p.sensorBand ?? .02, sensorBand => set({ sensorBand }))}
-          {pick('剔除输送带', reject?.conveyor ?? '', [{ value: '', label: '无' }, ...belts], conveyor => {
-            if (conveyor) set({ reject: { at: reject?.at ?? 0, tolerance: reject?.tolerance ?? 20, conveyor } })
+          {pick('推出工件的输送带', reject?.conveyor ?? '', [{ value: '', label: '无' }, ...belts], conveyor => {
+            if (conveyor) set({ reject: { ...reject, at: reject?.at ?? 0, tolerance: reject?.tolerance ?? 20, conveyor } })
             else change({ ...d, params: { ...base, ...(cut ? { cut } : {}) } })
           })}
-          {reject && <>{number('剔除位置 (mm)', reject.at, at => set({ reject: { ...reject, at } }))}
-            {number('剔除公差 (mm)', reject.tolerance, tolerance => set({ reject: { ...reject, tolerance } }))}</>}
+          {reject && <>{pick('推出用途', reject.use ?? 'reject', options(pushes), use => {
+              const { use: _, ...site } = reject
+              set({ reject: use === 'sort' ? { ...site, use } : site })
+            })}
+            {number('推出位置 (mm)', reject.at, at => set({ reject: { ...reject, at } }))}
+            {number('推出公差 (mm)', reject.tolerance, tolerance => set({ reject: { ...reject, tolerance } }))}</>}
           {pick('切断材料线', cut?.strip ?? '', [{ value: '', label: '无' },
             ...conveyors.filter(belt => belt.params.spawn?.mode === 'strip').map(choice)], strip => {
             if (strip) set({ cut: { ...cut, strip, at: cut?.at ?? 0 } })
@@ -389,6 +428,11 @@ function DeviceFields({ device: d, all, sequence, change, disabled, workspaceId,
         return <>
           {pick('信号模式', p.mode, options(modes), mode => change({ ...d, params: mode === 'pulse' ? { mode, at: 0, width: 100, every: 0 }
             : mode === 'follow' ? { mode, expr: 'FALSE', delay: 0 } : { mode: 'manual' } }))}
+          {p.mode === 'manual' && <>
+            {pick('操作方式', p.release ? 'button' : 'switch', options(presses), v =>
+              change({ ...d, params: v === 'button' ? { mode: 'manual', release: 500 } : { mode: 'manual' } }))}
+            {!!p.release && number('松开时间 (ms)', p.release, release => change({ ...d, params: { mode: 'manual', release } }))}
+          </>}
           {p.mode === 'pulse' && <>
             {number('开始 (ms)', p.at, at => change({ ...d, params: { ...p, at } }))}
             {number('脉宽 (ms)', p.width, width => change({ ...d, params: { ...p, width } }))}
@@ -403,12 +447,16 @@ function DeviceFields({ device: d, all, sequence, change, disabled, workspaceId,
       case 'sensor': return <Text label="感应条件" value={d.params.expr} put={expr => change({ ...d, params: { expr } })} disabled={disabled} max={1000} />
     }
   }
-  return <div className={styles.form}>
+  return <><div className={styles.form}>
     <Text label="设备名称" value={d.name} put={name => change({ ...d, name })} disabled={disabled} />
     <Text label="设备 ID" value={d.id} put={id => change({ ...d, id })} disabled={disabled} />
-    {refs.map(p => ref(p.path, p.name, [{ value: '', label: p.optional ? '未绑定' : blank.label }, ...fresh(p.path, p.name), ...available(p.dir === 'write', p.types)]))}
-    {parameters()}
   </div>
+  <h4>信号</h4>
+  <div className={styles.form}>
+    {refs.map(p => ref(p.path, p.name, [{ value: '', label: p.optional ? '未绑定' : blank.label }, ...fresh(p.path, p.name), ...available(p.dir === 'write', p.types)]))}
+  </div>
+  <h4>参数</h4>
+  <div className={styles.form}>{parameters()}</div></>
 }
 
 function InterlockFields({ row, change, disabled }: { row: Interlock; change(row: Interlock): void; disabled: boolean }) {

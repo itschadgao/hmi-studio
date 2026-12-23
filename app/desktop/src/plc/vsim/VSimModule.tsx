@@ -21,10 +21,11 @@ import cam from '../cam/Cam.module.css'
 import styles from './VSim.module.css'
 import { checkVSim, emptyVSim } from './kernel/config.ts'
 import { mergeCoverage, type DebugReport } from './kernel/analysis.ts'
-import { DEFAULT_CYCLES, DEFAULT_RUN_MS, type VSim, type RunOptions } from './kernel/model.ts'
+import { beltsWithoutTrack } from './scene/bindings.ts'
+import { DEFAULT_CYCLES, DEFAULT_RUN_MS, keyOf, type VSim, type RunOptions } from './kernel/model.ts'
 import { examples } from './examples.ts'
 import { useLine } from '../../line/controller.ts'
-import { VSimConfig } from './VSimConfig.tsx'
+import { VSimConfig, type ConfigPlace } from './VSimConfig.tsx'
 import { canRunWithLimits, VSimRun, type RunControlsProps, type RunSettings } from './VSimRun.tsx'
 import { VSimTiming, VSimReport } from './VSimResults.tsx'
 import { useVSimRun } from './useVSimRun.ts'
@@ -244,7 +245,7 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
   const missingSource = creating === source && !!source && items !== null && !sequences.some(row => row.id === source)
   const createOpen = !!creating && items !== null && !locked && !missingSource
 
-  if (building) return <Suspense fallback={<p className={styles.blank} role="status">正在加载 3D 搭建…</p>}>
+  if (building) return <Suspense fallback={<p className={styles.blank} role="status">正在加载 3D 场景编辑器…</p>}>
     <AssemblyEditor onInventoryChange={onCreated} onDesign={onDesign} designId={design} partId={design ? partId : undefined} config={design || projectDesign ? null : config} newDesign={!!projectDesign}
       projectName={projectName} backToProject={design || projectDesign ? onProjectHome : undefined} registerLeave={registerLeave} locked={!!locked} applied={configs => configs.forEach(adoptScene)}
       close={(applied, vsimId = '', note = '') => {
@@ -369,6 +370,7 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
   others: string[]; copySequence(): Promise<void>
 }) {
   const locked = !!licence
+  const [place, setPlace] = useState<ConfigPlace>({ section: 'devices', index: 0 })
   const vsimApi = useProjectApi(createVSimApi)
   const sequenceApi = useProjectApi(createSequenceApi)
   const [loaded, setLoaded] = useState<StoredSequence | null>(null)
@@ -552,6 +554,7 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
     run: inRun || lineHere ? '运行中' : run.status?.scans ? '已运行' : portsOnly ? '由外部程序控制' : '待运行',
     report: !outcomes.length ? '暂无结果' : stale ? '需重新运行' : failed ? failed + ' 项未通过' : '通过',
   }
+  const trackless = config.scene.file ? beltsWithoutTrack(config.devices, d => config.scene.bindings.filter(b => b.role === 'path' && keyOf(b.device) === keyOf(d.id)).length > 1) : []
   const openRunStep = !run.sequence || run.sequence.id === draft.sequenceId ? openStep : undefined
   const controls: RunControlsProps | null = seq ? {
     config, sequence: run.sequence ?? seq, status: run.status, playing: run.playing, settings, setSettings,
@@ -560,7 +563,7 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
   } : null
   const canEditScene = !locked && !busy && !inRun && !lineHere
   const scene = (view: 'scene' | 'run') => <Suspense fallback={<p className={styles.blank} role="status">正在加载 3D 场景…</p>}>
-    <VSim3D view={view} config={config} draft={draft} controls={controls} replay={run.replay} placements={run.placements} allowEdit={canEditScene}
+    <VSim3D view={view} wave={run.io} manual={run.manual} config={config} draft={draft} controls={controls} replay={run.replay} placements={run.placements} allowEdit={canEditScene}
       allowImport={canEditScene && !dirty} change={change} openRun={() => setTab('run')} openStep={openRunStep} build={build} usedBy={usedBy}
       useDesign={async id => { await applyScene(id); run.reset() }}
       importScene={async path => { await importScene(path); run.reset() }}
@@ -589,7 +592,7 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
     </div>}
     <div className={styles.tabs}><Tabs label="工站步骤" selectedKey={stage} onSelectionChange={key => goTo(() => { setTab(key as VSimTab); setExternal(key === 'run' && (lineHere || (lastExternal.current ?? portsOnly))) })} items={[
       { key: 'config', label: <StageLabel number={1} title="设备" caption={captions.config} alert={!!checked?.errors} />, content: <VSimConfig config={draft} sequence={seq} sequences={sequences} workspaceId={workspaceId}
-        checked={checked} change={change} generate={generate} disabled={busy || locked || frozen} /> },
+        checked={checked} change={change} generate={generate} disabled={busy || locked || frozen} place={place} setPlace={setPlace} /> },
       { key: 'sequence', label: <StageLabel number={2} title="步序" caption={captions.sequence} alert={doc.save === 'failed' || !!sequenceErrors && !drivenOutside} />, content: tab === 'sequence' && (
         !opened ? <p className={styles.blank} role={sequenceError ? undefined : 'status'}>{!draft.sequenceId ? '请先在「设备」中选择关联步序。' : sequenceError ? '请在「设备」中重新选择关联步序。' : '正在读取步序…'}</p>
           : <SequenceEditor doc={doc} seq={opened} workspaceId={workspaceId} licence={licence} focusStep={focusStep}
@@ -605,7 +608,7 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
                   onClick={() => { if (doc.finishInline()) void doc.saveChanges().then(copySequence).then(run.reset, reason => setError(errorText(reason))) }}>复制一份单独使用</KitButton>}</div>}
             </>} />) },
       { key: '3d', label: <StageLabel number={3} title="3D 场景" caption={captions['3d']} />, content: tab === '3d' && scene('scene') },
-      { key: 'run', label: <StageLabel number={4} title="运行" caption={captions.run} />, content: stage === 'run' && <div className={styles.stack}>
+      { key: 'run', label: <StageLabel number={4} title="运行" caption={captions.run} />, content: stage === 'run' && <div className={styles.stack + (isRunTab && controls ? ' ' + styles.runTab : '')}>
         <div className={styles.driver}>
           <span id="vsim-driver">控制来源</span>
           <div className={plc.segmented} role="group" aria-labelledby="vsim-driver">
@@ -631,7 +634,8 @@ function VSimDetail({ actions, replace, config, draft, generated, generate, sequ
           : <>
             {portsOnly && <p className={plc.muted} role="status">步序「{seq.name}」没有转移条件，运行后会停在初始步。<button type="button" className={styles.link} onClick={() => goTo(() => setTab('sequence'))}>编写步序</button>，或改用外部程序控制。</p>}
             {!config.scene.file && <p className={plc.muted}>还没有 3D 场景，以下为二维显示。<button type="button" className={styles.link} onClick={() => setTab('3d')}>选择 3D 场景</button></p>}
-            <VSimRun {...controls} wave={run.io} manual={run.manual} openStep={openRunStep} scene={config.scene.file ? scene('run') : undefined} />
+            {trackless.length > 0 && <p className={plc.muted} role="status">3D 场景中输送带「{trackless.join('、')}」没有对应的输送机模型，看不到带上的工件。<button type="button" className={styles.link} onClick={() => setTab('3d')}>检查 3D 场景</button></p>}
+            {config.scene.file ? scene('run') : <VSimRun {...controls} wave={run.io} manual={run.manual} openStep={openRunStep} />}
           </>}
       </div> },
       { key: 'report', label: <StageLabel number={5} title="结果" caption={captions.report} alert={!!failed} />, content: stage === 'report' && <div className={styles.stack}>

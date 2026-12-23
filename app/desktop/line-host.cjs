@@ -44,7 +44,9 @@ function validateControl(s,c){
     ensure(exact(c,['op','id','value'])&&v&&(c.value===null||validateSample(v.type,['good',c.value,1])),'强制值与变量不匹配。')
   }else if(c.op==='fault'){
     const m=s.models.find(x=>x.config.id===c.station)
-    ensure(exact(c,['op','station','faultId'])&&m&&(c.faultId===''||m.config.faults.some(f=>f.id===c.faultId)),'该工位没有此故障。')
+    ensure(exact(c,['op','station','faultId'])&&m,'没有找到要注入故障的工站。')
+    ensure(c.faultId===''||m.config.faults.length>0,'该工站还没有配置故障。请先停止仿真，在工站的「设备」页添加故障并保存，再启动仿真。')
+    ensure(c.faultId===''||m.config.faults.some(f=>f.id===c.faultId),'该工站没有此故障。可选：'+m.config.faults.map(f=>f.name+'（'+f.id+'）').join('、')+'。')
   }else if(c.op==='breakpoint'){
     ensure(exact(c,['op','point']),'断点参数不完整。')
     if(c.point!==null){

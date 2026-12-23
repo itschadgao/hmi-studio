@@ -42,22 +42,16 @@ export type Item = { kind: ItemKind; id: string; name: string; detail: string; l
   /** The step sequence and 3D scene a station is made of. */
   parts?: { sequence: string; design: string } }
 
-export type TreeNode = { item: Item; children: Item[] }
-/** Puts each scene under the stations that use it. A station's steps open with the station, so they get no row.
- * Without a station the list stays flat. */
+/** The rows under a project. The scene and steps of a station open with it, so only unused ones are listed, apart from the rest.
+ * Without a station everything stays in one list. */
 export function stationTree(items: readonly Item[]) {
-  if (!items.some(item => item.kind === 'sim')) return { nodes: items.map((item): TreeNode => ({ item, children: [] })), loose: [] as Item[] }
-  const used = new Set<Item>()
-  const nodes: TreeNode[] = []
-  for (const item of items) {
-    if (item.kind === 'design' || item.kind === 'sequence') continue
-    const parts = item.parts ? items.filter(part => part.kind === 'design' && part.id === item.parts!.design
-      || part.kind === 'sequence' && part.id === item.parts!.sequence) : []
-    parts.forEach(part => used.add(part))
-    nodes.push({ item, children: parts.filter(part => part.kind === 'design') })
-  }
-  return { nodes, loose: items.filter(item => (item.kind === 'design' || item.kind === 'sequence') && !used.has(item)) }
+  if (!items.some(item => item.kind === 'sim')) return { nodes: [...items], loose: [] as Item[] }
+  const nodes = items.filter(item => item.kind !== 'design' && item.kind !== 'sequence')
+  return { nodes, loose: items.filter(item => !nodes.includes(item) && !ownerOf(items, item)) }
 }
+/** The station a scene or sequence belongs to. */
+export const ownerOf = (items: readonly Item[], part: Pick<Item, 'kind' | 'id'>) => items.find(item =>
+  part.kind === 'design' ? item.parts?.design === part.id : part.kind === 'sequence' && item.parts?.sequence === part.id)
 /** The first station that runs a sequence. Its page shows the steps. */
 export const stationOf = (items: readonly Item[], sequenceId: string) => items.find(item => item.kind === 'sim' && !item.missing && item.parts?.sequence === sequenceId)
 /** A line connects stations, so it only means something from the second one on. */

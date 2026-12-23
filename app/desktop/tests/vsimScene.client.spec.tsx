@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CanvasProps } from '@react-three/fiber'
 import { emptyVSim } from '../src/plc/vsim/kernel/config.ts'
@@ -96,5 +96,19 @@ describe('3D page', () => {
     expect(canvas.getAttribute('data-dpr')).toBe('[1,1.5]')
     expect(screen.getByLabelText('WebGL 画布')).toBe(canvas)
     expect(request).toHaveBeenCalledOnce()
+  })
+
+  it('keeps bindings in the panel beside the scene and counts what needs a look', () => {
+    webgl.mockReturnValue({ available: false, highQuality: false })
+    const config: StoredVSim = { ...emptyVSim('aaaabbbbcccc'), id: '0123456789ab', updatedAt: '2026-12-11',
+      scene: { file: 'scene.glb', bindings: [{ node: 'gone', device: 'nobody', role: 'body', axis: 'X', stroke: 0, motion: 'translate' }] },
+      sceneInfo: { revision: 'r1', nodes: [], warnings: [] } as unknown as StoredVSim['sceneInfo'] }
+    render(<ScenePage config={config} draft={config} controls={null} placements={[]} replay={null} allowEdit allowImport
+      importScene={vi.fn()} saveCamera={vi.fn()} change={vi.fn()} openRun={vi.fn()} wave={undefined as never} manual={{}} />)
+    const panel = within(screen.getByRole('complementary', { name: '场景检查' }))
+    expect(panel.queryByText('需检查的绑定')).toBeNull()
+    expect(panel.getByLabelText('1 项需检查')).toBeTruthy()
+    fireEvent.click(panel.getByRole('button', { name: /场景绑定/ }))
+    expect(panel.getByText('gone · 场景中找不到节点')).toBeTruthy()
   })
 })

@@ -46,6 +46,10 @@ export function bindingProblems(device: Device, bindings: Binding[]): string[] {
   return issues
 }
 
+/** Conveyors whose workpieces have no track to ride on in the scene. */
+export const beltsWithoutTrack = (devices: Device[], shown: (device: Device) => boolean) =>
+  devices.filter(d => d.kind === 'conveyor' && !shown(d)).map(d => d.name)
+
 export function sensorInput(device: Device, node: string): string | undefined {
   const inputs = device.kind === 'conveyor'
     ? device.params.sensors.map(s => ({ name: s.input, label: s.id }))

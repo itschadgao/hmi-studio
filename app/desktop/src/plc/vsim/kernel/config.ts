@@ -9,6 +9,10 @@ import {
   DEFAULT_SCAN_MS, keyOf, partSpawn, sensorFields, type CheckIssue, type CheckResult, type ConveyorSite, type Device, type Fault, type VSim,
 } from './model.ts'
 
+/** A manual signal that releases by itself. */
+export const isButton = (vsim: VSim, id: string) => vsim.devices.some(d =>
+  d.kind === 'signal' && d.params.mode === 'manual' && !!d.params.release && keyOf(d.id) === keyOf(id))
+
 export function emptyVSim(sequenceId: string, name = '新仿真'): VSim {
   return { name, description: '', sequenceId, scanMs: DEFAULT_SCAN_MS, seed: 1,
     devices: [], interlocks: [], faults: [], scene: { file: null, bindings: [] } }
@@ -281,6 +285,10 @@ export function compileVSim(vsim: VSim, seq: Sequence): CompiledVSim {
       }
       case 'signal': {
         const p = d.params
+        if (p.mode === 'manual' && p.release !== undefined) {
+          param(positive(p.release), 'release', '松开时间须大于 0')
+          short(p.release, 'release', '松开时间')
+        }
         if (p.mode === 'pulse') {
           param(finite(p.at, 0), 'at', '开始时间不得为负数')
           param(positive(p.width), 'width', '脉宽须大于 0')

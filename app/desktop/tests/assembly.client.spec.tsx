@@ -22,6 +22,14 @@ beforeEach(()=>{sync.run.mockResolvedValue(synced())})
 afterEach(()=>{cleanup();vi.clearAllMocks()})
 const button=(name:string)=>screen.getByRole('button',{name}) as HTMLButtonElement
 const click=(name:string)=>fireEvent.click(button(name))
+const inMenu=(name:RegExp)=>{ // Reads one entry and leaves the menu closed.
+  click('更多场景操作')
+  const row=screen.queryByRole('menuitem',{name}) as HTMLButtonElement|null
+  const state=row&&(row.disabled||row.getAttribute('aria-disabled')==='true'?'disabled':'enabled')
+  click('更多场景操作')
+  return state
+}
+const choose=(name:string)=>{click('更多场景操作');fireEvent.click(screen.getByRole('menuitem',{name}))}
 const number=(name:string)=>screen.getByRole('spinbutton',{name}) as HTMLInputElement
 const select=(name:string,value:string)=>fireEvent.change(screen.getByRole('combobox',{name}),{target:{value}})
 const tree=()=>within(screen.getByRole('list',{name:'装配树'})).getAllByRole('button')
@@ -66,12 +74,12 @@ it('does not allow writes without the PLC entitlement', async()=>{
   await draw(true)
   expect(button('保存场景').disabled).toBe(true)
   expect(button('导入 GLB').disabled).toBe(true)
-  expect(button('导出 GLB').disabled).toBe(true)
+  expect(inMenu(/导出 GLB/)).toBe('disabled')
   expect(button('试动').disabled).toBe(false)
 })
 it('edits a full-length scene name with the keyboard and protects unsaved edits from deletion',async()=>{
   await draw()
-  expect(screen.queryByRole('button',{name:'删除场景'})).toBeNull()
+  expect(inMenu(/删除场景/)).toBeNull()
   const label='装配场景名称'.repeat(8)
   click('编辑场景名称')
   let dialog=within(screen.getByRole('dialog',{name:'编辑场景名称'}))
@@ -79,7 +87,8 @@ it('edits a full-length scene name with the keyboard and protects unsaved edits 
   fireEvent.keyDown(dialog.getByRole('textbox',{name:'场景名称'}),{key:'Enter'})
   expect(button('编辑场景名称').textContent).toBe(label)
   click('保存场景')
-  await waitFor(()=>expect(button('删除场景').disabled).toBe(false))
+  await waitFor(()=>expect(button('更多场景操作').disabled).toBe(false))
+  expect(inMenu(/删除场景/)).toBe('enabled')
   click('编辑场景名称')
   dialog=within(screen.getByRole('dialog',{name:'编辑场景名称'}))
   const input=dialog.getByRole('textbox',{name:'场景名称'}) as HTMLTextAreaElement
@@ -88,18 +97,18 @@ it('edits a full-length scene name with the keyboard and protects unsaved edits 
   fireEvent.click(dialog.getByRole('button',{name:'取消'}))
   expect(button('编辑场景名称').textContent).toBe(label)
   click('添加气缸')
-  expect(button('删除场景').disabled).toBe(true)
+  expect(inMenu(/删除场景/)).toBe('disabled')
   click('撤销')
-  click('删除场景')
+  choose('删除场景')
   let confirm=within(screen.getByRole('alertdialog',{name:'删除 3D 场景？'}))
   expect(confirm.getByText(new RegExp(label))).toBeTruthy()
   fireEvent.click(confirm.getByRole('button',{name:'取消'}))
   expect(deleteDesign).not.toHaveBeenCalled()
-  click('删除场景')
+  choose('删除场景')
   confirm=within(screen.getByRole('alertdialog',{name:'删除 3D 场景？'}))
   fireEvent.click(confirm.getByRole('button',{name:'删除场景'}))
   await waitFor(()=>expect(deleteDesign).toHaveBeenCalledWith(expect.objectContaining({id:'0123456789ab',revision:'a',name:label}), 'local'))
-  expect(screen.queryByRole('button',{name:'删除场景'})).toBeNull()
+  expect(inMenu(/删除场景/)).toBeNull()
   expect(screen.queryByRole('list',{name:'装配树'})).toBeNull()
 })
 it('adds distinct instrument models, switches the housing and keeps a user label',async()=>{

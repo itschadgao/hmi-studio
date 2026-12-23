@@ -112,3 +112,23 @@ class SpatialTests(RouteFixture, unittest.TestCase):
         self.assertEqual(self.client.post(checks, json=body).json()["check"]["errors"], 0)
         paths.pop()
         self.assertGreater(self.client.post(checks, json=body).json()["check"]["errors"], 0)
+        # One section of a longer belt keeps its own numbers and its share of the length.
+        paths[:] = [dict(node=f"flag_path_00{i}", device="Feed", axis="X", role="path", stroke=0, motion="translate")
+                    for i in (2, 3)]
+        data["targets"][0]["belt"].update(start=.5, end=1)
+        self.assertEqual(self.client.post(checks, json=body).json()["check"]["errors"], 0)
+        data["targets"][0]["belt"].update(start=.5, end=.5)
+        with self.assertRaisesRegex(ValueError, "分段范围"):
+            SpatialScene.model_validate(data)
+
+    def test_review_treats_a_fixed_belt_section_as_a_conveyor(self):
+        from backend.assemblies import Assembly
+        from backend.commissioning_review import assembly_review
+        from backend.mcp_scene import _part_template
+        part = {**_part_template("conveyor"), "joint": "fixed", "moving": "", "stroke": 0}
+        config = {"devices": [{"id": "Feed", "kind": "conveyor"}]}
+        def kinds(device):
+            layout = Assembly.model_validate({"name": "皮带", "parts": [{**part, "device": device}]})
+            return [issue["kind"] for issue in assembly_review(layout, config, None, "", 0, 10)["check"]["issues"]]
+        self.assertEqual(kinds("Feed"), [])
+        self.assertEqual(kinds(""), ["unbound"])

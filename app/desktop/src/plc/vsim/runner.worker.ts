@@ -11,6 +11,8 @@ let simulation: Simulation | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 let playing = false, speed: Speed = 1, start = 0, simStart = 0, last = 0
 let singleStep: string | null = null, reported = false
+/** How to go on once the operator has set a manual signal. */
+let onManual: { speed: Speed; singleStep: string | null } | null = null
 let replayAt = ''
 
 function publish() {
@@ -40,6 +42,7 @@ function pause() {
   timer = undefined
   singleStep = null
   playing = false
+  onManual = null
 }
 
 function schedule() {
@@ -50,10 +53,28 @@ function schedule() {
   for (let i = 0; i < 512 && !sim.stopped && sim.time + session.config.scanMs <= target; i++) {
     sim.tick()
     if (singleStep !== null && sim.step !== singleStep) { pause(); break }
+    if (sim.held) {
+      const next = { speed, singleStep }
+      pause()
+      onManual = next
+      break
+    }
   }
   if (sim.stopped) pause()
   if (!playing || now - last >= (session.config.scene.file ? 33 : 65)) publish()
   if (playing) timer = setTimeout(withError(schedule), speed === 'fast' ? 0 : 16)
+}
+
+function play(rate: Speed, until: string | null) {
+  if (!simulation) return
+  pause()
+  playing = true
+  speed = rate
+  singleStep = until
+  start = performance.now()
+  simStart = simulation.time
+  publish()
+  schedule()
 }
 
 function withError<T extends unknown[]>(run: (...args: T) => void) {
@@ -73,7 +94,7 @@ async function receive(msg:WorkerRequest) {
   switch (msg.type) {
     case 'init':
       pause()
-      simulation = new Simulation(msg.config, msg.sequence, msg.options, !!msg.config.scene.file)
+      simulation = new Simulation(msg.config, msg.sequence, { ...msg.options, attended: true }, !!msg.config.scene.file)
       session = msg
       reported = false
       replayAt = ''
@@ -86,19 +107,15 @@ async function receive(msg:WorkerRequest) {
     case 'run':
     case 'step':
       if (!simulation || simulation.stopped) return
-      pause()
-      playing = true
-      speed = msg.type === 'run' ? msg.speed : 'fast'
-      singleStep = msg.type === 'step' ? simulation.step : null
-      start = performance.now()
-      simStart = simulation.time
-      publish()
-      schedule()
+      play(msg.type === 'run' ? msg.speed : 'fast', msg.type === 'step' ? simulation.step : null)
       break
     case 'pause': pause(); publish(); break
     case 'scan': pause(); simulation?.tick(); publish(); break
     case 'stop': pause(); simulation?.stop(); publish(); break
-    case 'manual': simulation?.setManual(msg.id, msg.value); break
+    case 'manual':
+      simulation?.setManual(msg.id, msg.value)
+      if (onManual && !simulation?.stopped) play(onManual.speed, onManual.singleStep)
+      break
   }
 }
 // Preserve init -> run -> pause ordering while the local WASM module is loading.

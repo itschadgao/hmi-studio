@@ -46,7 +46,7 @@ export class QualityLog {
     const passed = !failed.length && !labelFailed
     const falseReject = exit === 'reject' && this.rules.length > 0 && passed
     if (this.rows.length < QUALITY_ROW_LIMIT) this.rows.push({ part: part.id, t, exit, attrs: { ...part.attrs },
-      failed: exit === 'output' ? [...failed.map(rule => rule.id), ...(labelFailed ? [labelSpeedRule.id] : [])] : [],
+      failed: exit !== 'reject' ? [...failed.map(rule => rule.id), ...(labelFailed ? [labelSpeedRule.id] : [])] : [],
       ...(falseReject ? { falseReject: true } : {}) })
     if (exit === 'reject') {
       this.rejected++
@@ -67,7 +67,7 @@ export class QualityLog {
         }
       }
     }
-    return { failed: exit === 'output' ? failed : [], falseReject, labelFailed }
+    return { failed: exit !== 'reject' ? failed : [], falseReject, labelFailed }
   }
 
   report(): QualityReport {

@@ -1052,7 +1052,8 @@ def build_server(client):
         位置和长度为 mm，速度为 mm/s，加速度为 mm/s²。config 包含 name、sequenceId（已保存的步序 id）、scanMs（默认 10）、seed、
         devices（id、name、kind、步序 IO 端口、params）、interlocks（id、name、never）、faults（id、name、kind、target、
         expect，可选 from、factor、alarmSteps）。计量设备 doser 提供 valve、可选 fine/full/amount 和流量、工位参数。
-        输送带 spawn.defects 的 rate 是不良率，Part.<attr> 为真表示合格，占 1 - rate，光电 when 与 quality（id、name、expr）可引用 Part.<attr>；气缸 reject 定义剔除位置。
+        输送带 spawn.defects 的 rate 是不良率，Part.<attr> 为真表示合格，占 1 - rate，光电 when 与 quality（id、name、expr）可引用 Part.<attr>；气缸 reject 定义推出位置，默认按剔除不良品处理，推出合格件会报 false_reject。
+        按去向分拣时在 reject 中加 use:"sort"，工件按产出计入质量。手动信号 params 为 {mode:manual}，启动、复位等按钮加 release（毫秒，如 500），按下后自动松开，急停等保持型不加。
         跟随轴 follower 提供 engage、可选 inSync/actual/home，params.master 选择 conveyor 或 virtual.speed；
         params.coupling 选择 {mode:gear,ratio} 或 {mode:cam,masterCycle,cam:{id,name,profile}}，凸轮快照使用毫米从轴。
         连续料输送带使用 spawn:{mode:strip}，可填 outfeed；气缸 params.cut 填 strip、at 和可选 carriage。
@@ -1211,7 +1212,7 @@ def build_server(client):
                       "同一台设备只建一个工站，新建前先用 plc_list_vsims 查重。内部步序和外部程序都运行这一个工站，已有重复时用 plc_merge_vsims 合并。",
                       "外部程序的绑定都用 hmi_save_line_plan 保存，只有一个工站时也一样。单独运行传 station_id，两个以上工站连成产线时才省略。",
                       "先核对 workspaceId 和修订。支持 dry_run 的工具默认预检，明确传 false 才写入。",
-                      "3D 搭建先按设备名称、别名或用途查库，优先复用命中设备的 partTemplate。用 placements 和 anchorsMm 定位，按 placementReport 核对世界坐标、入地和重叠，检查 modelSuggestions 后再保存。",
+                      "搭建 3D 场景先按设备名称、别名或用途查库，优先复用命中设备的 partTemplate。用 placements 和 anchorsMm 定位，按 placementReport 核对世界坐标、入地和重叠，检查 modelSuggestions 后再保存。",
                       "画面直接提交及变量、设备、产线已有配置改写前保留历史。409 必须重读，未确认的写入不要重放。",
                       "仿真联动由用户在「设置 → MCP 接入」授权一次。missingSteps 中的授权步骤只能由用户完成，不要绕过。",
                       "涉及删除或现场写入须由用户在窗口确认。更新、授权、连接凭据和设备控制不对 MCP 开放。"]}

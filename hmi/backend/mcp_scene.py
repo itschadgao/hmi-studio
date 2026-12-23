@@ -36,6 +36,7 @@ _CATALOG_GUIDE = (
     "搭建前按所需设备逐项调用 plc_list_assembly_models。优先在 plc_create_assembly.parts 中使用匹配模型的 partTemplate，"
     "部件 id 要唯一。Y 向上，mm，欧拉角 XYZ 度。sizeMm 仅为参考，优先用 anchorsMm 和 placements 配对锚点，"
     "不要把原点当几何中心。安装到 parent 会跟随父件关节，纯传动只设 source。先预检并核对 placementReport 再保存。"
+    "输送机绑定输送带设备后才显示带上的工件。长输送线用多段首尾相接，各段 device 填同一设备，工件会走完全程。"
     "基本形体适合机架、支架等简单结构，未匹配或明确要求自制的设备可使用同项目的 GLB。"
 )
 _CONFIG_FIELDS = set(validation.VSim.model_fields) - {"name", "scene"}

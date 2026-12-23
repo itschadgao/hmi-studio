@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from . import sequence_engine, vsim_validation as validation
-from .assemblies import Assembly, Component, drive_amount
+from .assemblies import CATALOG, Assembly, Component, drive_amount
 
 
 def _pick(data, *keys):
@@ -16,10 +16,14 @@ def _chain(nodes, part, field):
     return path
 
 
+# Models that carry workpieces, see conveyorTrack in assembly/engine.ts.
+_TRACKS = {kind for kind, model in CATALOG["models"].items() if "trackMm" in model}
+
+
 def _compatible(part: Component, kind: str | None) -> bool:
     # Same mapping as assembly/engine.ts compatible().
     if part.joint == "fixed":
-        return kind in ("sensor", "signal", "doser", "labeler")
+        return kind in ("sensor", "signal", "doser", "labeler") or (kind == "conveyor" and part.kind in _TRACKS)
     return kind in ("axis", "follower", "cylinder", "conveyor") or (kind == "gripper" and part.kind == "gripper")
 
 
@@ -66,7 +70,9 @@ def assembly_review(layout: Assembly, config: dict | None, sequence: dict | None
             issue("zero_travel", "联动量为零，请核对驱动行程和传动倍率。", "warn")
         if config and p.device and not _compatible(p, devices.get(p.device)):
             issue("device", "绑定设备缺失或类型不匹配。", device=p.device)
-        if config and p.joint != "fixed" and not p.source and not p.device:
+        if config and p.kind in _TRACKS and not p.source and not p.device:
+            issue("unbound", "输送机未绑定设备，运行时看不到带上的工件。首尾相接的多段可绑定同一个输送带设备。", "warn")
+        elif config and p.joint != "fixed" and not p.source and not p.device:
             issue("unbound", "独立关节未绑定设备，可试动，不能由当前仿真驱动。", "warn")
         if sensor := p.probe:
             row["probe"] = sensor.model_dump()
@@ -78,8 +84,7 @@ def assembly_review(layout: Assembly, config: dict | None, sequence: dict | None
             if sensor.kind == "encoder" and (not target or target.joint == "fixed"
                     or not paths[target.id][-1].device or not drive_amount(paths[target.id])):
                 issue("encoder", "编码器须选择已绑定设备、联动量非零的运动轴。")
-            if sensor.items and (not target or target.kind not in ("conveyor", "roller") or target.joint == "fixed"
-                    or not target.stroke or target.source or not target.device
+            if sensor.items and (not target or target.kind not in _TRACKS or target.source or not target.device
                     or (config and devices.get(target.device) != "conveyor")):
                 issue("conveyor", "工件检测须选择已绑定设备的独立输送机。")
             if not sensor.input and not sensor.analog:

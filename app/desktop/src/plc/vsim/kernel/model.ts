@@ -12,6 +12,8 @@ export const PART_DEPARTURE_MS = 260
 interface DeviceBase { id: string; name: string }
 export interface ConveyorSite { conveyor: string; at: number; tolerance: number }
 export interface Defect { attr: string; rate: number }
+/** Where a cylinder pushes parts off a belt. Parts leave as rejects unless the site sorts good parts. */
+export interface PushSite extends ConveyorSite { use?: 'sort' }
 export interface CutSite { strip: string; carriage?: string; at: number }
 export interface PartSpawn { mode?: undefined; interval: number; jitter: number; maxParts: number; defects?: Defect[] }
 export interface StripSpawn { mode: 'strip'; outfeed?: string }
@@ -20,7 +22,7 @@ export interface Cylinder extends DeviceBase {
   kind: 'cylinder'; extend: string; retract?: string; extended?: string; retracted?: string
   params: {
     solenoid: 'single' | 'double'; tExtend: number; tRetract: number; stroke: number
-    sensorBand?: number; reject?: ConveyorSite; cut?: CutSite
+    sensorBand?: number; reject?: PushSite; cut?: CutSite
   }
 }
 export interface Gripper extends DeviceBase {
@@ -54,7 +56,8 @@ export interface Follower extends DeviceBase {
   }
 }
 export type Signal = DeviceBase & { kind: 'signal'; input: string; params:
-  { mode: 'manual' } | { mode: 'pulse'; at: number; width: number; every: number } | { mode: 'follow'; expr: string; delay: number } }
+  /** With `release`, a manual signal is a push button that drops back after this many milliseconds. */
+  { mode: 'manual'; release?: number } | { mode: 'pulse'; at: number; width: number; every: number } | { mode: 'follow'; expr: string; delay: number } }
 export interface Sensor extends DeviceBase { kind: 'sensor'; input: string; params: { expr: string } }
 export interface Doser extends DeviceBase {
   kind: 'doser'; valve: string; fine?: string; full?: string; amount?: string
@@ -104,7 +107,7 @@ export interface Part {
 }
 export interface PartDeparture { t: number; part: Part; device: string; action: 'reject' | 'quality' }
 export interface QualityRow {
-  part: string; t: number; exit: 'output' | 'reject'; attrs: PartAttributes; failed: string[]; falseReject?: true
+  part: string; t: number; exit: 'output' | 'reject' | 'sort'; attrs: PartAttributes; failed: string[]; falseReject?: true
 }
 export interface QualityReport {
   produced: number; qualified: number; rejected: number; falseRejected: number
@@ -152,10 +155,15 @@ export interface Keyframe {
 export interface ScenePlacement { event: PlacementEvent; frame: Keyframe }
 export interface Trace { events: TraceEvent[]; keyframes: Keyframe[]; dropped: number }
 export type StopReason = 'cycles' | 'duration' | 'stopped' | 'deadlock' | 'fault' | 'alarm'
-export interface RunOptions { cycles?: number; maxMs?: number; fault?: Fault; traceLimit?: number }
+export interface RunOptions { cycles?: number; maxMs?: number; fault?: Fault; traceLimit?: number
+  /** Someone can operate the manual signals, so waiting for one is not a deadlock. */
+  attended?: boolean }
+export interface ManualWait { id: string; name: string }
 export interface RunStatus extends Keyframe {
   step: string; stepNo: number; stepTime: number; scans: number; cycles: number; values: Values
   issues: RunIssue[]; stop: StopReason | null; faultName: string | null; waiting: Waiting[]; dropped: number
+  /** Set while an attended run stands still for manual signals. */
+  operator?: ManualWait[]
 }
 export interface Coverage { steps: string[]; transitions: string[]; missedSteps: string[]; missedTransitions: string[] }
 export interface RunResult {

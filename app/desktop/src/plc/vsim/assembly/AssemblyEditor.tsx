@@ -11,7 +11,7 @@ import { initialPosition } from './placement.ts'
 import { frictionStation, liftStation } from './physicsExample.ts'
 import { earth } from '../kernel/rigid.ts'
 import { createVSimApi, type StoredVSim, type VSimSummary } from '../vsimApi.ts'
-import { autoBind, hasTarget, syncDesign } from './apply.ts'
+import { autoBind, drivable, hasTarget, syncDesign } from './apply.ts'
 import { useLine } from '../../../line/controller.ts'
 import type { Device } from '../kernel/model.ts'
 import { packagingCell, checkingCell, wrappingCell, tendingCell, pumpingSkid } from './factoryExamples.ts'
@@ -22,6 +22,7 @@ import { Assets, exportGLB } from './geometry.ts'
 import Viewport, { type CameraView, type Tool } from './Viewport.tsx'
 import Inspector, { Numeric, VectorInputs } from './Inspector.tsx'
 import { Shelf } from './Shelf.tsx'
+import { IconChevronDownOutlineRegular, Menu } from '../../../ui-primitives.ts'
 import plc from '../../Plc.module.css'
 import s from './Assembly.module.css'
 
@@ -58,6 +59,7 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
   const [grid,setGrid] = useState(true)
   const [snap,setSnap] = useState(5)
   const [camera,setCamera] = useState<{view:CameraView}>({view:'all'})
+  const [menu,setMenu] = useState(false)
   const [dialog,setDialog] = useState<'array'|'remove'|'apply'|'name'|'delete-scene'|null>(null)
   const [draftName,setDraftName] = useState('')
   const [nameError,setNameError] = useState('')
@@ -315,12 +317,12 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
   }
   const updateNames=(v:Map<string,NodeInfo[]>)=>{setNames(v);if (changes.current){changes.current=0;fit()}}
   const quiet=mutedProbes(parts).skipped
-  const unmatched=config?autoBind(parts,devices).parts.filter(p=>p.joint!=='fixed'&&!p.source&&!p.device).length:0
-  return <section className={plc.page+' '+s.editor} aria-label="3D 搭建" onKeyDown={action}>
+  const unmatched=config?autoBind(parts,devices).parts.filter(p=>drivable(p)&&!p.device).length:0
+  return <section className={plc.page+' '+s.editor} aria-label="3D 场景" onKeyDown={action}>
     <header className={s.header}>
       <div className={plc.toolbar}>
         <KitButton className={plc.button} disabled={busy} onClick={backToProject ?? (()=>requestLeave(()=>close(false)))}>‹ {backToProject?'返回项目':'返回工站'}</KitButton>
-        <h1>3D 搭建</h1>
+        <h1>3D 场景</h1>
         <NativeSelect aria-label="新建或打开场景" value="" disabled={busy} onChange={e=>choose(e.target.value)}>
           <option value="">新建 / 打开</option>
           <option value="empty">新建空场景</option><option value="showroom">工业设备陈列台</option><option value="station">转台与丝杠联动</option>
@@ -341,10 +343,20 @@ export default function AssemblyEditor({onInventoryChange,onDesign,designId,part
       </div>
       <div className={plc.toolbar}>
         {!config&&<KitButton className={plc.button} disabled={busy||locked||!parts.length} onClick={askTarget}>用于工站…</KitButton>}
-        {doc.id&&<KitButton className={plc.button} disabled={busy||locked} onClick={()=>perform(async()=>{await persist(true)})}>另存副本</KitButton>}
-        {doc.id&&<KitButton className={plc.button} disabled={busy||locked||dirty}
-          title={dirty?'请先处理未保存的修改':'删除已保存的场景'} onClick={()=>setDialog('delete-scene')}>删除场景</KitButton>}
-        <KitButton className={plc.button} disabled={busy||locked||!parts.length} onClick={exportModel}>导出 GLB</KitButton>
+        <Menu open={menu} onClose={()=>setMenu(false)} align="end" portal
+          anchor={<KitButton className={plc.button} aria-label="更多场景操作" aria-haspopup="menu" aria-expanded={menu} disabled={busy}
+            onClick={()=>setMenu(v=>!v)}>更多<IconChevronDownOutlineRegular size={14} /></KitButton>}
+          items={[
+            ...(doc.id?[{id:'copy',label:'另存副本',disabled:locked}]:[]),
+            {id:'export',label:'导出 GLB',disabled:locked||!parts.length},
+            ...(doc.id?[{id:'delete',label:dirty?'删除场景（请先保存修改）':'删除场景',danger:true,disabled:locked||dirty}]:[]),
+          ]}
+          onSelect={id=>{
+            setMenu(false)
+            if(id==='copy') perform(async()=>{await persist(true)})
+            else if(id==='export') exportModel()
+            else if(id==='delete') setDialog('delete-scene')
+          }} />
         <KitButton className={plc.primary} disabled={busy||locked} onClick={save}>保存场景</KitButton>
       </div>
     </header>

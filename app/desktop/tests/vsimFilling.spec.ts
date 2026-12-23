@@ -80,6 +80,16 @@ describe('filling line', () => {
     expect(run.quality?.rows.every(row => row.exit === 'reject' && row.attrs.ok === false)).toBe(true)
   })
 
+  it('counts parts pushed into a sorting chute as output', () => {
+    const fault: Fault = { id: 'reject_good', name: '检验常断', kind: 'stuck_off', target: 'BottleOK', expect: 'any' }
+    const devices = normal.config.devices.map(device => device.kind === 'cylinder' && device.params.reject
+      ? { ...device, params: { ...device.params, reject: { ...device.params.reject, use: 'sort' as const } } } : device)
+    const sorted = simulate({ ...normal.config, devices, quality: normal.config.quality!.filter(rule => rule.id === 'bottle_ok'), faults: [fault] },
+      normal.sequence, { cycles: 1, fault })
+    expect(sorted.quality).toMatchObject({ produced: 1, qualified: 1, rejected: 0, falseRejected: 0, rows: [{ exit: 'sort', failed: [] }] })
+    expect(sorted.status.issues.filter(issue => issue.kind === 'false_reject')).toEqual([])
+  })
+
   it('records false rejects as warnings and samples flow variation reproducibly', () => {
     const fault: Fault = { id: 'reject_good', name: '检验常断', kind: 'stuck_off', target: 'BottleOK', expect: 'any' }
     const rejected = simulate({ ...normal.config, quality: normal.config.quality!.filter(rule => rule.id === 'bottle_ok'), faults: [fault] },

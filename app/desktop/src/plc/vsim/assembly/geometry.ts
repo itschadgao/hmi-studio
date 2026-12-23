@@ -8,6 +8,7 @@ import { axisVector } from '../kernel/sceneTransform.ts'
 import type { Device, SceneRole } from '../kernel/model.ts'
 import { checkLayout, compatible, conveyorTrack, degrees, drive, matchInstrument, progress, round, type NodeInfo, type Part, type Vec } from './engine.ts'
 import { modelUrl } from './files.ts'
+import { beltSections, type BeltSection } from './placement.ts'
 import { makeSpatial, trialReadings } from './sensing.ts'
 import type { PhysicsOptions } from '../kernel/rigid.ts'
 
@@ -82,7 +83,16 @@ function shape(p: Part) {
 function tag(obj: Object3D, device: string, role: SceneRole, opts: object = {}) {
   obj.userData = { hmi_device: device, hmi_role: role, ...opts }
 }
-function setup(p: Part, parts: Part[], original: Group, devices: Device[]) {
+const smallItem = { length: .04, side: .04 }
+/** The box drawn for a workpiece, in metres. Its length is the configured one, the shortest when belts differ. */
+function workpiece(sections: Map<string, BeltSection>, parts: Part[], devices: Device[]) {
+  const used = new Set(parts.filter(p => sections.has(p.id)).map(p => p.device))
+  const lengths = devices.flatMap(d => d.kind === 'conveyor' && used.has(d.id) && d.params.partLength ? [d.params.partLength / 1000] : [])
+  if (!lengths.length) return smallItem
+  const length = Math.min(...lengths)
+  return { length, side: Math.min(length, .2) }
+}
+function setup(p: Part, parts: Part[], original: Group, devices: Device[], section?: BeltSection, item = smallItem) {
   const base = new Group(), joint = new Group(), other = new Group()
   const label = p.name.replace(/[^a-zA-Z0-9_\u3400-\u9fff-]/g,'_') + '_' + p.id
   base.name = label + '_Base'
@@ -171,16 +181,16 @@ function setup(p: Part, parts: Part[], original: Group, devices: Device[]) {
         tag(attach, id, 'attach')
         base.add(attach)
       }
-      const track = conveyorTrack(p)
-      if (mapped.kind === 'conveyor' && driver === p && track) {
-        for (const i of [0, 1]) {
-          const path = new Group()
-          path.name = p.id + '_path_00' + i
-          // Half the height of the workpiece template, which rides on the belt.
-          path.position.set((i ? .5 : -.5)*track.span,track.surface+.02,0)
-          tag(path, id, 'path')
-          base.add(path)
-        }
+    }
+    const track = conveyorTrack(p)
+    if (mapped.kind === 'conveyor' && section && track) {
+      for (const i of [0, 1]) {
+        const path = new Group()
+        path.name = p.id + '_path_' + String(2*section.index + i).padStart(3, '0')
+        // Half the height of the workpiece template, which rides on the belt.
+        path.position.set((i ? .5 : -.5)*track.span,track.surface+item.side/2,0)
+        tag(path, id, 'path')
+        base.add(path)
       }
     }
   }
@@ -228,11 +238,12 @@ export async function assemble(parts: Part[], assets: Assets, devices: Device[],
   const rigs = new Map<string, Rig>()
   function dispose() { rigs.forEach(r => r.dispose()) }
   try {
-    parts.forEach((p, i) => rigs.set(p.id, setup(p, parts, models[i] ?? shape(p), devices)))
+    const sections = beltSections(parts), item = workpiece(sections, parts, devices)
+    parts.forEach((p, i) => rigs.set(p.id, setup(p, parts, models[i] ?? shape(p), devices, sections.get(p.id), item)))
     parts.forEach(p => (p.parent ? rigs.get(p.parent)!.joint : scene).add(rigs.get(p.id)!.base))
-    const spatial=makeSpatial(parts,rigs,options)
+    const spatial=makeSpatial(parts,rigs,options,sections,item)
     const trial=spatial ? trialReadings(parts,rigs,spatial,devices) : null
-    return { scene, rigs, dispose, spatial, trial }
+    return { scene, rigs, dispose, spatial, trial, item }
   } catch (error) { dispose(); throw error }
 }
 export type AssemblyView = Awaited<ReturnType<typeof assemble>>
@@ -246,7 +257,7 @@ export async function exportGLB(parts: Part[], assets: Assets, devices: Device[]
     if(drawing.spatial) drawing.scene.userData.studioSpatial={...drawing.spatial,origin}
     // Without a template the viewer has nothing to draw for the workpieces on a belt.
     if(parts.some(p=>conveyorTrack(p)&&devices.some(d=>d.kind==='conveyor'&&d.id===p.device))) {
-      template=new Mesh(new BoxGeometry(.04,.04,.04),new MeshStandardMaterial({color:'#dc9942'}))
+      template=new Mesh(new BoxGeometry(drawing.item.length,drawing.item.side,drawing.item.side),new MeshStandardMaterial({color:'#dc9942'}))
       template.name='Studio_Workpiece'
       template.userData={hmi_role:'part_template',hmi_hidden:true}
       drawing.scene.add(template)

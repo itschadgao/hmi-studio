@@ -189,7 +189,7 @@ it('adds engineering to the current project from the icon rail', async () => {
   expect(screen.queryByRole('menuitem', { name: /添加工程/ })).toBeNull()
 })
 
-it('nests the scene and sequence of a station and collects unused ones', () => {
+it('lists a station without its scene and collects unused files', () => {
   resize(1440)
   const make = (kind: Item['kind'], id: string, name: string, parts?: Item['parts']): Item => ({ kind, id, name, detail: '', location: '', ...(parts && { parts }) })
   const design = make('design', 'd1', '分拣线外形'), spare = make('sequence', 's9', '旧步序')
@@ -201,15 +201,14 @@ it('nests the scene and sequence of a station and collects unused ones', () => {
   const view = render(<ProjectContext.Provider value={hub}><Sidebar editing /></ProjectContext.Provider>)
   expect(screen.queryByRole('button', { name: design.name })).toBeNull()
   expect(screen.queryByRole('button', { name: /产线仿真/ })).toBeNull()
-  fireEvent.click(button('展开 分拣站'))
-  fireEvent.click(within(screen.getByRole('list', { name: '分拣站 的组成' })).getByRole('button', { name: design.name }))
-  expect(onItem).toHaveBeenCalledWith(design)
+  expect(screen.queryByRole('button', { name: '展开 分拣站' })).toBeNull()
   expect(screen.queryByRole('button', { name: spare.name })).toBeNull()
   fireEvent.click(button('未归入工站（1）'))
   expect(within(screen.getByRole('list', { name: '未归入工站' })).getByRole('button', { name: spare.name })).toBeTruthy()
-  // Opening a nested file reveals it, and a second station brings the line.
+  // An open scene marks its station, and a second station brings the line.
   const next = { ...hub, activeItem: design, inventory: { items: [...items, make('sim', 'b', '码垛站')] } } as unknown as Management
   view.rerender(<ProjectContext.Provider value={next}><Sidebar editing /></ProjectContext.Provider>)
-  expect(screen.getByRole('button', { name: design.name }).getAttribute('aria-current')).toBe('page')
+  expect(screen.queryByRole('button', { name: design.name })).toBeNull()
+  expect(screen.getByRole('button', { name: '分拣站' }).getAttribute('aria-current')).toBe('page')
   expect(screen.getByRole('button', { name: /产线仿真/ })).toBeTruthy()
 })

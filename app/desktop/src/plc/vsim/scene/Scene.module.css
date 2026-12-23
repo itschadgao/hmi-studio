@@ -1,16 +1,18 @@
-.page { display: grid; gap: 12px; min-width: 0; }
-.workbench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 260px); gap: 12px; align-items: start; }
-.viewer, .inspector, .bindingEditor, .empty {
-  min-width: 0;
-  border: 1px solid var(--studio-alias-border-l2);
-  border-radius: var(--studio-radius-md);
+.page { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 100%; }
+/* One frame: the scene on the left, details or bindings on the right. */
+.workbench {
+  flex: 1; min-height: 460px; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-md);
 }
+.sceneBody { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(260px, 29%, 340px); }
+.stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.empty { min-width: 0; border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-md); }
 .viewer {
-  position: relative; box-sizing: border-box; width: 100%; max-width: none; max-height: none; margin: 0; padding: 0;
+  position: relative; box-sizing: border-box; width: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
   overflow: hidden; background: var(--studio-alias-bg-layer-1); color: var(--studio-alias-label-primary);
 }
-.viewer:modal { position: fixed; inset: 0; display: flex; flex-direction: column; height: 100%; border-radius: 0; }
-.viewer:modal .viewport { flex: 1; min-height: 0; height: auto; }
+.viewer:modal { position: fixed; inset: 0; height: 100%; }
 .viewToolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
 .quality { display: inline-flex; align-items: center; gap: 6px; font-size: var(--studio-text-footnote); }
 .quality select {
@@ -19,7 +21,7 @@
   color: var(--studio-alias-label-primary); font: inherit;
 }
 .quality select:focus-visible { outline: 2px solid var(--studio-specific-hmi-accent); outline-offset: 2px; }
-.viewport { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: max(320px, 50vh); min-height: 0; overflow: hidden; background: var(--studio-alias-bg-layer-2); }
+.viewport { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); flex: 1; min-height: 0; overflow: hidden; background: var(--studio-alias-bg-layer-2); }
 .viewport canvas { display: block; width: 100% !important; height: 100% !important; }
 .overlay {
   position: absolute; z-index: 1; inset: 8px 8px auto; min-width: 0; display: grid;
@@ -39,17 +41,27 @@
 .sceneNotice { margin: 0; padding: 0 12px 8px; font-size: var(--studio-text-footnote); }
 .viewportMessage { margin: 0; display: grid; align-content: center; justify-items: center; gap: 8px; min-height: 100%; padding: 60px 16px 16px; text-align: center; }
 .viewportMessage p { margin: 0; color: var(--studio-alias-label-secondary); }
-.timeline { display: grid; grid-template: "heading action" "range action" "ticks ticks" / minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 12px; }
-.timelineHeading { display: contents; }
-.timelineHeading > div { grid-area: heading; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
-.timelineHeading > button { grid-area: action; align-self: center; }
-.timelineTimes { grid-area: ticks; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.timelineTimes, .playbackState {
-  color: var(--studio-alias-label-secondary); font-variant-numeric: tabular-nums; font-size: var(--studio-text-footnote);
+.timeline {
+  flex: none; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-top: 1px solid var(--studio-alias-border-l2);
+  font-variant-numeric: tabular-nums;
 }
-.timeline input { grid-area: range; width: 100%; min-width: 0; height: 26px; margin: 0; accent-color: var(--studio-specific-hmi-accent); }
+.timeline > span { flex: none; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
+.timeline input { flex: 1; min-width: 60px; height: 26px; margin: 0; accent-color: var(--studio-specific-hmi-accent); }
 .timeline input:focus-visible { outline: 2px solid var(--studio-focus-ring-color); outline-offset: 2px; border-radius: var(--studio-radius-sm); }
-.inspector { display: grid; max-height: 586px; overflow-y: auto; }
+.viewTools { position: absolute; z-index: 2; inset: 8px 8px auto auto; display: flex; gap: 6px; }
+.overlay[data-compact] { inset-inline-end: auto; display: block; }
+.viewer:modal .overlay { inset-inline-end: 230px; }
+.runIssues { display: grid; gap: 8px; padding-top: 8px; }
+.runIssues p { margin: 0; color: var(--studio-alias-label-secondary); }
+.inspector { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-inline-start: 1px solid var(--studio-alias-border-l2); }
+.inspectorHead { flex: none; padding: 8px 10px; border-bottom: 1px solid var(--studio-alias-border-l2); }
+.inspectorHead > div { display: flex; }
+.inspectorHead button { flex: 1; justify-content: center; }
+.count {
+  min-width: 16px; padding: 0 4px; border-radius: 8px; box-sizing: border-box; text-align: center; line-height: 16px;
+  font-size: var(--studio-text-caption); font-weight: 600; color: var(--studio-alias-label-primary); background: var(--studio-alias-interactive-bg-hover-solid);
+}
+.inspectorScroll { flex: 1; min-height: 0; overflow: auto; }
 .inspectorSection { display: grid; min-width: 0; gap: 8px; padding: 12px; }
 .probe { display: grid; gap: 3px; border-radius: var(--studio-radius-md); padding: 7px 9px; background: var(--studio-alias-bg-layer-2); overflow-wrap: anywhere; }
 .probe > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
@@ -89,11 +101,8 @@
 .issues button:disabled { cursor: default; opacity: .7; }
 .collisionPosition { display: flex; flex-wrap: wrap; gap: 2px 6px; }
 .collisionPosition code { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.bindingEditor summary { display: list-item; padding: 12px; border-radius: inherit; cursor: pointer; overflow-wrap: anywhere; }
-.bindingEditor summary:hover { background: var(--studio-alias-bg-layer-2); }
-.bindingEditor summary span { margin-inline-start: 8px; color: var(--studio-alias-label-secondary); }
 .bindingBody, .bindingForm { display: grid; min-width: 0; gap: 12px; }
-.bindingBody { padding: 0 12px 12px; }
+.bindingBody { padding: 12px; }
 .bindingGroups, .bindingFields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(192px, 100%), 1fr)); gap: 8px; }
 .bindingGroups section {
   min-width: 0; padding: 8px; border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-sm); overflow-wrap: anywhere;
@@ -110,12 +119,11 @@
 .empty h3 { margin: 0; font-size: var(--studio-text-title3); }
 .empty p { margin: 0; color: var(--studio-alias-label-secondary); }
 
-@container (max-width: 1060px) {
-  .workbench { grid-template-columns: minmax(0, 1fr) minmax(196px, 224px); }
-}
-@container (max-width: 850px) {
-  .workbench { grid-template-columns: minmax(0, 1fr); }
-  .inspector { max-height: none; }
+@container (max-width: 760px) {
+  .page { height: auto; }
+  .sceneBody { grid-template: auto auto / minmax(0, 1fr); }
+  .stage { height: 380px; }
+  .inspector { border-inline-start: 0; border-block-start: 1px solid var(--studio-alias-border-l2); }
 }
 @container (max-width: 500px) {
   .overlay { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -131,8 +139,8 @@
 .picker li > button { flex: none; }
 .pickerActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sourceBar {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 8px 8px 12px;
-  border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-md);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 10px;
+  flex: none; border-bottom: 1px solid var(--studio-alias-border-l2);
 }
 .sourceBar > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .sourceBar small { color: var(--studio-alias-label-secondary); }

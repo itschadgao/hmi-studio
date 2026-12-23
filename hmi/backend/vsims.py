@@ -58,7 +58,7 @@ class IssueRow(BaseModel):
 class QualityRow(BaseModel):
     part: _Text
     t: _Number
-    exit: Literal["output", "reject"]
+    exit: Literal["output", "reject", "sort"]
     attrs: dict[validation.Reference, bool | validation.Scalar]
     failed: list[validation.Reference] = Field(max_length=_QUALITY_RULE_LIMIT)
     falseReject: bool | None = None
@@ -579,7 +579,7 @@ _PARAMETER = {
     "min": "下限 (mm)", "max": "上限 (mm)", "j": "跃度 (mm/s³)", "v": "速度 (mm/s)", "a": "加速度 (mm/s²)", "d": "减速度 (mm/s²)",
     "pickFrom": "拾取位置", "dropTo": "放料位置", "sensors": "光电", "spawn": "来料", "exit": "末端规则",
     "mode": "模式", "at": "开始时间 (ms)", "width": "脉宽 (ms)", "every": "周期 (ms)", "delay": "延时 (ms)", "expr": "表达式",
-    "reject": "剔除位置", "conveyor": "所在输送带", "tolerance": "工位公差 (mm)", "flow": "主阀流量 (单位/s)",
+    "reject": "推出位置", "use": "推出用途", "release": "松开时间 (ms)", "conveyor": "所在输送带", "tolerance": "工位公差 (mm)", "flow": "主阀流量 (单位/s)",
     "fineFlow": "慢加流量 (单位/s)", "fullAt": "到量设定", "afterflow": "关阀余量", "jitter": "流量波动 (%)", "attr": "工件属性",
 }
 
@@ -622,7 +622,7 @@ def _quality_sheet(book: Workbook, scenarios: list[ScenarioRow]) -> None:
                 verdict = "不合格：" + failed if failed else "合格"
             attrs = " · ".join(f"{attr} = {('是' if value else '否') if isinstance(value, bool) else format(value, '.12g')}"
                                for attr, value in result.attrs.items())
-            _row(sheet, (name, result.part, result.t, "剔除" if result.exit == "reject" else "出料口", attrs, verdict, failed))
+            _row(sheet, (name, result.part, result.t, {"reject": "剔除", "sort": "分拣口"}.get(result.exit, "出料口"), attrs, verdict, failed))
     _row(sheet, ("质量汇总", "产出", "合格", "剔除", "误剔除", "规则不合格数", "数值属性（最小 / 平均 / 最大）", "说明"))
     for name, quality in measured:
         notes = [quality.summary] if quality.summary else []

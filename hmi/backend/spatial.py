@@ -55,6 +55,16 @@ class Belt(BaseModel):
     span: float = Field(gt=0, le=1e6)
     surface: Scalar
     side: float = Field(gt=0, le=1e6)
+    length: float | None = Field(default=None, gt=0, le=1e6)
+    # Share of a conveyor built from several models. Absent for a single model.
+    start: float | None = Field(default=None, ge=0, lt=1)
+    end: float | None = Field(default=None, gt=0, le=1)
+
+    @model_validator(mode="after")
+    def check_share(self):
+        if (self.end if self.end is not None else 1) <= (self.start or 0):
+            raise ValueError("输送机分段范围无效")
+        return self
 
 
 class Target(BaseModel):

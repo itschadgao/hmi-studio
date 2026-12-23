@@ -312,7 +312,7 @@ export default function Inspector({ part:p, parts, devices, variables, names, ed
       {p.device && !matches.some(d=>d.id===p.device) && <option value={p.device}>{p.device} · 已失效</option>}
       {matches.map(d=><option key={d.id} value={d.id}>{d.name} · {d.id}</option>)}
     </NativeSelect></label>}
-    <small>{moving ? '编辑时按试动曲线预览。保存后由绑定设备控制，未绑定的关节保持零位。' : '固定部件可作为支架或静态障碍。'}</small>
+    <small>{moving ? '编辑时按试动曲线预览。保存后由绑定设备控制，未绑定的关节保持零位。' : conveyorTrack(p) ? '绑定输送带后显示带上的工件。较长的输送带可用多段首尾相接，绑定同一设备。' : '固定部件可作为支架或静态障碍。'}</small>
     </>}
     <label className={s.check}><input type="checkbox" checked={p.zone} onChange={e=>edit({zone:e.target.checked})}/>生成干涉区域</label>
   </>

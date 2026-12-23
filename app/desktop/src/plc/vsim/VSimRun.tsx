@@ -1,11 +1,12 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { KitButton, NumberField, Select } from '../../ui-kit/index.tsx'
-import { IconPauseOutlineRegular, IconPlayOutlineRegular, IconRefreshOutlineRegular } from '../../ui-primitives.ts'
+import { IconChevronRightOutlineRegular, IconPauseOutlineRegular, IconPlayOutlineRegular, IconRefreshOutlineRegular, IconWarningTriangleOutlineRegular } from '../../ui-primitives.ts'
 import { StepChart } from '../sequence/SequenceModule.tsx'
 import { check, stepLabel, type Sequence, type Value, type Variable } from '../sequence/engine.ts'
 import plc from '../Plc.module.css'
 import cam from '../cam/Cam.module.css'
 import styles from './VSim.module.css'
+import { isButton, ports } from './kernel/config.ts'
 import { deviceNames, issueNames, keyOf, MAX_RUN_MS, stopNames, type Device, type RunStatus, type VSim } from './kernel/model.ts'
 import type { IOPoint, Speed, WorkerRequest } from './workerMessages.ts'
 
@@ -19,97 +20,124 @@ export const canRunWithLimits = (config: VSim, settings: RunSettings) =>
   Number.isInteger(settings.cycles) && settings.cycles >= 1 && settings.cycles <= 200 &&
   settings.maxMs >= config.scanMs && settings.maxMs <= MAX_RUN_MS
 
+export const runState = (status: RunStatus | null | undefined, playing: boolean) => status?.stop ? stopNames[status.stop] : playing ? '运行中'
+  : status?.operator ? '等待手动信号' : status?.scans ? '已暂停' : '待运行'
+
 export interface RunControlsProps {
   config: VSim; sequence: Sequence; status: RunStatus | null; playing: boolean
   settings: RunSettings; setSettings(settings: RunSettings): void; action(msg: Action): void; reset(): void; ready: boolean; busy: boolean
 }
 
-export function VSimRunControls({ config, sequence, status, playing, settings, setSettings, action, reset, ready, busy, compact = false }:
-  RunControlsProps & { compact?: boolean }) {
+export type RunFrame = Pick<RunStatus, 't' | 'states' | 'parts' | 'values' | 'step' | 'cycles'>
+
+function RunBar({ config, sequence, status, playing, settings, setSettings, action, reset, ready, busy, frame, replaying }: RunControlsProps & { frame: RunFrame | null; replaying: boolean }) {
+  const [open, setOpen] = useState(false)
   const started = playing || !!status?.scans
   const stopped = !!status?.stop
-  const t = status?.t ?? 0
-  const step = sequence.steps.find(s => s.id === (status?.step ?? sequence.initial))
-  const readonly = !ready || busy || playing || stopped
+  const step = sequence.steps.find(s => s.id === (frame?.step ?? sequence.initial))
   const validLimits = canRunWithLimits(config, settings)
-  const locked = readonly || !validLimits
-  return <section className={compact ? styles.compactRun : styles.runHeader} aria-label="运行控制">
-      <div className={plc.toolbar}>
-        {playing ? <KitButton className={plc.primary} onClick={() => action({ type: 'pause' })}><IconPauseOutlineRegular size={14} />暂停</KitButton>
-          : <KitButton className={plc.primary} disabled={locked} onClick={() => action({ type: 'run', speed: settings.speed })}><IconPlayOutlineRegular size={14} />运行</KitButton>}
-        <KitButton className={plc.button} disabled={locked} onClick={() => action({ type: 'scan' })}>单扫描</KitButton>
-        <KitButton className={plc.button} disabled={locked} onClick={() => action({ type: 'step' })}>单步</KitButton>
-        <KitButton className={plc.button} disabled={!started || stopped} onClick={() => action({ type: 'stop' })}>停止</KitButton>
-        <KitButton className={plc.button} disabled={!ready || playing || busy} onClick={reset}>
-          <IconRefreshOutlineRegular size={14} />复位
-        </KitButton>
-      </div>
-      <div className={styles.runOptions}>
-        <label className={cam.field}><span>速度</span><Select label="运行速度" value={String(settings.speed)} options={rateOptions} onChange={v => {
-          const speed = v === 'fast' ? 'fast' : Number(v) as Speed
-          setSettings({ ...settings, speed })
-          if (playing) action({ type: 'run', speed })
-        }} disabled={busy} /></label>
-        <div className={styles.numberField}><NumberField label="循环上限" value={settings.cycles} step={1} min={1} max={200}
-          onChange={cycles => setSettings({ ...settings, cycles })} disabled={started || busy} /></div>
-        <div className={styles.numberField}><NumberField label="时间上限 (s)" value={settings.maxMs / 1000} step={1} min={1} max={MAX_RUN_MS / 1000}
-          onChange={v => setSettings({ ...settings, maxMs: Math.round(v * 1000) })} disabled={started || busy} /></div>
-        <label className={cam.field}><span>故障注入</span><Select label="故障注入" value={settings.faultId}
-          options={[{ value: '', label: '正常运行' }, ...config.faults.map(f => ({ value: f.id, label: f.name }))]}
-          onChange={faultId => { reset(); setSettings({ ...settings, faultId }) }} disabled={started || busy} /></label>
-      </div>
-      {!validLimits && <p role="alert" className={plc.error}>循环上限须为 1–200，仿真时间上限须在一个扫描周期至 3600 秒之间。</p>}
-      {!compact && <dl className={styles.metrics}>
-        <div><dt>当前步</dt><dd>{stepLabel(step)}</dd></div>
-        <div><dt>仿真时间</dt><dd data-testid="vsim-clock">{seconds(t)} <small>s</small></dd></div>
-        <div><dt>已完成循环</dt><dd data-testid="vsim-cycles">{status?.cycles ?? 0} <small>/ {settings.cycles}</small></dd></div>
-        <div><dt>状态</dt><dd role="status" data-testid="vsim-run-state">{status?.stop ? stopNames[status.stop] : playing ? '运行中' : started ? '已暂停' : '待运行'}</dd></div>
-      </dl>}
-    </section>
+  const locked = !ready || busy || playing || stopped || !validLimits
+  const fault = config.faults.find(f => f.id === settings.faultId)
+  const state = replaying ? '回放' : runState(status, playing)
+  return <section className={styles.runBar} aria-label="运行控制">
+    <div className={plc.toolbar}>
+      {playing ? <KitButton className={plc.primary} onClick={() => action({ type: 'pause' })}><IconPauseOutlineRegular size={14} />暂停</KitButton>
+        : <KitButton className={plc.primary} disabled={locked} onClick={() => action({ type: 'run', speed: settings.speed })}><IconPlayOutlineRegular size={14} />运行</KitButton>}
+      <KitButton className={plc.button} disabled={!started || stopped} onClick={() => action({ type: 'stop' })}>停止</KitButton>
+      <KitButton className={plc.button} disabled={!ready || playing || busy} onClick={reset}><IconRefreshOutlineRegular size={14} />复位</KitButton>
+      <span className={styles.divider} aria-hidden="true" />
+      <KitButton className={plc.button} disabled={locked} onClick={() => action({ type: 'step' })}>单步</KitButton>
+      <KitButton className={plc.button} disabled={locked} onClick={() => action({ type: 'scan' })}>单扫描</KitButton>
+    </div>
+    <dl className={styles.readout}>
+      <div><dt>状态</dt><dd role="status" data-testid="vsim-run-state" data-state={status?.stop === 'fault' || status?.stop === 'deadlock' ? 'fault' : playing ? 'on' : undefined}>{state}</dd></div>
+      <div className={styles.readoutStep}><dt>当前步</dt><dd title={stepLabel(step)}>{stepLabel(step)}</dd></div>
+      <div><dt>时间</dt><dd data-testid="vsim-clock">{seconds(frame?.t ?? 0)} s</dd></div>
+      <div><dt>循环</dt><dd data-testid="vsim-cycles">{frame?.cycles ?? 0} / {settings.cycles}</dd></div>
+    </dl>
+    <div className={plc.toolbar}>
+      <div className={styles.speed}><Select label="运行速度" value={String(settings.speed)} options={rateOptions} onChange={v => {
+        const speed = v === 'fast' ? 'fast' : Number(v) as Speed
+        setSettings({ ...settings, speed })
+        if (playing) action({ type: 'run', speed })
+      }} disabled={busy} /></div>
+      <KitButton className={plc.button} aria-expanded={open || !validLimits} data-fault={!!fault || undefined} onClick={() => setOpen(!open)}>运行设置{fault ? ' · 已设故障' : ''}</KitButton>
+    </div>
+    {(open || !validLimits) && <div className={styles.runSettings}>
+      <div className={styles.numberField}><NumberField label="循环上限" value={settings.cycles} step={1} min={1} max={200}
+        onChange={cycles => setSettings({ ...settings, cycles })} disabled={started || busy} /></div>
+      <div className={styles.numberField}><NumberField label="时间上限 (s)" value={settings.maxMs / 1000} step={1} min={1} max={MAX_RUN_MS / 1000}
+        onChange={v => setSettings({ ...settings, maxMs: Math.round(v * 1000) })} disabled={started || busy} /></div>
+      <label className={cam.field}><span>故障注入</span><Select label="故障注入" value={settings.faultId}
+        options={[{ value: '', label: '正常运行' }, ...config.faults.map(f => ({ value: f.id, label: f.name }))]}
+        onChange={faultId => { reset(); setSettings({ ...settings, faultId }) }} disabled={started || busy} /></label>
+      {started ? <small>复位后可修改</small> : !config.faults.length && <small>还没有故障，可在「设备」页的「故障」中添加</small>}
+    </div>}
+    {!validLimits && <p role="alert" className={plc.error}>循环上限须为 1–200，仿真时间上限须在一个扫描周期至 3600 秒之间。</p>}
+  </section>
 }
 
-export function VSimRun({ wave, manual, openStep, scene, ...controls }: RunControlsProps & {
-  /** The 3D view, which brings its own run controls and issue list. */
-  scene?: ReactNode
+export interface RunViewProps {
   wave: IOPoint[]; manual: Readonly<Record<string, boolean>>; openStep?: ((id: string) => void) | undefined
-}) {
-  const { config, sequence, status, playing, action, reset, ready, busy } = controls
-  const [selected, setSelected] = useState('')
+}
+export type RunPane = 'steps' | 'devices' | 'issues'
+
+/** One screen for a run: the machine on the left, one panel at a time on the right, and the waveforms below. */
+export function RunWorkspace({ controls, wave, manual, openStep, stage, frame, replaying = false, selected, onSelect, focusDevice, readings, issues, issueCount, pane, setPane }:
+  RunViewProps & {
+    controls: RunControlsProps
+    /** The 3D view. Without one the device list takes its place. */
+    stage?: ReactNode; frame: RunFrame | null; replaying?: boolean
+    selected: string; onSelect(device: string): void; focusDevice?: ((device: string) => void) | undefined; readings?: ReactNode
+    issues: ReactNode; issueCount: number; pane: RunPane; setPane(pane: RunPane): void
+  }) {
+  const { config, sequence, status, playing, action, ready, busy } = controls
+  const [waves, setWaves] = useState(!stage)
   const chk = useMemo(() => check(sequence), [sequence])
-  const stopped = !!status?.stop
-  const current = status?.step ?? sequence.initial
-  const chosen = sequence.steps.find(step => step.id === selected) ?? sequence.steps.find(step => step.id === current)
-  const chart = <section className={styles.sequenceBox}>
-    <div className={styles.sequenceHead}><h3>步序图</h3><span>{openStep ? '点一步可查看和修改' : sequence.steps.length + ' 步'}</span></div>
-    <StepChart seq={sequence} chk={chk} selected={chosen?.id ?? ''} onSelect={openStep ?? setSelected} active={current} fault={status?.stop === 'fault' || status?.stop === 'deadlock'} />
-  </section>
-  return <div className={styles.stack}>
-    {scene ? <div className={styles.sceneAndSteps}><div className={styles.sceneSide}>{scene}</div>{chart}</div> : <VSimRunControls {...controls} reset={() => { setSelected(''); reset() }} />}
-    <div className={styles.monitorGrid} data-single={!!scene || undefined}>
-      <section className={styles.section}>
-        <div className={styles.sectionHead}><h3>设备与工件</h3>{status && <small className={plc.muted}>已放料 {status.parts.filter(p => 'free' in p.at).length}</small>}</div>
-        {!config.devices.length && <p className={cam.hint}>这个工站未配置设备。</p>}
-        <ul className={styles.machines}>
-          {config.devices.map(d => <li key={d.id}>
-            <DeviceReadout device={d} status={status} />
-            {d.kind === 'signal' && d.params.mode === 'manual' && <KitButton className={plc.button} aria-pressed={manual[d.id] ?? false}
-              aria-label={'切换手动信号 ' + d.name} disabled={!ready || busy || stopped} onClick={() => {
-                const value = !manual[d.id]
-                action({ type: 'manual', id: d.id, value })
-              }}>{manual[d.id] ? '置 0' : '置 1'}</KitButton>}
-          </li>)}
-        </ul>
-      </section>
-      {!scene && chart}
+  const failed = status?.stop === 'fault' || status?.stop === 'deadlock'
+  useEffect(() => { if (failed) setPane('issues') }, [failed]) // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = !stage && pane === 'devices' ? 'steps' : pane
+  const devices = <DeviceList config={config} frame={frame} manual={manual} selected={selected} onSelect={onSelect} focusDevice={focusDevice}
+    toggle={!ready || busy || !!status?.stop ? undefined : (id, value) => action({ type: 'manual', id, value })} />
+  const tab = (key: RunPane, label: ReactNode) => <button type="button" aria-pressed={shown === key} onClick={() => setPane(key)}>{label}</button>
+  return <div className={styles.workspace}>
+    <RunBar {...controls} frame={frame} replaying={replaying} />
+    {status?.operator && !playing && <div className={styles.operator}>
+      <span role="status"><IconWarningTriangleOutlineRegular size={16} />第 {status.stepNo} 步在等待手动信号，操作后自动继续</span>
+      <div className={plc.toolbar}>{status.operator.map(signal => <KitButton key={signal.id} className={plc.button} disabled={!ready || busy}
+        onClick={() => action({ type: 'manual', id: signal.id, value: true })}>{isButton(config, signal.id) ? '按下 ' + signal.name : signal.name + ' 置 1'}</KitButton>)}</div>
+    </div>}
+    <div className={styles.runBody}>
+      <div className={styles.runStage}>{stage ?? <div className={styles.paneScroll}>{devices}</div>}</div>
+      <aside className={styles.runPane} aria-label="运行信息">
+        <div className={styles.paneHead}><div className={plc.segmented} role="group" aria-label="运行信息内容">
+          {tab('steps', '步序')}{stage && tab('devices', '设备')}{tab('issues', <>问题{issueCount > 0 && <b className={styles.count}>{issueCount}</b>}</>)}
+        </div></div>
+        {shown === 'steps' ? <StepChart seq={sequence} chk={chk} selected={frame?.step ?? sequence.initial} onSelect={id => openStep?.(id)}
+          active={frame?.step ?? sequence.initial} fault={failed && !replaying} />
+          : <div className={styles.paneScroll}>{shown === 'devices' ? <>{devices}{readings}</> : issues}</div>}
+      </aside>
     </div>
-    <Waveforms sequence={sequence} status={status} wave={wave} />
-    {!scene && <section className={styles.section}>
-      <div className={styles.sectionHead}><h3>问题 <small>{status?.issues.length ?? 0}</small></h3></div>
+    <section className={styles.waves} data-open={waves || undefined}>
+      <div className={styles.wavesHead}>
+        <button type="button" aria-expanded={waves} onClick={() => setWaves(!waves)}><IconChevronRightOutlineRegular size={14} />IO 波形</button>
+      </div>
+      {waves && <Waveforms sequence={sequence} status={status} wave={wave} />}
+    </section>
+  </div>
+}
+
+/** The run view of a station without a 3D scene. */
+export function VSimRun({ wave, manual, openStep, ...controls }: RunControlsProps & RunViewProps) {
+  const { status, playing, action, reset } = controls
+  const [selected, setSelected] = useState(''), [pane, setPane] = useState<RunPane>('steps')
+  return <RunWorkspace controls={{ ...controls, reset: () => { setSelected(''); reset() } }} wave={wave} manual={manual} openStep={openStep} frame={status}
+    selected={selected} onSelect={setSelected} pane={pane} setPane={setPane} issueCount={status?.issues.length ?? 0} issues={<>
       {!status?.issues.length ? <p className={cam.hint}>{status?.stop ? '本次运行未发现问题。' : '检查结果随扫描更新。'}</p>
         : <ul className={styles.checks} aria-label="运行问题">{[...status.issues].reverse().map((issue, i) =>
           <li key={i} data-error={issue.level === 'error' || undefined}>
             <div className={styles.issueRow}>
-              <button className={styles.issueButton} type="button" onClick={() => { if (playing) action({ type: 'pause' }); setSelected(issue.step) }}>
+              <button className={styles.issueButton} type="button" onClick={() => { if (playing) action({ type: 'pause' }); if (issue.device) setSelected(issue.device) }}>
                 <strong>{issueNames[issue.kind]}{issue.stepNo > 0 && ` · 第 ${issue.stepNo} 步`}</strong>
                 <span>{seconds(issue.t, 3)} s · {issue.text}</span>
               </button>
@@ -119,8 +147,39 @@ export function VSimRun({ wave, manual, openStep, scene, ...controls }: RunContr
             {issue.waiting?.length ? <ul>{issue.waiting.map(w => <li key={w.transition}><code>{w.condition}</code>{w.variables.length > 0 && <span> 等待 {w.variables.join('、')}</span>}</li>)}</ul> : null}
           </li>)}</ul>}
       {!!status?.dropped && <p className={plc.warn}>时间轴已达到容量，最早的 {status.dropped.toLocaleString()} 条事件已丢弃。</p>}
-    </section>}
-  </div>
+    </>} />
+}
+
+function DeviceList({ config, frame, manual, selected, onSelect, focusDevice, toggle }: {
+  config: VSim; frame: RunFrame | null; manual: Readonly<Record<string, boolean>>
+  selected: string; onSelect(device: string): void; focusDevice?: ((device: string) => void) | undefined
+  toggle?: ((id: string, value: boolean) => void) | undefined
+}) {
+  const current = useRef<HTMLLIElement>(null)
+  useEffect(() => { current.current?.scrollIntoView?.({ block: 'nearest' }) }, [selected])
+  if (!config.devices.length) return <p className={cam.hint}>这个工站未配置设备。</p>
+  const placed = frame?.parts.filter(p => 'free' in p.at).length ?? 0
+  return <>
+    <ul className={styles.machines} aria-label="设备与工件">{config.devices.map(d => {
+      const open = keyOf(d.id) === keyOf(selected)
+      return <li key={d.id} ref={open ? current : undefined} data-open={open || undefined}>
+        <div className={styles.machineRow}>
+          <button type="button" className={styles.disclose} aria-expanded={open} aria-label={d.name + ' 的信号'} onClick={() => onSelect(open ? '' : d.id)}><IconChevronRightOutlineRegular size={14} /></button>
+          <DeviceReadout device={d} status={frame} />
+          {d.kind === 'signal' && d.params.mode === 'manual' && <KitButton className={plc.button} aria-pressed={manual[d.id] ?? false}
+            aria-label={'切换手动信号 ' + d.name} disabled={!toggle} onClick={() => toggle?.(d.id, !manual[d.id])}>{isButton(config, d.id) ? manual[d.id] ? '取消按下' : '按下' : manual[d.id] ? '置 0' : '置 1'}</KitButton>}
+        </div>
+        {open && <div className={styles.machineDetail}>
+          <dl className={styles.io}>{ports(d).filter(port => port.name).map(port => <div key={port.path}>
+            <dt title={port.name}><code>{port.name}</code><small>{port.dir === 'write' ? '输入' : '输出'}</small></dt>
+            <dd data-on={frame?.values[keyOf(port.name!)] === true || undefined}>{valueLabel(frame?.values[keyOf(port.name!)])}</dd>
+          </div>)}</dl>
+          {focusDevice && <KitButton className={plc.button} onClick={() => focusDevice(d.id)}>在 3D 中聚焦</KitButton>}
+        </div>}
+      </li>
+    })}</ul>
+    {placed > 0 && <p className={cam.hint}>已放料 {placed} 件</p>}
+  </>
 }
 
 export function DeviceReadout({ device, status }: { device: Device; status: Pick<RunStatus, 'states' | 'parts' | 'values'> | null }) {
@@ -174,16 +233,14 @@ function Waveforms({ sequence, status, wave }: { sequence: Sequence; status: Run
     if (list) list.push(p)
     else byName.set(p.name, [p])
   }
-  return <section className={styles.section}>
-    <div className={styles.sectionHead}><h3>IO 波形</h3>
-      <Select label="波形信号范围" value={filter} onChange={setFilter} options={groups} />
-    </div>
+  return <div className={styles.waveBody}>
+    <div className={styles.waveFilter}><Select label="波形信号范围" value={filter} onChange={setFilter} options={groups} /></div>
     {!io.length ? <p className={cam.hint}>当前范围内没有 IO 变量。</p> : <div className={styles.waveWrap} role="region" tabIndex={0} aria-label="可滚动的 IO 波形">
       <div className={styles.axisTicks}>{[0, .25, .5, .75, 1].map(f => <span key={f}>{seconds(start + f * (end - start))} s</span>)}</div>
       {io.map(v => <WaveRow key={v.name} variable={v} present={status?.values[keyOf(v.name)]} points={byName.get(keyOf(v.name)) ?? []}
         start={start} end={end} />)}
     </div>}
-  </section>
+  </div>
 }
 
 function WaveRow({ variable: v, present, points, start, end }: { variable: Variable; present: Value | undefined; points: IOPoint[]; start: number; end: number }) {

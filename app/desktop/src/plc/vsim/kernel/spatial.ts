@@ -26,7 +26,8 @@ export interface Mount extends SceneTransform { node: string; parent: string }
 export interface Station extends Probe { id: string; name: string; node: string }
 export interface Target {
   id: string; name: string; node: string; min: V; max: V; mass: number; motion: 'fixed'|'translate'|'rotate'
-  belt?: {device:string; node:string; span:number; surface:number; side:number}
+  /** `start` and `end` are this section's share of a conveyor built from several models. */
+  belt?: {device:string; node:string; span:number; surface:number; side:number; length?:number; start?:number; end?:number}
 }
 export interface SpatialScene { probes: Station[]; targets: Target[]; links: Mount[]; origin?:string; physics?:Physics }
 export type World = (node: string)=>Affine
@@ -58,7 +59,7 @@ export function validateSpace(data:SpatialScene, bindings:Binding[], devices:Dev
     known.add(link.node)
   }
   for(const t of data.targets) {
-    if(!known.has(t.node)||t.belt&&!known.has(t.belt.node)||t.min.some((x,i)=>!(t.max[i]!>x))||!(t.mass>=0&&t.mass<=1e6))return '空间检测目标尺寸或质量无效。'
+    if(!known.has(t.node)||t.belt&&(!known.has(t.belt.node)||!((t.belt.end??1)>(t.belt.start??0)))||t.min.some((x,i)=>!(t.max[i]!>x))||!(t.mass>=0&&t.mass<=1e6))return '空间检测目标尺寸或质量无效。'
   }
   const seen=new Set<string>()
   for(const p of data.probes) {
@@ -69,7 +70,7 @@ export function validateSpace(data:SpatialScene, bindings:Binding[], devices:Dev
     if(p.items) {
       const belt=target?.belt
       if(!belt||!devices.some(d=>d.kind==='conveyor'&&keyOf(d.id)===keyOf(belt.device))||
-        ![0,1].every(i=>bindings.some(b=>b.node===p.target+'_path_00'+i&&b.role==='path'&&keyOf(b.device)===keyOf(belt.device))))
+        bindings.filter(b=>b.node.startsWith(p.target+'_path_')&&b.role==='path'&&keyOf(b.device)===keyOf(belt.device)).length<2)
         return p.name+' 须选择已绑定且路径完整的输送机。'
     }
     if(p.kind==='encoder'&&(!target||!bindings.some(b=>b.node===target.node&&b.motion===target.motion&&
@@ -155,9 +156,11 @@ export function targetsFor(p:Station, targets:Target[], world:World, parts:reado
     if(device?.kind!=='conveyor')continue
     for(const item of parts) {
       if(!('device' in item.at) || keyOf(item.at.device)!==keyOf(device.id)) continue
-      const center=belt.span*(item.at.s/device.params.length-.5)
-      const half=belt.side/2
-      const box=orientedBox([center-half,belt.surface,-half],[center+half,belt.surface+belt.side,half],world(belt.node))
+      const {start=0,end=1}=belt, at=item.at.s/device.params.length
+      if(belt.end!==undefined&&(at<start||at>end))continue
+      const center=belt.span*((at-start)/(end-start)-.5)
+      const half=belt.side/2, along=(belt.length??belt.side)/2
+      const box=orientedBox([center-along,belt.surface,-half],[center+along,belt.surface+belt.side,half],world(belt.node))
       if(box)result.push({box,id:item.id,name:item.id,mass:target.mass,good:item.attrs?.ok!==false})
     }
   }
