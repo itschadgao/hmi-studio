@@ -295,7 +295,7 @@ def merge(vid: str, body: Merge):
         scene_from = None
         if (folders[1] / vsims.scene.FILE_NAME).is_file() and configs[1]["scene"].get("file"):
             if config["scene"].get("file"):
-                notes.append(f"保留「{stored[0]['name']}」的 3D 场景。「{stored[1]['name']}」的场景移到未归入工站。")
+                notes.append(f"保留「{stored[0]['name']}」的 3D 场景。「{stored[1]['name']}」的场景仍在项目中，可在工站的「搭建」中选用，或在工程清单中删除。")
             elif any(key != value.lower() for key, value in [*merger.ids.items(), *merger.names.items()]):
                 notes.append("设备或信号名称有变化，3D 场景没有带入。合并后请在工站的「搭建」中重新选择。")
             else:
@@ -303,7 +303,7 @@ def merge(vid: str, body: Merge):
                 notes.append(f"使用「{stored[1]['name']}」的 3D 场景。")
         plain = _plain(steps[1])
         if not merger.shared and not plain:
-            notes.append(f"「{steps[1]['name']}」的步、转移和常驻逻辑不会并入，该逻辑保留在未归入工站。")
+            notes.append(f"「{steps[1]['name']}」的步、转移和常驻逻辑不会并入，该逻辑仍保留在 PLC 下。")
         others = [row for row in vsims.list_vsims(sequenceId=stored[1]["sequenceId"])["vsims"] if row["id"] not in (vid, body.source)]
         drop_sequence = plain and not merger.shared and not others
         if len(sequence["variables"]) > sequences.MAX_VARIABLES:

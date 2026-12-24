@@ -3,8 +3,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from backend import plc, sequence_engine, sequences, station_merge
@@ -69,6 +70,40 @@ class SequenceRouteTests(unittest.TestCase):
         self.assertEqual(self.client.delete(f'/api/plc/sequences/{sid}').json(), {'deleted': sid})
         self.assertEqual(self.client.get(f'/api/plc/sequences/{sid}').status_code, 404)
         self.assertEqual(len(list((plc.PLC_ROOT / 'sequences' / '.trash').glob('*.json'))), 1)
+
+    def test_logic_belongs_to_a_plc_project(self):
+        owner, other = 'a' * 12, 'b' * 12
+        with mock.patch.object(plc, 'project_dir', side_effect=self.known(owner, other)):
+            created = self.client.post('/api/plc/sequences', json={**SEQ, 'plcId': owner}).json()
+            path = f'/api/plc/sequences/{created["id"]}'
+            # An editor that does not send the owner keeps it.
+            self.assertEqual(self.client.post(path, json=SEQ).json()['plcId'], owner)
+            before = self.client.get(path).json()
+            moved = self.client.post(path + '/project', json={'plcId': other})
+            self.assertEqual((moved.status_code, moved.json()['plcId']), (200, other))
+            self.assertEqual(self.client.get(path).json(), {**before, 'plcId': other})
+            self.assertEqual(self.client.post(path + '/project', json={'plcId': 'c' * 12}).status_code, 404)
+            self.assertEqual(self.client.post('/api/plc/sequences', json={**SEQ, 'plcId': 'c' * 12}).status_code, 404)
+        # The project was deleted meanwhile. The logic stays usable.
+        self.assertEqual(self.client.post(path, json={**SEQ, 'plcId': other}).status_code, 200)
+        self.assertEqual(self.client.get('/api/plc/sequences').json()['sequences'][0]['plcId'], other)
+
+    @staticmethod
+    def known(*ids):
+        def find(pid):
+            if pid not in ids:
+                raise HTTPException(404, 'PLC 工程不存在或已删除')
+        return find
+
+    def test_signal_table_becomes_logic_when_it_is_programmed(self):
+        table = {**SEQ, 'steps': SEQ['steps'][:1], 'transitions': [], 'signals': True}
+        table['steps'] = [{**table['steps'][0], 'actions': []}]
+        sid = self.client.post('/api/plc/sequences', json=table).json()['id']
+        row = self.client.get('/api/plc/sequences').json()['sequences'][0]
+        self.assertEqual((row['signals'], row['empty']), (True, True))
+        self.client.post(f'/api/plc/sequences/{sid}', json=SEQ).raise_for_status()
+        row = self.client.get('/api/plc/sequences').json()['sequences'][0]
+        self.assertEqual((row['signals'], row['empty']), (False, False))
 
     def test_validation(self):
         dup = {**SEQ, 'steps': SEQ['steps'] + [SEQ['steps'][0]]}

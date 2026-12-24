@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  curveOrder, diagnose, evalLaw, evaluate, generate, metrics, movePoint, normalize, plcIdent, presets, removeSegment,
+  curveOrder, diagnose, evalLaw, evaluate, metrics, movePoint, normalize, presets, removeSegment,
   segments, setLaw, splitAt, withCycle, type CamProfile,
 } from '../src/plc/cam/engine.ts'
+import { generate, plcIdent } from '../src/plc/cam/exports.ts'
 
 const push = () => structuredClone(presets[0]!.profile)
 

@@ -229,7 +229,8 @@ def _with_signals(body: dict) -> tuple[dict | None, list[str]]:
     if sequence is None:
         if config.sequenceId:
             return None, []
-        sequence = sequences.Sequence(name=config.name.strip() or "新工站", steps=[{"id": "s1", "no": 10, "name": "初始"}]).dump()
+        sequence = sequences.Sequence(name=config.name.strip() or "新工站", signals=True,
+                                      steps=[{"id": "s1", "no": 10, "name": "初始"}]).dump()
     names = None if wanted is True else {str(name).strip().lower() for name in wanted} if isinstance(wanted, list) else set()
     added = validation.missing_signals(config, sequence, names)
     return {**sequence, "variables": [*sequence.get("variables", []), *added]}, [row["name"] for row in added]
@@ -457,6 +458,13 @@ def get_vsim(vid: str, include_check: bool = False):
     return data
 
 
+def _retire_signals(old: str, new: str) -> None:
+    """An empty sequence from an earlier version is marked as a signal table once its station uses real logic. It never was a program."""
+    data = _sequence(old) if old and old != new else None
+    if data and data.get("signals") is None and not data.get("plcId") and sequences.is_empty(data) and not list_vsims(sequenceId=old)["vsims"]:
+        sequences.mark_signals(old)
+
+
 @router.post("/{vid}")
 def save_vsim(vid: str, body: dict, request: Request, base: str = ""):
     from . import line
@@ -484,6 +492,7 @@ def save_vsim(vid: str, body: dict, request: Request, base: str = ""):
         with line.follow(vsim=vid, sequence=record["sequenceId"] if added else ""):
             _save_signals(record, sequence, added)
             _write(folder / "vsim.json", record)
+        _retire_signals(stored["sequenceId"], record["sequenceId"])
         return {**record, "sceneInfo": previous["sceneInfo"]} if "sceneInfo" in previous else record
 
 
@@ -531,7 +540,11 @@ def delete_vsim(vid: str):
         folder = _folder(vid)
         trash = plc.automation_path("vsims", ".trash")
         trash.mkdir(exist_ok=True)
+        sid = _read(folder / "vsim.json").get("sequenceId", "")
         shutil.move(str(folder), trash / f"{vid}-{datetime.now():%Y%m%d-%H%M%S-%f}")
+        # The signal table only described the devices of this station.
+        if (_sequence(sid) or {}).get("signals") and not list_vsims(sequenceId=sid)["vsims"]:
+            sequences.discard(sid)
     return {"deleted": vid}
 
 

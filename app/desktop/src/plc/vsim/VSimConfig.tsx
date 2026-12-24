@@ -3,7 +3,6 @@ import { Dialog, KitButton, NumberField, Select, TextField } from '../../ui-kit/
 import { IconChevronRightOutlineRegular, IconPlusOutlineRegular, IconTrashOutlineRegular } from '../../ui-primitives.ts'
 import { createPlcApi, createPlcProjectsApi, errorText, type PlcProject, type WorkfileSummary } from '../api.ts'
 import type { Sequence } from '../sequence/engine.ts'
-import type { SequenceSummary } from '../sequence/sequenceApi.ts'
 import plc from '../Plc.module.css'
 import cam from '../cam/Cam.module.css'
 import styles from './VSim.module.css'
@@ -18,7 +17,7 @@ import type { Selection } from './scene/SceneViewport.tsx'
 
 type Choice = { value: string; label: string }
 type Props = {
-  config: VSim; sequence: Sequence | null; sequences: SequenceSummary[]; checked: CheckResult | null; workspaceId: string
+  config: VSim; sequence: Sequence | null; checked: CheckResult | null; workspaceId: string
   change(config: VSim): void; disabled: boolean
   /** Reports signal names made up here. They join the step sequence when the station is saved. */
   generate?: ((names: string[]) => void) | undefined
@@ -32,7 +31,7 @@ type Section = 'devices' | 'quality' | 'interlocks' | 'faults'
 export type ConfigPlace = { section: Section; index: number }
 const sectionNames: Record<Section, string> = { devices: '设备', quality: '质量规则', interlocks: '互锁', faults: '故障' }
 const emptyHints: Record<Section, string> = {
-  devices: '选择设备类型后添加，输入输出信号会自动生成，保存时加到逻辑。逻辑里已有信号时，可在设备中改选，或按点名识别气缸。',
+  devices: '选择设备类型后添加，输入输出信号会自动生成。写好 PLC 逻辑后，在「关联」中把信号对应到逻辑变量。',
   quality: '按工件属性判定出口质量，例如 Part.fill >= 495 AND Part.fill <= 505。',
   interlocks: '填写禁止成立的表达式，例如 CylX.moving AND CylZ.pos > 0.05。互斥输出可写作 Y_Ext AND Y_Ret。',
   faults: '保存故障后，可在运行时单独注入，也可执行故障扫描。',
@@ -49,7 +48,7 @@ const ends = { remove: '移出带面', stop: '停在末端' } as const
 const presses = { switch: '保持', button: '按下后自动松开' } as const
 const modes = { manual: '手动', pulse: '定时脉冲', follow: '表达式跟随' } as const
 const expects = { alarm: '必须报警', any: '允许正常完成' } as const
-const portNames: Record<string, string> = {
+export const portNames: Record<string, string> = {
   extend: '伸出输出', retract: '缩回输出', extended: '伸出到位输入', retracted: '缩回到位输入',
   close: '夹紧输出', open: '张开输出', closed: '夹紧到位输入', opened: '张开到位输入', part: '有料输入',
   run: '运行输出', reverse: '反向输出', start: '启动输出', target: '目标位置变量', home: '回零输出',
@@ -79,13 +78,11 @@ function Picker({ label, value, put, choices, disabled }: {
     options={current || !value ? choices : [{ value, label: value + '（未匹配）' }, ...choices]} disabled={disabled} /></Field>
 }
 
-export function VSimConfig({ config, sequence, sequences, checked, change, disabled, workspaceId, generate, place, setPlace, sceneInfo, scene }: Props) {
+export function VSimConfig({ config, sequence, checked, change, disabled, workspaceId, generate, place, setPlace, sceneInfo, scene }: Props) {
   const taken = useMemo(() => takenNames(config, sequence), [config, sequence])
   const [kind, setKind] = useState<DeviceKind>('cylinder')
   const [infer, setInfer] = useState(false)
-  const [more, setMore] = useState(false)
-  const unlinked = !sequences.some(row => row.id === config.sequenceId)
-  const settings = more || unlinked
+  const [settings, setSettings] = useState(false)
   const [node, setNode] = useState<string>()
   const [binding, setBinding] = useState(false)
   const [checks, setChecks] = useState(false)
@@ -164,13 +161,11 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
           </>}
           <KitButton className={plc.button} disabled={disabled || rows.length >= 128} onClick={add}>
             <IconPlusOutlineRegular size={14} />{'添加' + sectionNames[section]}</KitButton>
-          <KitButton className={plc.button} aria-expanded={settings} disabled={unlinked} onClick={() => setMore(!more)}>工站设置</KitButton>
+          <KitButton className={plc.button} aria-expanded={settings} onClick={() => setSettings(!settings)}>工站设置</KitButton>
         </div>
       </div>
       {settings && <div className={styles.station}>
         <Text label="工站名称" value={config.name} put={name => change({ ...config, name })} disabled={disabled} />
-        <Picker label="关联逻辑" value={config.sequenceId} put={sequenceId => change({ ...config, sequenceId })} disabled={disabled}
-          choices={sequences.map(s => ({ value: s.id, label: s.name }))} />
         <Text label="说明" value={config.description} put={description => change({ ...config, description })} disabled={disabled} max={500} />
         <Numeric label="随机种子" step={1} value={config.seed} put={seed => change({ ...config, seed })} disabled={disabled} />
       </div>}
@@ -220,7 +215,7 @@ export function VSimConfig({ config, sequence, sequences, checked, change, disab
         <div className={styles.wavesHead}>
           <button type="button" aria-expanded={checks} disabled={!checked?.issues.length} onClick={() => setChecks(!checks)}>
             {!!checked?.issues.length && <IconChevronRightOutlineRegular size={14} />}
-            <span className={checked?.errors ? plc.error : undefined}>{!checked ? '选择一个已保存的逻辑开始检查'
+            <span className={checked?.errors ? plc.error : undefined}>{!checked ? '读取信号后开始检查'
               : checked.issues.length ? checked.errors + ' 个错误，' + checked.warnings + ' 个提醒' : '配置通过'}</span></button>
         </div>
         {checks && !!checked?.issues.length && <ul className={styles.checks + ' ' + styles.checkList}>{checked.issues.map((issue, k) => {
@@ -577,7 +572,7 @@ function InferDialog({ sequence, devices, workspaceId, close, accept }: {
         <Picker label="点表" value={file} put={value => { setFile(value); setPoints(new Set()); setError('') }}
           choices={[blank, ...files.map(f => ({ value: f.filename, label: f.filename.replace(/\.points\.json$/, '') }))]} disabled={!project} />
       </div>}
-      <p className={cam.hint}>按 Y_名称_Ext 和 X_名称_Ext 配对，具备缩回成对信号时识别为双电控。点表变量须先带入关联逻辑。</p>
+      <p className={cam.hint}>按 Y_名称_Ext 和 X_名称_Ext 配对，具备缩回成对信号时识别为双电控。点表变量须先带入 PLC 逻辑，并在「关联」中选择该逻辑。</p>
       {error && <p className={plc.error} role="alert">{error}</p>}
       {rows.length ? <ul className={styles.checks}>{rows.map(d => <li key={d.id}><strong>{d.name} · {valves[d.params.solenoid]}</strong>
         <code>{d.extend} → {d.extended}{d.retract ? ' / ' + d.retract + ' → ' + d.retracted : ''}</code></li>)}</ul>

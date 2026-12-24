@@ -1,0 +1,717 @@
+[
+ {
+  "profile": {
+   "cycle": 360,
+   "vLimit": 1000,
+   "aLimit": 12000,
+   "screwLead": 10,
+   "description": "",
+   "name": "推料凸轮",
+   "unit": "mm",
+   "rpm": 60,
+   "sampleCount": 361,
+   "mechType": "screw",
+   "loadMass": 15,
+   "points": [
+    {
+     "x": 0,
+     "y": 0,
+     "curve": "dwell"
+    },
+    {
+     "x": 60,
+     "y": 0,
+     "curve": "quintic"
+    },
+    {
+     "x": 150,
+     "y": 120,
+     "curve": "dwell"
+    },
+    {
+     "x": 220,
+     "y": 120,
+     "curve": "cycloidal"
+    },
+    {
+     "x": 320,
+     "y": 0,
+     "curve": "dwell"
+    },
+    {
+     "x": 360,
+     "y": 0,
+     "curve": null
+    }
+   ],
+   "coupling": {
+    "masterMode": "absolute",
+    "slaveMode": "absolute",
+    "periodic": true,
+    "masterStart": 0,
+    "slaveStart": 0,
+    "phaseOffset": 0,
+    "slaveOffset": 0,
+    "masterScale": 1,
+    "slaveScale": 1
+   }
+  },
+  "level": "ok",
+  "issues": [],
+  "metrics": [
+   120,
+   900,
+   11085.125168440818,
+   460800
+  ],
+  "start": [
+   true,
+   0,
+   0,
+   0
+  ],
+  "tappets": []
+ },
+ {
+  "profile": {
+   "cycle": 360,
+   "vLimit": 1000,
+   "aLimit": 12000,
+   "screwLead": 10,
+   "description": "",
+   "name": "推料凸轮",
+   "unit": "mm",
+   "rpm": 60,
+   "sampleCount": 361,
+   "mechType": "screw",
+   "loadMass": 15,
+   "points": [
+    {
+     "x": 0,
+     "y": 0,
+     "curve": "dwell"
+    },
+    {
+     "x": 60,
+     "y": 0,
+     "curve": "quintic"
+    },
+    {
+     "x": 150,
+     "y": 120,
+     "curve": "dwell"
+    },
+    {
+     "x": 220,
+     "y": 120,
+     "curve": "cycloidal"
+    },
+    {
+     "x": 320,
+     "y": 0,
+     "curve": "dwell"
+    },
+    {
+     "x": 360,
+     "y": 0,
+     "curve": null
+    }
+   ],
+   "coupling": {
+    "masterMode": "absolute",
+    "slaveMode": "absolute",
+    "periodic": true,
+    "masterStart": 180,
+    "slaveStart": 0,
+    "phaseOffset": 12.5,
+    "slaveOffset": 0,
+    "masterScale": 1.25,
+    "slaveScale": -1.5
+   }
+  },
+  "level": "rigid",
+  "issues": [
+   {
+    "kind": "rigid",
+    "message": "峰值速度 1687.5 超过限值 1000 mm/s。"
+   },
+   {
+    "kind": "soft",
+    "message": "峰值加速度 25980.8 超过限值 12000 mm/s²。"
+   },
+   {
+    "kind": "rigid",
+    "message": "耦合瞬间从轴要从 0 跳到 -174.03 mm（相位 237.5°）。请先把从轴移到目标位置，或改用相对耦合。"
+   },
+   {
+    "kind": "notice",
+    "message": "耦合点的从轴速度为 442.3 mm/s。主轴运行中耦合会有冲击，请在驻留段耦合，或使用斜坡耦入（ramp_in）。"
+   }
+  ],
+  "metrics": [
+   180,
+   1687.5,
+   25980.762113533165,
+   1350000
+  ],
+  "start": [
+   true,
+   237.5,
+   -174.0254566773073,
+   442.2693276934215
+  ],
+  "tappets": []
+ },
+ {
+  "profile": {
+   "cycle": 360,
+   "vLimit": 1200,
+   "aLimit": 15000,
+   "screwLead": 10,
+   "description": "",
+   "name": "旋切飞剪凸轮",
+   "unit": "deg",
+   "rpm": 120,
+   "sampleCount": 721,
+   "mechType": "direct",
+   "loadMass": 5,
+   "points": [
+    {
+     "x": 0,
+     "y": 0,
+     "curve": "quintic"
+    },
+    {
+     "x": 60,
+     "y": 40,
+     "curve": "linear"
+    },
+    {
+     "x": 180,
+     "y": 160,
+     "curve": "quintic"
+    },
+    {
+     "x": 240,
+     "y": 220,
+     "curve": "modified_sine"
+    },
+    {
+     "x": 360,
+     "y": 360,
+     "curve": null
+    }
+   ],
+   "coupling": {
+    "masterMode": "absolute",
+    "slaveMode": "relative",
+    "periodic": true,
+    "masterStart": 0,
+    "slaveStart": 15,
+    "phaseOffset": 0,
+    "slaveOffset": 2,
+    "masterScale": 1,
+    "slaveScale": 1
+   }
+  },
+  "level": "rigid",
+  "issues": [
+   {
+    "kind": "rigid",
+    "node": 1,
+    "message": "节点 1（60°）速度突变 720 °/s，产生刚性冲击，伺服易报过流。"
+   },
+   {
+    "kind": "rigid",
+    "node": 2,
+    "message": "节点 2（180°）速度突变 720 °/s，产生刚性冲击，伺服易报过流。"
+   },
+   {
+    "kind": "rigid",
+    "message": "峰值速度 1478.1 超过限值 1200 °/s。"
+   },
+   {
+    "kind": "soft",
+    "message": "峰值加速度 49883.1 超过限值 15000 °/s²。"
+   },
+   {
+    "kind": "rigid",
+    "message": "耦合瞬间从轴要从 15 跳到 17 °（相位 0°）。相对耦合时，起始相位的曲线位置加从轴偏移应为 0。"
+   },
+   {
+    "kind": "notice",
+    "message": "相对循环时，从轴偏移和曲线起点最好都为 0。不为 0 时各平台逐周期累加的方式不同，请在控制器上核对。"
+   }
+  ],
+  "metrics": [
+   360,
+   1478.0668442011672,
+   49883.06325798368,
+   6220800
+  ],
+  "start": [
+   true,
+   0,
+   17,
+   5.183993779201866e-9
+  ],
+  "tappets": []
+ },
+ {
+  "profile": {
+   "cycle": 360,
+   "vLimit": 1000,
+   "aLimit": 12000,
+   "screwLead": 10,
+   "description": "",
+   "name": "推料凸轮",
+   "unit": "mm",
+   "rpm": 60,
+   "sampleCount": 361,
+   "mechType": "screw",
+   "loadMass": 15,
+   "points": [
+    {
+     "x": 0,
+     "y": 0,
+     "curve": "dwell"
+    },
+    {
+     "x": 60,
+     "y": 0,
+     "curve": "quintic"
+    },
+    {
+     "x": 150,
+     "y": 120,
+     "curve": "dwell"
+    },
+    {
+     "x": 220,
+     "y": 120,
+     "curve": "cycloidal"
+    },
+    {
+     "x": 320,
+     "y": 0,
+     "curve": "dwell"
+    },
+    {
+     "x": 360,
+     "y": 0,
+     "curve": null
+    }
+   ],
+   "coupling": {
+    "masterMode": "absolute",
+    "slaveMode": "absolute",
+    "periodic": false,
+    "masterStart": 400,
+    "slaveStart": 0,
+    "phaseOffset": 0,
+    "slaveOffset": 0,
+    "masterScale": 1,
+    "slaveScale": 1
+   }
+  },
+  "level": "setup",
+  "issues": [
+   {
+    "kind": "setup",
+    "message": "单次运行时，耦合点的相位 400° 不在曲线范围 0 至 360° 内，凸轮不会启动。请调整主轴起始位置或相位偏移。"
+   }
+  ],
+  "metrics": [
+   120,
+   900,
+   11085.125168440818,
+   460800
+  ],
+  "start": [
+   false,
+   360,
+   0,
+   0
+  ],
+  "tappets": []
+ },
+ {
+  "profile": {
+   "cycle": 360,
+   "vLimit": 1000,
+   "aLimit": 12000,
+   "screwLead": 10,
+   "description": "",
+   "name": "推料凸轮",
+   "unit": "mm",
+   "rpm": 60,
+   "sampleCount": 361,
+   "mechType": "screw",
+   "loadMass": 15,
+   "points": [
+    {
+     "x": 0,
+     "y": 0,
+     "curve": "dwell"
+    },
+    {
+     "x": 60,
+     "y": 0,
+     "curve": "quintic"
+    },
+    {
+     "x": 150,
+     "y": 120,
+     "curve": "dwell"
+    },
+    {
+     "x": 220,
+     "y": 120,
+     "curve": "cycloidal"
+    },
+    {
+     "x": 320,
+     "y": 0,
+     "curve": "dwell"
+    },
+    {
+     "x": 360,
+     "y": 0,
+     "curve": null
+    }
+   ],
+   "coupling": {
+    "masterMode": "absolute",
+    "slaveMode": "absolute",
+    "periodic": false,
+    "masterStart": 10,
+    "slaveStart": 0,
+    "phaseOffset": 0,
+    "slaveOffset": 0,
+    "masterScale": 1,
+    "slaveScale": 1
+   },
+   "tappets": [
+    {
+     "track": 1,
+     "name": "",
+     "mode": "phase",
+     "on": 5,
+     "off": 2,
+     "duration": 50,
+     "leadOn": 0,
+     "leadOff": 0
+    },
+    {
+     "track": 2,
+     "name": "",
+     "mode": "phase",
+     "on": 1,
+     "off": 90,
+     "duration": 50,
+     "leadOn": 40,
+     "leadOff": 0
+    }
+   ]
+  },
+  "level": "setup",
+  "issues": [
+   {
+    "kind": "setup",
+    "message": "挺杆 1的接通区跨过 0°，单次运行时不完整。"
+   },
+   {
+    "kind": "setup",
+    "message": "挺杆 2的接通区跨过 0°，单次运行时不完整。"
+   }
+  ],
+  "metrics": [
+   120,
+   900,
+   11085.125168440818,
+   460800
+  ],
+  "start": [
+   true,
+   10,
+   0,
+   0
+  ],
+  "tappets": [
+   [
+    5,
+    357,
+    991.6666666666667
+   ],
+   [
+    -13.399999999999999,
+    103.4,
+    287.22222222222223
+   ]
+  ]
+ },
+ {
+  "profile": {
+   "cycle": 360,
+   "vLimit": 1000,
+   "aLimit": 12000,
+   "screwLead": 10,
+   "description": "",
+   "name": "推料凸轮",
+   "unit": "mm",
+   "rpm": 60,
+   "sampleCount": 361,
+   "mechType": "screw",
+   "loadMass": 15,
+   "points": [
+    {
+     "x": 0,
+     "y": 0,
+     "curve": "dwell"
+    },
+    {
+     "x": 60,
+     "y": 0,
+     "curve": "quintic"
+    },
+    {
+     "x": 150,
+     "y": 120,
+     "curve": "dwell"
+    },
+    {
+     "x": 220,
+     "y": 120,
+     "curve": "cycloidal"
+    },
+    {
+     "x": 320,
+     "y": 0,
+     "curve": "dwell"
+    },
+    {
+     "x": 360,
+     "y": 0,
+     "curve": null
+    }
+   ],
+   "coupling": {
+    "masterMode": "relative",
+    "slaveMode": "absolute",
+    "periodic": true,
+    "masterStart": 105,
+    "slaveStart": 60,
+    "phaseOffset": 105,
+    "slaveOffset": 0,
+    "masterScale": 1,
+    "slaveScale": 1
+   },
+   "tappets": [
+    {
+     "track": 1,
+     "name": "",
+     "mode": "phase",
+     "on": 0,
+     "off": 360,
+     "duration": 50,
+     "leadOn": 0,
+     "leadOff": 0
+    },
+    {
+     "track": 2,
+     "name": "拍照",
+     "mode": "phase",
+     "on": 10,
+     "off": 11,
+     "duration": 50,
+     "leadOn": 0,
+     "leadOff": 0
+    },
+    {
+     "track": 2,
+     "name": "",
+     "mode": "phase",
+     "on": 350,
+     "off": 12,
+     "duration": 50,
+     "leadOn": 0,
+     "leadOff": 0
+    },
+    {
+     "track": 4,
+     "name": "",
+     "mode": "phase",
+     "on": 40,
+     "off": 40,
+     "duration": 50,
+     "leadOn": 0,
+     "leadOff": 0
+    },
+    {
+     "track": 5,
+     "name": "",
+     "mode": "time",
+     "on": 3,
+     "off": 0,
+     "duration": 2000,
+     "leadOn": 0,
+     "leadOff": 0
+    }
+   ]
+  },
+  "level": "setup",
+  "issues": [
+   {
+    "kind": "notice",
+    "message": "耦合点的从轴速度为 900 mm/s。主轴运行中耦合会有冲击，请在驻留段耦合，或使用斜坡耦入（ramp_in）。"
+   },
+   {
+    "kind": "notice",
+    "message": "挺杆 1在当前转速下一直接通，不会断开。"
+   },
+   {
+    "kind": "notice",
+    "message": "挺杆 2「拍照」只接通 2.78 ms，可能短于 PLC 任务周期而漏掉。"
+   },
+   {
+    "kind": "notice",
+    "message": "挺杆 3与挺杆 2 同在轨道 2，接通区重叠，输出会连成一段。"
+   },
+   {
+    "kind": "setup",
+    "message": "挺杆 4在当前转速下不会接通，请检查接通、断开相位和提前时间。"
+   },
+   {
+    "kind": "setup",
+    "message": "挺杆 5在当前转速下一直接通，不会断开。"
+   }
+  ],
+  "metrics": [
+   120,
+   900,
+   11085.125168440818,
+   460800
+  ],
+  "start": [
+   true,
+   105,
+   60,
+   899.9999999988477
+  ],
+  "tappets": [
+   [
+    0,
+    360,
+    1000
+   ],
+   [
+    10,
+    1,
+    2.7777777777777777
+   ],
+   [
+    350,
+    22,
+    61.111111111111114
+   ],
+   [
+    40,
+    0,
+    0
+   ],
+   [
+    3,
+    720,
+    2000
+   ]
+  ]
+ },
+ {
+  "profile": {
+   "cycle": 360,
+   "vLimit": 500,
+   "aLimit": 5000,
+   "screwLead": 10,
+   "description": "",
+   "name": "电子齿轮啮合",
+   "unit": "mm",
+   "rpm": 60,
+   "sampleCount": 361,
+   "mechType": "screw",
+   "loadMass": 20,
+   "points": [
+    {
+     "x": 0,
+     "y": 0,
+     "curve": "dwell"
+    },
+    {
+     "x": 60,
+     "y": 0,
+     "curve": "modified_sine"
+    },
+    {
+     "x": 180,
+     "y": 120,
+     "curve": "linear"
+    },
+    {
+     "x": 360,
+     "y": 300,
+     "curve": null
+    }
+   ],
+   "tappets": [
+    {
+     "track": 1,
+     "name": "",
+     "mode": "time",
+     "on": 200,
+     "off": 0,
+     "duration": 80,
+     "leadOn": 700,
+     "leadOff": 0
+    }
+   ]
+  },
+  "level": "rigid",
+  "issues": [
+   {
+    "kind": "rigid",
+    "node": 2,
+    "message": "节点 2（180°）速度突变 360 mm/s，产生刚性冲击，伺服易报过流。"
+   },
+   {
+    "kind": "soft",
+    "message": "首尾位置不闭合（0° 为 0，360° 为 300 mm）。往复单程机构可忽略；连续循环运行时会跳变。"
+   },
+   {
+    "kind": "rigid",
+    "message": "峰值速度 633.5 超过限值 500 mm/s。"
+   },
+   {
+    "kind": "soft",
+    "message": "峰值加速度 5970.2 超过限值 5000 mm/s²。"
+   }
+  ],
+  "metrics": [
+   300,
+   633.4572189433574,
+   5970.193636187618,
+   225070.99761546662
+  ],
+  "start": [
+   true,
+   0,
+   0,
+   0
+  ],
+  "tappets": [
+   [
+    -52,
+    28.799999999999997,
+    80
+   ]
+  ]
+ }
+]

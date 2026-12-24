@@ -24,6 +24,7 @@ MAX_STEPS = 200
 MAX_TRANSITIONS = 400
 MAX_VARIABLES = 300
 MAX_RULES = 200
+OPTIONAL = ("plcId", "signals")
 _ID = re.compile(r"^[0-9a-f]{12}$")
 _PART = r"^[A-Za-z0-9_-]{1,32}$"
 _UNSAFE = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
@@ -91,6 +92,10 @@ class Sequence(BaseModel):
     steps: list[Step] = Field(min_length=1, max_length=MAX_STEPS)
     transitions: list[Transition] = Field(default_factory=list, max_length=MAX_TRANSITIONS)
     rules: list[Rule] = Field(default_factory=list, max_length=MAX_RULES)
+    # The PLC project this logic belongs to. None keeps what is stored, so an editor that does not know the field cannot drop it.
+    plcId: str | None = Field(default=None, max_length=64)
+    # A station without logic keeps its device signals in an empty sequence. It is not a program of the PLC project.
+    signals: bool | None = None
 
     @field_validator("name")
     @classmethod
@@ -111,7 +116,11 @@ class Sequence(BaseModel):
         return self
 
     def dump(self) -> dict:
-        return self.model_dump(by_alias=True)
+        data = self.model_dump(by_alias=True)
+        for key in OPTIONAL:
+            if data[key] is None:
+                del data[key]
+        return data
 
 
 class ExportBody(BaseModel):
@@ -132,17 +141,40 @@ def _read(path: Path) -> dict:
     return json.loads(plc.automation_file(path).read_text(encoding="utf-8"))
 
 
-def _write(sid: str, seq: Sequence, created_at: str | None = None) -> dict:
-    created_at = created_at or plc.now()
-    # Virtual commissioning compares this revision with the one used for a run.
-    updated_at = datetime.now().astimezone().isoformat(timespec="microseconds")
-    data = {"id": sid, **seq.dump(), "created_at": created_at, "updated_at": updated_at}
+def is_empty(data: dict) -> bool:
+    """Only a bare initial step: nothing has been programmed yet."""
+    steps = data.get("steps", [])
+    return not data.get("transitions") and not data.get("rules") and len(steps) <= 1 and not any(step.get("actions") for step in steps)
+
+
+def _known_owner(plc_id: str | None, stored: str = "") -> None:
+    if plc_id and plc_id != stored:
+        plc.project_dir(plc_id)
+
+
+def _store(sid: str, data: dict) -> dict:
     folder = sequences_dir()
     folder.mkdir(parents=True, exist_ok=True)
     temp = plc.automation_file(folder / f".{sid}.json.tmp")
     temp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     temp.replace(folder / f"{sid}.json")
     return data
+
+
+def _write(sid: str, seq: Sequence, created_at: str | None = None) -> dict:
+    created_at = created_at or plc.now()
+    # Virtual commissioning compares this revision with the one used for a run.
+    updated_at = datetime.now().astimezone().isoformat(timespec="microseconds")
+    try:
+        stored = _read(sequences_dir() / f"{sid}.json")
+    except (OSError, ValueError):
+        stored = {}
+    content = seq.dump()
+    kept = {key: stored[key] for key in OPTIONAL if key not in content and key in stored}
+    data = {"id": sid, **content, **kept, "created_at": created_at, "updated_at": updated_at}
+    if data.get("signals") and not is_empty(data):
+        data["signals"] = False
+    return _store(sid, data)
 
 
 def summary(data: dict) -> dict:
@@ -152,7 +184,8 @@ def summary(data: dict) -> dict:
         errors = 0
     return {"id": data["id"], "name": data["name"], "steps": len(data.get("steps", [])),
             "transitions": len(data.get("transitions", [])), "rules": len(data.get("rules", [])), "variables": len(data.get("variables", [])),
-            "errors": errors, "description": data.get("description", ""), "updated_at": data.get("updated_at", "")}
+            "errors": errors, "description": data.get("description", ""), "updated_at": data.get("updated_at", ""),
+            "plcId": data.get("plcId", ""), "empty": is_empty(data), "signals": data.get("signals")}
 
 
 router = APIRouter(prefix="/api/plc/sequences")
@@ -182,6 +215,7 @@ def check_sequence(seq: Sequence):
 @router.post("")
 def create_sequence(seq: Sequence):
     with plc.lock:
+        _known_owner(seq.plcId)
         return _write(secrets.token_hex(6), seq)
 
 
@@ -199,9 +233,29 @@ def check_saved(sid: str):
 def save_sequence(sid: str, seq: Sequence):
     from . import line
     with plc.lock:
-        created = _read(_path(sid)).get("created_at")
+        stored = _read(_path(sid))
+        created = stored.get("created_at")
+        _known_owner(seq.plcId, stored.get("plcId", ""))
         with line.follow(sequence=sid):
             return _write(sid, seq, created)
+
+
+class Owner(BaseModel):
+    plcId: str = Field(default="", max_length=64)
+
+
+@router.post("/{sid}/project")
+def move_sequence(sid: str, body: Owner):
+    """Assign the logic to a PLC project. The program stays the same, so its revision and the reports on it stay valid."""
+    with plc.lock:
+        data = _read(_path(sid))
+        _known_owner(body.plcId)
+        return summary(_store(sid, {**data, "plcId": body.plcId}))
+
+
+def mark_signals(sid: str) -> None:
+    """The caller holds plc.lock."""
+    _store(sid, {**_read(_path(sid)), "signals": True})
 
 
 def discard(sid: str) -> None:

@@ -25,7 +25,7 @@ const editors = [
   { module: 'plc-timing', path: 'timings', key: 'timings', nav: '时序图列表', dialog: '新建时序图',
     create: '新建时序图', remove: '删除时序图', template: timingTemplates[0]!.chart,
     metrics: { cycle: 400, actions: 1 }, editor: (props: PlcWorkfileEntry) => <TimingModule {...props} /> },
-  { module: 'plc-sequence', path: 'sequences', key: 'sequences', nav: '逻辑列表', dialog: '新建逻辑',
+  { module: 'plc-sequence', path: 'sequences', key: 'sequences', nav: '', dialog: '新建逻辑',
     create: '新建逻辑', remove: '删除逻辑', template: sequenceTemplates[0]!.seq,
     metrics: { steps: 1, variables: 0, errors: 0 }, editor: (props: PlcWorkfileEntry) => <SequenceModule workspaceId={workspaceId} {...props} /> },
   { module: 'plc-cam', path: 'cams', key: 'cams', nav: '凸轮列表', dialog: '新建凸轮',
@@ -53,6 +53,7 @@ function backend(entry: Editor, licence = Promise.resolve(reply({ valid: true, p
     const method = init.method ?? 'GET'
     if (pathname === '/api/hmi/license/status') return licence
     if (pathname === '/api/hmi/plc/vsims') return reply({ vsims: [] })
+    if (pathname === '/api/hmi/plc/projects') return reply({ projects: [] })
     if (!pathname.startsWith(collection)) return reply({})
     calls.push({ method, pathname, project: searchParams.get('workspaceId') })
     if (pathname.endsWith('/exports')) return reply({ file: '导出文件', folder: '导出目录' })
@@ -92,10 +93,13 @@ describe.each(editors)('$module 工程文件入口', entry => {
     const select = vi.fn()
     rendered.rerender(inProject(entry, { initialId: secondId, onActive: select, onInventoryChange: vi.fn() }))
     expect(select).not.toHaveBeenCalled()
-    const nav = screen.getByRole('navigation', { name: entry.nav })
-    fireEvent.click(within(nav).getByRole('button', { name: new RegExp(firstName) }))
-    await screen.findByRole('heading', { name: firstName })
-    expect(select.mock.calls).toEqual([[firstId]])
+    // The project tree lists the logic, so its page has no list of its own.
+    if (entry.nav) {
+      const nav = screen.getByRole('navigation', { name: entry.nav })
+      fireEvent.click(within(nav).getByRole('button', { name: new RegExp(firstName) }))
+      await screen.findByRole('heading', { name: firstName })
+      expect(select.mock.calls).toEqual([[firstId]])
+    } else expect(screen.queryByRole('navigation')).toBeNull()
     expect(inventory).not.toHaveBeenCalled()
     expect(calls.every(call => call.project === workspaceId)).toBe(true)
   })
@@ -123,7 +127,7 @@ describe.each(editors)('$module 工程文件入口', entry => {
     expect(onActive.mock.calls).toEqual([[''], [newId]])
     expect(onInventoryChange).toHaveBeenCalledTimes(1)
 
-    fireEvent.click(screen.getByRole('button', { name: entry.remove, exact: true }))
+    fireEvent.click(await screen.findByRole('button', { name: entry.remove, exact: true }))
     const remove = await screen.findByRole('dialog', { name: `删除“${newName}”？` })
     const confirm = within(remove).getByRole('button', { name: '删除', exact: true }) as HTMLButtonElement
     await waitFor(() => expect(confirm.disabled).toBe(false))

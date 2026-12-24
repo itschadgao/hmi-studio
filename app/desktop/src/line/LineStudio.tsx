@@ -116,7 +116,7 @@ export default function LineStudio({workspaceId,preferredId,refresh,openVariable
     </div>
     {!!message&&<p role="alert">{message}</p>}
     {tab==='binding'&&<p className={styles.hint}>{!line?'把设备信号绑定到项目变量后启动。外部程序写入命令，设备返回到位信号。'
-      :'联合运行由外部程序（PLC、LinkScope 或 Python）控制，工站里的逻辑只在单独运行时执行。'+(needsBinding?'请先把各工站的命令绑定到项目变量并保存，再联合运行。':'')}</p>}
+      :'联合运行由外部程序（PLC、LinkScope 或 Python）控制，工站关联的逻辑只在单独运行时执行。'+(needsBinding?'请先把各工站的命令绑定到项目变量并保存，再联合运行。':'')}</p>}
     {tab==='binding'&&!run.active&&!!flat.length&&<div className={styles.missing} role="status">
       <span>{flat.map(v=>'「'+v.name+'」').join('')}还没有 3D 场景，运行时只能看到数据。</span>
       {openScene&&<KitButton className="desktop-button" disabled={dirty} onClick={()=>openScene(flat[0]!.id)}>选择 3D 场景</KitButton>}</div>}

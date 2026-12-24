@@ -7,15 +7,14 @@ export const MIN_INSPECTOR_WIDTH = 320
 const MAX_INSPECTOR_WIDTH = 560
 const clamp = (width: number) => Math.min(MAX_INSPECTOR_WIDTH, Math.max(MIN_INSPECTOR_WIDTH, width))
 export type SequenceView = 'map' | 'rules' | 'chart'
-type Preferences = { listShown: boolean; inspectorWidth: number; inheritActions: boolean; programShown: boolean; format: ProgramFormat }
-const defaults: Preferences = { listShown: true, inspectorWidth: MIN_INSPECTOR_WIDTH, inheritActions: true, programShown: false, format: 'siemens_scl' }
+type Preferences = { inspectorWidth: number; inheritActions: boolean; programShown: boolean; format: ProgramFormat }
+const defaults: Preferences = { inspectorWidth: MIN_INSPECTOR_WIDTH, inheritActions: true, programShown: false, format: 'siemens_scl' }
 
 export function useSequenceLayout() {
   const [layout, setLayout] = useState<Preferences>(() => {
     try {
       const value = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<Preferences> | null
       return {
-        listShown: typeof value?.listShown === 'boolean' ? value.listShown : defaults.listShown,
         inspectorWidth: typeof value?.inspectorWidth === 'number' ? clamp(value.inspectorWidth) : defaults.inspectorWidth,
         inheritActions: typeof value?.inheritActions === 'boolean' ? value.inheritActions : defaults.inheritActions,
         programShown: value?.programShown === true,
@@ -27,7 +26,6 @@ export function useSequenceLayout() {
     try { localStorage.setItem(key, JSON.stringify(layout)) } catch { /* Storage can be unavailable. */ }
   }, [layout])
   return { ...layout,
-    toggleList: () => setLayout(current => ({ ...current, listShown: !current.listShown })),
     resize: (width: number) => setLayout(current => current.inspectorWidth === clamp(width) ? current : { ...current, inspectorWidth: clamp(width) }),
     toggleProgram: () => setLayout(current => ({ ...current, programShown: !current.programShown })),
     setFormat: (format: ProgramFormat) => setLayout(current => ({ ...current, format })),

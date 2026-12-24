@@ -11,6 +11,12 @@ import { useOnReturn } from '../useOnReturn.ts'
 import type { CamSnapshot } from './kernel/model.ts'
 import styles from './VSim.module.css'
 
+/** The follower has its own coupling, so a snapshot keeps the curve only. */
+function curveOf(source: unknown) {
+  const { coupling: _coupling, tappets: _tappets, ...curve } = normalize(source)
+  return curve
+}
+
 export function VSimCamPicker({ workspaceId, snapshot, change, disabled }: {
   workspaceId: string; snapshot: CamSnapshot | null; change(snapshot: CamSnapshot | null): void; disabled: boolean
 }) {
@@ -55,7 +61,7 @@ export function VSimCamPicker({ workspaceId, snapshot, change, disabled }: {
   if (snapshot && !options.some(option => option.value === id)) options.splice(1, 0, { value: id, label: snapshot.name })
   const profile = source?.id === libraryId ? source.profile : undefined
   const missing = !!libraryId && profile === null && !readError
-  const updated = !!(snapshot && profile && JSON.stringify(normalize(profile)) !== JSON.stringify(normalize(snapshot.profile)))
+  const updated = !!(snapshot && profile && JSON.stringify(curveOf(profile)) !== JSON.stringify(curveOf(snapshot.profile)))
 
   async function choose(next: string) {
     const version = ++selectionVersion.current
@@ -66,7 +72,7 @@ export function VSimCamPicker({ workspaceId, snapshot, change, disabled }: {
       const selected = await camApi.get(next)
       if (version !== selectionVersion.current || latest.current.disabled) return
       if (selected.unit !== 'mm') throw new Error('请选择毫米从轴的凸轮')
-      const profile = normalize(selected)
+      const profile = curveOf(selected)
       readVersion.current++
       setSource({ id: selected.id, profile: selected })
       latest.current.change({ id: selected.id, name: profile.name, profile })

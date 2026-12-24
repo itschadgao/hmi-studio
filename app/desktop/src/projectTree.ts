@@ -3,7 +3,7 @@ import { createHmiApi, hmiFetch, workspacePath } from './workbench/api/hmiApi.ts
 import { platformForProject } from './workbench/domain/platforms.ts'
 import { createPlcProjectsApi, platformText } from './plc/api.ts'
 import { createTimingApi } from './plc/timing/timingApi.ts'
-import { createSequenceApi } from './plc/sequence/sequenceApi.ts'
+import { createSequenceApi, isSignalTable, type SequenceSummary } from './plc/sequence/sequenceApi.ts'
 import { createCamApi } from './plc/cam/camApi.ts'
 import { createPidApi } from './plc/pid/pidApi.ts'
 import { createMotionApi } from './plc/motion/motionApi.ts'
@@ -26,7 +26,7 @@ export const editorViews = {
 export type EditorKind = keyof typeof editorViews
 export type EngineeringKind = EditorKind | 'sim' | 'design'
 /** Order of the simulation and calculation files in the project menu. A 3D scene is built inside its station. */
-export const engineeringKinds = ['sim', 'pid', 'cam', 'motion', 'timing', 'sequence'] as const satisfies readonly EngineeringKind[]
+export const engineeringKinds = ['sequence', 'sim', 'pid', 'cam', 'motion', 'timing'] as const satisfies readonly EngineeringKind[]
 export function isEditor(kind: ItemKind): kind is EditorKind {
   return Object.hasOwn(editorViews, kind)
 }
@@ -37,28 +37,33 @@ export const itemTypes = {
   hmi: 'HMI 工程', plc: 'PLC 工程', software: '软件工程', sim: '工站', design: '3D 场景',
   pid: 'PID 调参', timing: '时序图', sequence: '逻辑', cam: '凸轮曲线', motion: '运动规划', script: '脚本工程', docs: '项目文档',
 }
+const noLogic = '未关联逻辑'
 export type ItemKind = keyof typeof itemTypes
 export type Item = { kind: ItemKind; id: string; name: string; detail: string; location: string; directory?: string; missing?: boolean
-  /** The step sequence and 3D scene a station is made of. */
-  parts?: { sequence: string; design: string } }
+  /** The logic and 3D scene a station is linked to. */
+  parts?: { sequence: string; design: string }
+  /** The PLC project chosen for a logic file. */
+  plc?: string }
 
 const toolKinds: readonly ItemKind[] = ['pid', 'cam', 'timing', 'motion']
-/** The groups under a project: screens, PLC projects, stations in processing order, other projects, and calculation files.
- * The scene and steps of a station open with it, so only unused ones are listed, apart from the rest.
+/** The groups under a project: screens, PLC projects with their logic, stations in processing order, other projects, and calculation files.
+ * Scenes are chosen and edited in a station, so the tree leaves them out. The inventory of the project lists them all.
  * Without a station they stay with the other projects. */
 export function stationTree(items: readonly Item[]) {
   const stations = items.filter(item => item.kind === 'sim'), tools = items.filter(item => toolKinds.includes(item.kind))
-  const part = (item: Item) => !!stations.length && (item.kind === 'design' || item.kind === 'sequence')
+  const scene = (item: Item) => !!stations.length && item.kind === 'design'
   const hmi = items.filter(item => item.kind === 'hmi'), plc = items.filter(item => item.kind === 'plc')
-  const grouped = new Set([...hmi, ...plc, ...stations, ...tools])
-  return { hmi, plc, stations, tools, nodes: items.filter(item => !grouped.has(item) && !part(item)),
-    loose: items.filter(item => part(item) && !ownerOf(items, item)) }
+  const logic = items.filter(item => item.kind === 'sequence')
+  const grouped = new Set([...hmi, ...plc, ...logic, ...stations, ...tools])
+  return { hmi, plc, logic, stations, tools, nodes: items.filter(item => !grouped.has(item) && !scene(item)) }
 }
-/** The station a scene or sequence belongs to. */
-export const ownerOf = (items: readonly Item[], part: Pick<Item, 'kind' | 'id'>) => items.find(item =>
-  part.kind === 'design' ? item.parts?.design === part.id : part.kind === 'sequence' && item.parts?.sequence === part.id)
-/** The first station that runs a sequence. Its page shows the steps. */
-export const stationOf = (items: readonly Item[], sequenceId: string) => items.find(item => item.kind === 'sim' && !item.missing && item.parts?.sequence === sequenceId)
+/** The station a 3D scene belongs to. */
+export const ownerOf = (items: readonly Item[], part: Pick<Item, 'kind' | 'id'>) =>
+  part.kind === 'design' ? items.find(item => item.parts?.design === part.id) : undefined
+/** The PLC project a logic file is listed under. The only PLC project takes the files that name none. */
+export function plcOf<T extends { id: string }>(projects: readonly T[], chosen: string | undefined): T | undefined {
+  return projects.find(project => project.id === chosen) ?? (projects.length === 1 ? projects[0] : undefined)
+}
 /** Every station belongs to the line of its project. */
 export const hasLine = (items: readonly Item[]) => items.some(item => item.kind === 'sim')
 export type CreateKind = 'hmi' | 'plc' | 'import'
@@ -190,6 +195,7 @@ export function useInventory(row: ProjectRow | undefined, only: boolean, version
     const pending: string[] = []
     let simulationError = ''
     let stationOrder: string[] = []
+    let logic: SequenceSummary[] = []
     const root = workspaceDirectory(row)
     const list: Promise<void>[] = []
     const read = (fn: () => Promise<void>) => list.push(fn().catch(reason => { errors.push(String(reason)) }))
@@ -214,7 +220,7 @@ export function useInventory(row: ProjectRow | undefined, only: boolean, version
         for (const p of (await createTimingApi(row.id).list()).timings) include('timing', p, p.mechanisms + ' 个机构 · ' + p.actions + ' 个动作')
       })
       read(async () => {
-        for (const p of (await createSequenceApi(row.id).list()).sequences) include('sequence', p, (p.rules ? p.rules + ' 条常驻逻辑 · ' : '') + p.steps + ' 步 · ' + p.transitions + ' 个转移')
+        logic = (await createSequenceApi(row.id).list()).sequences
       })
       read(async () => {
         for (const p of (await createCamApi(row.id).list()).cams) include('cam', p, p.segments + ' 段 · ' + p.rpm + ' rpm')
@@ -232,7 +238,7 @@ export function useInventory(row: ProjectRow | undefined, only: boolean, version
         })
         stationOrder = order
         for (const s of vsims) items.push({
-          kind: 'sim', id: s.id, name: s.name, detail: (s.sequenceName || '未关联逻辑') + (s.hasScene ? ' · 有 3D 场景' : ' · 未选 3D 场景'),
+          kind: 'sim', id: s.id, name: s.name, detail: (s.sequenceName || noLogic) + (s.hasScene ? ' · 有 3D 场景' : ' · 未选 3D 场景'),
           location: row.id === 'local' ? '本机项目' : '项目目录',
           parts: { sequence: s.sequenceId, design: s.assemblyId ?? '' },
         })
@@ -248,6 +254,12 @@ export function useInventory(row: ProjectRow | undefined, only: boolean, version
     })
     void Promise.all(list).then(() => {
       const order = Object.keys(itemTypes)
+      const used = new Set(items.map(item => item.parts?.sequence))
+      const tables = new Set(logic.filter(p => isSignalTable(p, used.has(p.id))).map(p => p.id))
+      for (const item of items) if (item.parts && tables.has(item.parts.sequence)) item.detail = item.detail.replace(/^.* · /, noLogic + ' · ')
+      for (const p of logic) if (!tables.has(p.id)) items.push({ kind: 'sequence', id: p.id, name: p.name, location: itemTypes.sequence,
+        plc: p.plcId ?? '', detail: (p.rules ? p.rules + ' 条常驻逻辑 · ' : '') + p.steps + ' 步 · ' + p.transitions + ' 个转移' })
+      for (const item of items) if (item.kind === 'design' && !ownerOf(items, item)) item.detail += ' · 没有工站使用'
       if (live) setResult({ key, items: items.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) ||
         (a.kind === 'sim' ? stationOrder.indexOf(a.id) - stationOrder.indexOf(b.id) : 0) ||
         a.name.localeCompare(b.name, 'zh-CN')), errors, pending, simulationError })

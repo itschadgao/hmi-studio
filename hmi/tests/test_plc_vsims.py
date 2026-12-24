@@ -128,6 +128,24 @@ class RouteFixture:
 
 
 class VSimRouteTests(RouteFixture, unittest.TestCase):
+    def test_signal_tables_leave_with_their_station_and_logic_stays(self):
+        blank = {'name': '信号', 'variables': SEQ['variables'], 'steps': [{'id': 's1', 'no': 10, 'name': '初始'}]}
+        listed = lambda: {row['id']: row['signals'] for row in self.client.get('/api/plc/sequences').json()['sequences']}
+        old = self.client.post('/api/plc/sequences', json=blank).json()['id']
+        table = self.client.post('/api/plc/sequences', json={**blank, 'signals': True}).json()['id']
+        logic = self.client.post('/api/plc/sequences', json=SEQ).json()['id']
+        config = {**copy.deepcopy(CONFIG), 'faults': []}
+        vid = self.client.post('/api/plc/vsims', json={**config, 'sequenceId': old}).json()['id']
+        self.assertIsNone(listed()[old])
+        # An empty sequence of an earlier version was never a program, so it is marked once the station uses real logic.
+        self.client.post('/api/plc/vsims/' + vid, json={**config, 'sequenceId': logic}).raise_for_status()
+        self.assertEqual((listed()[old], listed()[logic]), (True, None))
+        self.client.delete('/api/plc/vsims/' + vid).raise_for_status()
+        self.assertIn(logic, listed())
+        vid = self.client.post('/api/plc/vsims', json={**config, 'sequenceId': table}).json()['id']
+        self.client.delete('/api/plc/vsims/' + vid).raise_for_status()
+        self.assertNotIn(table, listed())
+
     def test_find_references_with_the_latest_report_verdict(self):
         passed, failed, unrun = (self._create() for _ in range(3))
         other = self.client.post('/api/plc/sequences', json=SEQ).json()['id']

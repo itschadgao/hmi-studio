@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from . import cam_engine, plc
 
@@ -39,6 +39,41 @@ class CamPoint(BaseModel):
     curve: Literal[CURVES] | None = None  # type: ignore[valid-type]
 
 
+class CamCoupling(BaseModel):
+    """phase = masterScale * master + phaseOffset, slave = slaveScale * cam(phase) + slaveOffset. A relative axis counts
+    from its position at the moment of coupling (masterStart, slaveStart)."""
+    model_config = ConfigDict(allow_inf_nan=False)
+    masterMode: Literal["absolute", "relative"] = "absolute"
+    slaveMode: Literal["absolute", "relative"] = "absolute"
+    periodic: bool = True
+    masterStart: float = 0
+    slaveStart: float = 0
+    phaseOffset: float = 0
+    slaveOffset: float = 0
+    masterScale: float = Field(ge=0.001, le=1000, default=1)
+    slaveScale: float = 1
+
+    @field_validator("slaveScale")
+    @classmethod
+    def nonzero(cls, value: float) -> float:
+        if value == 0:
+            raise ValueError("从轴缩放不能为 0")
+        return value
+
+
+class CamTappet(BaseModel):
+    """A cam switch: on from phase `on` to `off`, or for `duration` ms from `on`. Lead times in ms."""
+    model_config = ConfigDict(allow_inf_nan=False)
+    track: int = Field(ge=1, le=32)
+    name: str = Field(default="", max_length=40)
+    mode: Literal["phase", "time"] = "phase"
+    on: float = Field(ge=0)
+    off: float = Field(ge=0, default=0)
+    duration: float = Field(ge=1, le=60_000, default=50)
+    leadOn: float = Field(ge=0, le=1000, default=0)
+    leadOff: float = Field(ge=0, le=1000, default=0)
+
+
 class CamProfile(BaseModel):
     name: str = Field(min_length=1, max_length=64)
     cycle: float = Field(gt=0, le=1_000_000)
@@ -53,6 +88,8 @@ class CamProfile(BaseModel):
     loadMass: float = Field(ge=0.01, default=15)
     description: str = Field(default="", max_length=500)
     points: list[CamPoint] = Field(min_length=2, max_length=MAX_POINTS)
+    coupling: CamCoupling | None = None
+    tappets: list[CamTappet] = Field(default=[], max_length=32)
 
     @field_validator("name")
     @classmethod
@@ -73,6 +110,8 @@ class CamProfile(BaseModel):
             if point.curve is None:
                 point.curve = "quintic"
         points[-1].curve = None
+        if any(t.on > self.cycle + 1e-6 or t.off > self.cycle + 1e-6 for t in self.tappets):
+            raise ValueError("挺杆的接通和断开相位须在 0 到主轴周期之间")
         return self
 
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import './ariaEnvironment.client.ts'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DesktopSidebar, useDesktopSidebar } from '../src/DesktopSidebar.tsx'
 import { ProjectContext, type Management } from '../src/ProjectManagement.tsx'
@@ -202,13 +202,13 @@ it('adds engineering to the current project from the icon rail', async () => {
   expect(screen.queryByRole('menuitem', { name: /添加工程/ })).toBeNull()
 })
 
-it('hangs numbered stations under the simulation beside HMI and PLC, and collects tools and unused files', () => {
+it('hangs numbered stations under the simulation beside HMI and PLC, collects tools and leaves scenes out', () => {
   resize(1440)
   const make = (kind: Item['kind'], id: string, name: string, parts?: Item['parts']): Item => ({ kind, id, name, detail: '', location: '', ...(parts && { parts }) })
-  const design = make('design', 'd1', '分拣线外形'), spare = make('sequence', 's9', '旧逻辑')
+  const design = make('design', 'd1', '分拣线外形'), spare = make('sequence', 's9', '主逻辑'), loose = make('design', 'd9', '旧外形')
   const pid = make('pid', 'x', '温控回路')
   const screenItem = make('hmi', 'h', '操作画面'), plc = make('plc', 'p', '主控')
-  const items = [screenItem, plc, make('sim', 'a', '分拣站', { sequence: '', design: 'd1' }), design, spare, pid]
+  const items = [screenItem, plc, make('sim', 'a', '分拣站', { sequence: '', design: 'd1' }), design, spare, loose, pid]
   const group = { id: 'plant', name: '工厂', path: 'D:/plant', projects: [second] }
   const onItem = vi.fn()
   const hub = { tree: { groups: [group], selected: group }, inventory: { items }, activeItem: null, onItem } as unknown as Management
@@ -218,6 +218,8 @@ it('hangs numbered stations under the simulation beside HMI and PLC, and collect
   const stations = () => within(screen.getByRole('list', { name: '仿真工站' })).getAllByRole('listitem').map(row => row.textContent)
   expect(within(screen.getByRole('list', { name: 'HMI工程' })).getByRole('button', { name: screenItem.name })).toBeTruthy()
   expect(within(screen.getByRole('list', { name: 'PLC工程' })).getByRole('button', { name: plc.name })).toBeTruthy()
+  // The logic hangs under its PLC project.
+  expect(within(screen.getByRole('list', { name: '主控 的逻辑' })).getByRole('button', { name: spare.name })).toBeTruthy()
   fireEvent.click(button('PLC'))
   expect(screen.queryByRole('button', { name: plc.name })).toBeNull()
   expect(screen.getByRole('button', { name: '仿真' })).toBeTruthy()
@@ -228,8 +230,9 @@ it('hangs numbered stations under the simulation beside HMI and PLC, and collect
   expect(screen.getByRole('button', { name: pid.name })).toBeTruthy()
   expect(screen.queryByRole('button', { name: '展开 分拣站' })).toBeNull()
   expect(screen.queryByRole('button', { name: spare.name })).toBeNull()
-  fireEvent.click(button('未归入工站（1）'))
-  expect(within(screen.getByRole('list', { name: '未归入工站' })).getByRole('button', { name: spare.name })).toBeTruthy()
+  // Scenes are chosen in a station, used or not.
+  expect(screen.queryByRole('button', { name: loose.name })).toBeNull()
+  expect(screen.queryByText(/3D 场景/)).toBeNull()
   // An open scene marks its station.
   const next = { ...hub, activeItem: design, inventory: { items: [...items, make('sim', 'b', '码垛站')] } } as unknown as Management
   view.rerender(<ProjectContext.Provider value={next}><Sidebar editing /></ProjectContext.Provider>)
@@ -238,4 +241,29 @@ it('hangs numbered stations under the simulation beside HMI and PLC, and collect
   expect(stations()).toEqual(['1分拣站', '2码垛站'])
   fireEvent.click(button('收起 仿真'))
   expect(screen.queryByRole('button', { name: '分拣站' })).toBeNull()
+})
+
+it('assigns logic to one of several PLC projects and starts new logic from a PLC project', async () => {
+  resize(1440)
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  const make = (kind: Item['kind'], id: string, name: string, plc?: string): Item => ({ kind, id, name, detail: '', location: '', ...(plc !== undefined && { plc }) })
+  const items = [make('plc', 'p1', '主控'), make('plc', 'p2', '包装'), make('sequence', 's1', '上料', 'p2'), make('sequence', 's2', '待定', '')]
+  const group = { id: 'plant', name: '工厂', path: 'D:/plant', projects: [second] }
+  const refresh = vi.fn()
+  const hub = { tree: { groups: [group], selected: group }, inventory: { items, refresh }, activeItem: null, onItem: vi.fn(), setError: vi.fn() } as unknown as Management
+  const { Sidebar, addToProject } = fixture([second], second)
+  render(<ProjectContext.Provider value={hub}><Sidebar editing /></ProjectContext.Provider>)
+  expect(within(screen.getByRole('list', { name: '包装 的逻辑' })).getAllByRole('listitem').map(row => row.textContent)).toEqual(['上料'])
+  expect(screen.queryByRole('list', { name: '主控 的逻辑' })).toBeNull()
+  const calls = vi.fn(async (_url: string, _init?: RequestInit) => new Response('{}'))
+  vi.stubGlobal('fetch', calls)
+  fireEvent.contextMenu(screen.getByRole('button', { name: '待定' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: '归入 PLC 工程' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: '主控' }))
+  await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+  expect(calls.mock.calls[0]![0]).toContain('/plc/sequences/s2/project')
+  expect(JSON.parse(String(calls.mock.calls[0]![1]!.body))).toEqual({ plcId: 'p1' })
+  fireEvent.contextMenu(screen.getByRole('button', { name: '包装' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: '新建逻辑…' }))
+  expect(addToProject).toHaveBeenCalledWith('sequence', second, 'p2')
 })

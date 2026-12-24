@@ -11,11 +11,14 @@ import { usePlcWorkfiles, type PlcWorkfileEntry } from '../usePlcWorkfiles.ts'
 import { CodeView, isPlcSource } from '../CodeView.tsx'
 import plc from '../Plc.module.css'
 import { createCamApi, type CamSummary } from './camApi.ts'
-import { CamChart, fmt, phaseHandlers, rangeOf, useSize, useTrace } from './CamChart.tsx'
+import { CamChart, fmt, NumberField, phaseHandlers, rangeOf, useSize, useTrace } from './CamChart.tsx'
+import { check, tappetAt } from './coupling.ts'
+import { CoupledChart, CouplingPanel, TappetTable } from './CouplingViews.tsx'
+import { exportFormats, generate, type ExportFormat } from './exports.ts'
 import {
-  curveMeta, curveOrder, diagnose, evaluate, exportFormats, generate, metrics, movePoint, normalize, pick, presets,
-  removeSegment, round, sample, segments, setLaw, splitAt, unitFor, unitText, viewMeta, withCycle,
-  type CamProfile, type CamView, type CurveLaw, type ExportFormat, type SlaveUnit,
+  curveMeta, curveOrder, evaluate, metrics, movePoint, normalize, pick, presets,
+  removeSegment, round, sample, scaling, segments, setLaw, splitAt, unitFor, unitText, viewMeta, withCycle,
+  type CamProfile, type CamView, type CurveLaw, type Diagnosis, type SlaveUnit,
 } from './engine.ts'
 import styles from './Cam.module.css'
 import { useOnReturn } from '../useOnReturn.ts'
@@ -28,11 +31,11 @@ export function IconCamCurve({ size = 16 }: { size?: number }) {
   </svg>
 }
 
-type Mode = CamView | 'multi' | 'sim'
+type Mode = CamView | 'multi' | 'sim' | 'coupled'
 type SaveState = 'saved' | 'dirty' | 'saving' | 'failed'
 const modes: { key: Mode; label: string }[] = [
   { key: 'position', label: '位移' }, { key: 'velocity', label: '速度' }, { key: 'acceleration', label: '加速度' },
-  { key: 'jerk', label: '跃度' }, { key: 'multi', label: '四图联动' }, { key: 'sim', label: '机构仿真' },
+  { key: 'jerk', label: '跃度' }, { key: 'multi', label: '四图联动' }, { key: 'sim', label: '机构仿真' }, { key: 'coupled', label: '耦合运行' },
 ]
 const blankTemplate: CamProfile = {
   name: '新凸轮', cycle: 360, unit: 'mm', rpm: 60, sampleCount: 361, vLimit: 0, aLimit: 0, mechType: 'screw', screwLead: 10, loadMass: 10,
@@ -189,14 +192,16 @@ function CamWorkspace({ profile, segment, mode, save, locked, cams, openId, onOp
   onExport(): void; onRemove(): void
 }) {
   const m = useMemo(() => metrics(profile), [profile])
-  const diagnosis = useMemo(() => diagnose(profile), [profile])
+  const diagnosis = useMemo(() => check(profile), [profile])
   const segs = useMemo(() => segments(profile), [profile])
-  const [tab, setTab] = useState<'segment' | 'params' | 'diagnosis'>('segment')
+  const [tab, setTab] = useState<'segment' | 'params' | 'coupling' | 'diagnosis'>('segment')
+  const [table, setTable] = useState<'segments' | 'tappets'>('segments')
   const [cursor, setCursor] = useState<number | null>(null)
   const seg = Math.min(segment, profile.points.length - 2)
   const saveText = { saved: '已保存', dirty: '有改动', saving: '正在保存…', failed: '保存失败' }[save]
   const vu = unitFor(profile, 'velocity'), au = unitFor(profile, 'acceleration')
-  const health = diagnosis.level === 'ok' ? '良好' : diagnosis.level === 'soft' ? '柔性冲击' : '刚性冲击 / 超限'
+  const health = { ok: '良好', notice: '有提示', soft: '柔性冲击', setup: '参数有误', rigid: '冲击或超限' }[diagnosis.level]
+  const scale = scaling(profile), scaled = scale.master !== 1 || scale.slave !== 1
 
   return <>
     <div className={styles.main}>
@@ -227,17 +232,25 @@ function CamWorkspace({ profile, segment, mode, save, locked, cams, openId, onOp
         </div>
         {(mode === 'position' || mode === 'velocity' || mode === 'acceleration' || mode === 'jerk') && <span className={styles.readout} aria-live="off">
           {cursor === null ? (mode === 'position' && !locked ? '拖动节点改形状，双击曲线拆分分段' : '移到曲线上查看读数')
-            : `主轴 ${fmt(cursor, 2)}° · ${viewMeta[mode].label} ${fmt(pick(evaluate(profile, cursor), mode), 2)} ${unitFor(profile, mode)}`}
+            : `${scaled ? '未含缩放 · ' : ''}主轴 ${fmt(cursor, 2)}° · ${viewMeta[mode].label} ${fmt(pick(evaluate(profile, cursor), mode), 2)} ${unitFor(profile, mode)}`}
         </span>}
       </div>
       <div className={styles.chartArea}>
         {mode === 'multi' ? <MultiChart profile={profile} />
           : mode === 'sim' ? <Simulation profile={profile} />
+          : mode === 'coupled' ? <CoupledChart profile={profile} />
           : <CamChart profile={profile} view={mode} segment={seg} locked={!!locked} onCursor={setCursor}
             onSelect={setSegment} edit={edit} />}
       </div>
+      <div className={styles.tableHead}>
+        <div className={plc.segmented} role="group" aria-label="表格">
+          <button type="button" aria-pressed={table === 'segments'} onClick={() => setTable('segments')}>分段（{segs.length}）</button>
+          <button type="button" aria-pressed={table === 'tappets'} onClick={() => setTable('tappets')}>挺杆（{profile.tappets?.length ?? 0}）</button>
+        </div>
+        {scaled && table === 'segments' && <span className={styles.hint}>时长和峰值已含主从缩放</span>}
+      </div>
       <div className={styles.tableScroll}>
-        <table className={`${plc.table} ${styles.segTable}`} aria-label="分段">
+        {table === 'tappets' ? <TappetTable profile={profile} locked={!!locked} edit={edit} /> : <table className={`${plc.table} ${styles.segTable}`} aria-label="分段">
           <thead><tr><th>#</th><th>运动规律</th><th className={plc.num}>起始</th><th className={plc.num}>结束</th><th className={plc.num}>行程</th>
             <th className={plc.num}>时长 ms</th><th className={plc.num}>峰值速度</th><th className={plc.num}>峰值加速度</th><th>连续性</th></tr></thead>
           <tbody>{segs.map(s => <tr key={s.index} tabIndex={0} className={plc.clickable} aria-selected={s.index === seg}
@@ -260,47 +273,24 @@ function CamWorkspace({ profile, segment, mode, save, locked, cams, openId, onOp
             <td className={`${plc.num} ${plc.mono}`}>{fmt(s.aMax, 1)}</td>
             <td><span className={styles.tag} data-continuity={curveMeta[s.law].continuity}>{curveMeta[s.law].tag}</span></td>
           </tr>)}</tbody>
-        </table>
+        </table>}
       </div>
     </div>
     <aside className={styles.inspector} aria-label="凸轮属性">
       <div className={styles.inspectorTabs}>
         <div className={plc.segmented} role="tablist" aria-label="属性">
-          {([['segment', '分段'], ['params', '参数'], ['diagnosis', `诊断${diagnosis.issues.length ? `（${diagnosis.issues.length}）` : ''}`]] as const)
+          {([['segment', '分段'], ['params', '参数'], ['coupling', '耦合'], ['diagnosis', `诊断${diagnosis.issues.length ? `（${diagnosis.issues.length}）` : ''}`]] as const)
             .map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}
         </div>
       </div>
       <div className={styles.inspectorBody}>
         {tab === 'segment' ? <SegmentPanel profile={profile} segment={seg} locked={!!locked} edit={edit} setSegment={setSegment} />
           : tab === 'params' ? <ParamsPanel profile={profile} locked={!!locked} edit={edit} />
+          : tab === 'coupling' ? <CouplingPanel profile={profile} locked={!!locked} edit={edit} show={() => setMode('coupled')} />
           : <DiagnosisPanel diagnosis={diagnosis} select={node => { setSegment(Math.max(0, node - 1)); setTab('segment') }} />}
       </div>
     </aside>
   </>
-}
-
-/** A number field that commits on Enter or blur, so typing "1" on the way to "120" never reshapes the curve. */
-function NumberField({ label, value, onCommit, disabled, digits = 2, suffix, optional = false }: {
-  label: string; value: number; onCommit(value: number): void; disabled?: boolean; digits?: number; suffix?: string; optional?: boolean
-}) {
-  const shown = optional ? (value > 0 ? String(value) : '') : String(round(value, digits))
-  const [text, setText] = useState(shown)
-  useEffect(() => setText(shown), [shown])
-  const commit = () => {
-    const input = text.trim()
-    const parsed = Number(input.replace(',', '.'))
-    if (optional && input === '') { if (value !== 0) onCommit(0) }
-    else if (input && Number.isFinite(parsed) && (!optional || parsed > 0)) { if (parsed !== value) onCommit(parsed) }
-    else setText(shown)
-  }
-  return <label className={styles.field}>
-    <span>{label}</span>
-    <span className={styles.fieldInput}>
-      <TextField label={label} value={text} onChange={setText} disabled={!!disabled} onBlur={commit}
-        onKeyDown={event => { if (event.key === 'Enter') commit(); if (event.key === 'Escape') setText(shown) }} />
-      {suffix && <small>{suffix}</small>}
-    </span>
-  </label>
 }
 
 function SegmentPanel({ profile, segment, locked, edit, setSegment }: {
@@ -394,11 +384,14 @@ function ParamsPanel({ profile, locked, edit }: { profile: CamProfile; locked: b
   </>
 }
 
-function DiagnosisPanel({ diagnosis, select }: { diagnosis: ReturnType<typeof diagnose>; select(node: number): void }) {
-  const title = diagnosis.level === 'ok' ? '曲线动力学良好' : diagnosis.level === 'soft' ? '存在柔性冲击' : '存在刚性冲击或超限'
-  const hint = diagnosis.level === 'ok' ? '各分段衔接处速度和加速度连续，首尾闭合，未超过限值。'
-    : diagnosis.level === 'soft' ? '加速度突变会让机构振动。可以把相邻分段换成五次或七次多项式。'
-    : '速度突变或超速可能导致伺服过流报警。查看下面的节点，或在“参数”中调整限值。'
+function DiagnosisPanel({ diagnosis, select }: { diagnosis: Diagnosis; select(node: number): void }) {
+  const [title, hint] = {
+    ok: ['曲线动力学良好', '各分段衔接处速度和加速度连续，首尾衔接正常，未超过限值。'],
+    notice: ['曲线良好，有需要核对的设置', '下面的耦合或挺杆设置需要在设备上核对。'],
+    soft: ['存在柔性冲击', '加速度突变会让机构振动。可以把相邻分段换成五次或七次多项式。'],
+    setup: ['耦合或挺杆设置有误', '按现在的设置不能正常动作，请在“耦合”或“挺杆”中修改。'],
+    rigid: ['存在刚性冲击或超限', '位置、速度突变或超速可能导致伺服报警。查看下面的问题，或在“参数”中调整限值。'],
+  }[diagnosis.level]
   return <>
     <div className={styles.verdict} data-level={diagnosis.level} role="status">
       {diagnosis.level === 'ok' ? <IconCheckCircleOutlineRegular size={18} /> : <IconWarningTriangleOutlineRegular size={18} />}
@@ -531,7 +524,7 @@ function Simulation({ profile }: { profile: CamProfile }) {
       aria-label={`凸轮盘仿真：主轴 ${fmt(angle, 1)}°，从轴 ${fmt(q.s, 2)} ${u}`} />
     <div className={styles.simCurve}>
       <div className={plc.segmented} role="group" aria-label="仿真曲线">
-        {modes.filter((item): item is { key: CamView | 'multi'; label: string } => item.key !== 'sim').map(item =>
+        {modes.filter((item): item is { key: CamView | 'multi'; label: string } => item.key !== 'sim' && item.key !== 'coupled').map(item =>
           <button key={item.key} type="button" aria-pressed={view === item.key} onClick={() => setView(item.key)}>{item.label}</button>)}
       </div>
       {view === 'multi' ? <MultiChart profile={profile} phase={angle} onPhase={scrub} />
@@ -558,6 +551,10 @@ function Simulation({ profile }: { profile: CamProfile }) {
       <div><dt>速度</dt><dd>{fmt(q.v, 1)} {unitFor(profile, 'velocity')}</dd></div>
       <div><dt>加速度</dt><dd>{fmt(q.a, 1)} {unitFor(profile, 'acceleration')}</dd></div>
     </dl>
+    {!!profile.tappets?.length && <ul className={styles.lamps} aria-label="挺杆状态">{profile.tappets.map((t, i) => {
+      const on = tappetAt(profile, t, angle)
+      return <li key={i} data-on={on || undefined}>{t.name || '轨道 ' + t.track}<small>{on ? '接通' : '断开'}</small></li>
+    })}</ul>}
   </div>
 }
 

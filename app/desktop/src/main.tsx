@@ -22,7 +22,7 @@ import { LineBanner } from './line/LineBanner.tsx'
 import { observeNavigation, onAgentWrite, opened, type NavigationCommand, type NavigationControls, type NavigationOutcome } from './workbenchNavigation.ts'
 import { PmRequest, PmSummary } from './PmWorkspace.tsx'
 import { ProjectContext, useProjectManagement, type Removal } from './ProjectManagement.tsx'
-import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, revealDeliverables, stationOf, type AddKind, type EngineeringKind, type Group, type Item } from './projectTree.ts'
+import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, revealDeliverables, type AddKind, type EngineeringKind, type Group, type Item } from './projectTree.ts'
 import { AssignProject, RemoveRegistration, folderRemoval, projectsInside } from './ProjectInventory.tsx'
 import { SupportWorkbench } from './SupportProject.tsx'
 import deviceStyles from './DeviceSupport.module.css'
@@ -154,7 +154,7 @@ function DesktopApp() {
   const [view, setView] = useState<DesktopView>('projects')
   // Clicking a module's sidebar entry again returns it to its list page.
   const [moduleVisit, setModuleVisit] = useState(0)
-  type Entry = PlcLink | { to: 'workfile'; id?: string }
+  type Entry = PlcLink | { to: 'workfile'; id?: string; plcId?: string }
     | { to: 'servo' | 'axis'; id: string } | { to: 'part'; id: string; partId?: string }
   const [entry, setEntry] = useState<{ workspaceId: string; link: Entry }>()
   const leave = useRef<{ request: Parameters<RegisterPlcLeave>[0]; blocked: Parameters<RegisterPlcLeave>[1] } | null>(null)
@@ -300,7 +300,7 @@ function DesktopApp() {
   }
 
   /** Simulation and calculation files always belong to an existing project. */
-  async function openEngineering(kind: EngineeringKind, target: ProjectRow) {
+  async function openEngineering(kind: EngineeringKind, target: ProjectRow, plcId?: string) {
     management.setBusy(true)
     setError('')
     try {
@@ -318,7 +318,7 @@ function DesktopApp() {
       if (workspace.id !== runtime.route.getSnapshot()?.workspace.id) return
       localStorage.setItem(workspaceKey, workspace.id)
       management.activate(null, isEditor(kind) ? 'overview' : 'simulation')
-      if (isEditor(kind)) showView(editorViews[kind], { to: 'workfile' }, workspace.id)
+      if (isEditor(kind)) showView(editorViews[kind], { to: 'workfile', ...(plcId ? { plcId } : {}) }, workspace.id)
       else showView('plc-vsim', kind === 'design' ? { to: 'vsim', startTab: 'design' }
         : { to: 'vsim', newSimulation: true }, workspace.id)
     } catch (reason) {
@@ -337,9 +337,7 @@ function DesktopApp() {
     }
     afterLeaving(() => {
       if (runtime.route.getSnapshot()?.workspace.id !== workspace) return
-      const station = kind === 'seq' && simulationWorkspace ? stationOf(management.inventory.items, id) : undefined
-      if (station) showView('plc-vsim', { to: 'vsim', vsimId: station.id, tab: 'sequence', ...(focus ? { stepId: focus } : {}) })
-      else if (kind === 'seq') showView('plc-sequence', { to: 'sequence', sequenceId: id, ...(focus ? { stepId: focus } : {}) })
+      if (kind === 'seq') showView('plc-sequence', { to: 'sequence', sequenceId: id, ...(focus ? { stepId: focus } : {}) })
       else if (kind === 'servo') showView('plc-sizing', { to: kind, id })
       else if (kind === 'axis') showView('plc-motion', { to: kind, id })
       else if (simulationWorkspace && kind === 'part') showView('plc-vsim', { to: kind, id, ...(focus ? { partId: focus } : {}) })
@@ -354,11 +352,9 @@ function DesktopApp() {
     afterLeaving(() => {
       if (!item.directory && runtime.route.getSnapshot()?.workspace.id !== focusedWorkspace.id) return
       management.setPage(item.directory ? 'folders' : simulation ? 'simulation' : 'overview', item.directory)
-      const station = item.kind === 'sequence' && simulationWorkspace ? stationOf(management.inventory.items, item.id) : undefined
-      management.setActiveItem(station ?? item)
+      management.setActiveItem(item)
       if (item.directory) { showView('projects'); return }
       if (only || !current || current.id !== focusedWorkspace.id) return
-      if (station) { showView('plc-vsim', { to: 'vsim', vsimId: station.id, tab: 'sequence' }); return }
       if (isEditor(item.kind)) { showView(editorViews[item.kind], { to: 'workfile', id: item.id }); return }
       if (item.kind === 'design') { showView('plc-vsim', { to: 'part', id: item.id }); return }
       if (item.kind === 'sim') { showView('plc-vsim', { to: 'vsim', vsimId: item.id }); return }
@@ -515,12 +511,12 @@ function DesktopApp() {
   }
 
   /** Menu actions on any listed project. It becomes the current project before something is added to it. */
-  function addToProject(kind: AddKind, row: ProjectRow) {
+  function addToProject(kind: AddKind, row: ProjectRow, plcId?: string) {
     if (busy || management.busy || !canAddEngineering(row)) return
     if (kind === 'hmi' || kind === 'plc' || kind === 'import') {
       chooseProject(row, 'overview', () => management.setRequest({ kind: kind === 'plc' ? 'plc' : 'hmi', workspace: row.id, create: kind }))
     } else if (management.draftOpen) setError('当前项目还有未保存的内容。请先保存或取消编辑，再添加工程。')
-    else afterLeaving(() => { void openEngineering(kind, row) })
+    else afterLeaving(() => { void openEngineering(kind, row, plcId) })
   }
 
   async function createCustomerWorkspace() {
@@ -944,14 +940,14 @@ function DesktopApp() {
       {view === 'plc-timing' && !editing && <main className="desktop-plc"><TimingModule {...fileEntry} key={String(current?.id) + ':' + moduleVisit} /></main>}
       {view === 'plc-sequence' && !editing && <main className="desktop-plc">
         <SequenceModule {...fileEntry} key={String(current?.id) + ':' + moduleVisit} workspaceId={current?.id ?? localWorkspace.id}
-          initial={plcLink?.to === 'sequence' ? plcLink : undefined} onNavigate={navigatePlc} registerLeave={registerPlcLeave} />
+          initial={plcLink?.to === 'sequence' ? plcLink : undefined} plcId={plcLink?.to === 'workfile' ? plcLink.plcId : undefined} onNavigate={navigatePlc} registerLeave={registerPlcLeave} />
       </main>}
       {view === 'plc-vsim' && !editing && <main className="desktop-plc">
         {simulationWorkspace && (plcLink?.to === 'vsim' || plcLink?.to === 'part') ? <Suspense fallback={<p role="status">正在打开工站…</p>}>
           <VSimModule designId={plcLink.to === 'part' ? plcLink.id : undefined} partId={plcLink.to === 'part' ? plcLink.partId : undefined}
             key={simulationWorkspace.id + ':' + moduleVisit} workspaceId={simulationWorkspace.id}
             projectName={management.row ? rowLabel(management.row) : simulationWorkspace.name} onProjectHome={() => openHomePage('simulation')} onSources={() => openHomePage('sources')}
-            onLine={() => afterLeaving(openLine)}
+            onLine={() => afterLeaving(openLine)} onNavigate={navigatePlc}
             onCreated={management.inventory.refresh} onActive={onActive} onDesign={onDesign}
             onVariables={() => openHomePage('variables')}
             initial={plcLink.to === 'vsim' ? plcLink : undefined} registerLeave={registerPlcLeave} />

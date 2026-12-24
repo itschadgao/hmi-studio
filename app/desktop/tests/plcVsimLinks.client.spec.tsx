@@ -39,6 +39,7 @@ function mockBackend({ deleted = false, lock = false, extra = 0, report = null }
     const [url, base] = path.split('?base=') as [string, string?]
     const method = request?.method ?? 'GET'
     const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+    if (url.endsWith('/plc/projects')) return reply({ projects: [{ id: 'main', name: '主控' }] })
     if (url.endsWith('/license/status')) return reply({ valid: true, products: lock ? ['hmi'] : ['hmi', 'plc'] })
     if (url.endsWith('/sequences')) return reply({ sequences: deleted ? [] : [summary] })
     if (url.endsWith('/sequences/' + sid)) {
@@ -141,47 +142,6 @@ it('preselects an existing sequence in the create dialog and honours the licence
 const stage = (name: string) => screen.getByRole('tab', { name: new RegExp('^\\d?' + name) })
 const saves = (fetch: ReturnType<typeof mockBackend>['fetch'], path: string) => fetch.mock.calls
   .filter(([url, request]) => url.split('?base=')[0]!.endsWith(path) && request?.method === 'POST').map(([, request]) => JSON.parse(String(request!.body)))
-const firstStep = source.steps.find(step => step.no === 10)!
-const renameStep = (to: string) => {
-  fireEvent.doubleClick(screen.getByRole('list', { name: '步序图' }).querySelector(`[data-row-key="step:${firstStep.id}"]`)!)
-  const field = screen.getByRole('textbox', { name: '第 10 步名称' })
-  fireEvent.change(field, { target: { value: to } })
-  return field
-}
-
-it('edits the steps inside the station without the page-only tools and saves them on their own', async () => {
-  const { data, fetch } = mockBackend()
-  render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: vid, tab: 'sequence', stepId: 's50' }} />)
-  const chart = await screen.findByRole('list', { name: '步序图' })
-  await waitFor(() => expect(within(chart).getByRole('button', { name: /^50 /, current: true })).toBeTruthy())
-  for (const name of ['试运行', '工站']) expect(screen.queryByRole('tab', { name, exact: true })).toBeNull()
-  for (const name of ['删除逻辑', '收起逻辑列表', '展开逻辑列表']) expect(screen.queryByRole('button', { name })).toBeNull()
-  expect(screen.getByText(/另有 1 个工站在用这份逻辑（装配试验台）/)).toBeTruthy()
-  fireEvent.keyDown(renameStep('等待新启动'), { key: 'Enter' })
-  await waitFor(() => expect(data.sequence.steps.find(step => step.no === 10)!.name).toBe('等待新启动'), { timeout: 3000 })
-  expect(saves(fetch, '/vsims/' + vid)).toHaveLength(0)
-  expect(screen.getByText('配置已保存')).toBeTruthy()
-})
-
-it('takes over the text being typed when the stage changes and asks before leaving with open edits', async () => {
-  const { data } = mockBackend()
-  let leave: Parameters<RegisterPlcLeave>[0] | undefined
-  const register: RegisterPlcLeave = request => { leave = request; return () => { leave = undefined } }
-  render(<VSimModule workspaceId="local" registerLeave={register} initial={{ to: 'vsim', vsimId: vid, tab: 'sequence' }} />)
-  await openChart()
-  renameStep('改名一')
-  fireEvent.click(stage('运行'))
-  await waitFor(() => expect(data.sequence.steps.find(step => step.no === 10)!.name).toBe('改名一'))
-  fireEvent.click(stage('逻辑'))
-  renameStep('改名二')
-  const go = vi.fn()
-  act(() => leave?.(go))
-  await screen.findByRole('dialog', { name: title })
-  fireEvent.click(button('放弃'))
-  expect(go).toHaveBeenCalledWith(false)
-  expect(data.sequence.steps.find(step => step.no === 10)!.name).toBe('改名一')
-})
-
 it('keeps edits on cancel or failure and discards via the sidebar guard', async () => {
   const { data } = mockBackend()
   let leave: Parameters<RegisterPlcLeave>[0] | undefined
@@ -207,7 +167,7 @@ it('keeps edits on cancel or failure and discards via the sidebar guard', async 
   act(() => leave?.(sidebar))
   await screen.findByRole('dialog', { name: title })
   fireEvent.click(button('保存'))
-  await screen.findByText('配置保存失败')
+  await within(screen.getByRole('dialog', { name: title })).findByText('配置保存失败')
   expect(sidebar).not.toHaveBeenCalled()
   data.failedSave = false
   fireEvent.click(button('保存'))
@@ -262,35 +222,90 @@ it('does not overwrite a version it has not seen', async () => {
   await waitFor(() => expect(data.config.name).toBe('我的名称'), { timeout: 3000 })
 }, 15000)
 
-it('gives a station its own copy of a shared sequence', async () => {
-  const { fetch } = mockBackend()
-  const respond = fetch.getMockImplementation()!
-  const copyId = 'ccccddddeeee'
-  let copy: unknown
-  fetch.mockImplementation(async (url, request) => {
+/** A second program whose variables carry other names than the devices of the station. */
+const otherProgram = '777788889999'
+const pick = async (label: string | RegExp, option: string | RegExp) => {
+  fireEvent.click(screen.getByRole('button', { name: label }))
+  fireEvent.click(await screen.findByRole('option', { name: option }))
+}
+function linkable(options: { signals?: boolean } = {}) {
+  const backend = mockBackend()
+  const renamed = source.variables.find(row => row.dir === 'output')!.name
+  const program = { ...source, id: otherProgram, name: '主程序',
+    variables: source.variables.map(row => row.name === renamed ? { ...row, name: 'Q_Main' } : row), steps: source.steps.map(step => ({ ...step, actions: [] })),
+    transitions: source.transitions.map(row => ({ ...row, condition: '' })), rules: [] }
+  const respond = backend.fetch.getMockImplementation()!
+  const created: Record<string, unknown>[] = []
+  backend.fetch.mockImplementation(async (url, request) => {
     if (url.endsWith('/sequences') && request?.method === 'POST') {
-      copy = { ...JSON.parse(String(request.body)), id: copyId, created_at: original, updated_at: original }
-      return new Response(JSON.stringify(copy))
+      created.push({ ...JSON.parse(String(request.body)), id: 'ccccddddeeee', created_at: original, updated_at: original })
+      return new Response(JSON.stringify(created[0]))
     }
-    if (url.endsWith('/sequences/' + copyId)) return new Response(JSON.stringify(copy))
+    if (url.endsWith('/sequences/ccccddddeeee')) return new Response(JSON.stringify(created[0]))
+    if (url.endsWith('/sequences/' + otherProgram)) return new Response(JSON.stringify(program))
+    if (url.endsWith('/sequences')) {
+      const rows = (await (await respond(url, request)).json() as { sequences: object[] }).sequences
+      return new Response(JSON.stringify({ sequences: [{ ...rows[0], signals: options.signals ?? false }, { ...rows[0], id: otherProgram, name: program.name, signals: false },
+        ...created.map(row => ({ ...rows[0], ...row }))] }))
+    }
     return respond(url, request)
   })
+  return { ...backend, renamed, created }
+}
+
+it('links the station to PLC logic only after every device signal has a variable', async () => {
+  const { data, fetch, renamed } = linkable({ signals: true })
   render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: vid, tab: 'sequence' }} />)
-  fireEvent.click(await screen.findByRole('button', { name: '复制一份单独使用' }))
-  await waitFor(() => expect(copy).toMatchObject({ name: config.name + ' 逻辑' }))
-  await waitFor(() => expect(saves(fetch, '/vsims/' + vid)).toHaveLength(1))
-  expect(saves(fetch, '/vsims/' + vid)).toMatchObject([{ sequenceId: copyId }])
-  expect(saves(fetch, '/sequences/' + sid)).toHaveLength(0)
-  await waitFor(() => expect(screen.queryByText(/个工站在用这份逻辑/)).toBeNull())
+  await screen.findByText(/选择 PLC 下已建好的逻辑/)
+  await waitFor(() => expect(stage('关联').textContent).toContain('未关联'))
+  await pick(/PLC 逻辑/, '主控 / 主程序')
+  await screen.findByText(/还有 1 个未选/)
+  const apply = () => button('关联') as HTMLButtonElement
+  expect(apply().disabled).toBe(true)
+  expect(saves(fetch, '/vsims/' + vid)).toHaveLength(0)
+  const row = document.querySelector('tr[data-missing]')!
+  expect(row.textContent).toContain(renamed)
+  fireEvent.click(within(row as HTMLElement).getByRole('button'))
+  fireEvent.click(await screen.findByRole('option', { name: /^Q_Main/ }))
+  await waitFor(() => expect(apply().disabled).toBe(false))
+  fireEvent.click(apply())
+  await waitFor(() => expect(data.config.sequenceId).toBe(otherProgram), { timeout: 3000 })
+  expect(JSON.stringify(data.config.devices)).toContain('Q_Main')
+  expect(JSON.stringify(data.config.devices)).not.toContain('"' + renamed + '"')
+  await waitFor(() => expect(stage('关联').textContent).toContain('主程序'))
+  // One undo brings back the former link and names.
+  fireEvent.click(button('撤销配置修改'))
+  await waitFor(() => expect(data.config.sequenceId).toBe(sid), { timeout: 3000 })
+  expect(JSON.stringify(data.config.devices)).toContain('"' + renamed + '"')
+}, 15000)
+
+it('asks before leaving with a link that was not applied', async () => {
+  const { data } = linkable()
+  let leave: Parameters<RegisterPlcLeave>[0] | undefined
+  const register: RegisterPlcLeave = request => { leave = request; return () => { leave = undefined } }
+  render(<VSimModule workspaceId="local" registerLeave={register} initial={{ to: 'vsim', vsimId: vid, tab: 'sequence' }} />)
+  await screen.findByText(/个信号已全部对应/)
+  await pick(/PLC 逻辑/, '主控 / 主程序')
+  await screen.findByText(/还有 1 个未选/)
+  const go = vi.fn()
+  act(() => leave?.(go))
+  await screen.findByRole('dialog', { name: title })
+  fireEvent.click(button('放弃'))
+  expect(go).toHaveBeenCalledWith(false)
+  expect(data.config.sequenceId).toBe(sid)
 })
 
-it('says that signals of an unsaved device are not in the sequence yet', async () => {
-  mockBackend()
-  render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: vid }} />)
-  await screen.findByText('配置通过')
-  fireEvent.click(button('添加设备'))
-  fireEvent.click(stage('逻辑'))
-  expect(await screen.findByText(/设备新增了 \d+ 个信号，自动保存后可在逻辑中使用/)).toBeTruthy()
+it('takes the station off the logic and keeps its signals', async () => {
+  const { data, fetch, created } = linkable()
+  render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: vid, tab: 'sequence' }} />)
+  await screen.findByText(/个信号已全部对应/)
+  expect(screen.getByText(/另有 1 个工站也关联了这份逻辑（装配试验台）/)).toBeTruthy()
+  fireEvent.click(button('取消关联'))
+  await waitFor(() => expect(data.config.sequenceId).toBe('ccccddddeeee'), { timeout: 3000 })
+  expect(created[0]).toMatchObject({ name: config.name, signals: true, transitions: [] })
+  expect((created[0]!.variables as unknown[]).length).toBeGreaterThan(0)
+  expect(saves(fetch, '/sequences/' + sid)).toHaveLength(0)
+  await waitFor(() => expect(stage('关联').textContent).toContain('未关联'))
 })
 
 it('keeps three stages, opens old scene and report links in them and leads back to the line', async () => {
@@ -299,7 +314,7 @@ it('keeps three stages, opens old scene and report links in them and leads back 
   const first = render(<VSimModule workspaceId="local" onLine={onLine} initial={{ to: 'vsim', vsimId: vid, tab: '3d' }} />)
   await screen.findByText('配置通过')
   const tabs = screen.getAllByRole('tab')
-  expect(tabs.map(tab => tab.querySelector('strong')?.textContent)).toEqual(['搭建', '逻辑', '运行'])
+  expect(tabs.map(tab => tab.querySelector('strong')?.textContent)).toEqual(['搭建', '关联', '运行'])
   expect(tabs[0]!.getAttribute('aria-selected')).toBe('true')
   fireEvent.click(button('仿真'))
   await waitFor(() => expect(onLine).toHaveBeenCalledOnce())
@@ -317,20 +332,20 @@ it('reports a deleted sequence and keeps the station open', async () => {
   mockBackend({ deleted: true })
   render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: vid, tab: 'sequence' }} />)
   await screen.findByText('关联逻辑已删除。')
-  expect(screen.getByText('请在「搭建」的工站设置中重新选择关联逻辑。')).toBeTruthy()
+  expect(stage('关联').textContent).toContain('逻辑不可用')
+  expect(within(screen.getByRole('region', { name: '关联 PLC 逻辑' })).getByText(/PLC 工程上点右键「新建逻辑…」/)).toBeTruthy()
 })
 
-it('opens the linked tab for a chosen simulation and shows the step of a timing row', async () => {
+it('opens the linked tab for a chosen simulation and leads from a timing row to its step in the PLC logic', async () => {
   const report = createReport(config, source, simulate(config, source, { cycles: 1 }))
   mockBackend({ report })
-  render(<VSimModule workspaceId="local" initial={{ to: 'vsim', vsimId: otherId, tab: 'timing' }} />)
+  const navigate = vi.fn()
+  render(<VSimModule workspaceId="local" onNavigate={navigate} initial={{ to: 'vsim', vsimId: otherId, tab: 'timing' }} />)
   expect(await screen.findByRole('heading', { name: '装配试验台' })).toBeTruthy()
   const table = await screen.findByRole('region', { name: '每步耗时' })
-  await waitFor(() => expect(stage('逻辑').textContent).toMatch(/\d+ 步/))
+  await waitFor(() => expect(stage('关联').textContent).toContain(source.name))
   fireEvent.click(within(table).getByRole('button', { name: '查看第 50 步' }))
-  expect(stage('逻辑').getAttribute('aria-selected')).toBe('true')
-  const selected = within(await screen.findByRole('list', { name: '步序图' })).getByRole('button', { name: /^50 /, current: true })
-  expect(document.activeElement).toBe(selected)
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: 'sequence', sequenceId: sid, stepId: 's50' }))
 })
 
 it('remembers an unreported scan across a visit and reruns from the current sequence in 3D', async () => {
@@ -375,7 +390,7 @@ it('creates a blank station with its own empty sequence', async () => {
   const posted = (suffix: string) => fetch.mock.calls.filter(([url, request]) => url.endsWith(suffix) && request?.method === 'POST')
     .map(([, request]) => JSON.parse(String(request!.body)))
   await waitFor(() => expect(posted('/sequences')).toHaveLength(1))
-  expect(posted('/sequences')[0]).toMatchObject({ name: '分拣站', steps: [{ name: '初始' }] })
+  expect(posted('/sequences')[0]).toMatchObject({ name: '分拣站', signals: true, steps: [{ name: '初始' }] })
 })
 
 it('takes over what an agent saved, but keeps unsaved edits until the user decides', async () => {

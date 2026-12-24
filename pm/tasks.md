@@ -166,3 +166,5 @@
 | T158 | [控制逻辑第一步：常驻逻辑](handoff/交接汇总.md) · 步序新增规则表、重复写输出检查、同步仿真与 SCL/ST 导出、Agent 接口，已随 [v0.4.20](https://github.com/itschadgao/hmi-studio/releases/tag/v0.4.20) 公开 | **已验收（2026-12-24）** | Claude |
 | T159 | [逻辑页重排与程序状态总览](handoff/交接汇总.md) · 「步序」改名「逻辑」，新增状态转移图总览、底部程序面板，运行页共用状态图，已随 [v0.4.20](https://github.com/itschadgao/hmi-studio/releases/tag/v0.4.20) 公开 | **已验收（2026-12-24）** | Claude |
 | T160 | [项目树分 HMI、PLC、仿真，工站三步（第一步）](handoff/交接汇总.md) · 工站挂在「仿真」下，新增仿真页和工站排序，工站页改为搭建、逻辑、运行，已随 [v0.4.20](https://github.com/itschadgao/hmi-studio/releases/tag/v0.4.20) 公开 | **已验收（2026-12-24）** | Claude |
+| T161 | [逻辑挂到 PLC 下，工站手动关联](handoff/交接汇总.md) · 逻辑列在 PLC 工程下单独编辑，工站第 2 步改为关联 PLC 逻辑并逐个对应信号，仿真页去掉左侧列表，项目树取消「未归入工站」 | **已验收（2026-12-24）** | Claude |
+| T162 | [凸轮耦合与挺杆](handoff/交接汇总.md) · 主从轴绝对或相对、起始位置、相位偏移、缩放、单次或循环，挺杆带提前补偿，耦合运行图，按 CODESYS、西门子、倍福换算导出 | **已验收（2026-12-24）** | Claude |

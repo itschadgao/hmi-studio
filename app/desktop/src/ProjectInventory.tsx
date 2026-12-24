@@ -45,9 +45,9 @@ const recycled = '移到当前项目的回收文件夹（.trash）。'
 const disposal: Partial<Record<ItemKind, string>> = {
   hmi: '画面工程及其导入副本、导出记录会移到 Windows 回收站。“工程”文件夹里已导出的文件会保留。',
   plc: '工程和它的点表会' + recycled + '“工程”文件夹里已生成的程序、变量表和原厂工程会保留。',
-  sim: '工站的设备配置和最近的报告会' + recycled + '它的逻辑和 3D 场景会保留，归到「未归入工站」。',
+  sim: '工站的设备配置和最近的报告会' + recycled + '它的 3D 场景和关联的 PLC 逻辑会保留。',
   design: '3D 场景会' + recycled + 'GLB 模型文件会保留。',
-  sequence: '逻辑会' + recycled + '使用它的工站需要重新选择逻辑。',
+  sequence: '逻辑会' + recycled + '使用它的工站需要重新关联逻辑。',
 }
 
 /** Projects stored under a workspace folder. They leave the list when that folder is deleted. */

@@ -5,16 +5,9 @@
   --sq-error: color-mix(in srgb, var(--studio-specific-hmi-danger) 78%, var(--studio-alias-label-primary));
 }
 .editorShell.editorShell { grid-template-columns: minmax(0, 1fr) 6px var(--sq-inspector-width); }
-.editorShell.editorShell[data-list-shown] { grid-template-columns: 196px minmax(0, 1fr) 6px var(--sq-inspector-width); }
-.editorShell:not([data-list-shown]) .sequencePicker { display: block; }
-/* Inside a station the editor fills the stage and drops the frame's shadow. */
-.embedded { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; height: 100%; min-height: 480px; outline: none; }
-.embedded > .editorShell { box-shadow: none; border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-md); }
 .mainHead { flex-wrap: wrap; gap: 8px; }
-.sequencePicker { max-width: min(100%, 214px); }
-.sequencePicker :global(.hmi-field) { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .historyTools { display: inline-flex; gap: 2px; }
-.listToggle:hover, .historyTools button:hover { color: var(--studio-alias-label-primary); }
+.historyTools button:hover { color: var(--studio-alias-label-primary); }
 .resize {
   position: relative; z-index: 2; cursor: col-resize; touch-action: none; outline-offset: -2px;
   border-inline-start: 1px solid var(--studio-alias-border-l2);
@@ -26,16 +19,10 @@
 .shortcuts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 8px; margin: 6px 0 2px; max-height: 182px; overflow: auto; }
 .shortcuts dt { font-weight: 500; }
 .shortcuts dd { margin: 0; color: var(--studio-alias-label-secondary); }
-@container (max-width: 1020px) {
-  .editorShell.editorShell[data-list-shown] { grid-template-columns: minmax(0, 1fr) 6px var(--sq-inspector-width); }
-  .editorShell .listPane, .editorShell .listToggle { display: none; }
-  .editorShell .sequencePicker { display: block; }
-}
 @container (max-width: 780px) {
-  .editorShell.editorShell, .editorShell.editorShell[data-list-shown] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(340px, 1fr) auto; }
+  .editorShell.editorShell { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(340px, 1fr) auto; }
   .editorShell .resize { display: none; }
   .editorShell .inspector { max-height: 420px; border-top: 1px solid var(--studio-alias-border-l2); }
-  .embedded > .editorShell { flex: none; min-height: 800px; }
 }
 .mono :global(.hmi-field) { font-family: var(--studio-font-mono, ui-monospace, Consolas, monospace); font-size: 12.5px; }
 .inspector :global(.hmi-tabs) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
@@ -362,7 +349,6 @@ button.io:focus-visible { outline: 2px solid var(--studio-focus-ring-color); out
 /* The standalone page gives the name its own row, the tabs and tools follow below. */
 .pageTitle { flex: 1 1 calc(100% - 270px); }
 .viewCount { color: var(--studio-alias-label-secondary); font-weight: 400; font-variant-numeric: tabular-nums; }
-.embeddedState { flex: 1; min-width: 0; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); white-space: nowrap; }
 .health { min-height: 28px; padding-inline: 6px; white-space: nowrap; }
 .programToggle[aria-pressed=true] { background: var(--studio-specific-hmi-accent-soft); color: var(--studio-specific-hmi-accent); }
 .overview { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }

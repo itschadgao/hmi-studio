@@ -165,7 +165,8 @@ export function ProjectHome(props: ProjectHomeProps) {
     ...(simulation && simulationShown ? [{ id: 'simulation', label: '仿真', open: () => hub!.setPage('simulation') }] : []),
     ...(simulation && has('motion') ? [{ id: 'motion', label: '运动规划', open: () => hub!.openMotion() }] : []),
   ]
-  const fullPage = global || hub?.tree?.localInactive
+  // The simulation is one of the engineering rows in the tree, so the pages of the whole project stay off it.
+  const fullPage = global || page === 'simulation' || hub?.tree?.localInactive
   const heading = hub?.row ? rowLabel(hub.row) : props.workspaceName
   return <main className={styles.content}>
     {!hub && <header className={styles.heading}><h2>{heading}</h2><p>{summary}</p></header>}

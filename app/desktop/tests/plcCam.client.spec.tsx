@@ -80,7 +80,7 @@ describe('cam curve editor', () => {
     fireEvent.click(within(table).getAllByRole('row')[2]!)
     expect(screen.getByRole('heading', { name: '分段 02' })).toBeTruthy()
     fireEvent.click(within(screen.getByRole('radiogroup', { name: '运动规律' })).getByRole('radio', { name: /直线/ }))
-    expect(screen.getByText('刚性冲击 / 超限')).toBeTruthy()
+    expect(screen.getByText('冲击或超限')).toBeTruthy()
     await waitFor(() => expect(calls.some(c => c.method === 'POST' && c.url === '/api/hmi/plc/cams/abc123abc123')).toBe(true), { timeout: 2000 })
     const saved = calls.find(c => c.method === 'POST' && c.url === '/api/hmi/plc/cams/abc123abc123')!
     expect(saved.body.points[1].curve).toBe('linear')
@@ -101,6 +101,41 @@ describe('cam curve editor', () => {
     await waitFor(() => expect(calls.some(c => c.method === 'POST' && c.body?.points?.[2]?.y === 150)).toBe(true), { timeout: 2000 })
     // The following dwell keeps both of its ends level.
     expect(calls.find(c => c.body?.points?.[2]?.y === 150)!.body.points[3].y).toBe(150)
+  })
+
+  it('sets the coupling, shows the jump and brings the slave to the start', async () => {
+    const calls = backend()
+    render(<CamModule />)
+    await screen.findByRole('table', { name: '分段' })
+    fireEvent.click(screen.getByRole('tab', { name: '耦合' }))
+    const start = screen.getByRole('textbox', { name: '主轴起始位置' })
+    fireEvent.change(start, { target: { value: '180' } })
+    fireEvent.keyDown(start, { key: 'Enter' })
+    expect(screen.getByText('冲击或超限')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '从轴起始设为目标位置' }))
+    expect(screen.getByText('良好')).toBeTruthy()
+    await waitFor(() => expect(calls.some(c => c.method === 'POST' && c.body?.coupling?.slaveStart === 120)).toBe(true), { timeout: 2000 })
+    fireEvent.click(screen.getByRole('button', { name: '查看耦合运行' }))
+    expect(screen.getByRole('button', { name: '耦合运行' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: '恢复默认' }))
+    expect((screen.getByRole('textbox', { name: '主轴起始位置' }) as HTMLInputElement).value).toBe('0')
+  })
+
+  it('adds a tappet, edits it in the table and removes it', async () => {
+    const calls = backend()
+    render(<CamModule />)
+    await screen.findByRole('table', { name: '分段' })
+    fireEvent.click(screen.getByRole('button', { name: '挺杆（0）' }))
+    fireEvent.click(screen.getByRole('button', { name: '添加挺杆' }))
+    const table = screen.getByRole('table', { name: '挺杆' })
+    const lead = within(table).getByRole('textbox', { name: '挺杆 1 接通提前' })
+    fireEvent.change(lead, { target: { value: '25' } })
+    fireEvent.blur(lead)
+    // 60 rpm moves 9° in 25 ms, so the valve is switched at 81° and stays on for 275 ms.
+    expect(within(table).getByText('81.0° 起 275.0 ms')).toBeTruthy()
+    await waitFor(() => expect(calls.some(c => c.method === 'POST' && c.body?.tappets?.[0]?.leadOn === 25)).toBe(true), { timeout: 2000 })
+    fireEvent.click(within(table).getByRole('button', { name: '删除挺杆 1' }))
+    await waitFor(() => expect(calls.at(-1)!.body?.tappets).toEqual([]), { timeout: 2000 })
   })
 
   it('creates a cam from a template', async () => {

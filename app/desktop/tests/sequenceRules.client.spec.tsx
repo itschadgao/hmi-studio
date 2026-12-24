@@ -24,7 +24,7 @@ function backend(source: Sequence) {
       rules: source.rules?.length ?? 0, variables: 11, errors: 0, description: '', updated_at: '' }] })
     if (url.startsWith('/api/hmi/plc/sequences/') && init.method === 'POST') { const body = JSON.parse(init.body as string); saved.push(body); return reply({ ...stored, ...body }) }
     if (url.startsWith('/api/hmi/plc/sequences/')) return reply(stored)
-    return reply({})
+    return reply({ projects: [] })
   }))
   return saved
 }

@@ -117,6 +117,12 @@ def master_speed(p: dict[str, Any]) -> float:
     return p["rpm"] * p["cycle"] / 60
 
 
+def scaling(p: dict[str, Any]) -> tuple[float, float]:
+    """Speed and stroke factors of the coupling. Peaks and limits refer to the scaled slave motion."""
+    c = p.get("coupling") or {}
+    return c.get("masterScale", 1), abs(c.get("slaveScale", 1))
+
+
 def _span_rate(span: float, omega: float) -> float:
     return omega / span if span > 0 else 0.0
 
@@ -158,14 +164,15 @@ def num(value: float, digits: int) -> str:
 
 
 def _segment_stats(p: dict[str, Any]):
-    omega = master_speed(p)
+    master, slave = scaling(p)
+    omega = master_speed(p) * master
     for i, (p0, p1) in enumerate(zip(p["points"], p["points"][1:])):
         span = p1["x"] - p0["x"]
         kind = p0.get("curve") or "quintic"
         v, a, j = _LAW_PEAKS.get(kind, _LAW_PEAKS["quintic"])
         k = _span_rate(span, abs(omega))
         stroke = p1["y"] - p0["y"]
-        h = abs(stroke)
+        h = abs(stroke) * slave
         yield {"index": i, "law": kind, "law_name": CURVE_NAMES.get(kind, kind), "start": p0["x"], "end": p1["x"],
                "from": p0["y"], "to": p1["y"], "stroke": stroke, "duration_ms": span / abs(omega) * 1000 if omega else math.inf,
                "v_max": h * k * v, "a_max": h * k * k * a, "j_max": h * k * k * k * j}
@@ -193,7 +200,7 @@ def metrics(p: dict[str, Any]) -> dict[str, Any]:
         alpha = physical_a * PI / 180 if unit in ("deg", "pulse") else physical_a
         torque = p.get("loadMass", 15) * alpha
     v_limit, a_limit = p.get("vLimit", 0) or 0, p.get("aLimit", 0) or 0
-    return {"travel": r(max(positions) - min(positions)), "v_max": r(v_max), "a_max": r(a_max), "j_max": r(j_max),
+    return {"travel": r((max(positions) - min(positions)) * scaling(p)[1]), "v_max": r(v_max), "a_max": r(a_max), "j_max": r(j_max),
             "v_over": v_limit > 0 and v_max > v_limit, "a_over": a_limit > 0 and a_max > a_limit,
             "thrust_n": None if thrust is None else r(thrust, 6 if unit == "pulse" else 2),
             "torque_nm": None if torque is None else r(torque, 6 if unit == "pulse" else 3),
@@ -207,11 +214,16 @@ def diagnose(p: dict[str, Any]) -> dict[str, Any]:
     pts = p["points"]
     if any(b["x"] <= a["x"] for a, b in zip(pts, pts[1:])):
         issues.append({"kind": "error", "message": "节点的主轴相位没有严格递增，请检查分段起止角度。"})
-    omega = master_speed(p)
+    master, slave = scaling(p)
+    omega = master_speed(p) * master
+
+    def state_of(p0: dict, p1: dict, u: float) -> list[float]:
+        return [value * slave for value in _segment_state(p0, p1, omega, u)]
+
     for i in range(1, len(pts) - 1):
         x = pts[i]["x"]
-        left = _segment_state(pts[i - 1], pts[i], omega, 1)
-        right = _segment_state(pts[i], pts[i + 1], omega, 0)
+        left = state_of(pts[i - 1], pts[i], 1)
+        right = state_of(pts[i], pts[i + 1], 0)
         at = f"节点 {i}（{num(x, 1)}°）"
         if abs(right[0] - left[0]) > 0.05:
             issues.append({"kind": "rigid", "node": i, "message": f"{at}位移跳变 {num(right[0] - left[0], 2)} {su}，曲线不连续。"})
@@ -222,9 +234,13 @@ def diagnose(p: dict[str, Any]) -> dict[str, Any]:
             da = abs(right[2] - left[2])
             if da > 1:
                 issues.append({"kind": "soft", "node": i, "message": f"{at}加速度突变 {num(da, 2)} {au}，产生柔性冲击，机构会振动和发出噪声。"})
-    start = _segment_state(pts[0], pts[1], omega, 0)
-    end = _segment_state(pts[-2], pts[-1], omega, 1)
-    if abs(end[0] - start[0]) > 0.05:
+    start = state_of(pts[0], pts[1], 0)
+    end = state_of(pts[-2], pts[-1], 1)
+    coupling = p.get("coupling") or {}
+    # A single run has no wrap, and a relative slave carries on from the end of the cycle before.
+    if coupling.get("periodic") is False:
+        pass
+    elif abs(end[0] - start[0]) > 0.05 and coupling.get("slaveMode") != "relative":
         issues.append({"kind": "soft", "message": f"首尾位置不闭合（0° 为 {num(start[0], 2)}，{num(p['cycle'], 1)}° 为 {num(end[0], 2)} {su}）。"
                                                   "往复单程机构可忽略；连续循环运行时会跳变。"})
     elif abs(end[1] - start[1]) > 0.1:
@@ -236,8 +252,98 @@ def diagnose(p: dict[str, Any]) -> dict[str, Any]:
         issues.append({"kind": "rigid", "message": f"峰值速度 {num(m['v_max'], 1)} 超过限值 {num(p['vLimit'], 6)} {vu}。"})
     if m["a_over"]:
         issues.append({"kind": "soft", "message": f"峰值加速度 {num(m['a_max'], 1)} 超过限值 {num(p['aLimit'], 6)} {au}。"})
-    level = "rigid" if any(i["kind"] != "soft" for i in issues) else "soft" if issues else "ok"
+    issues += _coupling_issues(p)
+    kinds = {i["kind"] for i in issues}
+    level = "rigid" if kinds & {"error", "rigid"} else next((k for k in ("setup", "soft", "notice") if k in kinds), "ok")
     return {"level": level, "issues": issues}
+
+
+# ---------------------------------------------------------------- coupling and tappets (port of cam/coupling.ts)
+
+DEFAULT_COUPLING = {"masterMode": "absolute", "slaveMode": "absolute", "periodic": True, "masterStart": 0, "slaveStart": 0,
+                    "phaseOffset": 0, "slaveOffset": 0, "masterScale": 1, "slaveScale": 1}
+SHORT_TAPPET_MS = 4
+_EPS = 1e-9
+
+
+def coupling_of(p: dict[str, Any]) -> dict[str, Any]:
+    return {**DEFAULT_COUPLING, **(p.get("coupling") or {})}
+
+
+def _mod(value: float, cycle: float) -> float:
+    rest = value - math.floor(value / cycle) * cycle
+    return 0.0 if cycle - rest < cycle * _EPS else rest
+
+
+def _raw_phase(p: dict[str, Any], master: float) -> float:
+    c = coupling_of(p)
+    return c["masterScale"] * (master - (c["masterStart"] if c["masterMode"] == "relative" else 0)) + c["phaseOffset"]
+
+
+def coupling_start(p: dict[str, Any]) -> dict[str, Any]:
+    """Where the slave has to stand when it is coupled, and how fast the cam moves there."""
+    c, cycle = coupling_of(p), p["cycle"]
+    u = _raw_phase(p, c["masterStart"])
+    phase = _mod(u, cycle) if c["periodic"] else min(cycle, max(0.0, u))
+    target = c["slaveScale"] * evaluate(p, phase)[0] + c["slaveOffset"] + (c["slaveStart"] if c["slaveMode"] == "relative" else 0)
+    return {"valid": c["periodic"] or -_EPS <= u < cycle, "phase": phase, "target": target, "jump": target - c["slaveStart"],
+            "v": c["slaveScale"] * c["masterScale"] * evaluate(p, phase + cycle * 1e-7)[1]}
+
+
+def tappet_window(p: dict[str, Any], t: dict[str, Any]) -> dict[str, float]:
+    """Window in cam phase at the rated speed with the lead times taken off. span <= 0 never switches on."""
+    per_ms = master_speed(p) * scaling(p)[0] / 1000
+    width = t["off"] - t["on"]
+    nominal = p["cycle"] if abs(abs(width) - p["cycle"]) < _EPS else width + p["cycle"] if width < 0 else width
+    span = t["duration"] * per_ms if t["mode"] == "time" else nominal + (t["leadOn"] - t["leadOff"]) * per_ms
+    return {"on": t["on"] - t["leadOn"] * per_ms, "span": span, "ms": span / per_ms if per_ms > 0 else 0.0}
+
+
+def _coupling_issues(p: dict[str, Any]) -> list[dict[str, Any]]:
+    issues: list[dict[str, Any]] = []
+    c, cycle, su = coupling_of(p), p["cycle"], UNIT_TEXT[p.get("unit", "mm")]
+
+    def add(kind: str, message: str) -> None:
+        issues.append({"kind": kind, "message": message})
+
+    if p.get("coupling"):
+        start, relative = coupling_start(p), c["slaveMode"] == "relative"
+        if not start["valid"]:
+            add("setup", f"单次运行时，耦合点的相位 {num(_raw_phase(p, c['masterStart']), 2)}° 不在曲线范围 0 至 {num(cycle, 1)}° 内，凸轮不会启动。"
+                         "请调整主轴起始位置或相位偏移。")
+        else:
+            if abs(start["jump"]) > 0.05:
+                add("rigid", f"耦合瞬间从轴要从 {num(c['slaveStart'], 2)} 跳到 {num(start['target'], 2)} {su}（相位 {num(start['phase'], 1)}°）。"
+                             + ("相对耦合时，起始相位的曲线位置加从轴偏移应为 0。" if relative else "请先把从轴移到目标位置，或改用相对耦合。"))
+            if abs(start["v"]) > 0.1:
+                add("notice", f"耦合点的从轴速度为 {num(start['v'], 1)} {unit_for(p, 'velocity')}。主轴运行中耦合会有冲击，请在驻留段耦合，或使用斜坡耦入（ramp_in）。")
+            if c["periodic"] and relative and (abs(c["slaveOffset"]) > 0.05 or abs(c["slaveScale"] * p["points"][0]["y"]) > 0.05):
+                add("notice", "相对循环时，从轴偏移和曲线起点最好都为 0。不为 0 时各平台逐周期累加的方式不同，请在控制器上核对。")
+    tappets = p.get("tappets") or []
+    windows = [tappet_window(p, t) for t in tappets]
+    for i, (t, w) in enumerate(zip(tappets, windows)):
+        at = f"挺杆 {i + 1}" + (f"「{t['name']}」" if t["name"] else "")
+        if w["span"] <= _EPS:
+            add("setup", f"{at}在当前转速下不会接通，请检查接通、断开相位和提前时间。")
+        elif w["span"] >= cycle - _EPS:
+            add("setup" if t["mode"] == "time" else "notice", f"{at}在当前转速下一直接通，不会断开。")
+        elif w["ms"] < SHORT_TAPPET_MS:
+            add("notice", f"{at}只接通 {num(w['ms'], 2)} ms，可能短于 PLC 任务周期而漏掉。")
+        if not c["periodic"] and (w["on"] < -_EPS or t["mode"] == "phase" and t["off"] < t["on"]):
+            add("setup", f"{at}的接通区跨过 0°，单次运行时不完整。")
+        for k, other in enumerate(windows[:i]):
+            if tappets[k]["track"] == t["track"] and w["span"] > 0 and other["span"] > 0 and (
+                    _mod(w["on"] - other["on"], cycle) < other["span"] - _EPS or _mod(other["on"] - w["on"], cycle) < w["span"] - _EPS):
+                add("notice", f"{at}与挺杆 {k + 1} 同在轨道 {t['track']}，接通区重叠，输出会连成一段。")
+    return issues
+
+
+def coupling_summary(p: dict[str, Any]) -> dict[str, Any]:
+    start = coupling_start(p)
+    return {"start": {"valid": start["valid"], "phase": r(start["phase"]), "slave_target": r(start["target"]), "slave_jump": r(start["jump"]),
+                      "slave_velocity": r(start["v"])},
+            "tappets": [{"track": t["track"], "name": t["name"], "on_phase": r(_mod(w["on"], p["cycle"])), "span": r(w["span"]), "duration_ms": r(w["ms"])}
+                        for t in p.get("tappets") or [] for w in [tappet_window(p, t)]]}
 
 
 def sample(p: dict[str, Any], count: int) -> list[list[float]]:
@@ -248,6 +354,8 @@ def sample(p: dict[str, Any], count: int) -> list[list[float]]:
 
 def analyze(p: dict[str, Any], samples: int = 0) -> dict[str, Any]:
     result: dict[str, Any] = {"master_speed": r(master_speed(p)), "segments": segments(p), "metrics": metrics(p), "diagnosis": diagnose(p)}
+    if p.get("coupling") or p.get("tappets"):
+        result["coupling"] = coupling_summary(p)
     if samples:
         result["samples"] = {"columns": ["x", "s", "v", "a"], "rows": sample(p, samples)}
     return result

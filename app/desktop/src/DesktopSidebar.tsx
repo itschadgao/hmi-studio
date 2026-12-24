@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { ProjectContext } from './ProjectManagement.tsx'
-import { canAddEngineering, canDeleteItem, engineeringKinds, hasDeliverables, itemTypes, ownerOf, rowLabel, stationTree, type AddKind, type Group, type Item } from './projectTree.ts'
+import { canAddEngineering, canDeleteItem, engineeringKinds, hasDeliverables, itemTypes, ownerOf, plcOf, rowLabel, stationTree, type AddKind, type Group, type Item } from './projectTree.ts'
 import { KindMark } from './ProjectInventory.tsx'
 import { SupportIcon } from './SupportProject.tsx'
 import type { ProjectPage, ProjectRow } from './projectCatalog.ts'
@@ -11,6 +11,8 @@ import {
 } from './ui-primitives.ts'
 import { IconServo } from './plc/sizing/SizingModule.tsx'
 import { IconTools } from './tools/ToolsModule.tsx'
+import { errorText } from './plc/api.ts'
+import { createSequenceApi } from './plc/sequence/sequenceApi.ts'
 import type { HmiWorkspace } from './workbench/api/hmiApi.ts'
 import { CanvasIcon } from './workbench/components/icons.tsx'
 
@@ -67,7 +69,7 @@ const shortcuts = [
   ['analysis', '文件分析'], ['git', 'Git 版本管理'], ['prompts', '提示词管理'],
 ] as const
 /** The rows under a project. The project gives the context, so they only name the kind of work. */
-const categoryOf: Partial<Record<Item['kind'], string>> = { hmi: 'HMI', plc: 'PLC', sim: '仿真' }
+const categoryOf: Partial<Record<Item['kind'], string>> = { hmi: 'HMI', plc: 'PLC', sequence: 'PLC', sim: '仿真' }
 type WorkspaceAction = 'assign' | 'open' | 'reveal' | 'deliverables' | 'detach' | 'folders' | 'import' | 'copy'
 
 const addEntries: readonly MenuEntry[] = [
@@ -85,7 +87,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
   projectPage?(page: ProjectPage, group?: string): void
   openLine?(): void
   addWorkspace(action: 'new' | 'open' | 'group' | 'starter'): void; workspaceAction(action: WorkspaceAction, workspace: ProjectRow, item?: Item): void
-  addToProject(kind: AddKind, workspace: ProjectRow): void
+  addToProject(kind: AddKind, workspace: ProjectRow, plcId?: string): void
 }) {
   const { collapsed, canToggle, toggleLabel, toggle } = sidebar
   const hub = useContext(ProjectContext)
@@ -164,7 +166,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
     </button>} items={actions} onSelect={choose} />
 
   const tree = useMemo(() => stationTree(hub?.inventory.items ?? []), [hub?.inventory.items])
-  const nested = !!(tree.hmi.length || tree.plc.length || tree.stations.length || tree.tools.length || tree.loose.length)
+  const nested = !!(tree.hmi.length || tree.plc.length || tree.logic.length || tree.stations.length || tree.tools.length)
   // A scene opened from the project page has no row of its own, so its station is marked.
   const shownItem = hub?.activeItem && (ownerOf(hub.inventory.items, hub.activeItem) ?? hub.activeItem)
   const isActive = (child: Item) => shownItem?.id === child.id && shownItem.kind === child.kind
@@ -185,9 +187,11 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
       }}><IconEllipsisOutlineRegular size={16} /></button>}
   </>
   /** HMI, PLC and the simulation stand side by side. Only the simulation has a page of its own, for all stations together. */
-  const category = (row: ProjectRow, name: string, items: readonly Item[], page?: { title: string; current: boolean; open?: (() => void) | undefined }) => {
-    if (!items.length) return null
-    const open = !closed.includes(name) || !!term && items.some(item => item.name.toLocaleLowerCase().includes(term))
+  const category = (row: ProjectRow, name: string, items: readonly Item[], page?: { title: string; current: boolean; open?: (() => void) | undefined },
+    logic: readonly Item[] = []) => {
+    if (!items.length && !logic.length) return null
+    const logicRow = (child: Item, own = false) => <li key={child.id} className="desktop-tree-item">{treeEntry(row, child, own ? null : 0)}</li>
+    const open = !closed.includes(name) || !!term && [...items, ...logic].some(item => item.name.toLocaleLowerCase().includes(term))
     const toggle = () => setClosed(old => open ? [...old, name] : old.filter(item => item !== name))
     const List = page ? 'ol' : 'ul'
     return <li>
@@ -200,7 +204,14 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
           <span className="desktop-tree-label">{name}</span></button>
       </div>
       {open && <List className="desktop-tree-parts" aria-label={name + (page ? '工站' : '工程')}>
-        {items.map((child, index) => <li key={child.id} className="desktop-tree-item">{treeEntry(row, child, page ? index + 1 : null)}</li>)}
+        {items.map((child, index) => {
+          const own = logic.filter(file => plcOf(items, file.plc) === child)
+          return own.length ? <li key={child.id}>
+            <div className="desktop-tree-item">{treeEntry(row, child, null)}</div>
+            <ul className="desktop-tree-parts" aria-label={child.name + ' 的逻辑'}>{own.map(file => logicRow(file, true))}</ul>
+          </li> : <li key={child.id} className="desktop-tree-item">{treeEntry(row, child, page ? index + 1 : null)}</li>
+        })}
+        {logic.filter(file => !plcOf(items, file.plc)).map(file => logicRow(file))}
       </List>}
     </li>
   }
@@ -250,7 +261,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
             { id: 'add', label: '添加工程到「' + rowLabel(hub.row) + '」', submenu: addEntries },
           ] : []),
           ...(!hub?.tree.browsing && hub && tree.stations.length ? [{ id: 'line', label: '仿真' }] : []),
-          ...(!hub?.tree.browsing && hub ? [...tree.hmi, ...tree.plc, ...tree.stations, ...tree.nodes, ...tree.tools, ...tree.loose].map(item => ({
+          ...(!hub?.tree.browsing && hub ? [...tree.hmi, ...tree.plc, ...tree.logic, ...tree.stations, ...tree.nodes, ...tree.tools].map(item => ({
             id: 'item:' + item.kind + ':' + item.id, label: itemTypes[item.kind] + ' · ' + item.name, disabled: !!item.missing,
           })) : []),
           ...(hub ? hub.tree.groups.flatMap(group => [
@@ -325,14 +336,13 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
                 </div>
                 {active && !hideChildren && hub && !item.supportId && <ul className="desktop-tree-children" aria-label={label + ' 的工程'}>
                   {category(item, 'HMI', tree.hmi)}
-                  {category(item, 'PLC', tree.plc)}
+                  {category(item, 'PLC', tree.plc, undefined, tree.logic)}
                   {category(item, '仿真', tree.stations, { title: '查看工站流程，联合运行', open: openLine,
                     current: view === 'projects' && activePage === 'simulation' })}
                   {tree.nodes.map(child => <li key={child.kind + child.id} className="desktop-tree-item">
                     {nested && <span className="desktop-tree-gap" />}{treeEntry(item, child)}
                   </li>)}
                   {collected(item, '计算工具', 'PID 调参、凸轮曲线、时序图和运动规划', tree.tools)}
-                  {collected(item, '未归入工站', '没有工站使用的逻辑和 3D 场景', tree.loose)}
                   {!hub.inventory.items.length && <li className="desktop-tree-note">{hub.inventory.loading ? '正在读取…' : '暂无工程'}</li>}
                 </ul>}
               </li>
@@ -371,6 +381,9 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
     {itemMenu && hub && <Menu open portal contextual autoFocus anchor={null} anchorPoint={{ x: itemMenu.x, y: itemMenu.y }}
       onClose={() => setItemMenu(null)} items={[
         { id: 'open', label: '打开' },
+        ...(itemMenu.item.kind === 'plc' && canDeleteItem(itemMenu.item) ? [{ id: 'logic', label: '新建逻辑…' }] : []),
+        ...(itemMenu.item.kind === 'sequence' && tree.plc.length > 1 ? [{ id: 'move', label: '归入 PLC 工程', submenu: tree.plc.map(project =>
+          ({ id: 'plc:' + project.id, label: project.name, disabled: plcOf(tree.plc, itemMenu.item.plc) === project })) }] : []),
         ...(hasDeliverables(itemMenu.item) ? [{ id: 'deliverables', label: '打开工程文件夹' }] : []),
         ...(canDeleteItem(itemMenu.item) ? [{ type: 'separator' as const, id: 'item-separator' },
           { id: 'delete', label: '删除…', danger: true }] : []),
@@ -378,6 +391,9 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
         const { row, item } = itemMenu
         setItemMenu(null)
         if (action === 'open') hub.onItem(item)
+        if (action === 'logic') addToProject('sequence', row, item.id)
+        if (action.startsWith('plc:')) void createSequenceApi(row.id).assign(item.id, action.slice(4))
+          .then(hub.inventory.refresh, reason => hub.setError(errorText(reason)))
         if (action === 'deliverables') workspaceAction(action, row, item)
         if (action === 'delete') hub.setRemoval({ kind: 'item', row, item })
       }} />}

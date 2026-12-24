@@ -329,3 +329,23 @@
 .mergeTable thead th { color: var(--studio-alias-label-secondary); }
 .mergeTable td[data-used] { font-weight: 600; }
 .mergeList { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+
+/* Linking a station to the logic of a PLC project. */
+.linkPage { display: flex; flex-direction: column; gap: 12px; min-height: 0; height: 100%; }
+.linkHead { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.linkHead > label { flex: 0 1 380px; min-width: 220px; }
+.linkHead > span { padding-block-end: 8px; }
+.linkHead > div { margin-inline-start: auto; }
+.linkState { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-height: 32px; }
+.linkTable { flex: 1; min-height: 200px; overflow: auto; border: 1px solid var(--studio-alias-border-l2); border-radius: var(--studio-radius-md); }
+.linkTable table { width: 100%; border-collapse: collapse; }
+.linkTable :is(th, td) { padding: 6px 12px; text-align: start; border-block-end: 1px solid var(--vsim-hairline); }
+.linkTable thead th { position: sticky; top: 0; z-index: 1; background: var(--studio-alias-bg-layer-1); font-size: var(--studio-text-footnote); font-weight: 600; }
+.linkTable tbody th { padding-block-start: 12px; font-weight: 600; }
+.linkTable td:first-child { width: 36%; }
+.linkTable td:nth-child(2) { width: 110px; color: var(--studio-alias-label-secondary); white-space: nowrap; }
+.linkTable td strong { font-weight: 500; }
+.linkTable td small { margin-inline-start: 8px; color: var(--studio-alias-label-secondary); }
+.linkTable tr[data-missing] td:first-child { box-shadow: inset 3px 0 0 var(--studio-specific-hmi-warn, #b26a00); }
+.linkIssues { padding: 8px 12px; border-radius: var(--studio-radius-md); background: color-mix(in srgb, var(--studio-specific-hmi-danger) 8%, transparent); }
+.linkIssues ul { margin: 4px 0 0; padding-inline-start: 20px; }

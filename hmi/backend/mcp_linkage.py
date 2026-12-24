@@ -266,7 +266,7 @@ def register(tool, client):
 
     @tool(read_only=False)
     def hmi_apply_assembly(workspace_id: Workspace, vsim_id: ItemId, assembly_id: ItemId) -> dict[str, Any]:
-        """把已保存的装配设为工站的 3D 场景，相当于在工站的「搭建」点「使用」。只保存装配时工站的 3D 画面是空白，场景在项目树中列在「未归入工站」，需要再调用本工具。需要仿真联动授权，未授权时请用户在窗口点「使用」。部件按编号、名称或类型自动绑定设备，建议部件 id 与设备 id 相同。返回的 hiddenParts 列出没有输送机模型的输送带，运行时看不到其工件，需补模型后重新调用。会替换工站原有场景。设备端口没有变化时，外部程序绑定继续有效。"""
+        """把已保存的装配设为工站的 3D 场景，相当于在工站的「搭建」点「使用」。只保存装配时工站的 3D 画面是空白，项目树也不单列场景，需要再调用本工具。需要仿真联动授权，未授权时请用户在窗口点「使用」。部件按编号、名称或类型自动绑定设备，建议部件 id 与设备 id 相同。返回的 hiddenParts 列出没有输送机模型的输送带，运行时看不到其工件，需补模型后重新调用。会替换工站原有场景。设备端口没有变化时，外部程序绑定继续有效。"""
         return send("apply_scene", workspace_id, vsimId=vsim_id, assemblyId=assembly_id)
 
     @tool(read_only=False)

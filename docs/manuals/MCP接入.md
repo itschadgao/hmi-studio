@@ -25,8 +25,8 @@
 | 界面 | 工具中的名称 | 查询 |
 | --- | --- | --- |
 | 工站 | `vsim`，联动工具中为 `station_id` | `plc_list_vsims`，返回所用逻辑 `sequenceId` 和场景 `assemblyId` |
-| 3D 场景 | `assembly` | `plc_list_assemblies`，返回使用它的工站 `stations`。为空时，场景在项目树的「未归入工站」下 |
-| 逻辑（常驻逻辑和步序） | `sequence` | `plc_list_sequences` |
+| 3D 场景 | `assembly` | `plc_list_assemblies`，返回使用它的工站 `stations`。为空时，没有工站使用该场景，可在项目页的工程清单中查看 |
+| 逻辑（常驻逻辑和步序） | `sequence` | `plc_list_sequences`，`plcId` 是所属 PLC 工程。`signals` 为真时只是工站的设备信号表，不算逻辑，项目树不显示 |
 
 1. 用 `plc_list_vsims` 查重。同一台设备只建一个工站，内部逻辑和外部程序都运行它。已有重复时用 `plc_merge_vsims` 合并。
 2. 用 `plc_save_vsim` 新建工站。传 `create_signals=true` 可省略逻辑，软件会同时新建空逻辑并生成信号。
@@ -118,7 +118,7 @@ LinkScope 流程若连接了真实设备，共享变量的变化可能写入设�
 | 查询[项目设备台账](../design/项目工程检查.md)及参数和映射 | `hmi_project_devices` |
 | 按地址、变量、设备追溯[工程关联](../design/项目工程检查.md) | `hmi_trace_connections` |
 | 联查仿真、逻辑、传感器输入和报告 | `plc_review_vsim` |
-| 写启停、联锁、指示灯、延时等不分步的逻辑 | `plc_save_sequence` 的 `rules`，与步写在同一份逻辑中 |
+| 写启停、联锁、指示灯、延时等不分步的逻辑 | `plc_save_sequence` 的 `rules`，与步写在同一份逻辑中。项目有多个 PLC 工程时用 `plc_project` 指定归属 |
 | 读取完整逻辑、配置或报告 | `plc_get_sequence`、`plc_get_vsim`、`plc_get_vsim_report` |
 | 查询工作区和工程 | `hmi_list_workspaces`、`hmi_list_projects` |
 | 读取当前画布和选中控件 | `hmi_get_editor_context` |
@@ -177,6 +177,8 @@ Agent 首次调用 `hmi_review_pm_project` 时沿用 PM 给出的 `project_id`�
 ### 项目标识
 
 T070 起，调用时序图、逻辑、仿真、装配、伺服选型、PID 回路和运动规划的列表、读取、校验或保存工具时，将 `hmi_get_workbench_context` 返回的 `workspaceId` 作为 `workspace_id`。它表示当前产线项目，工厂分组不作为存储标识。项目副本内可能有相同的对象编号，切换后请重查。若为 `unassigned`，先选具体项目。
+
+凸轮可带主从耦合 `coupling` 和挺杆 `tappets`，由 `plc_save_cam` 写入。保存是整条替换，更新时应先用 `plc_get_cam` 读取并带上原有设置。
 
 普通工具省略项目时沿用本机项目 `local`。未指定对象编号时，`plc_get_assembly` 和 `plc_review_vsim` 可从有效窗口快照定位项目。如同时指定项目且与窗口不同，联查会停止。共用凸轮库、功能块与模板的接口保持原样。项目复制、本机导入和工艺参数保存仅在桌面窗口开放。
 

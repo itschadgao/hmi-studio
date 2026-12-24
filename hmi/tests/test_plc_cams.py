@@ -1,4 +1,5 @@
 """Electronic cam profiles: create, list, save, validate, export and delete."""
+import json
 import math
 import tempfile
 import unittest
@@ -107,6 +108,37 @@ class CamRouteTests(unittest.TestCase):
         direct = self.client.post('/api/plc/cams/check', json=dict(profile, mechType='direct')).json()['metrics']
         self.assertAlmostEqual(direct['torque_nm'], a * math.pi / 180, places=6)
         self.assertEqual(self.client.post('/api/plc/cams/check', json=dict(profile, pulsePerUnit=0)).status_code, 422)
+
+
+    def test_coupling_and_tappets_match_the_page(self):
+        cases = json.loads((Path(__file__).parent / 'cam_coupling_reference.json').read_text(encoding='utf-8'))
+        for case in cases:
+            res = self.client.post('/api/plc/cams/check', json=case['profile'])
+            self.assertEqual(res.status_code, 200, res.text)
+            data = res.json()
+            self.assertEqual((data['diagnosis']['level'], data['diagnosis']['issues']), (case['level'], case['issues']))
+            for key, value in zip(('travel', 'v_max', 'a_max', 'j_max'), case['metrics']):
+                self.assertAlmostEqual(data['metrics'][key], value, places=2)
+            if case['profile'].get('coupling'):
+                start = data['coupling']['start']
+                self.assertEqual(start['valid'], case['start'][0])
+                for key, value in zip(('phase', 'slave_target', 'slave_velocity'), case['start'][1:]):
+                    self.assertAlmostEqual(start[key], value, places=2)
+            for tappet, (_on, span, ms) in zip(data.get('coupling', {}).get('tappets', []), case['tappets'], strict=True):
+                self.assertAlmostEqual(tappet['span'], span, places=2)
+                self.assertAlmostEqual(tappet['duration_ms'], ms, places=2)
+
+    def test_coupling_and_tappets_are_stored_and_checked(self):
+        coupling = {'masterMode': 'relative', 'phaseOffset': 30, 'masterScale': 2}
+        tappet = {'track': 1, 'name': '喷胶阀', 'on': 90, 'off': 180, 'leadOn': 12}
+        cid = self.client.post('/api/plc/cams', json=dict(PROFILE, coupling=coupling, tappets=[tappet])).json()['id']
+        stored = self.client.get(f'/api/plc/cams/{cid}').json()
+        self.assertEqual((stored['coupling']['masterMode'], stored['coupling']['slaveMode'], stored['coupling']['periodic']), ('relative', 'absolute', True))
+        self.assertEqual((stored['tappets'][0]['leadOn'], stored['tappets'][0]['mode']), (12, 'phase'))
+        self.assertIn('coupling', self.client.get(f'/api/plc/cams/{cid}/analysis').json())
+        for bad in ({'coupling': {'slaveScale': 0}}, {'coupling': {'masterScale': 0}}, {'tappets': [dict(tappet, off=400)]}, {'tappets': [dict(tappet, track=0)]}):
+            self.assertEqual(self.client.post('/api/plc/cams/check', json=dict(PROFILE, **bad)).status_code, 422, bad)
+        self.assertNotIn('coupling', self.client.post('/api/plc/cams/check', json=PROFILE).json())
 
 
 if __name__ == '__main__':

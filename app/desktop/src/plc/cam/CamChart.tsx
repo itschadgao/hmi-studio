@@ -1,11 +1,38 @@
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { evaluate, movePoint, pick, round, sample, splitAt, unitText, viewMeta, type CamProfile, type CamView } from './engine.ts'
+import { TextField } from '../../ui-kit/index.tsx'
 import styles from './Cam.module.css'
 
 export const fmt = (value: number, digits = 1) => {
   const mag = Math.abs(value)
   if (mag >= 100000) return value.toExponential(2)
   return round(value, digits).toFixed(digits)
+}
+
+/** A number field that commits on Enter or blur, so typing "1" on the way to "120" never reshapes the curve. */
+export function NumberField({ label, value, onCommit, disabled, digits = 2, suffix, optional = false, compact = false }: {
+  label: string; value: number; onCommit(value: number): void; disabled?: boolean; digits?: number; suffix?: string; optional?: boolean
+  /** Without the visible label, for table cells. */
+  compact?: boolean
+}) {
+  const shown = optional ? (value > 0 ? String(value) : '') : String(round(value, digits))
+  const [text, setText] = useState(shown)
+  useEffect(() => setText(shown), [shown])
+  const commit = () => {
+    const input = text.trim()
+    const parsed = Number(input.replace(',', '.'))
+    if (optional && input === '') { if (value !== 0) onCommit(0) }
+    else if (input && Number.isFinite(parsed) && (!optional || parsed > 0)) { if (parsed !== value) onCommit(parsed) }
+    else setText(shown)
+  }
+  return <label className={styles.field}>
+    {!compact && <span>{label}</span>}
+    <span className={styles.fieldInput}>
+      <TextField label={label} value={text} onChange={setText} disabled={!!disabled} onBlur={commit}
+        onKeyDown={event => { if (event.key === 'Enter') commit(); if (event.key === 'Escape') setText(shown) }} />
+      {suffix && <small>{suffix}</small>}
+    </span>
+  </label>
 }
 
 export function useSize<T extends HTMLElement>() {

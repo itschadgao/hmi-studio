@@ -13,6 +13,16 @@ export type MechType = 'screw' | 'direct'
 export type CamView = 'position' | 'velocity' | 'acceleration' | 'jerk'
 
 export interface CamPoint { x: number; y: number; curve: CurveLaw | null }
+export type AxisMode = 'absolute' | 'relative'
+/** How the cam is coupled to the axes; see coupling.ts for the formula. */
+export interface CamCoupling {
+  masterMode: AxisMode; slaveMode: AxisMode; periodic: boolean
+  /** Axis positions at the moment of coupling. */
+  masterStart: number; slaveStart: number
+  phaseOffset: number; slaveOffset: number; masterScale: number; slaveScale: number
+}
+/** A cam switch: on between two phases, or for a time from one phase. Lead times (ms) make up for valve and relay delays. */
+export interface CamTappet { track: number; name: string; mode: 'phase' | 'time'; on: number; off: number; duration: number; leadOn: number; leadOff: number }
 export interface CamProfile {
   name: string
   cycle: number
@@ -27,6 +37,8 @@ export interface CamProfile {
   loadMass: number
   description?: string
   points: CamPoint[]
+  coupling?: CamCoupling | null
+  tappets?: CamTappet[]
 }
 export interface CamState { s: number; v: number; a: number; j: number }
 
@@ -163,6 +175,9 @@ export const lawPeaks = Object.fromEntries(curveOrder.map(kind => {
 /** Master speed in master units per second. */
 export const masterSpeed = (p: Pick<CamProfile, 'rpm' | 'cycle'>) => (p.rpm * p.cycle) / 60
 
+/** Speed and stroke factors of the coupling. Peaks and limits refer to the scaled slave motion. */
+export const scaling = (p: Pick<CamProfile, 'coupling'>) => ({ master: p.coupling?.masterScale ?? 1, slave: Math.abs(p.coupling?.slaveScale ?? 1) })
+
 const spanRate = (span: number, omega: number) => span > 0 ? omega / span : 0
 function segmentState(p0: CamPoint, p1: CamPoint, omega: number, u: number): CamState {
   const h = p1.y - p0.y
@@ -203,12 +218,13 @@ export function unitFor(p: Pick<CamProfile, 'unit'>, view: CamView): string {
 
 export interface SegmentStats { index: number; law: CurveLaw; start: number; end: number; span: number; from: number; to: number; stroke: number; durationMs: number; vMax: number; aMax: number; jMax: number }
 export function segments(p: CamProfile): SegmentStats[] {
-  const omega = masterSpeed(p)
+  const scale = scaling(p)
+  const omega = masterSpeed(p) * scale.master
   return p.points.slice(0, -1).map((p0, index) => {
     const p1 = p.points[index + 1]!
     const span = p1.x - p0.x
     const law = p0.curve ?? 'quintic', stroke = p1.y - p0.y
-    const peak = lawPeaks[law], k = spanRate(span, Math.abs(omega)), h = Math.abs(stroke)
+    const peak = lawPeaks[law], k = spanRate(span, Math.abs(omega)), h = Math.abs(stroke) * scale.slave
     return {
       index, law, start: p0.x, end: p1.x, span, from: p0.y, to: p1.y, stroke,
       durationMs: omega === 0 ? Infinity : (span / Math.abs(omega)) * 1000,
@@ -220,7 +236,7 @@ export function segments(p: CamProfile): SegmentStats[] {
 export interface CamMetrics { travel: number; vMax: number; aMax: number; jMax: number; vOver: boolean; aOver: boolean; thrust: number | null; torque: number | null }
 export function metrics(p: CamProfile): CamMetrics {
   const positions = p.points.map(point => point.y)
-  const travel = Math.max(...positions) - Math.min(...positions)
+  const travel = (Math.max(...positions) - Math.min(...positions)) * scaling(p).slave
   const spans = segments(p)
   const vMax = Math.max(...spans.map(s => s.vMax)), aMax = Math.max(...spans.map(s => s.aMax)), jMax = Math.max(...spans.map(s => s.jMax))
   const pulse = p.pulsePerUnit
@@ -239,8 +255,10 @@ export function metrics(p: CamProfile): CamMetrics {
   return { travel, vMax, aMax, jMax, vOver: p.vLimit > 0 && vMax > p.vLimit, aOver: p.aLimit > 0 && aMax > p.aLimit, thrust, torque }
 }
 
-export type IssueKind = 'error' | 'rigid' | 'soft'
-export interface Diagnosis { level: 'ok' | 'soft' | 'rigid'; issues: { kind: IssueKind; message: string; node?: number }[] }
+/** setup: the coupling or a tappet cannot work as set. notice: worth checking on the machine. */
+export type IssueKind = 'error' | 'rigid' | 'soft' | 'setup' | 'notice'
+export type DiagnosisLevel = 'ok' | 'notice' | 'soft' | 'setup' | 'rigid'
+export interface Diagnosis { level: DiagnosisLevel; issues: { kind: IssueKind; message: string; node?: number }[] }
 
 /** Continuity at every joint and across the cycle wrap, plus the velocity and acceleration limits. */
 export function diagnose(p: CamProfile): Diagnosis {
@@ -249,11 +267,15 @@ export function diagnose(p: CamProfile): Diagnosis {
   if (p.points.some((pt, i) => i > 0 && pt.x <= p.points[i - 1]!.x)) {
     issues.push({ kind: 'error', message: '节点的主轴相位没有严格递增，请检查分段起止角度。' })
   }
-  const omega = masterSpeed(p)
+  const scale = scaling(p), omega = masterSpeed(p) * scale.master
+  const stateOf = (p0: CamPoint, p1: CamPoint, u: number): CamState => {
+    const { s, v, a, j } = segmentState(p0, p1, omega, u)
+    return { s: s * scale.slave, v: v * scale.slave, a: a * scale.slave, j: j * scale.slave }
+  }
   for (let i = 1; i < p.points.length - 1; i++) {
     const x = p.points[i]!.x
-    const left = segmentState(p.points[i - 1]!, p.points[i]!, omega, 1)
-    const right = segmentState(p.points[i]!, p.points[i + 1]!, omega, 0)
+    const left = stateOf(p.points[i - 1]!, p.points[i]!, 1)
+    const right = stateOf(p.points[i]!, p.points[i + 1]!, 0)
     const at = `节点 ${i}（${round(x, 1)}°）`
     if (Math.abs(right.s - left.s) > 0.05) issues.push({ kind: 'rigid', node: i, message: `${at}位移跳变 ${round(right.s - left.s, 2)} ${su}，曲线不连续。` })
     const dV = Math.abs(right.v - left.v)
@@ -263,9 +285,11 @@ export function diagnose(p: CamProfile): Diagnosis {
       if (dA > 1) issues.push({ kind: 'soft', node: i, message: `${at}加速度突变 ${round(dA, 2)} ${au}，产生柔性冲击，机构会振动和发出噪声。` })
     }
   }
-  const start = segmentState(p.points[0]!, p.points[1]!, omega, 0)
-  const end = segmentState(p.points.at(-2)!, p.points.at(-1)!, omega, 1)
-  if (Math.abs(end.s - start.s) > 0.05) {
+  const start = stateOf(p.points[0]!, p.points[1]!, 0)
+  const end = stateOf(p.points.at(-2)!, p.points.at(-1)!, 1)
+  // A single run has no wrap, and a relative slave carries on from the end of the cycle before.
+  if (p.coupling?.periodic === false) { /* nothing follows the end */ }
+  else if (Math.abs(end.s - start.s) > 0.05 && p.coupling?.slaveMode !== 'relative') {
     issues.push({ kind: 'soft', message: `首尾位置不闭合（0° 为 ${round(start.s, 2)}，${round(p.cycle, 1)}° 为 ${round(end.s, 2)} ${su}）。往复单程机构可忽略；连续循环运行时会跳变。` })
   } else if (Math.abs(end.v - start.v) > 0.1) {
     issues.push({ kind: 'rigid', message: `首尾速度不一致（相差 ${round(Math.abs(end.v - start.v), 2)} ${vu}），周期循环 MC_CamIn 进入下一周期时产生刚性冲击。` })
@@ -294,6 +318,9 @@ export function normalize(data: unknown): CamProfile {
   points[points.length - 1]!.x = cycle
   points[points.length - 1]!.curve = null
   const pulsePerUnit = finite(d.pulsePerUnit, 0)
+  const c = d.coupling, mode = (value: unknown): AxisMode => value === 'relative' ? 'relative' : 'absolute'
+  const slaveScale = finite(c?.slaveScale, 1)
+  const within = (value: unknown) => clamp(finite(value, 0), 0, cycle)
   return {
     name: String(d.name || '电子凸轮_01').slice(0, 64),
     cycle,
@@ -308,6 +335,16 @@ export function normalize(data: unknown): CamProfile {
     loadMass: Math.max(0.01, finite(d.loadMass, 15)),
     description: String(d.description ?? '').slice(0, 500),
     points,
+    ...(c ? { coupling: {
+      masterMode: mode(c.masterMode), slaveMode: mode(c.slaveMode), periodic: c.periodic !== false,
+      masterStart: finite(c.masterStart, 0), slaveStart: finite(c.slaveStart, 0), phaseOffset: finite(c.phaseOffset, 0),
+      slaveOffset: finite(c.slaveOffset, 0), masterScale: clamp(finite(c.masterScale, 1), 0.001, 1000), slaveScale: slaveScale || 1,
+    } } : {}),
+    ...(Array.isArray(d.tappets) && d.tappets.length ? { tappets: d.tappets.slice(0, 32).map((t, i) => ({
+      track: Math.round(clamp(finite(t?.track, i + 1), 1, 32)), name: String(t?.name ?? '').slice(0, 40), mode: t?.mode === 'time' ? 'time' as const : 'phase' as const,
+      on: within(t?.on), off: within(t?.off), duration: clamp(finite(t?.duration, 50), 1, 60_000),
+      leadOn: clamp(finite(t?.leadOn, 0), 0, 1000), leadOff: clamp(finite(t?.leadOff, 0), 0, 1000),
+    })) } : {}),
   }
 }
 
@@ -352,7 +389,7 @@ export function removeSegment(p: CamProfile, segment: number): { profile: CamPro
   return { profile: next, segment: clamp(segment - (segment > 0 ? 1 : 0), 0, next.points.length - 2) }
 }
 
-/** A new master cycle stretches every node proportionally. */
+/** A new master cycle stretches every node, tappet and the phase offset proportionally. */
 export function withCycle(p: CamProfile, cycle: number): CamProfile {
   cycle = clamp(cycle, 1, 1_000_000)
   if (cycle === p.cycle) return p
@@ -361,6 +398,8 @@ export function withCycle(p: CamProfile, cycle: number): CamProfile {
   next.points.forEach(pt => { pt.x *= ratio })
   next.points[next.points.length - 1]!.x = cycle
   next.cycle = cycle
+  if (next.coupling) next.coupling = { ...next.coupling, phaseOffset: next.coupling.phaseOffset * ratio }
+  if (next.tappets) next.tappets = next.tappets.map(t => ({ ...t, on: Math.min(cycle, t.on * ratio), off: Math.min(cycle, t.off * ratio) }))
   return next
 }
 
@@ -384,117 +423,3 @@ export const presets: { key: string; title: string; hint: string; profile: CamPr
     { x: 0, y: 0, curve: 'dwell' }, { x: 60, y: 0, curve: 'modified_sine' }, { x: 180, y: 120, curve: 'linear' }, { x: 360, y: 300, curve: null }] } },
 ]
 export const blankProfile = (): CamProfile => copy(presets[0]!.profile)
-
-// ---------------------------------------------------------------- exports
-
-export type ExportFormat = 'siemens_scl' | 'codesys_st' | 'twincat_csv' | 'mitsubishi_csv' | 'omron_csv' | 'points_csv' | 'vdi_report' | 'json'
-export const exportFormats: { key: ExportFormat; label: string; vendor: string }[] = [
-  { key: 'siemens_scl', label: '博途 SCL 数据块', vendor: '西门子 S7-1500 / S7-1200' },
-  { key: 'codesys_st', label: 'CODESYS ST', vendor: 'CODESYS、汇川 InoProShop' },
-  { key: 'twincat_csv', label: 'TwinCAT 凸轮表', vendor: '倍福 TwinCAT 3 NC' },
-  { key: 'mitsubishi_csv', label: '三菱凸轮数据', vendor: '三菱 GX Works3 Simple Motion' },
-  { key: 'omron_csv', label: '欧姆龙凸轮表', vendor: '欧姆龙 Sysmac Studio' },
-  { key: 'points_csv', label: '采样点 CSV', vendor: '通用：主轴相位与从轴位置' },
-  { key: 'vdi_report', label: 'VDI 2143 分段表', vendor: '工程归档，Excel 可打开' },
-  { key: 'json', label: '凸轮工程 JSON', vendor: '可在本工具或 PLC Studio 凸轮编辑器导入' },
-]
-
-/** Identifier-safe name for PLC blocks: letters, digits and underscores, not starting with a digit. */
-export function plcIdent(name: string): string {
-  const ascii = name.normalize('NFKD').replace(/[^A-Za-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '')
-  return /^[A-Za-z]/.test(ascii) ? ascii.slice(0, 40) : ('Cam_' + ascii).replace(/_$/, '').slice(0, 40)
-}
-const fileName = (name: string) => name.replace(/[\\/:*?"<>|]/g, '_')
-
-export function generate(p: CamProfile, format: ExportFormat, now = new Date()): { filename: string; content: string; help: string } {
-  const safe = fileName(p.name)
-  const id = plcIdent(p.name)
-  const count = p.sampleCount
-  const rows = Array.from({ length: count }, (_, i) => {
-    const x = (p.cycle * i) / (count - 1)
-    return { x, ...evaluate(p, x) }
-  })
-  const f = (v: number, d: number) => round(v, d).toFixed(d)
-  const stamp = now.toLocaleString('zh-CN', { hour12: false })
-  switch (format) {
-    case 'siemens_scl': return {
-      filename: `${safe}_TIA_Cam.scl`,
-      help: '博途：项目树 › PLC › 外部源文件 › 添加新的外部源文件，选中此文件后右键“从源生成块”。生成 UDT 和数据块，可供 TO_Cam 或自定义功能块使用。',
-      content: [
-        `// 电子凸轮数据块（HMI Studio 凸轮曲线生成）`,
-        `// 曲线：${p.name}  主轴周期：${p.cycle}  转速：${p.rpm} rpm  从轴单位：${p.unit}  点数：${count}  生成：${stamp}`,
-        ``,
-        `TYPE "UDT_CamPoint_${id}"`, `VERSION : 0.1`, `   STRUCT`,
-        `      Master : LReal;   // 主轴相位`, `      Slave : LReal;   // 从轴位置（${p.unit}）`,
-        `   END_STRUCT;`, `END_TYPE`, ``,
-        `DATA_BLOCK "DB_Cam_${id}"`, `{ S7_Optimized_Access := 'TRUE' }`, `VERSION : 0.1`, `NON_RETAIN`, `   VAR`,
-        `      PointCount : Int;`, `      MasterCycle : LReal;`,
-        `      Points : Array[0..${count - 1}] of "UDT_CamPoint_${id}";`, `   END_VAR`, ``, `BEGIN`,
-        `   PointCount := ${count};`, `   MasterCycle := ${f(p.cycle, 4)};`,
-        ...rows.map((r, i) => `   Points[${i}].Master := ${f(r.x, 4)}; Points[${i}].Slave := ${f(r.s, 4)};`),
-        `END_DATA_BLOCK`, ``,
-      ].join('\r\n'),
-    }
-    case 'codesys_st': return {
-      filename: `${safe}_CODESYS.st`,
-      help: 'CODESYS / 汇川：把 VAR_GLOBAL CONSTANT 部分粘贴到 GVL，程序模板粘贴到 PRG，再把 Axis_Master、Axis_Slave 换成实际轴，配合 MC_CamTableSelect 和 MC_CamIn 使用。',
-      content: [
-        `(* 电子凸轮数据与控制模板（HMI Studio 凸轮曲线生成）`,
-        `   曲线：${p.name}  主轴周期：${f(p.cycle, 4)}  点数：${count}  生成：${stamp} *)`, ``,
-        `VAR_GLOBAL CONSTANT`,
-        `    CAM_${id}_COUNT : UINT := ${count};`,
-        `    CAM_${id}_CYCLE : LREAL := ${f(p.cycle, 6)};`,
-        `    CAM_${id}_MASTER : ARRAY[0..${count - 1}] OF LREAL := [`,
-        '        ' + rows.map(r => f(r.x, 6)).join(',\r\n        '), `    ];`,
-        `    CAM_${id}_SLAVE : ARRAY[0..${count - 1}] OF LREAL := [`,
-        '        ' + rows.map(r => f(r.s, 6)).join(',\r\n        '), `    ];`,
-        `END_VAR`, ``,
-        `PROGRAM PRG_Cam_${id}`, `VAR`,
-        `    fbCamTableSelect : MC_CamTableSelect;`, `    fbCamIn : MC_CamIn;`, `    fbCamOut : MC_CamOut;`,
-        `    bSelect : BOOL := TRUE;`, `    bCamIn : BOOL;`, `    bCamOut : BOOL;`,
-        `    bInSync : BOOL;`, `    bError : BOOL;`, `    nErrorID : UDINT;`, `END_VAR`, ``,
-        `(* SoftMotion 的 CamTable 输入是 MC_CAM_REF：可把上面的点表导入 CODESYS 凸轮编辑器生成凸轮对象，`,
-        `   或按控制器手册把 MASTER / SLAVE 数组填入 MC_CAM_REF 后再选择。下面以凸轮对象 Cam_${id} 为例。 *)`,
-        `fbCamTableSelect(Execute := bSelect, Periodic := TRUE, MasterAbsolute := TRUE, SlaveAbsolute := TRUE,`,
-        `    Master := Axis_Master, Slave := Axis_Slave, CamTable := Cam_${id});`,
-        `fbCamIn(Execute := bCamIn, Master := Axis_Master, Slave := Axis_Slave,`,
-        `    CamTableID := fbCamTableSelect.CamTableID, InSync => bInSync, Error => bError, ErrorID => nErrorID);`,
-        `fbCamOut(Execute := bCamOut, Slave := Axis_Slave);`, ``,
-      ].join('\r\n'),
-    }
-    case 'twincat_csv': return {
-      filename: `${safe}_TwinCAT_Cam.csv`,
-      help: 'TwinCAT 3：MOTION › Tables 中添加 Cam Table，从 CSV 导入点表。',
-      content: [`Master,Slave,SlaveV,SlaveA`, ...rows.map(r => `${f(r.x, 6)},${f(r.s, 6)},${f(r.v, 6)},${f(r.a, 6)}`)].join('\r\n'),
-    }
-    case 'mitsubishi_csv': return {
-      filename: `${safe}_Mitsubishi_Cam.csv`,
-      help: '三菱 GX Works3：Simple Motion 模块设置 › 凸轮数据 › 导入 CSV。',
-      content: [`"Cam Point No.","Master Angle(deg)","Stroke(${p.unit})"`, ...rows.map((r, i) => `${i + 1},${f(r.x, 4)},${f(r.s, 4)}`)].join('\r\n'),
-    }
-    case 'omron_csv': return {
-      filename: `${safe}_Sysmac_Cam.csv`,
-      help: '欧姆龙 Sysmac Studio：配置和设置 › 运动控制设置 › 凸轮数据，添加凸轮表后导入。',
-      content: [`Index,Phase,Displacement`, ...rows.map((r, i) => `${i},${f(r.x, 4)},${f(r.s, 4)}`)].join('\r\n'),
-    }
-    case 'points_csv': return {
-      filename: `${safe}_points.csv`,
-      help: '每行一个采样点：主轴相位与从轴位置，可在 Excel 或其他工具中使用。',
-      content: [`MasterAngle,SlavePosition_${p.unit}`, ...rows.map(r => `${round(r.x, 6)},${round(r.s, 6)}`)].join('\r\n'),
-    }
-    case 'vdi_report': return {
-      filename: `${safe}_VDI2143.csv`,
-      help: '各分段的运动规律、起止相位、行程、时长、峰值速度和加速度，可作为工程交底归档。',
-      content: [
-        '分段,运动规律,起始相位,结束相位,跨度,起始位置,结束位置,行程,时长_ms,峰值速度,峰值加速度,连续性',
-        ...segments(p).map(s => [s.index + 1, `"${curveMeta[s.law].name}"`, f(s.start, 2), f(s.end, 2), f(s.span, 2), f(s.from, 2), f(s.to, 2),
-          f(s.stroke, 2), f(s.durationMs, 1), f(s.vMax, 2), f(s.aMax, 2), `"${curveMeta[s.law].tag}"`].join(',')),
-      ].join('\r\n'),
-    }
-    case 'json': return {
-      filename: `${safe}.json`,
-      help: '凸轮工程文件，包含全部节点、运动规律和参数。',
-      content: JSON.stringify({ version: 2, ...p }, null, 2),
-    }
-  }
-}

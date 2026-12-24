@@ -831,7 +831,7 @@ def build_server(client):
 
     @tool()
     def plc_get_cam(cam: str, samples: int = 0, workspace_id: str = 'local') -> dict[str, Any]:
-        """读取指定项目的一条凸轮曲线：参数和节点（x 主轴相位，y 从轴位置，curve 为从该节点开始的分段运动规律），以及软件计算的分段时长、
+        """读取指定项目的一条凸轮曲线：参数、节点（x 主轴相位，y 从轴位置，curve 为从该节点开始的分段运动规律）、主从耦合 coupling 和挺杆 tappets，以及软件计算的分段时长、
         峰值速度 / 加速度、驱动推力和扭矩估算、衔接诊断（刚性 / 柔性冲击、首尾闭合、超限）。
         samples>0 时附带等间隔采样表（x、s、v、a，最多 3600 行），可用来写 PLC 的凸轮表；导出 SCL / ST / CSV 文件请在 APP 中操作。"""
         cid = cam_id(cam)
@@ -847,6 +847,11 @@ def build_server(client):
         （导出点数 16–10000）、vLimit / aLimit（速度、加速度限值，0 为不限）、mechType（screw 丝杠 / direct 直驱）、screwLead（导程 mm）、
         loadMass（负载 kg，直驱时为惯量 kg·m²）、description、points（2–40 个节点，第一个 x=0，最后一个 x=cycle，x 严格递增；
         curve 取 quintic、poly7、cycloidal、modified_sine、modified_trapezoid、harmonic、cubic、parabolic、linear、dwell，末节点为 null）。
+        可选 coupling（主从耦合）：masterMode / slaveMode（absolute / relative）、periodic（循环或单次）、masterStart / slaveStart（耦合时的主轴、从轴位置）、
+        phaseOffset、slaveOffset、masterScale（>0）、slaveScale（非 0）。相位 = masterScale × 主轴 + phaseOffset（主轴相对时从 masterStart 计），
+        从轴 = slaveScale × 曲线 + slaveOffset（从轴相对时再加 slaveStart），与 CODESYS 一致，导出西门子和倍福参数时软件会换算。
+        可选 tappets（挺杆，最多 32 个）：track（输出轨道 1–32）、name、mode（phase 按相位 / time 定时）、on、off（曲线相位，off 小于 on 时跨过 0）、
+        duration（定时毫秒）、leadOn / leadOff（接通、断开提前毫秒，补偿阀延时）。更新已有曲线是整条替换，不带 coupling、tappets 会清掉原设置。
         dry_run=true（默认）只校验并返回分段、峰值和诊断；dry_run=false 时保存（cam 为空新建，否则整条替换），并返回诊断。"""
         query = f'?samples={int(samples)}' if samples else ''
         if dry_run:
@@ -951,7 +956,8 @@ def build_server(client):
 
     @tool()
     def plc_list_sequences(workspace_id: str = 'local') -> dict[str, Any]:
-        """列出逻辑（含常驻逻辑和顺序功能图步序，workspace_id 为项目标识，默认本机项目）：id、名称、步数、转移数、变量数、错误数和说明。"""
+        """列出逻辑（含常驻逻辑和顺序功能图步序，workspace_id 为项目标识，默认本机项目）：id、名称、步数、转移数、变量数、错误数、说明和所属 PLC 工程 plcId（空为未指定）。
+        signals 为 true 的是工站的信号表，只存放设备信号，不是 PLC 逻辑。"""
         return {'sequences': automation_request(workspace_id, '/plc/sequences').get('sequences', [])}
 
     @tool()
@@ -962,7 +968,8 @@ def build_server(client):
         return {'sequence': automation_request(workspace_id, '/plc/sequences/' + sid), 'check': automation_request(workspace_id, '/plc/sequences/' + sid + '/check')}
 
     @tool(read_only=False)
-    def plc_save_sequence(sequence_data: dict[str, Any], sequence: str | None = None, dry_run: bool = True, workspace_id: str = 'local') -> dict[str, Any]:
+    def plc_save_sequence(sequence_data: dict[str, Any], sequence: str | None = None, dry_run: bool = True, workspace_id: str = 'local',
+                          plc_project: str = '') -> dict[str, Any]:
         """新建或修改逻辑。sequence_data：name、description、blockName（生成的功能块名）、initial（初始步 id）、
         variables（name 标识符、type 取 Bool / Int / DInt / Real / Time、dir 取 input / output / static、comment、address 仅作注释）、
         steps（1–200 个：id 如 s1、no 步号 1–9999 不重复、name、comment、timeout 超时 ms，0 为不监视、
@@ -975,7 +982,11 @@ def build_server(client):
         启停自锁、联锁、指示灯、报警和延时写成 rules，有先后顺序的动作才写成步。只有常驻逻辑时保留一个无动作的初始步，transitions 为空。
         每个输出只能由一处写入：一条规则，或步的动作。N 与 S/R 不要用在同一输出上。
         保存会整个替换，修改已有逻辑时先读取，并带上原有 rules。
+        plc_project 为所属 PLC 工程 id（plc_list_projects 返回），逻辑在项目树中列在该工程下。省略时保持原来的归属。
         dry_run=true（默认）只校验并返回结构检查；dry_run=false 时保存（sequence 为空新建，否则整个替换）。"""
+        if plc_project:
+            automation_request(workspace_id, '/plc/projects/' + quote(plc_project, safe=''))
+            sequence_data = {**sequence_data, 'plcId': plc_project}
         if dry_run:
             return {'dry_run': True, **automation_request(workspace_id, '/plc/sequences/check', 'POST', sequence_data)}
         saved = automation_request(workspace_id, '/plc/sequences/' + sequence_id(sequence) if sequence else '/plc/sequences', 'POST', sequence_data)
@@ -1075,7 +1086,7 @@ def build_server(client):
         defect_rate 故障配置输送带 target、属性 attr 和 0–1 的 rate。dry_run=true 只校验，false 时新建或替换二维配置。
         保持已有 GLB、绑定和相机。
         create_signals=true 时，设备端口中逻辑还没有的名称会自动加到逻辑变量，按端口确定方向和类型，返回 createdSignals。
-        此时新建工站可省略 sequenceId，会同时新建空逻辑，不必先为外部程序另建只有端口的逻辑。
+        此时新建工站可省略 sequenceId，会同时建立工站自己的信号表，不必先为外部程序另建只有端口的逻辑。写好 PLC 逻辑后，把 sequenceId 改为该逻辑，端口改填其中的变量名。
         同一台设备只建一个工站，内部逻辑和外部程序都用它运行。
         先读同类已有配置核对设备字段。校验检查引用和表达式，不运行逻辑。"""
         config = {key: value for key, value in config.items() if key != 'scene'}
@@ -1221,7 +1232,7 @@ def build_server(client):
             "联动": ["hmi_navigate_workbench", "hmi_linkage_status", "hmi_apply_assembly", "hmi_share_variables", "hmi_start_line", "hmi_control_line", "hmi_save_line_report", "hmi_stop_line", "hmi_stop_sharing"],
             "点表": ["plc_list_projects", "plc_import_points", "plc_get_workfile", "plc_analyze_io", "plc_export"]},
             "rules": ["编程前先用 hmi_save_plan 提交实施方案，拿不准的地方列成 decisions。hmi_get_plan 的 status 为 confirmed 后再写程序，并按其中的 answers 执行。",
-                      "界面层级为 项目 → 仿真 → 工站（vsim）→ 3D 场景（assembly）和逻辑（sequence，含常驻逻辑和步序）。工站页分为搭建、逻辑、运行三步。没有工站使用的场景和逻辑单独列在「未归入工站」。",
+                      "项目下并列 HMI、PLC 和仿真。逻辑（sequence，含常驻逻辑和步序）属于 PLC 工程，在 PLC 下编辑，保存时用 plc_project 指定所属工程。仿真下是工站（vsim），工站带 3D 场景（assembly），页面分为搭建、关联、运行三步。先写好 PLC 逻辑，再把工站的 sequenceId 设为该逻辑，设备端口填逻辑中的变量名，用户也可在工站的「关联」中手动对应。项目树不单列场景，没有工站使用的场景可在工站的「搭建」中选用，或在项目页的工程清单中打开和删除。",
                       "同一台设备只建一个工站，新建前先用 plc_list_vsims 查重。内部逻辑和外部程序都运行这一个工站，已有重复时用 plc_merge_vsims 合并。",
                       "外部程序的绑定都用 hmi_save_line_plan 保存，只有一个工站时也一样。单独运行传 station_id，两个以上工站联合运行时才省略。",
                       "先核对 workspaceId 和修订。支持 dry_run 的工具默认预检，明确传 false 才写入。",
