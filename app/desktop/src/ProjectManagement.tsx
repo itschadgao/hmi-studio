@@ -1,13 +1,14 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Target } from './assistantApi.ts'
-import { useGroups, useInventory, type Group, type Item, type CreateKind, type TreeAction } from './projectTree.ts'
+import { parentFolder, updateIndex } from './OpenFolder.tsx'
+import { useInventory, useLocalProject, type Item, type CreateKind, type TreeAction } from './projectTree.ts'
 import { Dialog } from './ui-kit/index.tsx'
 import { hmiFetch, type HmiWorkspace } from './workbench/api/hmiApi.ts'
 import { supportRoot, supportRow } from './projectCatalog.ts'
 import type { SupportVisit } from './deviceSupport.ts'
 import { globalPage, projectCall, projectRows, projectSelection, workspaceKey, pathKey, type Catalog, type ProjectPage, type ProjectRow } from './projectCatalog.ts'
 
-export type Removal = { kind: 'group'; group: Group } | { kind: 'project'; row: ProjectRow }
+export type Removal = { kind: 'project'; row: ProjectRow }
   | { kind: 'item'; row: ProjectRow; item: Item }
 
 export function useProjectManagement(workspaces: readonly HmiWorkspace[], current: HmiWorkspace | undefined,
@@ -26,7 +27,6 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
   const [request, setRequest] = useState<TreeAction>()
   const native = useRef<((kind: CreateKind) => void) | null>(null)
   const [activeItem, setActiveItem] = useState<Pick<Item, 'kind' | 'id'>>()
-  const [assigning, setAssigning] = useState<ProjectRow>()
   const [picker, setPicker] = useState<{ kind: 'import' | 'copy'; row: string }>()
   const [removal, setRemoval] = useState<Removal>()
   const [only, setOnly] = useState(() => {
@@ -76,13 +76,12 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
   const row = picked || rows.find(r => r.id === current?.id)
   const project = row?.project
   const projectOnly = !!picked
-  const tree = useGroups(rows, row, setError)
+  const tree = useLocalProject(row, setError)
   // The runtime always needs a fallback store. Never present it as an open project when hidden.
-  const page = tree.localInactive && (!requestedPage || !globalPage(requestedPage)) ? 'group' : requestedPage
+  const page = tree.localInactive && (!requestedPage || !globalPage(requestedPage)) ? 'welcome' : requestedPage
   const inventory = useInventory(tree.localInactive ? undefined : row, projectOnly, refreshKey, visit)
   function setPage(next: ProjectPage | null, folder = '') {
     setDeviceVisit(undefined)
-    if (next !== 'group' && next !== 'templates' && next !== 'register') tree.select('')
     setCrossRef(undefined)
     setDirectory(folder)
     setActiveItem(undefined)
@@ -99,7 +98,7 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
     setCrossRef({ workspaceId, source, device })
   }
   function openFinding(workspaceId: string, target: Target) {
-    if (busy || projectOnly || row?.id !== workspaceId || tree.browsing) return
+    if (busy || projectOnly || row?.id !== workspaceId || tree.localInactive) return
     if (target.kind === 'device') openDevice(workspaceId, '', target.id)
     else if (target.kind === 'connection') openConnection(workspaceId, target.id, '')
     else if (['plc', 'io', 'hmi', 'seq', 'part', 'sim', 'report', 'probe', 'servo', 'axis'].includes(target.kind)) {
@@ -123,25 +122,16 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
     const selection = selected?.supportId ? selected.id : selected?.project ? projectSelection(selected.project) : ''
     if (selection) localStorage.setItem(workspaceKey, selection)
     setOnly(selection)
-    tree.select('')
     setRequest(undefined)
     setPage(next)
   }
   async function registerSupport(input: { name: string; parent: string } | { path: string }) {
     const entry = await hmiFetch<HmiWorkspace>(supportRoot + ('path' in input ? '/attach' : ''), 'POST', input)
     const target = supportRow(entry)
+    void updateIndex(parentFolder(target.path), 'parent' in input)
     supportRequest.current++
     setSupport(list => [...list.filter(item => item.id !== target.id), target])
-    if (tree.selected.id !== 'local') {
-      try { await tree.assign(target, tree.selected.id) }
-      catch (reason) { setError('项目已打开，所属工作区未保存。' + String(reason)) }
-    }
     activate(target, 'overview')
-  }
-  async function assignRegistered(path: string, inherited?: string) {
-    if (!inherited && tree.selected.id === 'local') return
-    const item = projectRows(workspaces, latest.current?.projects ?? []).find(r => r.project && pathKey(r.project.path) === pathKey(path))
-    if (item) await tree.assign(item, inherited ?? tree.selected.id)
   }
   function navigate(next: ProjectPage, path: string) {
     if (!path || (project && pathKey(project.path) === pathKey(path))) { setPage(next); return }
@@ -165,8 +155,8 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
     {blocked && <Dialog open title="项目操作尚未结束" cancelLabel="知道了" onOpenChange={() => setBlocked(false)}>
       请等待项目读写完成后再关闭工作台。</Dialog>}
   </>
-  return { tree, createProject, openMotion, addStation, openFinding, openLinked, openConnection, openDevice, crossRef: crossRef?.workspaceId === row?.id ? crossRef : undefined, refreshWorkspaces, assignRegistered, inventory, visit, native, create, onItem, activeItem, setActiveItem, request, setRequest, directory,
-    assigning, setAssigning, picker, setPicker, removal, setRemoval, draftOpen, data, error: error || supportError,
+  return { tree, createProject, openMotion, addStation, openFinding, openLinked, openConnection, openDevice, crossRef: crossRef?.workspaceId === row?.id ? crossRef : undefined, refreshWorkspaces, inventory, visit, native, create, onItem, activeItem, setActiveItem, request, setRequest, directory,
+    picker, setPicker, removal, setRemoval, draftOpen, data, error: error || supportError,
     setError: (value: string) => { setError(value); if (!value) setSupportError('') },
     refreshKey, rows, row, project, projectOnly, page, setPage, activate, navigate, deviceVisit, setDeviceVisit,
     busy, setBusy: writeBusy, setDraft, deviceEditing: page === 'devices' && !deviceVisit && draftOpen, reload, registerSupport, handleClose, confirmation, publish, onSelect }

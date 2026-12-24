@@ -1,4 +1,4 @@
-"""Send a registered project or workspace folder to the Windows recycle bin, after showing what is in it.
+"""Send a registered project folder to the Windows recycle bin, after showing what is in it.
 
 The window names a registration and the path it displayed. Both must still match, so a stale or forged request
 cannot point this at another folder. Nothing is ever deleted permanently: what the bin cannot hold is refused.
@@ -24,7 +24,7 @@ PERSONAL = ("Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos", 
 
 class Removal(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    kind: Literal["project", "support", "group"]
+    kind: Literal["project", "support"]
     id: str = Field(default="", max_length=32)  # Empty for a project known only to project management.
     projectId: str = Field(default="", max_length=200)
     path: str = Field(min_length=3, max_length=4096)
@@ -79,11 +79,14 @@ def _guard(folder, data):
     if any(_inside(folder, item) for item in (*system, RESOURCE_ROOT.parent)):
         raise ValueError("目录在系统或软件安装目录中，不能在这里删除")
     own = {data / name for name in ("workspaces", "support-projects", "workspace-folders")}
-    if _inside(folder, data) and not any(_same(folder.parent, item) for item in own):
+    if _inside(folder, data) and not (
+            any(_same(folder.parent, item) for item in own)
+            # Older versions made a folder for each group here and put the projects inside.
+            or _same(folder.parent.parent, data / "workspace-folders")):
         raise ValueError("目录属于本机数据，不能在这里删除")
 
 
-def _target(catalog, groups, body):
+def _target(catalog, body):
     """Match the request against the registrations. Returns the folder and everything recycled with it."""
     folder = Path(body.path)
     if not folder.is_absolute() or ".." in folder.parts:
@@ -91,10 +94,7 @@ def _target(catalog, groups, body):
     data = catalog.data.resolve()
     registered = catalog.registrations()
     supports = _supports(data)
-    if body.kind == "group":
-        if not any(g.id == body.id and _same(g.path, folder) for g in groups):
-            raise ValueError("工作区登记已变化，请刷新后核对")
-    elif body.kind == "support":
+    if body.kind == "support":
         row = dict(supports).get(valid_id(body.id))
         if not row or not row.get("registered") or not _same(row["path"], folder):
             raise ValueError("技术支持项目登记已变化，请刷新后核对")
@@ -114,23 +114,23 @@ def _target(catalog, groups, body):
     if body.kind == "project" and (not body.id or not _same(registered[body.id]["path"], folder)):
         _management(folder, body.projectId)
 
-    nested = [g.name for g in groups if g.id != body.id and (_inside(g.path, folder) or _same(g.path, folder))]
+    nested = []
     private = []
     for identity, row in supports:
         path = str(row.get("path", ""))
         if identity == body.id or (path and _inside(path, folder)):
-            if row.get("registered") and identity != body.id and body.kind != "group":
+            if row.get("registered") and identity != body.id:
                 nested.append(str(row.get("name")))
             private.append(data / "support" / identity)
     stores = []
     for identity, row in registered.items():
         if not (_same(row["path"], folder) or _inside(row["path"], folder)):
             continue
-        if identity != body.id and body.kind != "group":
+        if identity != body.id:
             nested.append(row["name"])
         stores.append(Path(row["path"]) / DIRECTORY)
     if nested:
-        raise ValueError("目录中还有其他已登记的项目或工作区，请先分别移除：" + "、".join(nested[:5]))
+        raise ValueError("目录中还有其他已登记的项目，请先分别移除：" + "、".join(nested[:5]))
     for store in stores:
         for job in (store / "jobs").glob("*.json"):
             if _read(job).get("status") in ("queued", "running"):
@@ -200,10 +200,10 @@ def _check(paths, measure):
     return files, size
 
 
-def inspect(catalog, groups, body, measure=bin_capacity):
+def inspect(catalog, body, measure=bin_capacity):
     """What the confirmation shows. A refusal is an answer here, so the dialog can still offer to unregister."""
     try:
-        folder, private, _ = _target(catalog, groups, body)
+        folder, private, _ = _target(catalog, body)
         files, size = _check([folder, *private], measure)
         with os.scandir(folder) as found:
             entries = sorted(((not item.is_dir(follow_symlinks=False), item.name) for item in found),
@@ -236,8 +236,8 @@ def _probe(paths):
             pending.extend(entry.path for entry in os.scandir(path))
 
 
-def recycle(catalog, groups, body, recycler=recycle_paths, measure=bin_capacity):
-    folder, private, stores = _target(catalog, groups, body)
+def recycle(catalog, body, recycler=recycle_paths, measure=bin_capacity):
+    folder, private, stores = _target(catalog, body)
     paths = [folder, *private]
     _check(paths, measure)
     _probe(paths)

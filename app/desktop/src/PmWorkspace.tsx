@@ -48,14 +48,14 @@ export function PmRequest({ disabled, accept, fail, pause }: {
     finally { setPending(null); setSending(false) }
   }
   if (!pending) return null
-  return <Dialog open title="PM Studio 请求打开工作区" hideActions onOpenChange={open => { if (!open) void decide(false) }}>
+  return <Dialog open title="PM Studio 请求打开项目" hideActions onOpenChange={open => { if (!open) void decide(false) }}>
     <div className="desktop-form">
       <strong>{pending.name}</strong>
       <div className={styles.path}>{pending.path}</div>
       <p className="settings-note">请核对目标目录。若有未保存的修改，切换前可选择保存、放弃或取消。</p>
       <div className="settings-row-end">
         <KitButton className="desktop-button" disabled={sending} onClick={() => void decide(false)}>取消</KitButton>
-        <KitButton className="desktop-button desktop-primary" disabled={sending} onClick={() => void decide(true)}>打开工作区</KitButton>
+        <KitButton className="desktop-button desktop-primary" disabled={sending} onClick={() => void decide(true)}>打开项目</KitButton>
       </div>
     </div>
   </Dialog>

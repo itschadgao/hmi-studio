@@ -85,7 +85,7 @@ export function ProjectHome(props: ProjectHomeProps) {
   const hub = useContext(ProjectContext)
   const project = hub?.project
   const global = hub?.page && globalPage(hub.page)
-  const simulation = !!hub?.row?.available && !hub.projectOnly && !hub.row.projectOnly && !hub.tree?.browsing
+  const simulation = !!hub?.row?.available && !hub.projectOnly && !hub.row.projectOnly && !hub.tree?.localInactive
   const page = hub?.page && (hub.page === 'simulation' || hub.page === 'plans' || hub.page === 'sources' || hub.page === 'variables' || hub.page === 'loop' || hub.page === 'trends' ? simulation
     : global || project || directoryPage(hub.page) || hub.page === 'assistant' || hub.page === 'devices' || hub.page === 'connections' || hub.page === 'overview' || hub.page === 'prompts')
     ? hub.page : hub?.projectOnly ? 'overview' : null
@@ -171,7 +171,7 @@ export function ProjectHome(props: ProjectHomeProps) {
   return <main className={styles.content}>
     {!hub && <header className={styles.heading}><h2>{heading}</h2><p>{summary}</p></header>}
     <div className={styles.shell} data-group={!hub || fullPage || undefined}>
-      {hub && !fullPage && <nav className={styles.nav} aria-label="工作区内容">
+      {hub && !fullPage && <nav className={styles.nav} aria-label="项目内容">
         <h2 className={styles.projectHeading} title={project?.path || summary}>{heading}</h2>
         <ul aria-label="当前项目">{hub.row?.supportId ? navItem('overview', '返回技术支持', null, false, () => hub.setPage('overview'), <SectionIcon page="overview" />) : projectItem('overview')}{!hub.projectOnly && hub.row?.available && <>
           {simulation && projectItem('plans')}{simulation && sharedItem(pageGroups.data)}{sharedItem(pageGroups.checks)}

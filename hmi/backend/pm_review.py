@@ -263,7 +263,7 @@ def create_router(catalog, snapshot):
         if not frame:
             return response(None, at, "unbound", "没有有效的工作台快照，请回到画面工坊后重新联查。")
         if frame.workspaceId != targetWorkspace:
-            return response(frame, at, "mismatch", "当前工作区与 PM 工程不一致，已停止联查。请手动核对工作区。")
+            return response(frame, at, "mismatch", "当前项目与 PM 工程不一致，已停止联查。请手动核对项目。")
         watched = {}
 
         def watch(path):

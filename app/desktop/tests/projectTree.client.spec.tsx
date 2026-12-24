@@ -1,32 +1,37 @@
 // @vitest-environment jsdom
 import './ariaEnvironment.client.ts'
-import { fireEvent, render, screen, cleanup, within, waitFor } from '@testing-library/react'
+import { fireEvent, render, renderHook, screen, cleanup, within, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { groupProjects, projectKey, sourceItems, type Item } from '../src/projectTree.ts'
+import { recordOpened, sameNameFolder, sourceItems, useProjectOrder, type Item } from '../src/projectTree.ts'
 import { ProjectContext, type Management } from '../src/ProjectManagement.tsx'
 import { ProjectHome } from '../src/workbench/components/ProjectHome.tsx'
 import { ProjectInventory } from '../src/ProjectInventory.tsx'
 import type { ProjectRow } from '../src/projectCatalog.ts'
 
 vi.mock('../pm-module/components/project-tools.js', () => ({
-  default: (props: { groupPath: string }) => <span>项目保存到 {props.groupPath}</span>,
+  default: (props: { groupPath?: string }) => <span>项目向导{props.groupPath}</span>,
 }))
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-const groups = [
-  { id: 'a', name: '工厂', path: 'E:/工厂' },
-  { id: 'b', name: '二厂', path: 'E:/工厂/二厂/' },
-]
 const plain = (id: string, path: string): ProjectRow => ({ id, name: '包装线', path, available: true })
 const active = plain('A', 'E:/工厂/包装线')
 const rows = [active, plain('B', 'e:\\工厂\\二厂\\包装线'), plain('C', 'E:/工厂区/包装线')]
-const tree = groupProjects({ groups, assignments: {} }, rows)
 
-it('uses the nearest actual parent and keeps equally named projects separate', () => {
-  expect(tree.map(g => g.projects.map(p => p.id))).toEqual([['C'], ['A'], ['B']])
-  const assigned = groupProjects({ groups, assignments: { [projectKey(active)]: 'b' } }, rows)
-  expect(assigned[2]?.projects.map(p => p.id)).toEqual(['A', 'B'])
-  expect(active.path).toBe('E:/工厂/包装线')
+it('tells equally named projects apart by their folder', () => {
+  expect(rows.map(row => sameNameFolder(row, rows))).toEqual(['工厂', '二厂', '工厂区'])
+  expect(sameNameFolder(active, [active])).toBe('')
+})
+
+it('puts recently opened projects first and keeps the order while the window is open', () => {
+  const saved = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: string) => saved.set(key, value) })
+  recordOpened(rows[1]!)
+  const { result, rerender } = renderHook(() => useProjectOrder(rows))
+  expect(result.current.map(row => row.id)).toEqual(['B', 'A', 'C'])
+  saved.clear()
+  recordOpened(rows[2]!)
+  rerender()
+  expect(result.current.map(row => row.id)).toEqual(['B', 'A', 'C'])
 })
 
 it('keeps controller native files distinct from PLC editor projects and marks missing sources', () => {
@@ -66,7 +71,7 @@ const items: Item[] = [
 ]
 
 function fixture() {
-  return { inventory: { items, errors: [], simulations: [], linked: [] }, tree: { owner: tree[1], selected: tree[1], groups: tree },
+  return { inventory: { items, errors: [], simulations: [], linked: [] }, tree: { localHidden: false, localInactive: false },
     onItem: vi.fn(), create: vi.fn(), row: active, page: 'templates', data: { projects: [] } } as unknown as Management
 }
 
@@ -82,12 +87,12 @@ it('opens real project entries from the overview even when IDs overlap between t
   }
 })
 
-it('creates projects only and passes the group folder to the project wizard', async () => {
+it('creates projects only and lets the project wizard ask for the folder', async () => {
   const hub = fixture()
   render(<ProjectContext.Provider value={hub}><ProjectHome workspaceName={active.name} projects={[]} loading={false}
     onOpen={() => {}} onDelete={() => {}} onRename={() => {}} onRevealProject={() => {}} onClone={() => {}} />
   </ProjectContext.Provider>)
-  expect(await screen.findByText('项目保存到 E:/工厂')).toBeTruthy()
+  expect(await screen.findByText('项目向导')).toBeTruthy()
   expect(screen.queryByText('软件模板')).toBeNull()
   expect(screen.queryByText('工程模板')).toBeNull()
   for (const name of ['触摸屏工程', 'PLC 工程', '导入原厂画面', '调试与仿真', '工站', 'PID 调参', '运动规划']) {
@@ -95,7 +100,8 @@ it('creates projects only and passes the group folder to the project wizard', as
   }
 })
 
-it('creates a blank project in the chosen workspace after a name is given', () => {
+it('creates a blank project in the folder used last time after a name is given', () => {
+  vi.stubGlobal('localStorage', { getItem: (key: string) => key === 'hmi-studio:project-location' ? 'E:/工厂' : null, setItem: vi.fn(), removeItem: vi.fn() })
   const hub = fixture()
   hub.createProject = vi.fn()
   render(<ProjectContext.Provider value={hub}><ProjectHome workspaceName={active.name} projects={[]} loading={false}

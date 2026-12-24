@@ -12,7 +12,7 @@ const projects = [
 ]
 function fixture(overrides: Partial<ProjectHomeProps> = {}) {
   const props: ProjectHomeProps = {
-    workspaceName: '本机工作区', projects: projects.filter(p => p.workspaceId === 'local'), loading: false,
+    workspaceName: '本机项目', projects: projects.filter(p => p.workspaceId === 'local'), loading: false,
     onOpen: vi.fn(), onDelete: vi.fn(), onRename: vi.fn(), onClone: vi.fn(), onRevealProject: vi.fn(), ...overrides,
   }
   render(<ProjectHome {...props} />)

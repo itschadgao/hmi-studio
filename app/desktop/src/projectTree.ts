@@ -10,13 +10,9 @@ import { createMotionApi } from './plc/motion/motionApi.ts'
 import { deleteDesign, listDesigns } from './plc/vsim/assembly/files.ts'
 import { createVSimApi } from './plc/vsim/vsimApi.ts'
 import { forgetRecentProject } from './workbench/recentProjects.ts'
-import { pathKey, plcSelection, projectCall, projectSelection, workspaceDirectory, type ProjectRow } from './projectCatalog.ts'
+import { plcSelection, projectCall, projectSelection, workspaceDirectory, type ProjectRow } from './projectCatalog.ts'
 
-export type Group = { id: string; name: string; path: string }
-type GroupData = { groups: Group[]; assignments: Record<string, string> }
-export const localGroup: Group = { id: 'local', name: '本机工作区', path: '' }
 const localVisibilityKey = 'hmi-studio:hide-local-workspace'
-const ungrouped = { ...localGroup, name: '未分组项目' }
 function localIsHidden() {
   try { return localStorage.getItem(localVisibilityKey) === 'true' } catch { return false }
 }
@@ -73,65 +69,41 @@ export type TreeAction = { kind: 'hmi' | 'plc'; id?: string; workspace: string; 
 export const projectKey = (row: ProjectRow) => row.project ? projectSelection(row.project) : row.id
 export const rowLabel = (row: ProjectRow) => row.id === 'local' ? '本机项目' : row.name
 
-export function groupProjects(data: GroupData, rows: readonly ProjectRow[], hideLocal = false) {
-  const groups = [localGroup, ...data.groups].map(group => ({ ...group, projects: [] as ProjectRow[] }))
-  const byDepth = groups.filter(g => g.path).sort((a, b) => b.path.length - a.path.length)
-  for (const row of rows) {
-    const path = pathKey(row.project?.path || row.path)
-    const assigned = groups.find(g => g.id === data.assignments[projectKey(row)])
-    const parent = byDepth.find(g => path.startsWith(pathKey(g.path) + '\\'))
-    const group = row.id === 'local' ? groups[0]! : assigned ?? parent ?? groups[0]!
-    group.projects.push(row)
-  }
-  if (!hideLocal) return groups
-  // Only the built-in project belongs to the hidden store. Other registrations are still accessible.
-  const projects = groups[0]!.projects.filter(project => project.id !== 'local')
-  return [...groups.slice(1), ...(projects.length ? [{ ...ungrouped, projects }] : [])]
-}
-
-export function useGroups(rows: ProjectRow[], row: ProjectRow | undefined, setError: (message: string) => void) {
-  const [index, setIndex] = useState<GroupData>({ groups: [], assignments: {} })
-  const [selection, select] = useState('')
+/** The built-in project cannot be removed, only hidden from the list. */
+export function useLocalProject(row: ProjectRow | undefined, setError: (message: string) => void) {
   const [localHidden, setLocalHidden] = useState(localIsHidden)
   function showLocal(visible: boolean) {
     try {
       if (visible) localStorage.removeItem(localVisibilityKey)
       else localStorage.setItem(localVisibilityKey, 'true')
     } catch {
-      setError('无法保存工作区显示设置，本次选择仅对当前窗口生效。')
+      setError('无法保存本机项目的显示设置，本次选择仅对当前窗口生效。')
     }
     setLocalHidden(!visible)
   }
-  const reload = useCallback(async () => setIndex(await hmiFetch<GroupData>('/project-tree')), [])
-  useEffect(() => { void reload().catch(e => setError(String(e))) }, [reload, setError])
-  const groups = useMemo(() => groupProjects(index, rows, localHidden), [index, rows, localHidden])
-  const owner = groups.find(g => g.projects.some(p => p.id === row?.id)) ?? groups[0]
-    ?? { ...ungrouped, name: '工作区', projects: [] as ProjectRow[] }
-  const selected = groups.find(g => g.id === selection) ?? owner
-  const assign = useCallback(async (target: ProjectRow, group: string) => {
-    setIndex(await hmiFetch<GroupData>('/project-tree/assign', 'POST', { project: projectKey(target), group }))
-  }, [])
-  async function detach(target: Group) {
-    if (target.id === 'local' && !localHidden) { showLocal(false); return }
-    if (!target.path || target.id === 'local') throw new Error('请选择已登记的工作区。')
-    setIndex(await hmiFetch<GroupData>('/project-tree/folders/' + encodeURIComponent(target.id), 'DELETE'))
-    select(previous => previous === target.id ? 'local' : previous)
-  }
-  async function forgetAssignments(target: ProjectRow) {
-    const keys = [projectKey(target)]
-    if (target.project && !target.id.startsWith('catalog:')) keys.push(target.id)
-    for (const project of keys) {
-      if (index.assignments[project]) {
-        setIndex(await hmiFetch<GroupData>('/project-tree/assign', 'POST', { project, group: '' }))
-      }
-    }
-  }
-  const assignment = row && index.assignments[projectKey(row)]
-  const localInactive = localHidden && row?.id === 'local'
-  return { groups, selected, owner, select, assign, reload, detach, forgetAssignments, assignment,
-    localHidden, localInactive, restoreLocal: () => showLocal(true), browsing: !!selection || localInactive }
+  return { localHidden, localInactive: localHidden && row?.id === 'local',
+    hideLocal: () => showLocal(false), restoreLocal: () => showLocal(true) }
 }
-export type Groups = ReturnType<typeof useGroups>
+
+const openedKey = 'hmi-studio:project-opened'
+function openedProjects(): Record<string, number> {
+  try { return JSON.parse(localStorage.getItem(openedKey) ?? '{}') as Record<string, number> } catch { return {} }
+}
+export function recordOpened(row: ProjectRow) {
+  const entries = Object.entries({ ...openedProjects(), [projectKey(row)]: Date.now() }).sort((a, b) => b[1] - a[1]).slice(0, 200)
+  try { localStorage.setItem(openedKey, JSON.stringify(Object.fromEntries(entries))) } catch { /* Only the order is lost. */ }
+}
+/** Recently opened projects come first. The order is read once per window, so rows stay in place while working. */
+export function useProjectOrder(rows: readonly ProjectRow[]) {
+  const [opened] = useState(openedProjects)
+  return useMemo(() => [...rows].sort((a, b) => (opened[projectKey(b)] ?? 0) - (opened[projectKey(a)] ?? 0)), [rows, opened])
+}
+
+/** The folder that tells plain projects with the same name apart. Managed projects already carry it in their name. */
+export function sameNameFolder(row: ProjectRow, rows: readonly ProjectRow[]) {
+  if (row.id === 'local' || row.project || rows.filter(item => rowLabel(item) === rowLabel(row)).length < 2) return ''
+  return row.path.split(/[\\/]+/).filter(Boolean).at(-2) ?? ''
+}
 
 /** Folders from the project configuration are source files. Only engineering data can be deleted here. */
 /** PLC and HMI projects have a folder under 工程 that can go to the customer. Simulations stay internal. */

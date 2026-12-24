@@ -565,7 +565,7 @@ function InferDialog({ sequence, devices, workspaceId, close, accept }: {
     {...(rows.length ? { onConfirm: () => accept(rows) } : {})}>
     <div className={styles.stack}>
       <Picker label="信号来源" value={source} put={v => setSource(v as typeof source)} disabled={false}
-        choices={[{ value: 'sequence', label: '已选逻辑变量' }, { value: 'points', label: '当前工作区的点表' }]} />
+        choices={[{ value: 'sequence', label: '已选逻辑变量' }, { value: 'points', label: '当前项目的点表' }]} />
       {source === 'points' && <div className={styles.form}>
         <Picker label="PLC 工程" value={project} put={value => { setProject(value); setFile(''); setFiles([]); setPoints(new Set()); setError('') }}
           choices={[blank, ...projects.map(p => ({ value: p.id, label: p.name }))]} disabled={false} />

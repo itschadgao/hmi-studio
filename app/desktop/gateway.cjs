@@ -210,8 +210,8 @@ function createGateway({ port, instance, proxyToken, rendererToken, license, man
       if (path === '/api/plc/vsims' && url.searchParams.has('sample')) {
         return json(response, 403, { detail: '请在 HMI Studio 窗口创建带场景的仿真示例' })
       }
-      // The only external PM action queues a prompt. Only the renderer can accept it or publish a summary.
-      const pmPrompt = request.method === 'POST' && path === '/api/pm/open' && !url.search &&
+      // External requests to open a project or a project index only queue a prompt. Only the renderer can accept it.
+      const pmPrompt = request.method === 'POST' && ['/api/pm/open', '/api/project-tree/open'].includes(path) && !url.search &&
         !request.headers.origin && !request.headers['sec-fetch-site'] && expectedInstance === instance
       const mcpWrite = agent || pmPrompt || request.method === 'POST' && /^\/api\/(?:projects(?:\/[^/]+\/exports)?|validate)$/.test(path)
         || request.method === 'PUT' && /^\/api\/projects\/[^/]+\/ai-edit\/draft$/.test(path)

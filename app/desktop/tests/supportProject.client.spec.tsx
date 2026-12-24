@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ProjectSection } from '../src/ProjectSections.tsx'
 import { SupportWorkbench } from '../src/SupportProject.tsx'
-import { groupProjects, projectKey } from '../src/projectTree.ts'
+import { projectKey } from '../src/projectTree.ts'
 import { supportRow, workspaceDirectory } from '../src/projectCatalog.ts'
 import type { Management } from '../src/ProjectManagement.tsx'
 import type { RegisterPlcLeave } from '../src/plc/navigation.tsx'
@@ -12,7 +12,6 @@ import type { RegisterPlcLeave } from '../src/plc/navigation.tsx'
 vi.mock('../pm-module/components/project-tools.js', () => ({ default: () => <p>常规模板向导</p> }))
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-const group = { id: 'factory', path: 'E:/工厂', name: '工厂' }
 const a = supportRow({ id: 'a'.repeat(32), path: 'E:/工厂/支持', name: '支持', available: true })
 const b = supportRow({ id: 'b'.repeat(32), path: 'F:/支持', name: '支持', available: true })
 
@@ -20,13 +19,13 @@ it('keeps like-named support projects distinct from automation and PM workspaces
   expect(a.projectOnly).toBe(true)
   expect(workspaceDirectory(a)).toBe('')
   expect(projectKey(a)).toBe('support:' + a.supportId)
-  expect(groupProjects({ groups: [group], assignments: {} }, [a, b]).map(g => g.projects)).toEqual([[b], [a]])
   expect(() => supportRow({ ...a, id: '../local' })).toThrow()
 })
 
-it('lets the user select the support category in the unified wizard and keeps the selected factory', async () => {
+it('lets the user select the support category in the unified wizard and starts in the folder used last time', async () => {
+  vi.stubGlobal('localStorage', { getItem: (key: string) => key === 'hmi-studio:project-location' ? 'E:/工厂' : null, setItem: vi.fn(), removeItem: vi.fn() })
   const registerSupport = vi.fn()
-  const hub = { row: a, tree: { selected: group, owner: group, groups: [group] }, data: { projects: [] },
+  const hub = { row: a, tree: {}, data: { projects: [] },
     projectOnly: true, setBusy: vi.fn(), registerSupport } as unknown as Management
   render(<ProjectSection hub={hub} page="templates" counts={[null, null]} />)
   expect(await screen.findByText('常规模板向导')).toBeTruthy()
@@ -34,7 +33,7 @@ it('lets the user select the support category in the unified wizard and keeps th
   expect(screen.queryByText('常规模板向导')).toBeNull()
   fireEvent.change(screen.getByRole('textbox', { name: '技术支持项目名称' }), { target: { value: ' 售后服务 ' } })
   fireEvent.click(screen.getByRole('button', { name: '创建并打开' }))
-  await waitFor(() => expect(registerSupport).toHaveBeenCalledWith({ parent: group.path, name: '售后服务' }))
+  await waitFor(() => expect(registerSupport).toHaveBeenCalledWith({ parent: 'E:/工厂', name: '售后服务' }))
 })
 
 it('binds commands to the current project, protects drafts and rejects stale documents', async () => {

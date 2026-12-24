@@ -35,21 +35,15 @@ function fixture(workspaces = [localWorkspace, second], current = localWorkspace
   return { Sidebar, goHome, selectModule, addWorkspace, selectWorkspace, workspaceAction, projectPage, addToProject }
 }
 
-it('keeps the workspace, project, and first engineering item selectable with long names', () => {
+it('keeps the project and its first engineering item selectable with long names', () => {
   resize(1440)
   const row = { ...second, name: 'PackagingLineAutomation20261214'.repeat(4) }
-  const group = { id: 'plant', name: '灌装与分拣生产工作区'.repeat(6), path: 'D:/plant', projects: [row] }
   const child: Item = { kind: 'hmi', id: 'screen', name: 'Screen0482PanelControl'.repeat(5), detail: '触摸屏', location: '项目目录' }
   const onItem = vi.fn()
-  const hub = { tree: { groups: [group], selected: group }, inventory: { items: [child] }, activeItem: child, onItem } as unknown as Management
-  const groupView = { ...hub, tree: { ...hub.tree, browsing: true } }
+  const hub = { tree: {}, inventory: { items: [child] }, activeItem: child, onItem } as unknown as Management
   const { Sidebar, selectWorkspace } = fixture([row], row)
-  const view = render(<ProjectContext.Provider value={groupView}><Sidebar editing activePage="group" /></ProjectContext.Provider>)
-  const groupButton = screen.getByRole('button', { name: new RegExp('^' + group.name + '\\s*1$') })
+  const view = render(<ProjectContext.Provider value={hub}><Sidebar editing activePage="templates" /></ProjectContext.Provider>)
   const project = button(row.name)
-  expect(groupButton.getAttribute('aria-current')).toBe('page')
-  expect(project.closest('ul')).toBe(groupButton.parentElement?.nextElementSibling)
-  expect(button(group.name + ' 工作区操作')).toBeTruthy()
   expect(button(row.name + ' 更多操作')).toBeTruthy()
   fireEvent.click(project)
   expect(selectWorkspace).toHaveBeenCalledWith(row)
@@ -67,9 +61,8 @@ it('keeps the workspace, project, and first engineering item selectable with lon
 
 it('marks only the tool while a project file stays open behind it', () => {
   resize(1440)
-  const group = { id: 'plant', name: '工厂', path: 'D:/plant', projects: [second] }
   const child: Item = { kind: 'plc', id: 'p1', name: '分拣线PLC', detail: '', location: '' }
-  const hub = { tree: { groups: [group], selected: group }, inventory: { items: [child] }, activeItem: child, onItem: vi.fn() } as unknown as Management
+  const hub = { tree: {}, inventory: { items: [child] }, activeItem: child, onItem: vi.fn() } as unknown as Management
   const { Sidebar } = fixture([second], second)
   const view = render(<ProjectContext.Provider value={hub}><Sidebar /></ProjectContext.Provider>)
   const marked = () => screen.getAllByRole('button').filter(item => item.getAttribute('aria-current')).map(item => item.textContent)
@@ -132,14 +125,14 @@ it('preserves the project tree and manual folding across editor navigation', asy
   expect(screen.queryByRole('button', { name: '工站' })).toBeNull()
   fireEvent.click(button('常用工具'))
   expect(selectModule).toHaveBeenCalledWith('tools')
-  fireEvent.click(button('工作区列表'))
+  fireEvent.click(button('项目列表'))
   let menu = await screen.findByRole('menu')
   fireEvent.click(within(menu).getByRole('menuitem', { name: '灌装工位' }))
   expect(selectWorkspace).toHaveBeenCalledWith(second)
-  fireEvent.click(button('添加工作区'))
+  fireEvent.click(button('新建或打开'))
   menu = await screen.findByRole('menu')
-  fireEvent.click(within(menu).getByRole('menuitem', { name: '新建工作区…' }))
-  expect(addWorkspace).toHaveBeenCalledWith('new')
+  fireEvent.click(within(menu).getByRole('menuitem', { name: '打开文件夹…' }))
+  expect(addWorkspace).toHaveBeenCalledWith('open')
   rendered.rerender(<Sidebar />)
   expect(narrow()).toBe(true)
   rendered.rerender(<Sidebar editing />)
@@ -156,12 +149,12 @@ it('finds a workspace by path and adds engineering to the selected row from its 
   resize(1440)
   const { Sidebar, workspaceAction, projectPage, addToProject } = fixture()
   render(<Sidebar />)
-  const search = screen.getByRole('searchbox', { name: '搜索工作区' })
+  const search = screen.getByRole('searchbox', { name: '搜索项目' })
   fireEvent.change(search, { target: { value: 'SITE' } })
   expect(button('灌装工位')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: '本机工作区' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '本机项目' })).toBeNull()
   fireEvent.keyDown(search, { key: 'Escape' })
-  expect(button('本机工作区')).toBeTruthy()
+  expect(button('本机项目')).toBeTruthy()
   for (const [name, id] of [['打开工程文件夹', 'deliverables'], ['项目资料', 'folders'], ['从本机导入…', 'import'], ['复制项目…', 'copy'], ['移除项目…', 'detach']]) {
     fireEvent.click(button('灌装工位 更多操作'))
     const menu = within(await screen.findByRole('menu'))
@@ -177,10 +170,10 @@ it('finds a workspace by path and adds engineering to the selected row from its 
   }
   expect(workspaceAction).toHaveBeenCalledTimes(5)
   resize(940)
-  fireEvent.click(button('工作区列表'))
+  fireEvent.click(button('项目列表'))
   expect(within(await screen.findByRole('menu')).queryByRole('menuitem', { name: /软件模板|新建项目/ })).toBeNull()
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
-  fireEvent.click(button('添加工作区'))
+  fireEvent.click(button('新建或打开'))
   fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '新建项目…' }))
   expect(projectPage).toHaveBeenCalledWith('templates')
 })
@@ -189,15 +182,14 @@ it('adds engineering to the current project from the icon rail', async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   resize(940)
   const { Sidebar, addToProject } = fixture([second], second)
-  const group = { id: 'local', name: '本机工作区', path: '', projects: [second] }
-  const hub = { row: second, tree: { groups: [group], selected: group }, inventory: { items: [] } } as unknown as Management
+  const hub = { row: second, tree: {}, inventory: { items: [] } } as unknown as Management
   const view = render(<ProjectContext.Provider value={hub}><Sidebar /></ProjectContext.Provider>)
-  fireEvent.click(button('工作区列表'))
+  fireEvent.click(button('项目列表'))
   fireEvent.click(await screen.findByRole('menuitem', { name: '添加工程到「灌装工位」' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: '逻辑' }))
   expect(addToProject).toHaveBeenCalledWith('sequence', second)
-  view.rerender(<ProjectContext.Provider value={{ ...hub, tree: { ...hub.tree, browsing: true } } as Management}><Sidebar /></ProjectContext.Provider>)
-  fireEvent.click(button('工作区列表'))
+  view.rerender(<ProjectContext.Provider value={{ ...hub, tree: { ...hub.tree, localInactive: true } } as Management}><Sidebar /></ProjectContext.Provider>)
+  fireEvent.click(button('项目列表'))
   await screen.findByRole('menu')
   expect(screen.queryByRole('menuitem', { name: /添加工程/ })).toBeNull()
 })
@@ -209,9 +201,8 @@ it('hangs numbered stations under the simulation beside HMI and PLC, collects to
   const pid = make('pid', 'x', '温控回路')
   const screenItem = make('hmi', 'h', '操作画面'), plc = make('plc', 'p', '主控')
   const items = [screenItem, plc, make('sim', 'a', '分拣站', { sequence: '', design: 'd1' }), design, spare, loose, pid]
-  const group = { id: 'plant', name: '工厂', path: 'D:/plant', projects: [second] }
   const onItem = vi.fn()
-  const hub = { tree: { groups: [group], selected: group }, inventory: { items }, activeItem: null, onItem } as unknown as Management
+  const hub = { tree: {}, inventory: { items }, activeItem: null, onItem } as unknown as Management
   const { Sidebar } = fixture([second], second)
   const view = render(<ProjectContext.Provider value={hub}><Sidebar editing /></ProjectContext.Provider>)
   expect(screen.queryByRole('button', { name: design.name })).toBeNull()
@@ -248,9 +239,8 @@ it('assigns logic to one of several PLC projects and starts new logic from a PLC
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   const make = (kind: Item['kind'], id: string, name: string, plc?: string): Item => ({ kind, id, name, detail: '', location: '', ...(plc !== undefined && { plc }) })
   const items = [make('plc', 'p1', '主控'), make('plc', 'p2', '包装'), make('sequence', 's1', '上料', 'p2'), make('sequence', 's2', '待定', '')]
-  const group = { id: 'plant', name: '工厂', path: 'D:/plant', projects: [second] }
   const refresh = vi.fn()
-  const hub = { tree: { groups: [group], selected: group }, inventory: { items, refresh }, activeItem: null, onItem: vi.fn(), setError: vi.fn() } as unknown as Management
+  const hub = { tree: {}, inventory: { items, refresh }, activeItem: null, onItem: vi.fn(), setError: vi.fn() } as unknown as Management
   const { Sidebar, addToProject } = fixture([second], second)
   render(<ProjectContext.Provider value={hub}><Sidebar editing /></ProjectContext.Provider>)
   expect(within(screen.getByRole('list', { name: '包装 的逻辑' })).getAllByRole('listitem').map(row => row.textContent)).toEqual(['上料'])
@@ -266,4 +256,16 @@ it('assigns logic to one of several PLC projects and starts new logic from a PLC
   fireEvent.contextMenu(screen.getByRole('button', { name: '包装' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: '新建逻辑…' }))
   expect(addToProject).toHaveBeenCalledWith('sequence', second, 'p2')
+})
+
+it('names the folder of equally named projects in both layouts', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  resize(1440)
+  const rows = [{ ...second, id: 'a', path: 'D:/甲厂/灌装工位' }, { ...second, id: 'b', path: 'D:/乙厂/灌装工位' }]
+  const { Sidebar } = fixture(rows, rows[0])
+  render(<Sidebar />)
+  expect(button('灌装工位 甲厂 更多操作')).toBeTruthy()
+  fireEvent.click(button('收起侧栏'))
+  fireEvent.click(button('项目列表'))
+  expect(await screen.findByRole('menuitem', { name: '灌装工位 · 乙厂' })).toBeTruthy()
 })

@@ -51,23 +51,14 @@ class FolderRemovalTests(unittest.TestCase):
             {"id": identity, "name": folder.name, "path": str(folder), "registered": True}), encoding="utf-8")
         return identity, folder, private
 
-    def group(self, folder):
-        return self.api.post("/api/project-tree/folders", json={"parent": str(folder), "existing": True},
-                             headers={"x-hmistudio-window": "1"}).json()
-
-    def groups(self):
-        source = self.catalog.data / "project-tree.json"
-        rows = json.loads(source.read_text(encoding="utf-8"))["groups"] if source.is_file() else []
-        return [type("Group", (), row) for row in rows]
-
     def body(self, kind, identity, path, project=""):
         return removal.Removal(kind=kind, id=identity, path=str(path), projectId=project)
 
     def look(self, *args):
-        return removal.inspect(self.catalog, self.groups(), self.body(*args), lambda path: GB)
+        return removal.inspect(self.catalog, self.body(*args), lambda path: GB)
 
     def run_removal(self, *args, measure=lambda path: GB):
-        removal.recycle(self.catalog, self.groups(), self.body(*args), self.recycler, measure)
+        removal.recycle(self.catalog, self.body(*args), self.recycler, measure)
 
     def test_project_is_described_then_recycled_as_one_folder(self):
         row = self.workspace("客户", "装配线")
@@ -83,7 +74,7 @@ class FolderRemovalTests(unittest.TestCase):
         row, other = self.workspace("甲"), self.workspace("乙")
         for args in (("project", row["id"], other["path"]), ("project", uuid4().hex, row["path"]),
                      ("project", "", row["path"]), ("support", row["id"], row["path"]),
-                     ("group", row["id"], row["path"]), ("project", row["id"], self.base)):
+                     ("project", row["id"], self.base)):
             with self.subTest(args), self.assertRaises((OSError, ValueError)):
                 self.run_removal(*args)
             self.assertTrue(self.look(*args)["blocked"])
@@ -109,18 +100,16 @@ class FolderRemovalTests(unittest.TestCase):
         self.run_removal("support", identity, folder)
         self.assertEqual([[str(folder), str(private)]], self.bin)
 
-    def test_workspace_folder_includes_its_projects_but_a_project_never_hides_another(self):
+    def test_a_project_never_hides_another_and_old_groups_do_not_block(self):
         line = self.workspace("工厂", "线体")
-        _, _, private = self.support("工厂", "售后")
-        outside = self.workspace("别处")
-        group = self.group(self.base / "工厂")
         inner = self.workspace("工厂", "线体", "内嵌")
         with self.assertRaisesRegex(ValueError, "内嵌"):
             self.run_removal("project", line["id"], line["path"])
-        self.run_removal("group", group["id"], group["path"])
-        self.assertEqual([[group["path"], str(private)]], self.bin)
-        self.assertTrue(Path(outside["path"]).is_dir())
-        self.assertIn(inner["id"], self.catalog.registrations())
+        self.catalog.detach(inner["id"])
+        (self.catalog.data / "project-tree.json").write_text(json.dumps({"version": 1, "assignments": {}, "simulations": {}, "groups": [
+            {"id": "a" * 32, "name": "旧分组", "path": line["path"]}]}), encoding="utf-8")
+        self.run_removal("project", line["id"], line["path"])
+        self.assertEqual([[line["path"]]], self.bin)
 
     def test_system_personal_and_application_folders_are_refused(self):
         data = self.catalog.data
@@ -134,6 +123,9 @@ class FolderRemovalTests(unittest.TestCase):
         own = data / "workspaces" / "示例"
         own.mkdir()
         removal._guard(own, data)
+        legacy = data / "workspace-folders" / "工厂" / "线体"
+        legacy.mkdir(parents=True)
+        removal._guard(legacy, data)
 
     def test_anything_the_bin_cannot_hold_is_refused(self):
         row = self.workspace("大项目")

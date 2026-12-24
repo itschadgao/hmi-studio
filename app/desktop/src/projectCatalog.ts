@@ -7,10 +7,10 @@ export function projectSelection(project: Customer) {
 }
 
 export type ProjectPage = 'overview' | 'plans' | 'assistant' | 'devices' | 'connections' | 'sources' | 'loop' | 'variables' | 'trends' | 'simulation' | 'folders' | 'rules' | 'git' | 'collaboration' | 'plc' | 'handoffs'
-  | 'templates' | 'group' | 'register' | 'health' | 'snapshots' | 'analysis' | 'prompts'
+  | 'templates' | 'welcome' | 'register' | 'health' | 'snapshots' | 'analysis' | 'prompts'
 
 export function globalPage(page: ProjectPage) {
-  return page === 'templates' || page === 'group' || page === 'register'
+  return page === 'templates' || page === 'welcome' || page === 'register'
 }
 
 export function directoryPage(page: ProjectPage) {
@@ -126,7 +126,7 @@ export async function unregisterProject(row: ProjectRow) {
   else await dropRegistration(await currentRegistration(row))
 }
 
-export type FolderRemoval = { kind: 'project' | 'support' | 'group'; id: string; projectId: string; path: string }
+export type FolderRemoval = { kind: 'project' | 'support'; id: string; projectId: string; path: string }
 export type FolderContents = { blocked: string; files: number; bytes: number; tickets: boolean; entries: string[] }
 const removalRoot = '/project-tree/removal'
 export const projectFolder = (row: ProjectRow) => row.project?.path ?? row.path
@@ -164,7 +164,7 @@ export async function verifyProject(row: ProjectRow): Promise<WorkspaceTarget> {
       (!row.id.startsWith('catalog:') && row.id !== v.workspaceId) ||
       !['pending', 'saved', 'stale', 'unbound', 'missing'].includes(v.status) ||
       (v.status === 'missing') !== !v.workspaceId) {
-    throw new Error('工作区离线或项目关联已变化，请核对目录和工作区编号，再刷新。')
+    throw new Error('项目离线或关联已变化，请核对目录和项目编号，再刷新。')
   }
   return { path: v.location, projectId: v.projectId, workspaceId: v.workspaceId || null,
     linkId: v.link?.linkId ?? null, create: v.status === 'missing' }

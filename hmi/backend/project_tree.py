@@ -1,6 +1,8 @@
-"""Workspace folders group existing project registrations without moving their files."""
+"""Project folders: what a chosen folder is, removing one, and the simulations linked by older versions."""
 import os
 import re
+import threading
+import time
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -9,9 +11,9 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import folder_removal, pm_link, support_projects, vsims
+from . import folder_identity, folder_removal, pm_link, project_index, support_projects, vsims
 from .storage import atomic_json, valid_id
-from .workspaces import LOCAL, SUPPORT_MARKER
+from .workspaces import LOCAL
 
 
 class Folder(BaseModel):
@@ -24,47 +26,23 @@ class Folder(BaseModel):
 class Index(BaseModel):
     model_config = ConfigDict(extra="forbid")
     version: int = Field(default=1, ge=1, le=1)
+    # Versions up to 0.4.21 grouped projects. The records stay so that those versions still find them.
     groups: list[Folder] = Field(default_factory=list)
     assignments: dict[str, str] = Field(default_factory=dict)
     simulations: dict[str, list[str]] = Field(default_factory=dict)
 
 
-class CreateFolder(BaseModel):
-    name: str = Field(default="", max_length=64)
-    parent: str = Field(default="", max_length=1024)
-    existing: bool = False
+class ChosenFolder(BaseModel):
+    path: str = Field(min_length=1, max_length=4096)
 
 
-class Assign(BaseModel):
-    project: str = Field(min_length=1, max_length=2048)
-    group: str = Field(max_length=32)
+class IndexFolder(ChosenFolder):
+    create: bool = False
 
 
 class Selection(BaseModel):
     ids: list[str] = Field(max_length=512)
     append: bool = False
-
-
-def _group_root(catalog, body):
-    name = body.name.strip()
-    parent = Path(body.parent) if body.parent else catalog.data / "workspace-folders"
-    if body.existing and not body.parent:
-        raise ValueError("请选择已有工作区目录")
-    if not parent.is_absolute() or str(parent).startswith("\\\\") or (body.parent and not parent.is_dir()):
-        raise ValueError("请选择可用的本机目录")
-    if not body.existing and (not name or name.endswith(".") or re.search(r'[<>:"/\\|?*\x00-\x1f]', name)
-                              or re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?", name, re.I)):
-        raise ValueError("请填写有效的工作区文件夹名称")
-    parent = pm_link._plain(parent).resolve()
-    root = parent if body.existing else parent / name
-    data = catalog.data.resolve()
-    if root == Path(root.anchor) or root == data or root in data.parents or (
-            root.is_relative_to(data) and root.parent != data / "workspace-folders"):
-        raise ValueError("请使用独立的客户或工厂目录")
-    if body.existing and any(os.path.lexists(root / sub) for sub in
-                             (SUPPORT_MARKER, ".hmi-studio", "pm/project.json", "_pm/project.json")):
-        raise ValueError("这是项目目录，请登记该项目，或选择它的上级目录作为工作区")
-    return root
 
 
 def _summary_ids(catalog, identity):
@@ -84,6 +62,8 @@ def _summary_ids(catalog, identity):
 def create_router(catalog):
     router = APIRouter(prefix="/api/project-tree")
     path = catalog.data / "project-tree.json"
+    guard = threading.Lock()
+    asked = None
 
     @contextmanager
     def access(request, *, write=False):
@@ -103,12 +83,9 @@ def create_router(catalog):
                             stream.write(before)
                     atomic_json(path, state.model_dump())
             except FileExistsError as exc:
-                raise HTTPException(409, "目录已存在，请使用「打开工作区文件夹」") from exc
+                raise HTTPException(409, "文件夹已存在，请换一个名称") from exc
             except (ValueError, OSError) as exc:
                 raise HTTPException(409, str(exc)) from exc
-
-    def view(state):
-        return state.model_dump(exclude={"simulations"})
 
     def selected(state, identity):
         if identity != LOCAL:
@@ -117,59 +94,58 @@ def create_router(catalog):
             return state.simulations[identity]
         return _summary_ids(catalog, identity)
 
-    @router.get("")
-    def load(request: Request):
-        with access(request) as state:
-            return view(state)
+    @router.post("/identify")
+    def identify(body: ChosenFolder, request: Request):
+        with access(request):
+            if body.path.lower().endswith(project_index.SUFFIX) and not os.path.isdir(body.path):
+                return project_index.identify(catalog, body.path)
+            found = folder_identity.identify(catalog, body.path)
+            return {**found, **project_index.describe(catalog, Path(found["path"]))} if found["kind"] == "several" else found
 
-    @router.post("/folders")
-    def add(body: CreateFolder, request: Request):
-        with access(request, write=True) as state:
-            root = _group_root(catalog, body)
-            if any(Path(g.path) == root for g in state.groups):
-                raise ValueError("该工作区已经在列表里")
-            if not body.existing:
-                if not body.parent:
-                    root.parent.mkdir(parents=True, exist_ok=True)
-                root.mkdir()
-            group = Folder(id=uuid4().hex, name=root.name, path=str(root))
-            state.groups.append(group)
-            return group
+    @router.post("/index")
+    def update_index(body: IndexFolder, request: Request):
+        with access(request):
+            return {"written": project_index.update(catalog, body.path, body.create)}
 
-    @router.delete("/folders/{identity}")
-    def detach(identity: str, request: Request):
-        with access(request, write=True) as state:
-            if not any(g.id == identity for g in state.groups):
-                raise ValueError("工作区未登记")
-            state.groups = [g for g in state.groups if g.id != identity]
-            state.assignments = {key: group for key, group in state.assignments.items() if group != identity}
-            return view(state)
+    @router.post("/open")
+    def ask_to_open(body: ChosenFolder, request: Request):
+        # A double click in Explorer ends here. The window shows what it found before anything is added.
+        nonlocal asked
+        instance = os.environ.get("HMI_STUDIO_INSTANCE")
+        if not instance or request.headers.get("x-hmistudio-instance") != instance:
+            raise HTTPException(403, "请核对应用实例")
+        try:
+            file = str(project_index.chosen(body.path))
+        except (OSError, ValueError) as exc:
+            raise HTTPException(409, str(exc)) from exc
+        with guard:
+            asked = (time.monotonic() + 90, file)
+        return {"queued": True}
+
+    @router.get("/open")
+    def asked_to_open(request: Request):
+        nonlocal asked
+        if request.headers.get("x-hmistudio-window") != "1":
+            raise HTTPException(403, "请在画面工坊窗口打开项目")
+        with guard:
+            path = asked[1] if asked and asked[0] > time.monotonic() else ""
+            asked = None
+        return {"path": path}
 
     @router.post("/removal/inspect")
     def inspect_removal(body: folder_removal.Removal, request: Request):
-        with access(request) as state:
-            return folder_removal.inspect(catalog, state.groups, body)
+        with access(request):
+            return folder_removal.inspect(catalog, body)
 
     @router.post("/removal")
     def recycle_folder(body: folder_removal.Removal, request: Request):
         # Registrations stay until the folder is really gone. The window removes them next.
-        with access(request) as state:
+        with access(request):
             try:
-                folder_removal.recycle(catalog, state.groups, body)
+                folder_removal.recycle(catalog, body)
             except (KeyError, TypeError) as exc:
                 raise ValueError("项目记录格式异常，未删除任何内容") from exc
             return {"ok": True}
-
-    @router.post("/assign")
-    def assign(body: Assign, request: Request):
-        with access(request, write=True) as state:
-            if body.group not in ("", LOCAL) and not any(g.id == body.group for g in state.groups):
-                raise ValueError("工作区未登记")
-            if body.group:
-                state.assignments[body.project] = body.group
-            else:
-                state.assignments.pop(body.project, None)
-            return view(state)
 
     @router.get("/simulations")
     def read_simulations(request: Request, workspaceId: str = LOCAL):

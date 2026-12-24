@@ -91,7 +91,7 @@ def create_router(catalog=None):
         if frame.managementOpen:
             context["note"] = "当前在工程主页。请使用项目概览的检查提示核对关联对象。"
         if frame.workspaceId == "unassigned":
-            return {**context, "note": "此项目尚未连接画面与 PLC 工作区。禁止沿用上一项目的工程编号。", "next": []}
+            return {**context, "note": "此项目尚未连接画面与 PLC 存储。禁止沿用上一项目的工程编号。", "next": []}
         tools = {
             "projects": ["hmi_list_projects", "plc_list_projects"], "editor": ["hmi_get_editor_context"],
             "plc-library": ["plc_list_blocks"], "plc-template": ["plc_list_templates"],

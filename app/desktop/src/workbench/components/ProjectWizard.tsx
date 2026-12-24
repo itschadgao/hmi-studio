@@ -137,7 +137,7 @@ export function ProjectWizard({ workspace, api, weintekAvailable, onEnableWeinte
             </fieldset>
           </>}
           {step === 2 && <dl className={styles.wizardSummary}>
-            <dt>工程</dt><dd>{name.trim()}</dd><dt>工作区</dt><dd>{workspace.name}</dd>
+            <dt>工程</dt><dd>{name.trim()}</dd><dt>项目</dt><dd>{workspace.name}</dd>
             <dt>平台</dt><dd>{selectedPlatform.editor}</dd>
             <dt>起始画面</dt><dd>{chosenTemplate ? `${chosenTemplate.name} · ${chosenTemplate.project.pages.length} 个画面` : '空白画面'}</dd>
             <dt>触摸屏型号</dt><dd>{design.deviceModel.trim() || '未填写'}</dd>

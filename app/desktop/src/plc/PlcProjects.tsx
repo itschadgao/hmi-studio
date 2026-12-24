@@ -52,7 +52,7 @@ export function PlcProjectList({ projects, error, locked, query = '', onOpen, on
     {error && <p className={styles.error} role="alert">{error}</p>}
     {projects.length === 0 ? <div className={styles.empty}>
       <strong>还没有 PLC 工程</strong>
-      <span>PLC 工程记录控制器的平台、CPU 和地址，并保存它的 IO 点表。画面工程可以从同一工作区的 PLC 工程导入变量。</span>
+      <span>PLC 工程记录控制器的平台、CPU 和地址，并保存它的 IO 点表。画面工程可以从同一项目的 PLC 工程导入变量。</span>
       {onCreate ? <KitButton className={styles.primary} disabled={!!locked} onClick={onCreate}>新建 PLC 工程</KitButton>
         : <span>从左侧「＋ → 新建项目」添加 PLC 工程。</span>}
       {locked && <small className={styles.muted}>{locked}</small>}
@@ -193,7 +193,7 @@ export function PlcProjectPage({ workspaceId, workspaceName, projectId, back, ch
         <section className={styles.danger} aria-labelledby="plc-remove">
           <div>
             <h3 id="plc-remove">删除工程</h3>
-            <p className={styles.muted}>工程和它的点表会移到工作区的回收文件夹，画面工程中已导入的变量保留。</p>
+            <p className={styles.muted}>工程和它的点表会移到项目的回收文件夹，画面工程中已导入的变量保留。</p>
           </div>
           <KitButton className={styles.button} disabled={!!locked} onClick={() => setRemoving(true)}>
             <IconTrashOutlineRegular size={14} />删除工程…

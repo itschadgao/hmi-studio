@@ -25,7 +25,7 @@ it('keeps the window controls, command palette shortcut and sidebar settings wit
   vi.stubGlobal('matchMedia', (media: string) => ({ matches: false, media, addEventListener() {}, removeEventListener() {} }))
   vi.stubGlobal('fetch', async (url: string) => {
     if (url === '/api/hmi/workspaces') {
-      return Response.json([{ id: 'local', name: '本机工作区', path: '', available: true }])
+      return Response.json([{ id: 'local', name: '本机项目', path: '', available: true }])
     }
     if (url === '/api/hmi/project-tree') return Response.json({ groups: [], assignments: {} })
     if (url.endsWith('/projects')) return Response.json([])

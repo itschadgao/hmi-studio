@@ -29,13 +29,24 @@ export function ProjectCategory({ selected, choose, disabled, blank, onBlank }: 
   </div>
 }
 
+const locationKey = 'hmi-studio:project-location'
+/** New projects start in the folder chosen last time. */
+function useLocation() {
+  const [location, setLocation] = useState(() => { try { return localStorage.getItem(locationKey) ?? '' } catch { return '' } })
+  return [location, (next: string) => {
+    setLocation(next)
+    try {
+      if (next) localStorage.setItem(locationKey, next)
+      else localStorage.removeItem(locationKey)
+    } catch { /* Only the suggestion is lost. */ }
+  }] as const
+}
+
 /** A project without template folders. Screens, PLC and simulation files are added to it afterwards. */
 export function BlankProject({ hub }: { hub: Management }) {
-  const group = hub.tree.selected
   const [name, setName] = useState('')
-  const [location, setLocation] = useState('')
+  const [parent, setLocation] = useLocation()
   const [error, setError] = useState('')
-  const parent = group.path || location
   return <form className={styles.form} onSubmit={event => {
     event.preventDefault()
     if (hub.busy) return
@@ -52,11 +63,12 @@ export function BlankProject({ hub }: { hub: Management }) {
       <strong>项目位置</strong>
       <div className={styles.location}>
         <span>{parent ? parent.replace(/[\\/]+$/, '') : '画面工坊数据目录下的 workspaces'}{name.trim() ? '\\' + name.trim() : ''}</span>
-        {!group.path && <KitButton className="desktop-button" disabled={hub.busy} onClick={() => {
+        {parent && <KitButton className="desktop-button" disabled={hub.busy} onClick={() => setLocation('')}>默认位置</KitButton>}
+        <KitButton className="desktop-button" disabled={hub.busy} onClick={() => {
           setError('')
           void window.hmiDesktop.pickWorkspace().then(folder => { if (folder) setLocation(folder) })
             .catch(reason => setError(reason instanceof Error ? reason.message : String(reason)))
-        }}>更改…</KitButton>}
+        }}>更改…</KitButton>
       </div>
     </div>
     {error && <div role="alert" className="desktop-error">{error}</div>}
@@ -65,11 +77,11 @@ export function BlankProject({ hub }: { hub: Management }) {
 }
 
 export function SupportForm({ hub, attach }: { hub: Management; attach: boolean }) {
-  const group = hub.tree.selected
   const [name, setName] = useState('')
-  const [location, setLocation] = useState('')
+  const [saved, save] = useLocation()
+  const [source, setSource] = useState('')
   const [error, setError] = useState('')
-  const parent = attach ? location : group.path || location
+  const parent = attach ? source : saved
   const running = useRef(false)
   async function perform(action: () => Promise<void>) {
     if (running.current || hub.busy) return
@@ -97,10 +109,11 @@ export function SupportForm({ hub, attach }: { hub: Management; attach: boolean 
       <strong>{attach ? '原项目文件夹' : '项目位置'}</strong>
       <div className={styles.location}>
         <span>{parent || (attach ? '尚未选择文件夹' : '画面工坊数据目录下的 support-projects')}{!attach && name.trim() ? '\\' + name.trim() : ''}</span>
-        {(attach || !group.path) && <KitButton className="desktop-button" disabled={hub.busy} onClick={() => void perform(async () => {
+        {!attach && parent && <KitButton className="desktop-button" disabled={hub.busy} onClick={() => save('')}>默认位置</KitButton>}
+        <KitButton className="desktop-button" disabled={hub.busy} onClick={() => void perform(async () => {
           const folder = await window.hmiDesktop.pickWorkspace()
-          if (folder) setLocation(folder)
-        })}>{attach ? '选择文件夹…' : '更改…'}</KitButton>}
+          if (folder) (attach ? setSource : save)(folder)
+        })}>{attach ? '选择文件夹…' : '更改…'}</KitButton>
       </div>
     </div>
     <p>工单和设置按项目保存在本机。项目文件夹只存放识别信息，复制文件夹不会带走工单。</p>

@@ -76,7 +76,7 @@ class WorkspaceTests(TestCase):
             registered = catalog.register(original, create=True)
             project = catalog.get_store(registered["id"]).save(pump_project(), create=True)
             copied = copytree(original, root / "copy")
-            with self.assertRaisesRegex(ValueError, "已在另一目录注册"):
+            with self.assertRaisesRegex(ValueError, "已在另一目录登记"):
                 catalog.register(copied, create=False)
             new = catalog.reidentify(copied)
             self.assertNotEqual(new["id"], registered["id"])

@@ -152,7 +152,7 @@ def unpack(package, stage, link):
         manifest = Manifest.model_validate(_object(raw))
         _require(manifest.format == FORMAT and manifest.version == 1, "不支持此调试包格式或版本")
         _require(manifest.workspaceId == link.workspaceId and manifest.projectId == link.projectId,
-                 "包与当前客户工程或工作区不匹配，请先打开对应 PM 工程")
+                 "包与当前客户工程或项目不匹配，请先打开对应 PM 工程")
         _require(len(manifest.files) == len(actual) and {m.path for m in manifest.files} == set(actual),
                  "清单与文件数量或路径不一致")
         _require(sum(m.size for m in manifest.files) <= MAX_TOTAL, "展开后超过 512 MiB，请将仿真分批导出")
@@ -460,7 +460,7 @@ def _publish(data, mapping):
 def _validate_context(catalog, wid, expected):
     folder, link, _ = pm_link._resolve(catalog, wid)
     if link.linkId != expected or plc.store_root() != folder / pm_link.DIRECTORY:
-        raise HTTPException(409, "工作区或 PM 关联已变化，请重新打开调试包")
+        raise HTTPException(409, "项目或 PM 关联已变化，请重新打开调试包")
     return folder, link
 
 

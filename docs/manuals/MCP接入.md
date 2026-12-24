@@ -10,13 +10,13 @@
 
 | 工作 | 操作 |
 | --- | --- |
-| 找到工程 | 从 `hmi_get_workbench_context` 开始。`hmi_navigate_workbench` 可定位已登记工作区的概览、画面、PLC、变量、设备、连接和仿真。用返回的 ID 调用 `hmi_get_workbench_navigation`，直到窗口确认 opened。排队和领取尚未完成跳转。 |
+| 找到工程 | 从 `hmi_get_workbench_context` 开始。`hmi_navigate_workbench` 可定位已登记项目的概览、画面、PLC、变量、设备、连接和仿真。用返回的 ID 调用 `hmi_get_workbench_navigation`，直到窗口确认 opened。排队和领取尚未完成跳转。 |
 | 批量画面编辑 | `hmi_get_project` 读取修订。`hmi_edit_objects` 按 ID 一次编辑 1 至 500 项，`hmi_commit_project` 可提交完整工程。用 `hmi_get_editor_context` 获取当前控件。需人工审阅时沿用 `hmi_propose_project`。 |
 | 项目变量 | `hmi_project_data_schema` 查字段。`hmi_project_variables` 与 `hmi_project_variable_targets` 读定义和候选绑定，`hmi_save_project_variables` 保存。操作静态配置，禁止把现场采样回写初始值。 |
 | 项目设备 | `hmi_get_project_devices` 与 `hmi_project_device_sources` 查台账和来源，`hmi_save_project_device` 校验并保存，`hmi_trace_connections` 核对连接。 |
 | 3D 与虚拟调试 | `plc_list_assembly_models`、`plc_get_scene_schema` 和 `plc_read_assembly` 读取可用模型、结构、装配。`plc_create_assembly` 新建或另存装配。`plc_create_vsim_with_scene` 从同项目已有带场景方案另存，不继承旧报告。新装配用 `hmi_apply_assembly` 设为工站的场景。名称对应和推荐顺序见[工站的操作顺序](#工站的操作顺序)。 |
 | 联合运行 | `hmi_line_stations`、`hmi_get_line_plan`、`hmi_save_line_plan` 核对工位和端口再改配置。命令必须全部绑定，反馈可省略。`inLine: false` 的工站只单独运行。`hmi_line_reports` 按页或编号读取真实运行报告。 |
-| 恢复 | `hmi_agent_history` 用当前工作区和对象坐标列出副本，传 entry 取内容，大副本依序读取 part。`hmi_restore_project` 恢复画面。`hmi_restore_project_data` 恢复变量、设备或整线。恢复前再次存档，恢复会产生新修订。 |
+| 恢复 | `hmi_agent_history` 用当前项目和对象坐标列出副本，传 entry 取内容，大副本依序读取 part。`hmi_restore_project` 恢复画面。`hmi_restore_project_data` 恢复变量、设备或整线。恢复前再次存档，恢复会产生新修订。 |
 
 ### 工站的操作顺序
 
@@ -111,7 +111,7 @@ LinkScope 流程若连接了真实设备，共享变量的变化可能写入设�
 | 目的 | MCP 工具 |
 | --- | --- |
 | 确认应用身份及版本 | `hmi_status` |
-| 定位当前工作区、模块、页签和选中对象 | `hmi_get_workbench_context` |
+| 定位当前项目、模块、页签和选中对象 | `hmi_get_workbench_context` |
 | 检查当前项目的已保存工程、定位问题和生成[交接草稿](../design/项目工程检查.md) | `hmi_review_project` |
 | 按 PM Studio 选定的客户工程联查调试证据 | `hmi_review_pm_project`，配套提示词 `hmi_pm_review` |
 | 列举已保存装配，查看搭建稿或已保存部件 | `plc_list_assemblies`、`plc_get_assembly` |
@@ -120,7 +120,7 @@ LinkScope 流程若连接了真实设备，共享变量的变化可能写入设�
 | 联查仿真、逻辑、传感器输入和报告 | `plc_review_vsim` |
 | 写启停、联锁、指示灯、延时等不分步的逻辑 | `plc_save_sequence` 的 `rules`，与步写在同一份逻辑中。项目有多个 PLC 工程时用 `plc_project` 指定归属 |
 | 读取完整逻辑、配置或报告 | `plc_get_sequence`、`plc_get_vsim`、`plc_get_vsim_report` |
-| 查询工作区和工程 | `hmi_list_workspaces`、`hmi_list_projects` |
+| 查询项目和工程。`workspace_id` 就是项目编号 | `hmi_list_workspaces`、`hmi_list_projects` |
 | 读取当前画布和选中控件 | `hmi_get_editor_context` |
 | 读取工程、校验或新建 | `hmi_get_project`、`hmi_validate_project`、`hmi_create_project` |
 | 导入原厂工程（MCGS .mcp、威纶通 .emtp / .cmtp） | `hmi_import_native_project` |
@@ -129,9 +129,9 @@ LinkScope 流程若连接了真实设备，共享变量的变化可能写入设�
 
 ## 从画面工坊的项目概览接手客户工程
 
-1. 在画面工坊左侧的「工作区」选择客户项目，点击「项目概览 → 自动化工程」，确认关联的 PLC 和画面。只有资料、尚未连接画面工作区的项目在工作台上下文中显示为 `unassigned`，请勿沿用上一项目的编号。
+1. 在画面工坊左侧的「项目」列表选择客户项目，点击「项目概览 → 自动化工程」，确认关联的 PLC 和画面。只有资料、尚未启用画面与 PLC 的项目在工作台上下文中显示为 `unassigned`，请勿沿用上一项目的编号。
 2. 要查仿真时，在同一页点击「更新调试摘要」，只勾选此工程实际使用的仿真。旧摘要缺少装配依据时也这样更新。
-3. 点击「Agent 联查」直接查看本机核对结果。这个按钮读取当前证据，无需启动外部 Agent。工作区不符、窗口快照失效、目录副本或关联变化时会停下。请确认两边的编号，必要时刷新后再查。
+3. 点击「Agent 联查」直接查看本机核对结果。这个按钮读取当前证据，无需启动外部 Agent。项目不符、窗口快照失效、目录副本或关联变化时会停下。请确认两边的编号，必要时刷新后再查。
 4. 要继续追问，使用「复制检查提示」，将文字交给已连接 `hmi-studio` 的 Agent。联查面板中的「复制检查提示和以上摘录」会额外带上最近单份交接的任务、遗留问题和复测摘录。转交前请核对内容。已有 MCP 配置可继续用，更新应用后重新连接以刷新工具列表。
 5. 在「交接草稿」检查六项内容，再按需复制。交接记录、任务状态、现场验收均由工程师决定。
 
@@ -199,6 +199,6 @@ T070 起，调用时序图、逻辑、仿真、装配、伺服选型、PID 回�
 
 例如，可以让 Agent 读取当前画布，把选中的文字改为「供水监控」，提交草案供预览。窗口右侧的「Agent 草案」显示变更所在画面和控件。点「预览」可对照结果，点「应用草案」后可用 `Ctrl+Z` 撤销。
 
-提交草案时使用工程 ID、工作区 ID 和读取时的修订号。接口返回 409 时先重新读取工程或当前草案。工作台保存本地修改后才能应用与当前修订匹配的草案。离线导出基于指定的已保存修订，原厂工程连接和写入继续使用应用内的平台入口。
+提交草案时使用工程 ID、项目 ID（`workspace_id`）和读取时的修订号。接口返回 409 时先重新读取工程或当前草案。工作台保存本地修改后才能应用与当前修订匹配的草案。离线导出基于指定的已保存修订，原厂工程连接和写入继续使用应用内的平台入口。
 
 导入原厂工程时给出本机文件的完整路径，每次导入新建一个画面工程，原文件只读取。需要新建工程的授权；威纶通工程需先在应用内启用威纶通组件。

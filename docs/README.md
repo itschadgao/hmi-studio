@@ -6,7 +6,7 @@
 
 | 要做的事 | 先看 | 进一步查阅 |
 | --- | --- | --- |
-| 建项目、迁移或交接 | [工作区与项目](manuals/README.md#工作区与项目) | [数据与迁移](manuals/项目数据与迁移.md) · [项目调试包](manuals/项目调试包.md) · [交接汇总](../pm/handoff/交接汇总.md) |
+| 建项目、迁移或交接 | [项目](manuals/README.md#项目) | [数据与迁移](manuals/项目数据与迁移.md) · [项目调试包](manuals/项目调试包.md) · [交接汇总](../pm/handoff/交接汇总.md) |
 | 编辑 HMI、整理 PLC 点表与程序框架 | [工作台使用手册](manuals/README.md) | [组态内核与运维](../hmi/README.md) · [PLC 程序框架与功能块库](design/PLC程序框架规划.md) |
 | 查设备、变量与工程问题 | [工程检查与协作](manuals/README.md#工程检查与协作) | [项目工程检查](design/项目工程检查.md) · [项目变量中心](design/项目变量中心.md) |
 | 组装 3D 设备、调试一条线 | [3D 使用说明](manuals/虚拟调试3D使用说明.md) | [3D 搭建与物理仿真](design/3D搭建与物理仿真.md) · [虚拟调试与工艺模型](design/虚拟调试与工艺模型.md) · [产线仿真与变量联动](design/产线仿真与变量联动.md) |

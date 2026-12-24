@@ -334,7 +334,7 @@ class NativeBinding(BaseModel):
 @app.post("/api/projects/{ident}/live/bind")
 def native_bind(ident:str,binding:NativeBinding):
     if workspace_context.get() != LOCAL:
-        raise HTTPException(422, "原生实时桥仅用于本机工作区；此工程可离线导出")
+        raise HTTPException(422, "原生实时桥仅用于本机项目；此工程可离线导出")
     project = load_project(ident)
     if project.platform_id != 'mcgs' or project.nativeSource:
         raise HTTPException(422,'此类工程通过离线副本导出')
@@ -344,7 +344,7 @@ def native_bind(ident:str,binding:NativeBinding):
 @app.post("/api/projects/{ident}/live/pause")
 def native_pause(ident:str):
     if workspace_context.get() != LOCAL:
-        raise HTTPException(422, "此工作区未启用原生实时桥")
+        raise HTTPException(422, "此项目未启用原生实时桥")
     if load_project(ident).platform_id != 'mcgs':
         raise HTTPException(422, '此设备使用独立的平台连接')
     try:return live.pause(ident)
@@ -484,7 +484,7 @@ def guard_agent_project(identity, current, target):
     frame, editor = current_agent_workspace(identity)
     if frame.module == "editor" and (not editor or editor["workspaceId"] != identity or
                                      editor["projectId"] != current.id or editor["revision"] != current.revision):
-        raise HTTPException(409, "请刷新画布，确认工作区、工程和修订与目标一致")
+        raise HTTPException(409, "请刷新画布，确认项目、工程和修订与目标一致")
     state = pm_link_module._plain(target.root / "ai-edits" / (current.id + ".json"))
     if state.exists():
         setting = json.loads(state.read_text(encoding="utf-8"))

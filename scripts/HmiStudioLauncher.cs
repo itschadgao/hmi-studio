@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 internal static class HmiStudioLauncher
@@ -24,7 +25,10 @@ internal static class HmiStudioLauncher
             string option = args.Length == 1 ? args[0] : "";
             string example = option == "--line-example" ? "LineExample"
                 : option == "--complete-example" ? "CompleteExample" : null;
-            if (args.Length != 0 && !check && example == null)
+            // Explorer passes the path of a double-clicked project index.
+            string index = args.Length == 1 && option.EndsWith(".hmistudio", StringComparison.OrdinalIgnoreCase)
+                ? Path.GetFullPath(option) : null;
+            if (args.Length != 0 && !check && example == null && index == null)
                 throw new ArgumentException("无法识别启动参数。");
 
             string script = Path.Combine(scripts, "start-hmi-window.ps1");
@@ -37,7 +41,7 @@ internal static class HmiStudioLauncher
             if (check)
                 return 0;
 
-            Launch(root, script, example);
+            Launch(root, script, example, index);
             return 0;
         }
         catch (Exception error)
@@ -54,23 +58,31 @@ internal static class HmiStudioLauncher
             throw new FileNotFoundException("缺少启动文件，请检查 HMI Studio 的安装或源码目录。\r\n" + path);
     }
 
-    private static void Launch(string root, string script, string example)
+    private static void Launch(string root, string script, string example, string index)
     {
         string system = Environment.GetFolderPath(Environment.SpecialFolder.System);
         var start = new ProcessStartInfo
         {
             FileName = Path.Combine(system, @"WindowsPowerShell\v1.0\powershell.exe"),
             Arguments = "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \""
-                + script + "\"" + (example == null ? "" : " -" + example),
+                + script + "\"" + (example == null ? "" : " -" + example)
+                + (index == null ? "" : " -OpenIndex \"" + index + "\""),
             WorkingDirectory = root,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardErrorEncoding = Encoding.UTF8,
+            StandardOutputEncoding = Encoding.UTF8,
         };
         using (var process = Process.Start(start))
         {
+            int window = 0;
+            process.OutputDataReceived += (sender, line) =>
+            {
+                Match match = Regex.Match(line.Data ?? "", @"PID (\d+)");
+                if (match.Success) window = Int32.Parse(match.Groups[1].Value);
+            };
             process.BeginOutputReadLine();
             var errorOutput = process.StandardError.ReadToEndAsync();
             // Wait for PowerShell itself. A child process can keep inherited pipe handles open after it exits.
@@ -83,8 +95,27 @@ internal static class HmiStudioLauncher
                     ? "无法启动 HMI Studio（退出代码 " + process.ExitCode + "）。"
                     : error);
             }
+            if (index != null && window != 0)
+                BringForward(window);
         }
     }
+
+    // The window may already be open behind others. Explorer gave this process the right to raise it.
+    private static void BringForward(int id)
+    {
+        try
+        {
+            IntPtr handle = Process.GetProcessById(id).MainWindowHandle;
+            if (handle == IntPtr.Zero) return;
+            if (IsIconic(handle)) ShowWindow(handle, 9);
+            SetForegroundWindow(handle);
+        }
+        catch (Exception) { } // The project is open. Raising the window is only a convenience.
+    }
+
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
 
     private static bool ShortcutMatches(string linkPath, string current, string legacy)
     {

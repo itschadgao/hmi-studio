@@ -1,3 +1,4 @@
+import { parentFolder, updateIndex } from './OpenFolder.tsx'
 import { NativeSelect } from './ui-kit/NativeSelect.tsx'
 import { lazy, Suspense, useContext, useEffect, useState } from 'react'
 import type { Management } from './ProjectManagement.tsx'
@@ -6,7 +7,7 @@ import { KitButton } from './ui-kit/index.tsx'
 import { usePlcLicence } from './plc/PlcModule.tsx'
 import { hasLine } from './projectTree.ts'
 import styles from './ProjectSections.module.css'
-import { CreateChoices, ProjectInventory, GroupProjects, type ManagePage } from './ProjectInventory.tsx'
+import { CreateChoices, ProjectInventory, Welcome, type ManagePage } from './ProjectInventory.tsx'
 import { NextSteps } from './NextSteps.tsx'
 import { useProjectToolsTheme } from './projectToolsTheme.ts'
 import { ProjectFiles } from './ProjectFiles.tsx'
@@ -32,7 +33,7 @@ const ProjectTools = lazy(async () => {
 export const sectionNames: Record<ProjectPage, string> = {
   overview: '项目概览', plans: '实施方案', assistant: '工程检查', devices: '设备台账', connections: '关联追溯', folders: '项目资料', rules: '规范中心', plc: 'PLC 资料', collaboration: '协作',
   handoffs: '交接记录', health: '文件体检', snapshots: '项目快照',
-  git: 'Git 版本管理', templates: '新建项目', group: '工作区项目', register: '登记已有项目',
+  git: 'Git 版本管理', templates: '新建项目', welcome: '选择项目', register: '登记已有项目',
   analysis: '文件分析', prompts: '提示词管理',
   simulation: '仿真', sources: '数据源', loop:'闭环联调', variables: '变量中心', trends: '信号分析',
 }
@@ -42,6 +43,8 @@ export const pageGroups = {
   data: { label: '变量与数据', pages: ['variables', 'sources', 'trends'] },
   checks: { label: '设备与检查', pages: ['assistant', 'devices', 'connections'] },
 } satisfies Record<string, { label: string; pages: ProjectPage[] }>
+/** The bundled wizard reports the folder of each new project here. */
+const indexCreated = (path: string) => updateIndex(parentFolder(path), true)
 export const pageGroup = (page: ProjectPage | null) =>
   Object.values(pageGroups).find(group => (group.pages as ProjectPage[]).includes(page === 'loop' ? 'variables' : page!))
 
@@ -109,7 +112,7 @@ function ChooseDirectory({ hub, page }: { hub: Management; page: ProjectPage }) 
     {choices.map(item => <button key={item.id} disabled={hub.busy} onClick={() => hub.onSelect(item, page)}>
       <SectionIcon page="folders" /><span><strong>{item.name}</strong><small>{workspaceDirectory(item)}</small></span>
       <span aria-hidden="true">›</span></button>)}
-    {!choices.length && <p className={styles.muted}>{query ? '没有匹配的项目。' : '也可以在左侧工作区的加号菜单中打开 HMI 项目文件夹。'}</p>}
+    {!choices.length && <p className={styles.muted}>{query ? '没有匹配的项目。' : '也可以从左侧「＋ → 打开文件夹」加入已有项目。'}</p>}
   </div>
 }
 
@@ -199,7 +202,7 @@ export function ProjectSection({ hub, page, counts, manage = [] }: {
   const latest = project?.latest_handoff
   // The summary feeds the handoff. Workspaces without a project file have no handoff page.
   const summaryPage = page === (project ? 'handoffs' : 'folders')
-  if (page === 'group') return <GroupProjects key={hub.tree.selected.id} hub={hub} />
+  if (page === 'welcome') return <Welcome hub={hub} />
   return <section className={styles.section} aria-label={title}>
     <div className={styles.head}>
       <h3>{group ? group.label : title}</h3>
@@ -224,7 +227,6 @@ export function ProjectSection({ hub, page, counts, manage = [] }: {
           return
         }
         void hub.reload()
-        void hub.tree?.reload().catch(reason => hub.setError(String(reason)))
       }}>{page === 'assistant' ? '重新检查' : '刷新'}</KitButton>}
     </div>
     <div className={styles.content} data-fill={line || page === 'loop' || page === 'variables' || page === 'trends' || page === 'sources' || page === 'assistant' || page === 'devices' || page === 'connections' || page === 'templates' || undefined}>
@@ -251,11 +253,11 @@ export function ProjectSection({ hub, page, counts, manage = [] }: {
       </>}
       {page === 'register' && <>
         <ProjectCategory selected={support} choose={chooseSupport} disabled={hub.busy || hub.draftOpen} />
-        {!support && <p className={styles.muted}>选择已有项目的根目录。{hub.tree?.selected.path ? '登记后归入「' + hub.tree.selected.name + '」，文件保留原位。' : '登记后按项目所在目录归组。'}没有项目配置时可先生成规范化提示词。</p>}
+        {!support && <p className={styles.muted}>选择已有项目的根目录。登记后文件保留原位。没有项目配置时可先生成规范化提示词。</p>}
       </>}
-      {page === 'templates' && hub.tree && <CreateChoices hub={hub} support={support} choose={chooseSupport}
+      {page === 'templates' && <CreateChoices hub={hub} support={support} choose={chooseSupport}
         blank={blank} onBlank={() => setCategory('blank')} />}
-      {blank && page === 'templates' ? <BlankProject key={hub.tree.selected.id} hub={hub} />
+      {blank && page === 'templates' ? <BlankProject hub={hub} />
       : support && (page === 'templates' || page === 'register') ? <SupportForm hub={hub} attach={page === 'register'} />
       : (page === 'loop' || page === 'variables') ? hmi && row.available && <Suspense fallback={<p>正在读取项目变量…</p>}>
         <VariableCenter key={row.id} workspaceId={row.id} />
@@ -278,7 +280,7 @@ export function ProjectSection({ hub, page, counts, manage = [] }: {
         ? <Handoffs key={project.path + hub.refreshKey} project={project} />
         : hub.data && (global || project || needsFolder || page === 'prompts') ? <Suspense fallback={<p>正在读取项目功能…</p>}>
           <ProjectTools key={page + path} data={hub.data} page={page} path={global ? '' : project?.path ?? path}
-            assignRegistered={hub.assignRegistered} groupPath={hub.tree?.selected.path} workspaceName={row?.name ?? ''} counts={hmi ? counts : [null, null]}
+            assignRegistered={indexCreated} workspaceName={row?.name ?? ''} counts={hmi ? counts : [null, null]}
             workspaceId={hmi && !global ? row.id : undefined} refreshKey={hub.refreshKey} {...theme}
             busy={hub.busy} setBusy={hub.setBusy} draft={hub.setDraft} reload={hub.reload} publish={hub.publish} navigate={hub.navigate} />
         </Suspense> : !controls && <p className={styles.muted}>{hub.error || '正在读取项目…'}</p>}

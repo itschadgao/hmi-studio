@@ -39,7 +39,7 @@ interface Host {
   navigate(page: Page, path: string): void;
 }
 
-// 路由与项目选择始终由 HMI 工作区持有。此入口不创建 React 根、窗口或项目列表。
+// 路由与项目选择始终由 HMI 项目持有。此入口不创建 React 根、窗口或项目列表。
 function HostTheme(host: Pick<Host, "accent" | "dark"> & {
   children: ReactNode; fill?: boolean; getPopupContainer?: () => HTMLElement
 }) {
@@ -85,7 +85,7 @@ function Tools(host: Host) {
   const one = useMemo(() => project ? [project] : [], [project]);
   const passive = useRef(false);
   const compliance = useCompliance(one, 0, passive);
-  // 工作区页面只检查当前项目，不反复遍历整份登记表。
+  // 项目页面只检查当前项目，不反复遍历整份登记表。
   const check = compliance.recheck;
   useEffect(() => { if (page === "rules" && project) void check(path); }, [check, page, path, project, refreshKey]);
   const templates = page === "templates";

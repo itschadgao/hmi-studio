@@ -18,13 +18,13 @@ it('preserves option identities, grouped choices, form data and the original ref
   const change = vi.fn()
   const project = '装配与连续称重系统'.repeat(7)
   const form = (value: string) => <form>
-    <label>所属工作区<NativeSelect ref={ref} name="workspace" value={value} onChange={e => change(e.currentTarget.value)}>
-      <option value="local">本机工作区</option>
+    <label>所属项目<NativeSelect ref={ref} name="workspace" value={value} onChange={e => change(e.currentTarget.value)}>
+      <option value="local">本机项目</option>
       <optgroup label="工厂"><option value="line">{project}</option></optgroup>
     </NativeSelect></label>
   </form>
   const view = render(form('local'))
-  const select = screen.getByRole('combobox', { name: '所属工作区' }) as HTMLSelectElement
+  const select = screen.getByRole('combobox', { name: '所属项目' }) as HTMLSelectElement
   expect(ref.current).toBe(select)
   expect(select.firstElementChild?.querySelector('selectedcontent')).toBeTruthy()
   expect(select.options).toHaveLength(2)

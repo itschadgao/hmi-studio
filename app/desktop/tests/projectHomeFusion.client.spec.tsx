@@ -44,14 +44,14 @@ function Example({ name, only = false, simulations, workspaceId = 'workspace', o
     <ProjectHome workspaceName="hmi" loading={false} projects={[]}
       kinds={{ active: kind, onChange: setKind, plcProjects: [{ id: 'p1', name: '主控' }, { id: 'p2', name: '辅机' }] }}
       onDelete={() => {}} onRename={() => {}} onOpen={() => {}} onRevealProject={() => {}} onClone={() => {}}>
-      <span>当前工作区的两份点表</span>
+      <span>当前项目的两份点表</span>
     </ProjectHome>
   </ProjectContext.Provider>
 }
 
 it('keeps the project identity and the same HMI navigation while selecting individual functions', async () => {
   render(<Example name="一号线" />)
-  const nav = within(screen.getByRole('navigation', { name: '工作区内容' }))
+  const nav = within(screen.getByRole('navigation', { name: '项目内容' }))
   expect(await screen.findByText('overview · H:/一号线')).toBeTruthy()
   expect(nav.queryByRole('button', { name: /规范中心/ })).toBeNull()
   openGroup('Agent 与协作')
@@ -66,7 +66,7 @@ it('keeps the project identity and the same HMI navigation while selecting indiv
 
 it('does not expose the previous HMI workspace when a project has no working directory', async () => {
   render(<Example name="未配置" only />)
-  const nav = within(screen.getByRole('navigation', { name: '工作区内容' }))
+  const nav = within(screen.getByRole('navigation', { name: '项目内容' }))
   expect(screen.queryByRole('button', { name: '管理工程' })).toBeNull()
   expect(nav.queryByRole('button', { name: /^工站/ })).toBeNull()
   expect(screen.getByRole('button', { name: '启用画面与 PLC' })).toBeTruthy()
@@ -134,7 +134,7 @@ it('locks handoff reads to the current project, even for identical filenames', a
   })
   vi.stubGlobal('fetch', api)
   const view = render(<Example name="甲" />)
-  const nav = within(screen.getByRole('navigation', { name: '工作区内容' }))
+  const nav = within(screen.getByRole('navigation', { name: '项目内容' }))
   openGroup('Agent 与协作')
   fireEvent.click(nav.getByRole('button', { name: /交接记录/ }))
   expect(await screen.findByText('H:/甲 等待复测')).toBeTruthy()
@@ -168,7 +168,7 @@ it('browses one project directory and previews documents without interpreting th
 
 it('keeps PM tools visible even when a project has not opted in to Git', async () => {
   render(<Example name="制袋机" />)
-  const nav = within(screen.getByRole('navigation', { name: '工作区内容' }))
+  const nav = within(screen.getByRole('navigation', { name: '项目内容' }))
   openGroup('文件与版本')
   openGroup('Agent 与协作')
   for (const [name, expected] of [
@@ -183,7 +183,7 @@ it('keeps PM tools visible even when a project has not opted in to Git', async (
 })
 
 it('lets a local operator select a directory, then scopes PM tools to the ordinary HMI workspace', async () => {
-  const local = { id: 'local', name: '本机工作区', available: true, path: 'H:/private' }
+  const local = { id: 'local', name: '本机项目', available: true, path: 'H:/private' }
   const folder = { id: 'label', name: '贴标线', available: true, path: 'H:/label' }
   function Local() {
     const [row, setRow] = useState(local)
@@ -200,7 +200,7 @@ it('lets a local operator select a directory, then scopes PM tools to the ordina
   expect(screen.queryByText(/H:\/private/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /贴标线/ }))
   expect(await screen.findByText('git · H:/label')).toBeTruthy()
-  const nav = within(screen.getByRole('navigation', { name: '工作区内容' }))
+  const nav = within(screen.getByRole('navigation', { name: '项目内容' }))
   fireEvent.click(nav.getByRole('button', { name: '文件分析' }))
   expect(await screen.findByText('analysis · H:/label')).toBeTruthy()
 })
@@ -226,7 +226,7 @@ it('shows the stack and roles for software projects without offering to attach a
 it('groups related pages behind one entry and switches between them in the header', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ detail: '未就绪' }, { status: 503 })))
   render(<Example name="包装线" simulations={[]} />)
-  const nav = within(screen.getByRole('navigation', { name: '工作区内容' }))
+  const nav = within(screen.getByRole('navigation', { name: '项目内容' }))
   for (const name of ['设备台账', '关联追溯', '工程检查', '数据源', '信号分析']) expect(nav.queryByRole('button', { name })).toBeNull()
   fireEvent.click(nav.getByRole('button', { name: '设备与检查' }))
   const tabs = within(screen.getByRole('group', { name: '设备与检查' }))
@@ -240,10 +240,10 @@ it('groups related pages behind one entry and switches between them in the heade
 it('leaves the engineering files to the project tree and opens their lists from the overview', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ detail: '未就绪' }, { status: 503 })))
   render(<Example name="包装线" simulations={[]} />)
-  const nav = within(screen.getByRole('navigation', { name: '工作区内容' }))
+  const nav = within(screen.getByRole('navigation', { name: '项目内容' }))
   expect(nav.getAllByRole('button').map(item => item.textContent)).toEqual(['项目概览', '实施方案', '变量与数据', '设备与检查', '文件与版本', 'Agent 与协作'])
   await openManage('PLC 工程')
-  expect(screen.getByText('当前工作区的两份点表')).toBeTruthy()
+  expect(screen.getByText('当前项目的两份点表')).toBeTruthy()
   const overview = nav.getByRole('button', { name: '项目概览' })
   expect(overview.hasAttribute('aria-current')).toBe(true)
   fireEvent.click(overview)

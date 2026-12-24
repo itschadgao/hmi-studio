@@ -33,7 +33,7 @@ MESSAGES = {
     "running": "当前项目正在仿真或回放，请先停止。",
     "context_changed": "窗口所在页面或项目已变化，请重新读取上下文。",
     "unsafe_view": "当前页面正在使用独立编辑器，请先返回工程主页。",
-    "unavailable_workspace": "目标没有可用的已登记画面与 PLC 工作区。",
+    "unavailable_workspace": "目标没有可用的已登记画面与 PLC 存储。",
     "unavailable_object": "指定项目中的目标对象不可用，请核对对象编号。",
     "open_failed": "桌面窗口未能确认目标打开，请读取工作台上下文。",
     "expired": "导航命令已过期。接口不会重放命令，请读取工作台上下文确认当前位置。",
@@ -235,7 +235,7 @@ def register(tool, client):
     @tool(read_only=False)
     def hmi_navigate_workbench(target: Target, workspace_id: Workspace | None = None,
                                object_id: str | None = None) -> dict[str, Any]:
-        """请桌面窗口打开项目页面或已保存的画面、PLC、工站。打开工站用 target=simulation，object_id 填工站（vsim）id。先读取当前工作台。省略 workspace_id 时使用窗口当前工作区。target=plans 打开项目的实施方案页。省略 object_id 时打开对应清单。queued/claimed 表示待确认，按返回 id 查询结果；命令过期后先核对工作台位置。"""
+        """请桌面窗口打开项目页面或已保存的画面、PLC、工站。打开工站用 target=simulation，object_id 填工站（vsim）id。先读取当前工作台。省略 workspace_id 时使用窗口当前项目。target=plans 打开项目的实施方案页。省略 object_id 时打开对应清单。queued/claimed 表示待确认，按返回 id 查询结果；命令过期后先核对工作台位置。"""
         body = Navigation(target=target, workspaceId=workspace_id, objectId=object_id)
         return client.request(PATH, "POST", body.model_dump(exclude_none=True))
 

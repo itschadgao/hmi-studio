@@ -89,13 +89,13 @@ async fn pick_workspace(
     session: State<'_, DesktopSession>,
 ) -> Result<Option<String>, String> {
     if !session.owns(&window) {
-        return Err("工作区选择仅在画面工坊窗口可用".into());
+        return Err("文件夹选择仅在画面工坊窗口可用".into());
     }
     tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
             .set_parent(&window)
-            .set_title("选择 HMI 工作区文件夹")
+            .set_title("选择文件夹")
             .blocking_pick_folder()
             .map(|path| {
                 path.into_path()

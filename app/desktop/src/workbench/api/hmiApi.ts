@@ -55,7 +55,7 @@ export interface HmiWorkspace {
   readonly starter?: boolean
 }
 
-export const localWorkspace: HmiWorkspace = { id: 'local', name: '本机工作区', path: '', available: true }
+export const localWorkspace: HmiWorkspace = { id: 'local', name: '本机项目', path: '', available: true }
 
 export interface EditorContext {
   workspaceId: string

@@ -1,3 +1,4 @@
+import { parentFolder, updateIndex } from './OpenFolder.tsx'
 import { useEffect, useState } from 'react'
 import { Dialog, KitButton } from './ui-kit/index.tsx'
 import { hmiFetch, workspacePath, type HmiWorkspace } from './workbench/api/hmiApi.ts'
@@ -105,12 +106,12 @@ export function CopyProject({ hub, row, close }: Props) {
       setResult(value)
       if (value.workspace) {
         created = value.path
+        void updateIndex(parentFolder(value.path), true)
         await hub.refreshWorkspaces()
         if (row.project) {
           await projectCall('Register', value.path)
           await hub.reload()
-          if (hub.tree.assignment) await hub.assignRegistered(value.path, hub.tree.assignment)
-        } else if (hub.tree.assignment) await hub.tree.assign(value.workspace, hub.tree.assignment)
+        }
       }
     } catch (reason) {
       setError(created ? '副本已保存到 ' + created + '，请手动登记。' + String(reason) : String(reason))

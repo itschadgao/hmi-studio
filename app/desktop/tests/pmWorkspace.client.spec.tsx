@@ -28,7 +28,7 @@ it('does not switch when the kernel no longer recognises the link', async () => 
   api.mockResolvedValueOnce(req).mockRejectedValueOnce(new Error('关联已变化')).mockResolvedValue(null)
   const pause = vi.fn(), accept = vi.fn(), fail = vi.fn()
   render(<PmRequest disabled={false} pause={pause} fail={fail} accept={accept} />)
-  fireEvent.click(await screen.findByText('打开工作区'))
+  fireEvent.click(await screen.findByText('打开项目'))
   await act(async () => { await Promise.resolve() })
   expect(fail).toHaveBeenCalledWith('关联已变化')
   expect(accept).not.toHaveBeenCalled()

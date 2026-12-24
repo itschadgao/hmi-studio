@@ -79,7 +79,7 @@ def _marker(folder):
     return Marker.model_validate_json(_read_identity(folder / SUPPORT_MARKER))
 
 
-def _destination(data, body, groups):
+def _destination(data, body):
     name = body.name.strip()
     if (not name or name.endswith(".") or re.search(r'[<>:"/\\|?*\x00-\x1f]', name)
             or re.fullmatch(r"(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[0-9¹²³]) *(\..*)?", name, re.I)):
@@ -87,9 +87,8 @@ def _destination(data, body, groups):
     default = data / "support-projects"
     if body.parent:
         parent = _folder(body.parent)
-        if parent.is_relative_to(data) and parent != default and not any(
-                parent == Path(group.path) and parent.parent == data / "workspace-folders" for group in groups):
-            raise ValueError("请在工作区或独立目录下创建技术支持项目")
+        if parent.is_relative_to(data) and parent != default and parent.parent != data / "workspace-folders":
+            raise ValueError("请在独立目录下创建技术支持项目")
         if os.path.lexists(parent / SUPPORT_MARKER):
             raise ValueError("请选择技术支持项目的上级目录")
     else:
@@ -171,8 +170,8 @@ def create_router(catalog, access):
 
     @router.post("")
     def create(body: Create, request: Request):
-        with access(request) as tree:
-            target = _destination(catalog.data, body, tree.groups)
+        with access(request):
+            target = _destination(catalog.data, body)
             project = Registration(id=uuid4().hex, name=target.name, path=str(target), registered=True)
             private = pm_link._plain(store / project.id)
             if os.path.lexists(target):

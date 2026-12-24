@@ -45141,8 +45141,8 @@ function $K() {
 }
 // src/workspace/automation.ts
 var eq = {
-	missing: "尚未建立工作区",
-	offline: "工作区离线",
+	missing: "尚未关联项目",
+	offline: "项目离线",
 	unbound: "待关联",
 	changed: "关联待核对",
 	pending: "待生成摘要",
@@ -45169,7 +45169,7 @@ function rq(e, t) {
 			link_id: n.linkId,
 			scope_hash: e.scopeHash
 		}),
-		"仅 status=matched 时继续。否则列出两边编号与原因并停止，不切换工作区，不按同名工程推测。",
+		"仅 status=matched 时继续。否则列出两边编号与原因并停止，不切换项目，不按同名工程推测。",
 		"PLC 工程 ID " + (n.plcIds.join("、") || "未指定"),
 		"画面 ID " + (n.screenIds.join("、") || "未指定"),
 		"仅用核对通过的对象，显式传入 workspace_id 和对象编号。用 plc_get_io_checks 追查未测与不通过点，列出画面修订和 PLC 引用。",
@@ -45191,7 +45191,7 @@ function aq(e) {
 		"执行方：PM Studio 本机联查（待工程师核对）",
 		"",
 		"## 任务",
-		"核对 PM 工程 " + e.target.projectId + "，工作区 " + e.target.workspaceId + "，关联 " + e.target.linkId,
+		"核对 PM 工程 " + e.target.projectId + "，项目 " + e.target.workspaceId + "，关联 " + e.target.linkId,
 		"",
 		"## 做了什么",
 		"在 " + e.checkedAt + " 只读核对保存版。" + nq[e.summaryState] + " " + (e.observedAt || ""),
@@ -45502,7 +45502,7 @@ function fq({ data: e, view: t }) {
 		children: [
 			/* @__PURE__ */ C(dH, {
 				color: "processing",
-				children: "工作区一致"
+				children: "项目一致"
 			}),
 			/* @__PURE__ */ C(dH, {
 				color: e.summaryState === "current" ? "default" : "warning",
@@ -45595,7 +45595,7 @@ function fq({ data: e, view: t }) {
 						type: "info",
 						showIcon: !0,
 						title: "未纳入仿真",
-						description: "请在画面工坊右键工作区，选择「更新 PM 工程摘要」，勾选本项目使用的仿真。"
+						description: "请在画面工坊右键项目，选择「更新 PM 工程摘要」，勾选本项目使用的仿真。"
 					})]
 				})
 			},
@@ -45701,11 +45701,11 @@ function pq({ path: e, view: t, onClose: n }) {
 								code: !0,
 								children: t.projectId
 							})] }),
-							/* @__PURE__ */ w(oq, { children: ["目标工作区 ", /* @__PURE__ */ C(oq, {
+							/* @__PURE__ */ w(oq, { children: ["目标项目 ", /* @__PURE__ */ C(oq, {
 								code: !0,
 								children: t.workspaceId
 							})] }),
-							/* @__PURE__ */ w(oq, { children: ["窗口工作区 ", /* @__PURE__ */ C(oq, {
+							/* @__PURE__ */ w(oq, { children: ["窗口项目 ", /* @__PURE__ */ C(oq, {
 								code: !0,
 								children: r.window.workspaceId || "未取得有效快照"
 							})] })
@@ -45734,7 +45734,7 @@ function mq({ label: e, items: t, selected: n, change: r }) {
 			}),
 			!t.length && /* @__PURE__ */ w($.Text, {
 				type: "secondary",
-				children: ["工作区内暂无", e]
+				children: ["项目内暂无", e]
 			}),
 			t.map((e) => /* @__PURE__ */ w(hA, {
 				checked: n.includes(e.id),
@@ -45763,7 +45763,7 @@ function gq({ path: e, workspace: t }) {
 		u(!0), s(""), E("");
 		try {
 			let r = await qU.automation(e);
-			if (t && r.workspaceId !== t.id) throw Error("工作区编号已变化，请刷新项目。");
+			if (t && r.workspaceId !== t.id) throw Error("项目编号已变化，请刷新项目。");
 			k.current === n && i(r);
 		} catch (e) {
 			k.current === n && (i(void 0), s(JU(e)));
@@ -45782,7 +45782,7 @@ function gq({ path: e, workspace: t }) {
 			b(!0), S("");
 			try {
 				let t = await qU.bindAutomation(e, r.workspaceId, r.link?.linkId ?? "", p, _, !0);
-				i(t), f(!1), E(""), n("已保存工作区关联");
+				i(t), f(!1), E(""), n("已保存关联");
 			} catch (e) {
 				S(JU(e));
 			} finally {
@@ -45835,7 +45835,7 @@ function gq({ path: e, workspace: t }) {
 					children: [
 						/* @__PURE__ */ C($.Text, {
 							strong: !0,
-							children: t ? "画面与 PLC 目录" : r.workspaceName && r.workspaceName.toLowerCase() !== "hmi" ? r.workspaceName : "客户工作区"
+							children: t ? "画面与 PLC 目录" : r.workspaceName && r.workspaceName.toLowerCase() !== "hmi" ? r.workspaceName : "客户项目"
 						}),
 						/* @__PURE__ */ C($.Text, {
 							type: "secondary",
@@ -45900,7 +45900,7 @@ function gq({ path: e, workspace: t }) {
 							icon: /* @__PURE__ */ C(SG, {}),
 							disabled: l,
 							onClick: () => j(r),
-							children: t ? "选择联查工程" : P ? "管理关联" : "关联工作区"
+							children: t ? "选择联查工程" : P ? "管理关联" : "关联 HMI 项目"
 						}),
 						I && /* @__PURE__ */ C(Z, {
 							icon: /* @__PURE__ */ C(iU, {}),
@@ -46023,7 +46023,7 @@ function gq({ path: e, workspace: t }) {
 							/* @__PURE__ */ w($.Text, {
 								type: "secondary",
 								children: [
-									t ? "自动化工程编号" : "工作区",
+									t ? "自动化工程编号" : "项目",
 									" ",
 									r.workspaceId
 								]
@@ -52059,7 +52059,7 @@ function RY({ open: e, resources: t, project: n, initialPresetId: r, groupPath: 
 			})]
 		}), {
 			required: !0,
-			extra: E ? "项目将建在当前工作区内。生成前请核对完整路径。" : "填入或选择项目根目录，若目录不存在将在生成时创建。"
+			extra: E ? "生成前请核对完整路径。" : "填入或选择项目根目录，若目录不存在将在生成时创建。"
 		})
 	] }), $e = /* @__PURE__ */ w(S, { children: [
 		/* @__PURE__ */ C($.Title, {
@@ -52853,7 +52853,7 @@ var zY = {
 ], UY = [{
 	id: "check",
 	title: "画面与 PLC 核对",
-	content: "请只读核对「{{name}}」的画面工程与 PLC 工程。\n工作区编号为 {{workspace}}，当前有 {{screens}} 个画面工程、{{plcs}} 个 PLC 工程。\n\n先用 hmi_get_workbench_context 核对当前工作区，编号不符时停止。按 PLC 分组列出画面引用、缺失的关联、IO 打点未测项与不通过项。逐条给出工程名称、编号和复查步骤。不要修改工程或连接现场设备。"
+	content: "请只读核对「{{name}}」的画面工程与 PLC 工程。\n项目编号为 {{workspace}}，当前有 {{screens}} 个画面工程、{{plcs}} 个 PLC 工程。\n\n先用 hmi_get_workbench_context 核对当前项目，编号不符时停止。按 PLC 分组列出画面引用、缺失的关联、IO 打点未测项与不通过项。逐条给出工程名称、编号和复查步骤。不要修改工程或连接现场设备。"
 }, {
 	id: "handoff",
 	title: "调试交接草稿",
@@ -52885,11 +52885,11 @@ function KY(e, t) {
 		label: "已登记项目",
 		detail: ""
 	} : t.workspaceId === "local" ? {
-		label: "本机工作区",
+		label: "本机项目",
 		detail: "可生成画面与 PLC 的核对、调试草稿和个人提示词。项目维护与正式交接需要先选择已登记项目。"
 	} : t.path ? {
-		label: "普通 HMI 工作区",
-		detail: "可生成当前工作区的核对、调试草稿和个人提示词。项目维护与正式交接需要先登记该项目。"
+		label: "普通 HMI 项目",
+		detail: "可生成当前项目的核对、调试草稿和个人提示词。项目维护与正式交接需要先登记该项目。"
 	} : {
 		label: "未选择项目",
 		detail: "可查看和管理模板。选择已登记项目后可使用项目维护与正式交接。"
@@ -53157,11 +53157,11 @@ function JY({ project: e, context: t, jump: n, editing: r }) {
 						}),
 						/* @__PURE__ */ C($.Text, {
 							type: "secondary",
-							children: "{{name}} 工程名 · {{path}} 目录 · {{workspace}} 工作区编号 · {{screens}} 画面数 · {{plcs}} PLC 数 · {{issues}} 遗留问题 · {{date}} 日期"
+							children: "{{name}} 工程名 · {{path}} 目录 · {{workspace}} 项目编号 · {{screens}} 画面数 · {{plcs}} PLC 数 · {{issues}} 遗留问题 · {{date}} 日期"
 						}),
 						/* @__PURE__ */ C($.Text, {
 							type: "secondary",
-							children: "个人模板供本机各工作区使用，保存时保留变量。"
+							children: "个人模板供本机各项目使用，保存时保留变量。"
 						}),
 						b && /* @__PURE__ */ C(Ad, {
 							type: "error",

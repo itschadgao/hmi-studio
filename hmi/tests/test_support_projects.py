@@ -36,9 +36,6 @@ class SupportProjectsTests(unittest.TestCase):
     def post(self, suffix="", **body):
         return self.api.post(self.prefix + suffix, json=body, headers=self.headers)
 
-    def group(self, **body):
-        return self.api.post("/api/project-tree/folders", json=body, headers=self.headers)
-
     def test_desktop_authorization_required_for_every_operation(self):
         identity = "/" + "a" * 32
         for method, path, body in (
@@ -53,11 +50,12 @@ class SupportProjectsTests(unittest.TestCase):
     def test_creation_same_name_different_locations_and_restart(self):
         name = "测试支持"
         a = self.post(name=name, parent="").json()
-        group = self.group(name="测试工作区").json()
-        b = self.post(name=name, parent=group["path"]).json()
+        legacy = self.data / "workspace-folders" / "工厂"
+        legacy.mkdir(parents=True)
+        b = self.post(name=name, parent=str(legacy)).json()
         self.assertNotEqual(a["id"], b["id"])
         self.assertEqual(Path(a["path"]), self.data / "support-projects" / name)
-        self.assertEqual(Path(b["path"]), Path(group["path"]) / name)
+        self.assertEqual(Path(b["path"]), legacy / name)
         for row in (a, b):
             self.assertRegex(row["id"], r"^[a-f0-9]{32}$")
             self.assertTrue(row["available"])
@@ -136,12 +134,11 @@ class SupportProjectsTests(unittest.TestCase):
         self.assertEqual(self.api.get(self.prefix, headers=self.headers).json(), [dict(row, available=False)])
         popen.assert_not_called()
 
-    def test_no_overlap_with_hmi_or_workspace_folders(self):
+    def test_no_overlap_with_hmi_projects(self):
         row = self.post(name="项目", parent=str(self.root)).json()
         with self.assertRaisesRegex(ValueError, "技术支持项目"):
             self.catalog.register(row["path"], None)
         self.assertFalse((Path(row["path"]) / ".hmi-studio").exists())
-        self.assertEqual(self.group(existing=True, parent=row["path"]).status_code, 409)
         self.assertEqual(self.post(name="子项目", parent=row["path"]).status_code, 409)
         self.assertEqual(self.post(name="项目", parent=str(self.root)).status_code, 409)
         self.assertEqual(self.post(name="子项目", parent=str(self.data / "support" / row["id"])).status_code, 409)

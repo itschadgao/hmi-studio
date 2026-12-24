@@ -40,7 +40,7 @@ describe('command palette', () => {
 })
 
 describe('project switcher', () => {
-  const local: HmiWorkspace = { id: 'local', name: '本机工作区', path: '', available: true }
+  const local: HmiWorkspace = { id: 'local', name: '本机项目', path: '', available: true }
   const site: HmiWorkspace = { id: 'site', name: '二号泵站', path: 'D:/site', available: true }
   const row = (id: string, name: string, workspaceId = 'local'): HomeProject =>
     ({ id, workspaceId, name, platform: 'MCGS Pro', pageCount: 2, modifiedAt: 0, platformMark: 'M' })
@@ -57,7 +57,7 @@ describe('project switcher', () => {
 
   it('opens the switcher from the project part of the breadcrumb and switches project in the same workspace', () => {
     const { open } = mount()
-    fireEvent.click(screen.getByRole('button', { name: '切换工程：本机工作区 / 恒压供水' }))
+    fireEvent.click(screen.getByRole('button', { name: '切换工程：本机项目 / 恒压供水' }))
     const dialog = screen.getByRole('dialog', { name: '切换工程' })
     const current = within(dialog).getByRole('option', { name: /恒压供水/ })
     expect(current.getAttribute('aria-current')).toBe('true')
@@ -68,7 +68,7 @@ describe('project switcher', () => {
 
   it('goes directly home from the workspace part of the breadcrumb', () => {
     const { home, open } = mount()
-    fireEvent.click(screen.getByRole('button', { name: '本机工作区', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: '本机项目', exact: true }))
     expect(home).toHaveBeenCalledOnce()
     expect(open).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).toBeNull()

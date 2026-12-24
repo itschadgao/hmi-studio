@@ -162,7 +162,7 @@ def register(tool, client):
     @tool()
     def hmi_agent_history(workspace_id: str, kind: Scope, identity: str, entry: str = "",
                           offset: int = 0, limit: int = 20, part: int = 0) -> dict[str, Any]:
-        """按工作区列出 Agent 改写前的历史，传 entry 读取副本。大副本按 part 从 0 开始依序拼接 parts 个 jsonText。kind/identity 为 hmi/工程ID、project-variables/definitions、device-registry/registry 或 line/plan。"""
+        """按项目列出 Agent 改写前的历史，传 entry 读取副本。大副本按 part 从 0 开始依序拼接 parts 个 jsonText。kind/identity 为 hmi/工程ID、project-variables/definitions、device-registry/registry 或 line/plan。"""
         return client.request(endpoint(workspace_id, "history", kind=kind, identity=identity, offset=offset, limit=limit, part=part,
                                        **({"entry": valid_id(entry)} if entry else {})))
 

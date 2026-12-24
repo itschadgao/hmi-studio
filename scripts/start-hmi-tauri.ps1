@@ -2,6 +2,7 @@
 param(
   [string]$DataDir = '',
   [string]$OpenWorkspace = '',
+  [string]$OpenIndex = '',
   [ValidateRange(0, 65535)][int]$Port = 0,
   [ValidateRange(0, 65535)][int]$DebugPort = 0,
   [string]$BuildDir = '',
@@ -26,6 +27,10 @@ if (-not $DataDir) {
   $DataDir = if ($Preview) { Join-Path $root 'tmp\tauri-preview' }
     elseif ($env:HMI_STUDIO_DATA) { $env:HMI_STUDIO_DATA }
     else { Join-Path $env:LOCALAPPDATA 'HMIStudio' }
+}
+if ($OpenIndex) {
+  if ([IO.Path]::GetExtension($OpenIndex) -ne '.hmistudio' -or -not (Test-Path -LiteralPath $OpenIndex -PathType Leaf)) { throw "找不到项目索引文件。`n$OpenIndex" }
+  $OpenIndex = (Get-Item -LiteralPath $OpenIndex).FullName
 }
 if (-not $BuildDir) { $BuildDir = Join-Path $root 'tmp\tauri-build' }
 $DataDir = [IO.Path]::GetFullPath($DataDir)
@@ -77,8 +82,23 @@ function Send-HmiWorkspaceRequest {
   }
   $payload = @{ workspaceId=$link.workspaceId; projectId=$link.projectId; linkId=$link.linkId; path=$location } | ConvertTo-Json -Compress
   $result = Invoke-RestMethod -Method Post -Uri "$url/pm/open" -Headers @{ 'X-HMIStudio-Instance'=$health.instance } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 6 -MaximumRedirection 0
-  if (!$result.queued) { throw '未能发送工作区请求' }
-  Write-Host '请在画面工坊确认切换工作区。'
+  if (!$result.queued) { throw '未能发送切换项目的请求' }
+  Write-Host '请在画面工坊确认切换项目。'
+}
+
+# A double click on a project index hands its path to the window, which asks before adding anything.
+function Send-HmiIndexRequest {
+  if (!$OpenIndex) { return }
+  $active = Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json
+  $url = "http://127.0.0.1:$([int]$active.port)/api"
+  $health = Invoke-RestMethod -Uri "$url/health" -TimeoutSec 5 -MaximumRedirection 0
+  if (!$health.ok -or $health.service -ne 'HMI Studio' -or !$health.instance -or $health.edition -ne 'standalone') {
+    throw '无法核对画面工坊实例'
+  }
+  $payload = [Text.Encoding]::UTF8.GetBytes((@{ path = $OpenIndex } | ConvertTo-Json -Compress))
+  try {
+    $null = Invoke-RestMethod -Method Post -Uri "$url/project-tree/open" -Headers @{ 'X-HMIStudio-Instance'=$health.instance } -ContentType 'application/json; charset=utf-8' -Body $payload -TimeoutSec 6 -MaximumRedirection 0
+  } catch { throw "正在运行的画面工坊无法打开这个项目索引。请更新并重新启动画面工坊后再试。`n$OpenIndex" }
 }
 
 if ($Stop) {
@@ -124,6 +144,7 @@ try {
   $running = Get-RunningHmiWindow
   if ($running) {
     Send-HmiWorkspaceRequest
+    Send-HmiIndexRequest
     Write-Host "HMI Studio 已在运行（PID $($running.Id)）。"
     return
   }
@@ -202,6 +223,7 @@ try {
       try { $opened = Get-Content -Raw -LiteralPath $stateFile | ConvertFrom-Json } catch { $opened = $null }
       if ($opened.pid -eq $app.Id -and $opened.port -eq $Port) {
         Send-HmiWorkspaceRequest
+        Send-HmiIndexRequest
         Write-Host "HMI Studio 已打开（PID $($app.Id)，本机端口 $Port）。"
         return
       }

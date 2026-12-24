@@ -99,16 +99,16 @@ def _resolve(catalog, wid: str):
         folder = _plain(Path(row["path"]))
         _plain(folder / DIRECTORY / "workspace.json")
         if folder.name.lower() != "hmi" or not folder.is_absolute() or not catalog.available(wid, folder):
-            raise HTTPException(409, "工作区离线或标记不匹配，请核对工作区位置")
+            raise HTTPException(409, "项目离线或标记不匹配，请核对项目位置")
         project, name = _customer(folder)
         link = Link.model_validate(_read(folder / LINK))
         if (link.projectId != project or
                 link.workspaceId != wid or not (link.plcIds or link.screenIds) or
                 len(set(link.plcIds)) != len(link.plcIds) or len(set(link.screenIds)) != len(link.screenIds)):
-            raise HTTPException(409, "PM 项目、工作区或关联对象不匹配，请返回 PM 核对")
+            raise HTTPException(409, "PM 项目、HMI 项目或关联对象不匹配，请返回 PM 核对")
         return folder, link, name
     except (OSError, KeyError, ValueError, TypeError) as exc:
-        raise HTTPException(409, "未找到有效的 PM 关联。请在 PM 工程概览关联工作区后重试。") from exc
+        raise HTTPException(409, "未找到有效的 PM 关联。请在 PM 工程概览关联 HMI 项目后重试。") from exc
 
 
 def _sources(folder: Path, link: Link) -> dict[str, str]:
@@ -248,7 +248,7 @@ def create_router(catalog):
                         return {"id": body.workspaceId, **previous, "available": True}
                 return catalog.register(folder, create=body.create, expected_id=body.workspaceId, project_name=project_name)
         except (OSError, KeyError, TypeError, ValueError) as exc:
-            raise HTTPException(409, "客户工程、关联或工作区已变化，请刷新项目概览后重试。") from exc
+            raise HTTPException(409, "客户工程、关联或项目已变化，请刷新项目概览后重试。") from exc
 
     @router.post("/open")
     def propose(body: OpenRequest, request: Request):

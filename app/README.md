@@ -4,7 +4,7 @@
 
 ## 使用
 
-[工作台使用手册](../docs/manuals/README.md)集中说明工作区、项目、变量中心、工站仿真和协作。直接查看[新建与登记项目](../docs/manuals/README.md#工作区与项目)、[操作快捷键和数据位置](../docs/manuals/README.md#窗口与数据位置)或 [MCP 接入](../docs/manuals/MCP接入.md)。
+[工作台使用手册](../docs/manuals/README.md)集中说明项目、变量中心、工站仿真和协作。直接查看[新建与登记项目](../docs/manuals/README.md#项目)、[操作快捷键和数据位置](../docs/manuals/README.md#窗口与数据位置)或 [MCP 接入](../docs/manuals/MCP接入.md)。
 
 ## 软件授权策略
 
@@ -36,7 +36,7 @@ node .\app\desktop\build.mjs
 
 开发时，修改 PM 源码后用 `pwsh -NoProfile -File .\scripts\build-hmi-management.ps1` 单独重建。默认从同级的「项目管理」目录读取已安装的前端依赖、Go 工具和本机缓存。可用 `-ProjectManagementRoot` 指定源目录。脚本离线构建，旧模块暂存在本次构建目录的 `previous-module/` 中，验证后随本轮暂存清除。正常打开软件时无需重建。
 
-HMI 专用的 [项目管理入口](desktop/pm-module/HmiProjectTools.tsx)由 [前端构建脚本](desktop/pm-module/build-ui.mjs)加载，沿用 PM 工程的依赖与构建配置。素材库单独导出给 HMI 设置，工作区不再注册执行记录页面。本地 [工作区路径识别](desktop/pm-module/hmi_workspace.go)仅覆盖构建暂存区中的同名文件。重建时运行登记校验和通信测试，`-StageOnly` 可将结果保留在暂存区核对。独立 PM 应用的源码及界面保留。
+HMI 专用的 [项目管理入口](desktop/pm-module/HmiProjectTools.tsx)由 [前端构建脚本](desktop/pm-module/build-ui.mjs)加载，沿用 PM 工程的依赖与构建配置。素材库单独导出给 HMI 设置，项目页不再注册执行记录页面。本地 [工作区路径识别](desktop/pm-module/hmi_workspace.go)仅覆盖构建暂存区中的同名文件。重建时运行登记校验和通信测试，`-StageOnly` 可将结果保留在暂存区核对。独立 PM 应用的源码及界面保留。
 
 项目管理构建产物是 `desktop/pm-module/components/project-tools.js` 和相应 CSS。接着运行 `node app/desktop/build.mjs` 把组件编入 HMI，复用同一份 React、主页和主题，不加载 PM 独立页面。开发时如旧窗口仍在使用上一版资源，可在构建进程设置 `HMI_STUDIO_KEEP_OPEN_ASSETS=1` 保留旧资源。正式打包前应在关闭旧窗口后使用干净的构建目录。
 

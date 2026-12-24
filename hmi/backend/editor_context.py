@@ -39,7 +39,7 @@ def create_router(active_store, load_project, workspace_store=None):
                 try:
                     workspace_store(body.workspaceId).load(body.projectId)
                 except (OSError, ValueError, KeyError) as error:
-                    raise HTTPException(404, "画布引用的工作区或工程已不可用") from error
+                    raise HTTPException(404, "画布引用的项目或工程已不可用") from error
             with lock:
                 current = body.model_dump() if body else None
             return None

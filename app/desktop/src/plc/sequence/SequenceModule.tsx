@@ -578,7 +578,7 @@ function PointImportDialog({ workspaceId, existing, close, add }: {
     <div className={styles.importDialog}>
       {error && <p className={plc.error} role="alert">{error}</p>}
       {projects === null ? <p className={plc.muted}>正在读取 PLC 工程…</p>
-        : projects.length === 0 ? <p className={plc.muted}>当前工作区还没有 PLC 工程。先在“工作区”中新建 PLC 工程并导入点表。</p>
+        : projects.length === 0 ? <p className={plc.muted}>当前项目还没有 PLC 工程。先在左侧项目上右键新建 PLC 工程并导入点表。</p>
         : <>
           <div className={cam.fieldGrid}>
             <label className={cam.field}><span>PLC 工程</span><Select label="PLC 工程" value={project} onChange={setProject} options={projects.map(p => ({ value: p.id, label: p.name }))} /></label>

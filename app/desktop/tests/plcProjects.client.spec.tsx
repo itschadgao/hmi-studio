@@ -37,13 +37,13 @@ describe('PLC projects', () => {
 
   it('switches the workspace home to PLC projects', () => {
     const change = vi.fn()
-    const { rerender } = render(<ProjectHome workspaceName="工作区" projects={[]} loading={false} onOpen={vi.fn()} onDelete={vi.fn()}
+    const { rerender } = render(<ProjectHome workspaceName="项目" projects={[]} loading={false} onOpen={vi.fn()} onDelete={vi.fn()}
       onRename={vi.fn()} onClone={vi.fn()} onRevealProject={vi.fn()} kinds={{ active: 'hmi', plcCount: 1, onChange: change }}
       plcToolbar={<button type="button">新建 PLC 工程</button>}>
       <PlcProjectList projects={[project as never]} error="" locked="" onOpen={vi.fn()} onCreate={vi.fn()} />
     </ProjectHome>)
     expect(screen.queryByRole('table', { name: 'PLC 工程' })).toBeNull()
-    rerender(<ProjectHome workspaceName="工作区" projects={[]} loading={false} onOpen={vi.fn()} onDelete={vi.fn()}
+    rerender(<ProjectHome workspaceName="项目" projects={[]} loading={false} onOpen={vi.fn()} onDelete={vi.fn()}
       onRename={vi.fn()} onClone={vi.fn()} onRevealProject={vi.fn()} kinds={{ active: 'plc', plcCount: 1, onChange: change }}
       plcToolbar={<button type="button">新建 PLC 工程</button>}>
       {(query: string) => <PlcProjectList projects={[project as never]} error="" locked="" query={query} onOpen={vi.fn()} onCreate={vi.fn()} />}
@@ -75,7 +75,7 @@ describe('PLC projects', () => {
   it('edits project information and lists linked HMI projects', async () => {
     const calls = backend()
     const openHmi = vi.fn()
-    render(<PlcProjectPage workspaceId="local" workspaceName="本机工作区" projectId="abc123abc123" back={vi.fn()} changed={vi.fn()} onOpenHmi={openHmi} />)
+    render(<PlcProjectPage workspaceId="local" workspaceName="本机项目" projectId="abc123abc123" back={vi.fn()} changed={vi.fn()} onOpenHmi={openHmi} />)
     expect(await screen.findByRole('heading', { name: '1号线主站' })).toBeTruthy()
     expect(screen.getByText('PLC 工程 · 博途 V20 · CPU 1515-2 PN · 192.168.0.1')).toBeTruthy()
     const nav = screen.getByRole('navigation', { name: '工程内容' })

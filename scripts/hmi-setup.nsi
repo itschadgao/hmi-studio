@@ -19,6 +19,8 @@ SetCompressorDictSize 16
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HMIStudio.Current"
 !define OLDKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HMIStudio.Test.$Previous"
 !define MENUGROUP "HMI Studio"
+!define INDEXEXT "Software\Classes\.hmistudio"
+!define INDEXTYPE "Software\Classes\HMIStudio.ProjectIndex"
 Name "${LABEL}"
 OutFile "${OUTPUT}"
 InstallDir "${TARGET}"
@@ -485,6 +487,12 @@ Section "HMI Studio"
   ${If} ${Errors}
     !insertmacro InstallFailure 7 "新版文件已安装，开始菜单快捷方式写入失败。"
   ${EndIf}
+  ; Double-clicking a project index opens it in the workbench. A failure here must not undo the installation.
+  WriteRegStr HKCU "${INDEXTYPE}" "" "画面工坊项目索引"
+  WriteRegStr HKCU "${INDEXTYPE}\DefaultIcon" "" "$INSTDIR\HMIStudio.ico"
+  WriteRegStr HKCU "${INDEXTYPE}\shell\open\command" "" '"$INSTDIR\HMIStudio.exe" "%1"'
+  WriteRegStr HKCU "${INDEXEXT}" "" "HMIStudio.ProjectIndex"
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   ; Reuse the shared desktop link only if it is absent or still points to our previous install.
   StrCpy $2 "0"
   ${If} ${FileExists} "$DESKTOP\HMI Studio.lnk"
@@ -570,6 +578,16 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\${MENUGROUP}\完整示例项目.lnk"
   Delete "$SMPROGRAMS\${MENUGROUP}\使用说明.lnk"
   RMDir "$SMPROGRAMS\${MENUGROUP}"
+  ReadRegStr $0 HKCU "${INDEXTYPE}\shell\open\command" ""
+  ${If} $0 == '"$INSTDIR\HMIStudio.exe" "%1"'
+    DeleteRegKey HKCU "${INDEXTYPE}"
+    ReadRegStr $0 HKCU "${INDEXEXT}" ""
+    ${If} $0 == "HMIStudio.ProjectIndex"
+      DeleteRegValue HKCU "${INDEXEXT}" ""
+      DeleteRegKey /ifempty HKCU "${INDEXEXT}"
+    ${EndIf}
+    System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  ${EndIf}
   DeleteRegKey HKCU "${UNKEY}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

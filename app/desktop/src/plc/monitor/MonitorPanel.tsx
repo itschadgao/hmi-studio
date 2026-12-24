@@ -104,7 +104,7 @@ export function MonitorPanel({ workspaceId, projectId, onOpenHmi }: { workspaceI
     </p>}
     <div className={plc.detailScroll}>
       {hmiProjects === null ? <p className={`${plc.muted} ${styles.inset}`}>正在读取…</p> : hmiProjects.length === 0
-        ? <p className={`${plc.muted} ${styles.inset}`}>工作区里还没有画面工程。先在工作区首页新建画面工程，再回来生成。</p>
+        ? <p className={`${plc.muted} ${styles.inset}`}>项目里还没有画面工程。先在项目页新建画面工程，再回来生成。</p>
         : <div className={styles.body}>
           <div className={styles.form} role="group" aria-label="生成选项">
             <label>画面工程<Select label="画面工程" value={target} onChange={id => { setTarget(id); sessionStorage.setItem(TARGET_KEY + projectId, id) }}

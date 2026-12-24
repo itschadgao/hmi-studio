@@ -3,13 +3,12 @@ import './ariaEnvironment.client.ts'
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { projectRemoval, projectRows, recycleFolder, unregisterProject, type Customer, type ProjectRow } from '../src/projectCatalog.ts'
-import { deleteItem, groupProjects, projectKey, useGroups, type Item } from '../src/projectTree.ts'
+import { deleteItem, useLocalProject, type Item } from '../src/projectTree.ts'
 import { ProjectContext, type Management } from '../src/ProjectManagement.tsx'
-import { GroupProjects, ProjectInventory, RemoveRegistration } from '../src/ProjectInventory.tsx'
+import { ProjectInventory, RemoveRegistration, Welcome } from '../src/ProjectInventory.tsx'
 import { DesktopSidebar, useDesktopSidebar } from '../src/DesktopSidebar.tsx'
 import { localWorkspace } from '../src/workbench/api/hmiApi.ts'
 
-const group = { id: 'g1', name: '东区', path: 'D:/东区' }
 const plain = { id: 'p1', path: 'D:/东区/装配线', name: '装配线', available: false }
 const project = (path: string, id: string): Customer => ({ path, error: '', handoff_count: 0,
   config: { project_id: id, components: ['hmi'], name: '包装线', goal: '', created: '' } })
@@ -20,7 +19,6 @@ const registered = [localWorkspace, plain, hmi]
 const rows = projectRows(registered, [customer, other])
 const combined = rows[2]!
 const pmOnly = rows[3]!
-const groups = groupProjects({ groups: [group], assignments: {} }, rows)
 const json = (value: unknown) => ({ ok: true, json: async () => value })
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
@@ -73,35 +71,6 @@ it('does not unregister PM after a failed HMI operation and identifies a partial
   expect(second).toEqual(['hmi:p2', 'pm:' + customer.path])
 })
 
-it('removes a chosen group without switching away from another, and clears only the removed project keys', async () => {
-  const keys = [projectKey(combined), combined.id]
-  const index = { groups: [group], assignments: Object.fromEntries(keys.map(key => [key, group.id])) }
-  const actions: string[] = []
-  vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
-    if (init.method === 'DELETE') { actions.push(url); return json({ groups: [], assignments: {} }) }
-    if (init.method === 'POST') actions.push(JSON.parse(String(init.body)).project)
-    return json(index)
-  }))
-  const onError = vi.fn()
-  const { result } = renderHook(() => useGroups(rows, localWorkspace, onError))
-  await waitFor(() => expect(result.current.groups.length).toBe(2))
-  await act(() => result.current.forgetAssignments(combined))
-  await act(() => result.current.detach(group))
-  expect(actions).toEqual([...keys, '/api/hmi/project-tree/folders/g1'])
-  expect(result.current.selected.id).toBe('local')
-  expect(result.current.browsing).toBe(false)
-  expect(result.current.selected.projects).toEqual(rows)
-  expect(result.current.localHidden).toBe(false)
-})
-
-it('keeps ungrouped and manually assigned projects visible while removing the local store from the tree', () => {
-  const grouped = groupProjects({ groups: [group], assignments: { [projectKey(combined)]: 'local' } }, rows, true)
-  expect(grouped.map(g => [g.name, g.projects.map(row => row.id)])).toEqual([
-    [group.name, [plain.id]], ['未分组项目', [combined.id, pmOnly.id]],
-  ])
-  expect(groupProjects({ groups: [], assignments: {} }, [localWorkspace], true)).toEqual([])
-})
-
 function mockPreferences() {
   const prefs = new Map<string, string>()
   vi.stubGlobal('localStorage', {
@@ -113,42 +82,30 @@ function mockPreferences() {
   return { prefs, fetch }
 }
 
-it('can remove and restore the built-in group across sessions without deleting any registration', async () => {
+it('hides and restores the built-in project across sessions without any request', () => {
   const { prefs, fetch } = mockPreferences()
   const onError = vi.fn()
-  const mount = () => renderHook(() => useGroups([localWorkspace], localWorkspace, onError))
+  const mount = () => renderHook(() => useLocalProject(localWorkspace, onError))
   const first = mount()
-  await act(() => first.result.current.detach(groups[0]!))
-  expect(first.result.current.groups).toEqual([])
-  expect(first.result.current.browsing).toBe(true)
-  expect(first.result.current.selected.projects).toEqual([])
+  act(() => first.result.current.hideLocal())
+  expect(first.result.current.localInactive).toBe(true)
   expect(prefs.size).toBe(1)
   first.unmount()
   const next = mount()
-  await act(async () => { await next.result.current.reload() })
   expect(next.result.current.localInactive).toBe(true)
   act(() => next.result.current.restoreLocal())
-  expect(next.result.current.groups[0]?.projects).toEqual([localWorkspace])
-  expect(next.result.current.localInactive).toBe(false)
+  expect(next.result.current).toMatchObject({ localHidden: false, localInactive: false })
   expect(prefs.size).toBe(0)
   expect(onError).not.toHaveBeenCalled()
-  for (const call of fetch.mock.calls as unknown as [string, RequestInit][]) {
-    expect(call[0]).toBe('/api/hmi/project-tree')
-    expect(call[1].method).toBe('GET')
-  }
+  expect(fetch).not.toHaveBeenCalled()
 })
 
-it('keeps another active project open and restores from both sidebar layouts', async () => {
+it('lists every project but the hidden one and restores it from both sidebar layouts', async () => {
   mockPreferences()
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.stubGlobal('innerWidth', 1400)
-  const onError = vi.fn()
-  const {result} = renderHook(() => useGroups(rows, combined, onError))
-  await act(() => result.current.detach(groups[0]!))
-  expect(result.current.browsing).toBe(false)
-  expect(result.current.owner.projects).toContain(combined)
   const restore = vi.fn()
-  const hub = { ...hubFixture(), tree: { ...result.current, restoreLocal: restore } }
+  const hub = { ...hubFixture(), tree: { localHidden: true, localInactive: false, restoreLocal: restore, hideLocal: vi.fn() } } as unknown as Management
   function Sidebar({compact}: {compact:boolean}) {
     return <ProjectContext.Provider value={hub}><DesktopSidebar sidebar={{ ...useDesktopSidebar(), collapsed:compact }} view="projects"
       editing={false} workspaces={rows} current={combined} busy={false} dragWindow={vi.fn()} goHome={vi.fn()}
@@ -157,44 +114,45 @@ it('keeps another active project open and restores from both sidebar layouts', a
   }
   const view = render(<Sidebar compact={false} />)
   expect(screen.queryByText('本机项目')).toBeNull()
-  expect(screen.queryByText('本机工作区')).toBeNull()
-  expect(screen.getByText('未分组项目')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name:'添加工作区' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name:'恢复本机工作区' }))
+  for (const row of [plain, combined, pmOnly]) expect(screen.getByText(row.name)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name:'新建或打开' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name:'恢复本机项目' }))
   view.rerender(<Sidebar compact />)
-  fireEvent.click(screen.getByRole('button', { name:'工作区列表' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name:'恢复本机工作区' }))
+  fireEvent.click(screen.getByRole('button', { name:'项目列表' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name:'恢复本机项目' }))
   expect(restore).toHaveBeenCalledTimes(2)
 })
 
-it('explains the reversible local removal and does not show a delete-project action', () => {
+it('explains that the built-in project is only hidden', () => {
   const cancel = vi.fn(), confirm = vi.fn()
-  render(<RemoveRegistration target={{ kind:'group', group:groups[0]! }} cancel={cancel} confirm={confirm} />)
-  expect(screen.getByText(/恢复本机工作区/)).toBeTruthy()
+  render(<RemoveRegistration target={{ kind:'project', row:localWorkspace }} cancel={cancel} confirm={confirm} />)
+  expect(screen.getByText(/恢复本机项目/)).toBeTruthy()
   expect(screen.getByText(/全部保留/)).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name:'取消' }))
-  expect(cancel).toHaveBeenCalledOnce()
-  expect(confirm).not.toHaveBeenCalled()
+  expect(screen.queryByRole('radio')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name:'隐藏' }))
+  expect(confirm).toHaveBeenCalledWith(false)
+})
+
+it('offers a new project while none is open', () => {
+  const hub = { ...hubFixture(), rows: [localWorkspace], setPage: vi.fn() } as unknown as Management
+  render(<Welcome hub={hub} />)
+  expect(screen.getByText('还没有项目')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '新建项目' }))
+  expect(hub.setPage).toHaveBeenCalledWith('templates')
 })
 
 const contents = { blocked: '', files: 1234, bytes: 5 * 1024 * 1024, tickets: false, entries: ['.hmi-studio\\', '说明.txt'] }
 
 function hubFixture() {
-  return { tree: { selected: groups[1], groups, owner: groups[1] }, row: combined, busy: false,
+  return { tree: { localHidden: false, localInactive: false }, row: combined, busy: false,
     inventory: { items: [], errors: [], pending: [] }, setRemoval: vi.fn() } as unknown as Management
 }
 
-it('removes a listed project from its workspace card, even when the folder is offline, and confirms the exact path from the project', () => {
+it('confirms the exact path and keeps the files by default', () => {
   vi.stubGlobal('fetch', vi.fn(async () => json(contents)))
   const hub = hubFixture()
   const confirm = vi.fn(), cancel = vi.fn()
-  const view = render(<GroupProjects hub={hub} />)
-  expect(screen.queryByRole('textbox')).toBeNull()
-  expect((screen.getByRole('button', { name: /装配线.*目录不可用/ }) as HTMLButtonElement).disabled).toBe(true)
-  expect(hub.setRemoval).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: '移除项目 装配线' }))
-  expect(hub.setRemoval).toHaveBeenCalledWith({ kind: 'project', row: expect.objectContaining({ id: plain.id }) })
-  view.rerender(<ProjectInventory hub={hub} />)
+  const view = render(<ProjectInventory hub={hub} />)
   // The overview lists engineering only. Project commands live in the project menu.
   for (const name of ['添加工程', /从本机导入/, '复制项目', '移除项目']) expect(screen.queryByRole('button', { name })).toBeNull()
   view.rerender(<RemoveRegistration target={{ kind: 'project', row: combined }} cancel={cancel} confirm={confirm} />)
@@ -203,13 +161,11 @@ it('removes a listed project from its workspace card, even when the folder is of
   fireEvent.click(screen.getByRole('button', { name: '取消' }))
   expect(cancel).toHaveBeenCalled()
   expect(confirm).not.toHaveBeenCalled()
-  view.rerender(<RemoveRegistration target={{ kind: 'group', group }} cancel={cancel} confirm={confirm} />)
-  expect(screen.getByText(group.path)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '确认移除' }))
   expect(confirm).toHaveBeenCalledWith(false)
 })
 
-it('makes both PM variants and the group accessible from the tree and protects local storage', async () => {
+it('makes both PM variants accessible from the tree and protects local storage', async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.stubGlobal('innerWidth', 1440)
   const hub = hubFixture(), action = vi.fn()
@@ -224,33 +180,28 @@ it('makes both PM variants and the group accessible from the tree and protects l
     fireEvent.click(screen.getByRole('button', { name: label }))
     return within(await screen.findByRole('menu'))
   }
-  fireEvent.click((await menu('东区 工作区操作')).getByRole('menuitem', { name: '移除工作区…' }))
-  expect(hub.setRemoval).toHaveBeenCalledWith({ kind: 'group', group: groups[1] })
   for (const row of [combined, pmOnly] as ProjectRow[]) {
     fireEvent.click((await menu(row.name + ' 更多操作')).getByRole('menuitem', { name: '移除项目…' }))
     expect(action).toHaveBeenLastCalledWith('detach', row)
   }
   const local = await menu('本机项目 更多操作')
   expect(local.queryByRole('menuitem', { name: '移除项目…' })).toBeNull()
-  fireEvent.click(local.getByRole('menuitem', { name: '隐藏本机工作区…' }))
-  expect(hub.setRemoval).toHaveBeenLastCalledWith({ kind: 'group', group: groups[0] })
-  fireEvent.click((await menu('本机工作区 工作区操作')).getByRole('menuitem', { name: '移除工作区…' }))
-  expect(hub.setRemoval).toHaveBeenCalledWith({ kind: 'group', group: groups[0] })
+  fireEvent.click(local.getByRole('menuitem', { name: '隐藏本机项目…' }))
+  expect(action).toHaveBeenLastCalledWith('detach', localWorkspace)
 })
 
 it('keeps files by default and deletes only after choosing it, with the folder described first', async () => {
   const fetch = vi.fn(async (_url: string, _init: RequestInit) => json({ ...contents, tickets: true }))
   vi.stubGlobal('fetch', fetch)
   const confirm = vi.fn()
-  render(<RemoveRegistration target={{ kind: 'group', group }} rows={rows} cancel={vi.fn()} confirm={confirm} />)
+  render(<RemoveRegistration target={{ kind: 'project', row: combined }} rows={rows} cancel={vi.fn()} confirm={confirm} />)
   const remove = screen.getByRole('radio', { name: /同时删除文件/ }) as HTMLInputElement
   expect(remove.disabled).toBe(true)
   await waitFor(() => expect(remove.disabled).toBe(false))
-  expect(JSON.parse(String(fetch.mock.calls[0]![1].body))).toEqual({ kind: 'group', id: 'g1', projectId: '', path: group.path })
+  expect(JSON.parse(String(fetch.mock.calls[0]![1].body))).toEqual({ kind: 'project', id: 'p2', projectId: 'east', path: customer.path })
   expect(screen.getByText(/1,234 个文件，5\.0 MB/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: '删除到回收站' })).toBeNull()
   fireEvent.click(remove)
-  expect(screen.getByText(/2 个项目会一起删除：装配线、包装线/)).toBeTruthy()
   expect(screen.getByText(/技术支持工单/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '删除到回收站' }))
   expect(confirm).toHaveBeenCalledWith(true)
@@ -325,7 +276,7 @@ it('offers the packaged sample from the add menu', async () => {
     </ProjectContext.Provider>
   }
   render(<Sidebar />)
-  fireEvent.click(screen.getByRole('button', { name: '添加工作区' }))
+  fireEvent.click(screen.getByRole('button', { name: '新建或打开' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: '添加示例项目' }))
   expect(add).toHaveBeenCalledWith('starter')
 })

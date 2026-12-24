@@ -1,44 +1,17 @@
-import { NativeSelect } from './ui-kit/NativeSelect.tsx'
 import { useEffect, useState } from 'react'
 import { AlertDialog, Dialog, KitButton } from './ui-kit/index.tsx'
 import { canDeleteItem, rowLabel, itemTypes, type ItemKind } from './projectTree.ts'
 import type { Management, Removal } from './ProjectManagement.tsx'
-import { componentName, inspectRemoval, pathKey, projectFolder, projectRemoval, type FolderContents, type FolderRemoval, type ProjectRow } from './projectCatalog.ts'
+import { inspectRemoval, pathKey, projectFolder, projectRemoval, type FolderContents, type FolderRemoval, type ProjectRow } from './projectCatalog.ts'
 import { ImportLocal, CopyProject } from './ProjectData.tsx'
 import styles from './ProjectInventory.module.css'
-import { ProjectCategory, SupportIcon } from './SupportProject.tsx'
-import { IconChevronDownOutlineRegular, Menu, IconFolderCloseRegular, IconTrashOutlineRegular, IconWorkspaceTreeOutlineRegular } from './ui-primitives.ts'
+import { ProjectCategory } from './SupportProject.tsx'
+import { IconChevronDownOutlineRegular, Menu, IconFolderCloseRegular, IconTrashOutlineRegular } from './ui-primitives.ts'
 
 const marks: Record<ItemKind, string> = { hmi: 'HMI', plc: 'PLC', software: 'APP', sim: '工站', design: '3D', pid: 'PID', timing: '时序', sequence: '逻辑', cam: 'CAM', motion: '运动', script: '</>', docs: 'DOC' }
 const kinds = Object.keys(itemTypes) as ItemKind[]
 export function KindMark({ kind }: { kind: ItemKind }) {
   return <span aria-hidden="true" className={styles.mark} data-kind={kind}>{marks[kind]}</span>
-}
-
-export function AssignProject({ hub, row }: { hub: Management; row: ProjectRow }) {
-  const [group, setGroup] = useState(hub.tree.groups.find(g => g.projects.includes(row))?.id ?? 'local')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const save = async () => {
-    setBusy(true)
-    try {
-      await hub.tree.assign(row, group)
-      hub.setAssigning(undefined)
-    } catch (reason) { setError(String(reason)) } finally { setBusy(false) }
-  }
-  return <Dialog open title="调整项目所属工作区" confirmLabel="确认归属" onConfirm={() => void save()}
-    onOpenChange={open => { if (!open && !busy) hub.setAssigning(undefined) }}>
-    <div className={styles.form}>
-      <strong>{rowLabel(row)}</strong><span>{row.project?.path ?? row.path}</span>
-      <NativeSelect aria-label="所属工作区" value={group} disabled={busy} onChange={e => setGroup(e.target.value)}>
-        {hub.tree.groups.map(g => <option value={g.id} key={g.id}>{g.name}{g.path && ' · ' + g.path}</option>)}
-        {hub.tree.localHidden && !hub.tree.groups.some(g => g.id === 'local') && <option value="local">未分组项目</option>}
-        <option value="">自动按目录归组</option>
-      </NativeSelect>
-      <span>仅调整本机列表中的归属。原有文件和 Git 仓库保留在原目录。</span>
-      {error && <span role="alert">{error}</span>}
-    </div>
-  </Dialog>
 }
 
 const recycled = '移到当前项目的回收文件夹（.trash）。'
@@ -50,16 +23,14 @@ const disposal: Partial<Record<ItemKind, string>> = {
   sequence: '逻辑会' + recycled + '使用它的工站需要重新关联逻辑。',
 }
 
-/** Projects stored under a workspace folder. They leave the list when that folder is deleted. */
+/** Projects stored in a folder, including a project that is the folder itself. */
 export function projectsInside(path: string, rows: readonly ProjectRow[]) {
   const root = pathKey(path)
   return rows.filter(row => row.id !== 'local' && (pathKey(projectFolder(row)) === root || pathKey(projectFolder(row)).startsWith(root + '\\')))
 }
 
 export function folderRemoval(target: Removal): FolderRemoval | undefined {
-  if (target.kind === 'project') return projectRemoval(target.row)
-  if (target.kind === 'group' && target.group.path) return { kind: 'group', id: target.group.id, projectId: '', path: target.group.path }
-  return undefined
+  return target.kind === 'project' && target.row.id !== 'local' ? projectRemoval(target.row) : undefined
 }
 
 function sizeText(bytes: number) {
@@ -95,19 +66,17 @@ export function RemoveRegistration({ target, rows = [], cancel, confirm }: {
       </div>
     </AlertDialog>
   }
-  const group = target.kind === 'group'
-  const local = group && target.group.id === 'local'
-  const label = group ? target.group.name : rowLabel(target.row)
-  const path = group ? target.group.path : target.row.project?.path ?? target.row.path
-  const inside = group && path ? projectsInside(path, rows) : []
+  const { row } = target
+  const local = row.id === 'local'
+  const path = local ? '' : projectFolder(row)
   // Only this window knows projects registered with project management alone.
-  const others = !group && folder ? projectsInside(folder.path, rows).filter(row => row.id !== target.row.id) : []
+  const others = folder ? projectsInside(folder.path, rows).filter(item => item.id !== row.id) : []
   const blocked = others.length ? '目录中还有其他已登记的项目，请先分别移除：' + others.map(rowLabel).join('、') : contents?.blocked
   const deleting = files && !blocked && !!contents
-  return <Dialog open title={group ? '移除工作区' : '移除项目'} confirmLabel={deleting ? '删除到回收站' : '确认移除'} cancelLabel="取消"
+  return <Dialog open title={local ? '隐藏本机项目' : '移除项目'} confirmLabel={deleting ? '删除到回收站' : local ? '隐藏' : '确认移除'} cancelLabel="取消"
     danger={deleting} onOpenChange={open => { if (!open) cancel() }} onConfirm={() => confirm(deleting)}>
     <div className={styles.form}>
-      <strong>{label}</strong>
+      <strong>{rowLabel(row)}</strong>
       {path && <span>{path}</span>}
       {folder && <fieldset className={styles.removal} aria-label="文件处理方式">
         <label><input type="radio" name="removal" checked={!deleting} onChange={() => setFiles(false)} />
@@ -118,56 +87,25 @@ export function RemoveRegistration({ target, rows = [], cancel, confirm }: {
               : '正在查看文件夹…'}</small></span></label>
       </fieldset>}
       {deleting && <div className={styles.removed}>
-        {inside.length > 0 && <span>其中的 {inside.length} 个项目会一起删除：{inside.map(rowLabel).join('、')}</span>}
         <span>文件夹内容：{contents.entries.slice(0, 8).join('、') || '空文件夹'}{contents.entries.length > 8 && ' 等 ' + contents.entries.length + ' 项'}</span>
         {contents.tickets && <span>技术支持工单会一起删除，资源包不受影响。需要恢复时，请在回收站还原两个文件夹：项目文件夹，以及同时删除的编号文件夹。</span>}
       </div>}
-      {!deleting && (local ? <span>从工作台隐藏本机工作区和内置的本机项目。其他项目仍可在所属工作区或「未分组项目」中打开。可从工作区旁的加号选择「恢复本机工作区」。</span>
-        : group ? <span>仅移除工作区分组。项目仍在列表中，将按所在目录重新归组。可从「打开工作区文件夹」重新添加。</span>
-        : <span>仅从本机工作台移除项目登记。可从「{target.row.supportId ? '登记已有项目 → 技术支持' : target.row.project ? '登记已有项目' : '打开 HMI 项目文件夹'}」重新添加。</span>)}
-      {local && <span>磁盘上的文件夹、工程和资料全部保留。</span>}
+      {!deleting && (local ? <span>本机项目是内置的，只能隐藏。里面的工程全部保留，可从「＋ → 恢复本机项目」重新显示。</span>
+        : <span>仅从列表移除。可从「＋ → 打开文件夹」重新添加。</span>)}
     </div>
   </Dialog>
 }
 
-export function GroupProjects({ hub }: { hub: Management }) {
-  const group = hub.tree.selected
-  const empty = hub.tree.localHidden && !hub.tree.groups.length
-  return <section className={styles.group} aria-label="工作区项目">
-    <header className={styles.groupHeader}>
-      <span className={styles.folder}><IconFolderCloseRegular size={22} /></span>
-      <div>
-        <h2>{group.name}</h2>
-        <p>{group.path || (empty ? '尚未打开工作区' : group.id === 'local' && !hub.tree.localHidden ? '本机存储与已登记的项目' : '尚未指定工作区的项目')}</p>
-      </div>
-      <small>{group.projects.length} 个项目</small>
-    </header>
-    {group.projects.length ? <ul className={styles.projects}>
-      {group.projects.map(row => {
-        const kind = row.supportId ? '技术支持' : row.project?.config?.components?.map(componentName).join(' · ') || '自动化工程'
-        const path = row.id === 'local' ? '内置存储' : row.project?.path ?? row.path
-        const parent = group.path.replace(/[\\/]+$/, '')
-        const location = parent && pathKey(path).startsWith(pathKey(parent) + '\\') ? '.\\' + path.slice(parent.length + 1) : path
-        return <li key={row.id}>
-          <button className={styles.projectCard} data-support={!!row.supportId || undefined}
-            onClick={() => hub.onSelect(row, 'overview')} disabled={!row.available || hub.busy}>
-            <span className={styles.category}>
-              {row.supportId ? <SupportIcon /> : <IconWorkspaceTreeOutlineRegular size={16} />}
-              {kind}
-            </span>
-            <strong>{rowLabel(row)}</strong>
-            <span className={styles.directory} title={path}>{location}</span>
-            <span className={styles.open}>{row.available ? '打开项目' : '目录不可用'}{row.available && <span aria-hidden="true">›</span>}</span>
-          </button>
-          {row.id !== 'local' && <KitButton className={'desktop-button ' + styles.cardRemove} aria-label={'移除项目 ' + rowLabel(row)}
-            disabled={hub.busy} onClick={() => hub.setRemoval({ kind: 'project', row })}>移除</KitButton>}
-        </li>
-      })}
-    </ul> : <div className={styles.groupEmpty}>
+/** Shown while no project is open. */
+export function Welcome({ hub }: { hub: Management }) {
+  const empty = !hub.rows?.some(row => row.id !== 'local')
+  return <section className={styles.group} aria-label="选择项目">
+    <div className={styles.groupEmpty}>
       <IconFolderCloseRegular size={32} />
-      <strong>{empty ? '添加工作区' : '这个工作区还没有项目'}</strong>
-      <p>{empty ? '从左侧「＋」添加工作区或恢复本机工作区。' : '从左侧「＋」新建项目或登记已有项目。'}</p>
-    </div>}
+      <strong>{empty ? '还没有项目' : '从左侧选择一个项目'}</strong>
+      <p>画面、PLC 和仿真都在项目里做。已有的项目从左侧「＋ → 打开文件夹」加入。</p>
+      <KitButton className="desktop-button desktop-primary" disabled={hub.busy} onClick={() => hub.setPage('templates')}>新建项目</KitButton>
+    </div>
   </section>
 }
 
@@ -222,18 +160,7 @@ export function ProjectInventory({ hub, manage = [] }: { hub: Management; manage
 export function CreateChoices({ hub, support, choose, blank, onBlank }: {
   hub: Management; support: boolean; choose(value: boolean): void; blank: boolean; onBlank(): void
 }) {
-  const group = hub.tree.selected
   return <div className={styles.create}>
-    <div className={styles.top}>
-      <ProjectCategory selected={support} choose={choose} blank={blank} onBlank={onBlank} disabled={hub.busy || hub.draftOpen} />
-      <label className={styles.workspace}>
-        <span>所属工作区</span>
-        <NativeSelect aria-label="新项目所属工作区" title={group.path || group.name} disabled={hub.busy || hub.draftOpen}
-          value={group.id} onChange={e => hub.tree.select(e.target.value)}>
-          {!hub.tree.groups.length && <option value="local">不指定工作区</option>}
-          {hub.tree.groups.map(g => <option key={g.id} value={g.id} title={g.path || g.name}>{g.name}</option>)}
-        </NativeSelect>
-      </label>
-    </div>
+    <ProjectCategory selected={support} choose={choose} blank={blank} onBlank={onBlank} disabled={hub.busy || hub.draftOpen} />
   </div>
 }

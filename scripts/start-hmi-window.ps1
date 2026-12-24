@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([switch]$LineExample, [switch]$CompleteExample)
+param([switch]$LineExample, [switch]$CompleteExample, [string]$OpenIndex = '')
 
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $ErrorActionPreference = 'Stop'
@@ -10,7 +10,7 @@ try {
     } elseif ($CompleteExample) {
         & (Join-Path $root 'examples\完整示例项目\Start-CompleteExample.ps1')
     } else {
-        & (Join-Path $PSScriptRoot 'start-hmi-tauri.ps1') -ExistingBuild
+        & (Join-Path $PSScriptRoot 'start-hmi-tauri.ps1') -ExistingBuild -OpenIndex $OpenIndex
     }
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)

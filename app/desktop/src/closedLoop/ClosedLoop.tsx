@@ -184,7 +184,7 @@ export default function ClosedLoop({workspaceId,projectName,refresh,openSimulati
       </div>
     </div>
     <div className={styles.navi}>
-      <div role="group" aria-label="闭环工作区" className={styles.tabs}>
+      <div role="group" aria-label="闭环内容" className={styles.tabs}>
         {(['mapping','monitor','reports'] as const).map((t,i)=><button type="button" key={t} aria-pressed={tab===t} onClick={()=>show(t)}>
           {['共享映射','运行监视','测试与报告'][i]}{t==='reports'&&doc?.reports.length?' · '+doc.reports.length:''}</button>)}
       </div>

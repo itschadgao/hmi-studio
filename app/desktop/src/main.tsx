@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ICON_SYMBOLS } from './ui-primitives.ts'
-import { Dialog, KitButton, TextField } from './ui-kit/index.tsx'
+import { Dialog, KitButton } from './ui-kit/index.tsx'
 import { DesktopSidebar, homeShortcut, sidebarShortcut, useDesktopSidebar, workspaceLabel, type DesktopView } from './DesktopSidebar.tsx'
 import { HMI_THEME_TOKENS } from './brand/tokens.ts'
 import { readAppearance, resolveAppearance, writeAppearance, type Appearance, type ResolvedTheme } from './appearance.ts'
@@ -22,8 +22,9 @@ import { LineBanner } from './line/LineBanner.tsx'
 import { observeNavigation, onAgentWrite, opened, type NavigationCommand, type NavigationControls, type NavigationOutcome } from './workbenchNavigation.ts'
 import { PmRequest, PmSummary } from './PmWorkspace.tsx'
 import { ProjectContext, useProjectManagement, type Removal } from './ProjectManagement.tsx'
-import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, revealDeliverables, type AddKind, type EngineeringKind, type Group, type Item } from './projectTree.ts'
-import { AssignProject, RemoveRegistration, folderRemoval, projectsInside } from './ProjectInventory.tsx'
+import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, revealDeliverables, type AddKind, type EngineeringKind, type Item } from './projectTree.ts'
+import { RemoveRegistration, folderRemoval } from './ProjectInventory.tsx'
+import { OpenFolderDialog, identifyFolder, indexSuffix, listedAt, newProjects, parentFolder, registerFound, registerProjects, updateIndex, useIndexRequests, type FolderIdentity } from './OpenFolder.tsx'
 import { SupportWorkbench } from './SupportProject.tsx'
 import deviceStyles from './DeviceSupport.module.css'
 import type { SupportClient, SupportTab } from '../support/src/preferences.ts'
@@ -110,46 +111,6 @@ function WindowControls() {
   </div>
 }
 
-function NewWorkspaceDialog({ close, created }: { close(): void; created(workspace: Group): Promise<void> }) {
-  const [name, setName] = useState('')
-  const [parent, setParent] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  async function submit() {
-    if (busy) return
-    if (!name.trim()) { setError('请填写工作区名称'); return }
-    setBusy(true)
-    setError('')
-    try {
-      const workspace = await hmiFetch<Group>('/project-tree/folders', 'POST', parent ? { name: name.trim(), parent } : { name: name.trim() })
-      await created(workspace)
-      close()
-    } catch (reason) { setError(errorText(reason)) }
-    finally { setBusy(false) }
-  }
-  return <Dialog open title="新建工作区" confirmLabel={busy ? '正在创建…' : '创建'} onConfirm={() => void submit()}
-    onOpenChange={open => { if (!open) close() }}>
-    <div className="desktop-form">
-      <p className="settings-note">工作区用于归集同一工厂或客户的多个项目。每个项目单独管理画面、PLC、软件、仿真与资料。</p>
-      <div className="desktop-form-field">
-        <span className="settings-label">名称</span>
-        <TextField label="工作区名称" placeholder="例如：华东工厂" value={name} onChange={setName} autoFocus maxLength={64}
-          onKeyDown={event => { if (event.key === 'Enter') void submit() }} />
-      </div>
-      <div className="desktop-form-field">
-        <span className="settings-label">保存位置</span>
-        <div className="desktop-location">
-          <span>{parent ? parent.replace(/[\\/]+$/, '') + '\\' : '默认数据目录\\workspace-folders\\'}{name.trim() || '工作区名称'}</span>
-          <KitButton className="desktop-button" disabled={busy} onClick={() => {
-            void window.hmiDesktop.pickWorkspace().then(path => { if (path) { setParent(path); setError('') } }).catch(reason => setError(errorText(reason)))
-          }}>选择其他目录…</KitButton>
-        </div>
-      </div>
-      {error && <p className="desktop-error" role="alert">{error}</p>}
-    </div>
-  </Dialog>
-}
-
 function DesktopApp() {
   const [view, setView] = useState<DesktopView>('projects')
   // Clicking a module's sidebar entry again returns it to its list page.
@@ -178,13 +139,14 @@ function DesktopApp() {
   const [summary, setSummary] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [creating, setCreating] = useState(false)
   const [runtime] = useState(() => createDesktopWorkbench(() => openSettings('license'), () => openSettings('mcp')))
   const route = useSyncExternalStore(runtime.route.subscribe, runtime.route.getSnapshot)
   const editing = useSyncExternalStore(runtime.editing.subscribe, runtime.editing.getSnapshot)
   const current = route?.workspace
   // Workspace selection can render before the new view is committed.
   const plcLink = entry && entry.workspaceId === current?.id ? entry.link : undefined
+  const [folder, setFolder] = useState<FolderIdentity>()
+  const [indexed, setIndexed] = useState<string[]>()
   const [pendingProject, setPendingProject] = useState<{ target: WorkspaceTarget; row: ProjectRow }>()
   const management = useProjectManagement(workspaces, current, chooseProject, () => runtime.goodbye(), () => setSummary(true),
     moduleVisit, openItem, refreshWorkspaces, openLinked, createProject, openMotion,
@@ -194,7 +156,7 @@ function DesktopApp() {
   const visibleWorkspaces = useMemo(() => management.tree.localHidden
     ? workspaces.filter(workspace => workspace.id !== 'local') : workspaces, [workspaces, management.tree.localHidden])
   const focusedWorkspace = management.row ?? current
-  const simulationWorkspace = current?.available && !only && !management.tree.browsing
+  const simulationWorkspace = current?.available && !only && !management.tree.localInactive
     && focusedWorkspace?.available && !management.row?.projectOnly && current.id === focusedWorkspace.id ? current : undefined
   const sidebar = useDesktopSidebar()
   const { requestLeave: leaveEditor, prompt: editorPrompt } = usePlcLeave(undefined, {
@@ -234,7 +196,7 @@ function DesktopApp() {
   }
   const selectModule = (next: DesktopView) => {
     if (support && next === 'tools') { showView('tools'); return }
-    if ((!current || only || management.tree.browsing) && [...Object.values(editorViews), 'plc-sizing'].includes(next)) {
+    if ((!current || only || management.tree.localInactive) && [...Object.values(editorViews), 'plc-sizing'].includes(next)) {
       setError('请先选择具体项目，并在项目概览启用画面与 PLC。')
       return
     }
@@ -260,9 +222,8 @@ function DesktopApp() {
       })
     } else leavePlc(action)
   }
-  function openHomePage(page: ProjectPage, group?: string) {
+  function openHomePage(page: ProjectPage) {
     afterLeaving(() => {
-      if (group) management.tree.select(group)
       management.setPage(page)
       showView('projects')
     })
@@ -281,13 +242,12 @@ function DesktopApp() {
   }
 
   async function openNewProject(name: string, parent: string) {
-    const group = management.tree.selected
     management.setBusy(true)
     setError('')
     try {
       const workspace = await hmiFetch<HmiWorkspace>('/workspaces/new', 'POST', { name, ...(parent ? { parent } : {}) })
+      if (parent) void updateIndex(parent, true)
       await refreshWorkspaces()
-      if (group.id !== 'local') await management.tree.assign(workspace, group.id)
       if (!await enter(workspace)) return
       localStorage.setItem(workspaceKey, workspace.id)
       management.activate(null, 'overview')
@@ -328,7 +288,7 @@ function DesktopApp() {
     }
   }
   function openLinked(workspace: string, kind: string, id: string, focus?: string) {
-    if (!current || only || management.tree.browsing || current.id !== workspace) return
+    if (!current || only || management.tree.localInactive || current.id !== workspace) return
     if (kind === 'io' || kind === 'equipment' || kind === 'hmi') {
       const item = management.inventory.items.find(v => v.kind === (kind === 'hmi' ? 'hmi' : 'plc') && v.id === id)
       if (item) openItem(item)
@@ -362,18 +322,6 @@ function DesktopApp() {
       if (item.kind === 'plc') management.setRequest({ kind: 'plc', id: item.id, workspace: current.id })
       else if (item.kind === 'hmi') void openInWorkspace(current, item.id)
     })
-  }
-  async function openGroup(group: Group) {
-    await management.tree.reload()
-    management.tree.select(group.id)
-    management.setPage('group')
-    showView('projects')
-  }
-  async function chooseGroupFolder() {
-    try {
-      const parent = await window.hmiDesktop.pickWorkspace()
-      if (parent) await openGroup(await hmiFetch<Group>('/project-tree/folders', 'POST', { existing: true, parent }))
-    } catch (reason) { setError(errorText(reason)) }
   }
   const commands = useRef({ home: goHome, sidebar })
   commands.current = { home: goHome, sidebar }
@@ -499,7 +447,7 @@ function DesktopApp() {
         const attached = await enterProject(target)
         const list = await refreshWorkspaces()
         const selected = list.find(w => w.id === attached.id && w.available)
-        if (!selected) throw new Error('工作区已变化，请重新选择。')
+        if (!selected) throw new Error('项目已变化，请重新选择。')
         if (await showWorkspace({ ...selected, name: row.name })) { management.setPage(page ?? 'overview'); ready?.() }
       } catch (reason) {
         if (row.project) { management.activate(row, page && globalPage(page) ? page : 'overview'); showView('projects') }
@@ -543,20 +491,102 @@ function DesktopApp() {
     } catch (reason) { setError(errorText(reason)) } finally { setBusy(false) }
   }
 
+  /** One entry for every folder: a project, a folder with projects in it, or a folder not used yet. */
   async function openFolder() {
     if (busy) return
     setBusy(true)
     setError('')
+    let ready: (() => unknown) | undefined
     try {
       const path = await window.hmiDesktop.pickWorkspace()
-      if (!path) return
-      const known = workspaces.find(item => item.path.toLowerCase() === path.toLowerCase() && item.available)
-      const workspace = known ?? await hmiFetch<HmiWorkspace>('/workspaces/attach', 'POST', { path })
-      const list = await refreshWorkspaces()
-      await showWorkspace(list.find(item => item.id === workspace.id) ?? workspace)
+      if (path) ready = await openIdentified(await identifyFolder(path))
     } catch (reason) { setError(errorText(reason)) }
     finally { setBusy(false) }
+    void ready?.()
   }
+
+  /** Opening a listed project leaves the busy state first, because choosing a project sets its own. */
+  async function openIdentified(identity: FolderIdentity): Promise<(() => unknown) | undefined> {
+    const row = identity.id === 'local' ? management.rows.find(item => item.id === 'local') : listedAt(management.rows, identity.path)
+    if (row?.available) return () => chooseProject(row)
+    if (identity.kind === 'support') await management.registerSupport({ path: identity.path }).then(() => showView('projects'))
+    else if (identity.kind === 'managed') {
+      await registerFound({ kind: identity.kind, path: identity.path })
+      await management.reload()
+      return () => management.navigate('overview', identity.path)
+    } else if (identity.kind === 'hmi' && !identity.copyOf) await openAttached('/workspaces/attach', identity.path)
+    else setFolder(identity)
+    return undefined
+  }
+
+  async function openAttached(entry: '/workspaces/attach' | '/workspaces/reidentify', path: string, created = false) {
+    const { id } = await hmiFetch<HmiWorkspace>(entry, 'POST', { path })
+    void updateIndex(parentFolder(path), created)
+    const workspace = (await refreshWorkspaces()).find(item => item.id === id)
+    if (!workspace) throw new Error('项目登记已变化，请刷新后重试。')
+    if (await showWorkspace(workspace)) { management.setPage('overview'); showView('projects') }
+  }
+
+  async function useFolder(action: (identity: FolderIdentity) => Promise<void>) {
+    if (!folder || busy) return
+    setBusy(true)
+    setError('')
+    try { await action(folder) }
+    catch (reason) { setError(errorText(reason)) }
+    finally { setBusy(false); setFolder(undefined) }
+  }
+
+  async function addProjects(identity: FolderIdentity) {
+    const failed = await registerProjects(identity, management.rows)
+    await Promise.all([refreshWorkspaces(), management.reload()])
+    void updateIndex(identity.path, true)
+    if (failed.length) setError('有 ' + failed.length + ' 个项目没有加入。' + failed.join('；'))
+  }
+
+  async function makeIndex(path: string) {
+    const { written } = await hmiFetch<{ written: string[] }>('/project-tree/index', 'POST', { path, create: true })
+    if (!written.length) throw new Error('这个文件夹不能生成索引文件。')
+  }
+
+  /** Pick an index file. The page gets the file, and the window tells its full path. */
+  function pickIndex() {
+    if (busy) return
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = indexSuffix
+    input.onchange = () => {
+      const file = input.files?.[0]
+      if (file) void Promise.resolve(window.hmiDesktop.pathFor(file)).then(path => openIndex(path, false), reason => setError(errorText(reason)))
+    }
+    input.click()
+  }
+
+  /** Chosen in the window, the projects go straight to the list. From outside, the window asks first. */
+  async function openIndex(path: string, ask: boolean) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    let paths: string[] | undefined
+    try {
+      const identity = await identifyFolder(path)
+      const { add, copies } = newProjects(identity, management.rows)
+      if (ask && add.length || !identity.projects.length || copies.length || identity.missing?.length) setFolder(identity)
+      else {
+        if (add.length) await addProjects(identity)
+        else void updateIndex(identity.path)
+        paths = identity.projects.map(item => item.path)
+      }
+    } catch (reason) { setError(errorText(reason)) }
+    finally { setBusy(false) }
+    if (paths) setIndexed(paths)
+  }
+  // Registering refreshes the list first. Then one of the index's projects is shown, unless one already is.
+  useEffect(() => {
+    if (!indexed || busy || management.busy) return
+    setIndexed(undefined)
+    const listed = indexed.map(path => listedAt(management.rows, path)).filter(row => row?.available)
+    if (listed[0] && (management.tree.localInactive || !listed.some(row => row!.id === management.row?.id))) chooseProject(listed[0])
+  }, [indexed, busy, management.busy])
 
   async function addStarter() {
     if (busy) return
@@ -576,7 +606,7 @@ function DesktopApp() {
       setBusy(true); setError('')
       try {
         const target = (await refreshWorkspaces()).find(w => w.id === workspaceId && w.available && w.path === path)
-        if (!target) throw new Error('目标工作区已变化，请重新从 PM Studio 打开。')
+        if (!target) throw new Error('目标项目已变化，请重新从 PM Studio 打开。')
         if (runtime.editing.getSnapshot() && !await runtime.showProjects({ discardChanges: !keep })) return
         await showWorkspace(target)
       } catch (e) { setError(errorText(e)) } finally { setBusy(false) }
@@ -595,42 +625,27 @@ function DesktopApp() {
       }
       if (action === 'reveal' && workspace.project) { await projectCall('OpenProjectFolder', workspace.project.path); return }
       if (action === 'reveal') await hmiFetch('/workspaces/' + encodeURIComponent(workspace.id) + '/reveal', 'POST')
-      if (action === 'detach' && workspace.id !== 'local') management.setRemoval({ kind: 'project', row: workspace })
+      if (action === 'detach') management.setRemoval({ kind: 'project', row: workspace })
     } catch (reason) { setError(errorText(reason)) }
   }
 
-  async function deleteFolder(target: Removal) {
-    const folder = folderRemoval(target)
+  async function deleteFolder(row: ProjectRow) {
+    const folder = folderRemoval({ kind: 'project', row })
     if (!folder) return
-    const rows = removedRows(target, true)
     const local = workspaces.find(item => item.id === 'local') ?? localWorkspace
-    const ids = rows.map(row => row.id)
-    const group = target.kind === 'project' && management.page === 'group' && management.tree.selected.id
-    if (focusedWorkspace && ids.includes(focusedWorkspace.id)) {
+    if (focusedWorkspace?.id === row.id) {
       if (!await showWorkspace(local)) return
-    } else if (ids.includes(runtime.route.getSnapshot()?.workspace.id ?? '') && !await runtime.switchWorkspace(local)) return
-    if (group) { management.tree.select(group); management.setPage('group') }
+    } else if (row.id === runtime.route.getSnapshot()?.workspace.id && !await runtime.switchWorkspace(local)) return
     try {
-      await recycleFolder(folder, rows)
-      for (const row of rows) await management.tree.forgetAssignments(row)
-      if (target.kind === 'group') await management.tree.detach(target.group)
+      await recycleFolder(folder, [row])
+      void updateIndex(parentFolder(folder.path))
     } finally { await Promise.all([refreshWorkspaces(), management.reload()]) }
-  }
-
-  function removedRows(target: Removal, deleteFiles: boolean) {
-    if (target.kind === 'project') return [target.row]
-    return target.kind === 'group' && deleteFiles && target.group.path ? projectsInside(target.group.path, management.rows) : []
   }
 
   async function removeRegistration(target: Removal, deleteFiles = false) {
     management.setBusy(true)
     setError('')
     try {
-      if (target.kind !== 'item' && deleteFiles) { await deleteFolder(target); return }
-      if (target.kind === 'group') {
-        await management.tree.detach(target.group)
-        return
-      }
       if (target.kind === 'item') {
         try { await deleteItem(target.row, target.item) }
         finally {
@@ -642,20 +657,17 @@ function DesktopApp() {
         return
       }
       const { row } = target
+      if (row.id === 'local') { management.tree.hideLocal(); return }
+      if (deleteFiles) { await deleteFolder(row); return }
       const local = workspaces.find(item => item.id === 'local') ?? localWorkspace
       if (focusedWorkspace?.id === row.id) {
-        const group = management.page === 'group' && management.tree.selected.id
         if (!await showWorkspace(local)) return
-        if (group) { management.tree.select(group); management.setPage('group') }
       } else if (runtime.route.getSnapshot()?.workspace.id === row.id) {
         // A management-only selection can still have another HMI store in the background.
         if (!await runtime.switchWorkspace(local)) return
       }
-      try {
-        await unregisterProject(row)
-        try { await management.tree.forgetAssignments(row) }
-        catch (reason) { throw new Error('项目已移除，但旧的分组记录未能清除。' + errorText(reason)) }
-      } finally {
+      try { await unregisterProject(row) }
+      finally {
         // Either registry can change independently, including on a partial failure.
         await Promise.all([refreshWorkspaces(), management.reload()])
       }
@@ -666,8 +678,7 @@ function DesktopApp() {
   function confirmRemoval(target: Removal, deleteFiles: boolean) {
     if (busy || management.busy) return
     management.setRemoval(undefined)
-    const affected = removedRows(target, deleteFiles)
-    if (deviceVisit && affected.some(row => row.id === deviceVisit.project.id)) {
+    if (target.kind === 'project' && deviceVisit?.project.id === target.row.id) {
       setError('请先返回设备台账，再移除当前受理工单的技术支持项目。')
       return
     }
@@ -686,16 +697,14 @@ function DesktopApp() {
       } else void removeRegistration(target)
       return
     }
-    const removeLocal = target.kind === 'group' && target.group.id === 'local'
-    if ((affected.length || removeLocal) && management.draftOpen) {
-      setError('当前项目还有未保存的内容。请先保存或取消编辑，再移除' + (removeLocal ? '工作区。' : '项目。'))
+    const leavesCurrent = target.row.id === focusedWorkspace?.id
+    if (leavesCurrent && management.draftOpen) {
+      setError('当前项目还有未保存的内容。请先保存或取消编辑，再移除项目。')
       return
     }
-    const leavesCurrent = removeLocal ? focusedWorkspace?.id === 'local'
-      : affected.some(row => row.id === focusedWorkspace?.id)
     if (leavesCurrent) {
       afterLeaving(() => {
-        if (removeLocal) { management.setPage('group'); showView('projects') }
+        if (target.row.id === 'local') { management.setPage('welcome'); showView('projects') }
         void removeRegistration(target, deleteFiles)
       })
     } else void removeRegistration(target, deleteFiles)
@@ -745,7 +754,7 @@ function DesktopApp() {
     previousSettings.current = view === 'settings' ? support?.id : undefined
   }, [view, support, supportClient, homePage])
   const projectPage = homePage && activePage && !globalPage(activePage) ? activePage : ''
-  const groupOnly = homePage && (activePage === 'group' || (activePage === 'templates' || activePage === 'register') && (management.tree.browsing || management.tree.selected.id !== management.tree.owner.id))
+  const groupOnly = homePage && activePage === 'welcome'
   const sourceId = (!groupOnly && simulationWorkspace?.id) || 'unassigned'
   const source = useMemo(() => createSource(sourceId), [sourceId])
   const variables = useMemo(() => createVariables(sourceId,source,undefined,
@@ -785,8 +794,8 @@ function DesktopApp() {
   const sourceReplay = useSyncExternalStore(source.subscribe, () => !!source.snapshot().replay)
   const variableBusy = useSyncExternalStore(variables.subscribe, () => variables.snapshot().busy || variables.snapshot().sharing)
   const sourceBusy = useSyncExternalStore(source.subscribe, () => source.snapshot().busy)
-  const navigationBusy = busy || management.busy || !!deviceVisit || !!editorPrompt || summary || creating || settingsDialog
-    || !!pendingProject || !!management.removal || !!management.assigning || variableBusy || sourceBusy
+  const navigationBusy = busy || management.busy || !!deviceVisit || !!editorPrompt || summary || settingsDialog
+    || !!pendingProject || !!management.removal || variableBusy || sourceBusy
 
   async function navigateWorkbench(command: NavigationCommand, controls: NavigationControls,
     signal: AbortSignal): Promise<NavigationOutcome> {
@@ -871,7 +880,10 @@ function DesktopApp() {
     return () => {window.removeEventListener('pagehide', release);release()}
   }, [source,variables,loop,line])
   const customerId = groupOnly ? '' : management.project?.config?.project_id ?? ''
-  return <WorkbenchContext module={editing ? 'editor' : view} workspaceId={only || groupOnly || management.tree.browsing || !current ? 'unassigned' : current?.id ?? localWorkspace.id}
+  // Requests from outside wait until nothing else in the window needs an answer.
+  const outsideBlocked = management.busy || management.deviceEditing || !!management.removal || !!pendingProject || !current || busy || summary || settingsDialog || !!editorPrompt
+  useIndexRequests(outsideBlocked || !!folder, path => void openIndex(path, true))
+  return <WorkbenchContext module={editing ? 'editor' : view} workspaceId={only || groupOnly || management.tree.localInactive || !current ? 'unassigned' : current?.id ?? localWorkspace.id}
     projectPage={projectPage}
     customerProjectId={/^[a-zA-Z0-9_-]{1,64}$/.test(customerId) ? customerId : ''}
     managementOpen={view === 'projects' && !editing && (only || !!management.page)}
@@ -889,14 +901,12 @@ function DesktopApp() {
       activePage={homePage ? management.page : null} projectPage={openHomePage}
       openLine={() => afterLeaving(openLine)}
       addWorkspace={action => afterLeaving(() => {
-        if (action === 'new') setCreating(true)
-        else if (action === 'group') void chooseGroupFolder()
-        else if (action === 'starter') void addStarter()
+        if (action === 'starter') void addStarter()
+        else if (action === 'index') pickIndex()
         else void openFolder()
       })}
       workspaceAction={(action, workspace, item) => {
         if (action === 'open') chooseProject(workspace, 'overview')
-        else if (action === 'assign') management.setAssigning(workspace)
         else if (action === 'reveal' || action === 'detach' || action === 'deliverables') void workspaceAction(action, workspace, item)
         else if (action === 'import' || action === 'copy') {
           chooseProject(workspace, 'overview', () => management.setPicker({ kind: action, row: workspace.id }))
@@ -931,7 +941,7 @@ function DesktopApp() {
               onOpen={() => {}} onDelete={() => {}} onRename={() => {}} onClone={() => {}} onRevealProject={() => {}} />
           : route ? <HmiWorkbenchRoot {...runtime.props} titlebarSlot={titlebarSlot} workspaces={visibleWorkspaces} homeVisit={moduleVisit} onHome={goHome}
           onOpenInWorkspace={(workspace, projectId) => void openInWorkspace(workspace, projectId)} /> :<div className="desktop-loading" role="status">
-          {busy ? '正在读取本机工程…' : <KitButton className="desktop-button" onClick={() => void loadWorkspace()}>重新读取工作区</KitButton>}
+          {busy ? '正在读取本机工程…' : <KitButton className="desktop-button" onClick={() => void loadWorkspace()}>重新读取项目</KitButton>}
         </div>}
       </div>
       {view === 'plc-library' && !editing && <main className="desktop-plc"><LibraryModule key={moduleVisit} /></main>}
@@ -979,10 +989,13 @@ function DesktopApp() {
             busy: management.busy, back: () => setView('projects') } : undefined} />
       </main>}
     </div>
-    {creating && <NewWorkspaceDialog close={() => setCreating(false)} created={openGroup} />}
+    {folder && <OpenFolderDialog identity={folder} rows={management.rows} busy={busy} close={() => setFolder(undefined)}
+      asProject={() => void useFolder(identity => openAttached('/workspaces/attach', identity.path, true))}
+      asCopy={() => void useFolder(identity => openAttached('/workspaces/reidentify', identity.path))}
+      addAll={() => void useFolder(addProjects)} makeIndex={() => void useFolder(identity => makeIndex(identity.path))}
+      organize={() => { setFolder(undefined); openHomePage('register') }} />}
     {management.removal && <RemoveRegistration target={management.removal} rows={management.rows} cancel={() => management.setRemoval(undefined)}
       confirm={deleteFiles => confirmRemoval(management.removal!, deleteFiles)} />}
-    {management.assigning && <AssignProject hub={management} row={management.assigning} />}
     {settingsDialog && <Dialog open hideActions title="设置" onOpenChange={open => { if (!open) setSettingsDialog(false) }}>
       <div className="settings-dialog">
         <SettingsPage appearance={appearance} onAppearance={setAppearance} focus={settingsFocus} />
@@ -999,7 +1012,7 @@ function DesktopApp() {
       <p>在当前项目的 hmi 目录中建立画面和 PLC 工程存储。已有文件将保留。</p>
       <p style={{ overflowWrap: 'anywhere' }}>{pendingProject.target.path}</p>
     </Dialog>}
-    <PmRequest disabled={management.busy || management.deviceEditing || !!management.removal || !!pendingProject || !current || busy || summary || creating || settingsDialog || !!editorPrompt}
+    <PmRequest disabled={outsideBlocked}
       pause={runtime.pauseAutosave} accept={openFromPm} fail={setError} />
   </div>
   {management.confirmation}

@@ -133,12 +133,12 @@ def build_server(client):
 
     @tool()
     def hmi_list_workspaces() -> dict[str, Any]:
-        """列出已登记的工作区及其可用状态。工程读取、创建和草案工具使用这里的 workspace_id。"""
+        """列出已登记的项目及其可用状态。工程读取、创建和草案工具使用这里的 workspace_id。"""
         return {'workspaces': client.request('/workspaces')}
 
     @tool()
     def hmi_list_projects(workspace_id: str = 'local') -> dict[str, Any]:
-        """列出指定工作区内的工程 ID、名称、revision 和画面数。local 表示本机工作区。"""
+        """列出指定项目内的工程 ID、名称、revision 和画面数。local 表示本机项目。"""
         return {'projects': client.request(workspace_path('/projects', workspace_id))}
 
     @tool()
@@ -159,12 +159,12 @@ def build_server(client):
 
     @tool()
     def hmi_validate_project(project: Project, workspace_id: str = 'local') -> dict[str, Any]:
-        """校验完整工程的画面、控件、变量及编译契约，不保存。原厂工程需传所属工作区。"""
+        """校验完整工程的画面、控件、变量及编译契约，不保存。原厂工程需传所属项目。"""
         return client.request(workspace_path('/validate', workspace_id), 'POST', project.model_dump())
 
     @tool(read_only=False)
     def hmi_create_project(project: Project, workspace_id: str = 'local') -> dict[str, Any]:
-        """校验后在目标工作区新建工程。返回服务分配的 ID 和 revision。威纶通请从 APP 导入模板。"""
+        """校验后在目标项目新建工程。返回服务分配的 ID 和 revision。威纶通请从 APP 导入模板。"""
         client.request(workspace_path('/validate', workspace_id), 'POST', project.model_dump())
         return client.save(project, create=True, workspace_id=workspace_id)
 
@@ -191,7 +191,7 @@ def build_server(client):
 
     @tool()
     def hmi_get_workbench_context() -> dict[str, Any]:
-        """读取当前工作区、模块、页签、仿真、逻辑和 3D 选择。遇到“当前”“选中”先读这里。
+        """读取当前项目、模块、页签、仿真、逻辑和 3D 选择。遇到“当前”“选中”先读这里。
         bound=false 表示没有有效窗口快照。dirty 仅标记当前模块的编辑，时间以 observedAt 为准。"""
         return client.request('/workbench-context/latest')
 
@@ -199,13 +199,13 @@ def build_server(client):
         if not (re.fullmatch(r'(?:[0-9a-f]{32}|legacy-[0-9a-f]{20})', project_id)
                 and all(re.fullmatch('[0-9a-f]{32}', s) for s in (workspace_id, link_id))
                 and re.fullmatch('[0-9a-f]{64}', scope_hash)):
-            raise ValueError('请从 PM 工程概览重新复制检查提示，包括工程、工作区、关联编号与范围校验值')
+            raise ValueError('请从 PM 工程概览重新复制检查提示，包括工程、项目、关联编号与范围校验值')
         return dict(projectId=project_id, targetWorkspace=workspace_id, linkId=link_id, scopeHash=scope_hash)
 
     @tool()
     def hmi_review_pm_project(project_id: str, workspace_id: str, link_id: str, scope_hash: str,
                               vsim: str = '', step: str = '') -> dict[str, Any]:
-        """按 PM Studio 复制的工程选择，只读核对当前 HMI 工作区、IO、画面引用和已选仿真报告。
+        """按 PM Studio 复制的工程选择，只读核对当前 HMI 项目、IO、画面引用和已选仿真报告。
         四项标识均须来自同一份检查提示，不按名称推测。status 不是 matched 时停止，不自动切换。
         vsim 仅限已核对摘要中的仿真 id，传入后增加该仿真的详细证据。step 为该逻辑中的步 id。
         summaryState 表示摘要与源文件关系，报告有效性另看 simulations[].state。未运行仿真或修改工程。"""
@@ -288,7 +288,7 @@ def build_server(client):
 
     @tool()
     def plc_list_projects(workspace_id: str = 'local') -> dict[str, Any]:
-        """列出工作区中的 PLC 工程：id、名称、平台（tia/codesys）、CPU、地址，以及点表数、点数、待命名和错误数。后续点表工具用其中的 id。"""
+        """列出项目中的 PLC 工程：id、名称、平台（tia/codesys）、CPU、地址，以及点表数、点数、待命名和错误数。后续点表工具用其中的 id。"""
         return client.request(workspace_path('/plc/projects', workspace_id))
 
     @tool()
@@ -550,7 +550,7 @@ def build_server(client):
                    description='编程前评估一个 PLC 工程：规模、IO 分布与余量、设备、可用功能块与模板，输出实施方案。')
     def plc_implementation_review(project: str, workspace_id: str = 'local', focus: str = '') -> str:
         return (
-            f'请评估 HMI Studio 中的 PLC 工程 {project}（工作区 {workspace_id}），在我开始编程前帮我理清怎么实施。\n'
+            f'请评估 HMI Studio 中的 PLC 工程 {project}（项目 {workspace_id}），在我开始编程前帮我理清怎么实施。\n'
             '步骤：\n'
             '1. plc_get_overview：工程信息、点表概况、授权和建议的下一步；plc_get_plan / plc_get_devices 看是否已有方案和设备清单。\n'
             '2. plc_list_documents 和 plc_read_document：读工程资料（工艺说明、控制要求等），记下与点表有关的要求。\n'
@@ -616,7 +616,7 @@ def build_server(client):
                    description='点表改版后，列出改了什么，以及要改的程序、画面和方案。')
     def plc_change_impact(project: str, workfile: str, workspace_id: str = 'local') -> str:
         return (
-            f'HMI Studio 中 PLC 工程 {project} 的点表 {workfile}（工作区 {workspace_id}）导入了新版本，请评估变更影响。\n'
+            f'HMI Studio 中 PLC 工程 {project} 的点表 {workfile}（项目 {workspace_id}）导入了新版本，请评估变更影响。\n'
             '1. plc_list_point_history 找到上一版，plc_compare_points(base=上一版, target=当前) 得到差异。\n'
             '2. 按设备整理：新增、删除、改名、移位和描述 / 类型变化分别影响哪些设备；需要时用 plc_query_points 看设备的全部点。\n'
             '3. PLC 程序：列出需要在编程软件中修改的地方（变量表、IO 映射、功能块实例的接线），新增设备是否需要新功能块（plc_match_blocks）。\n'
@@ -628,7 +628,7 @@ def build_server(client):
                    description='审查一张点表：地址、信号类型、命名、备用点和原表信息的一致性。')
     def plc_point_table_review(project: str, workfile: str, workspace_id: str = 'local') -> str:
         return (
-            f'请审查 HMI Studio 中 PLC 工程 {project} 的点表 {workfile}（工作区 {workspace_id}）。\n'
+            f'请审查 HMI Studio 中 PLC 工程 {project} 的点表 {workfile}（项目 {workspace_id}）。\n'
             '先用 plc_analyze_io(workfile=...) 看问题汇总，再用 plc_query_points(problems_only=true) 和 plc_points_table 核对。\n'
             '逐类列出问题（重复或重叠地址、信号与地址区不符、数据类型、重名、待命名、描述含糊、柜号 / 模块 / 通道与地址不一致、'
             '备用点过少的模块），每条给出点 ID、地址、描述和建议的改法。命名建议遵守 plc_get_rules 的规则。\n'
@@ -1247,7 +1247,7 @@ def build_server(client):
         target = (f'导入到已有的 PLC 工程 {project}' if project else
                   '先用 plc_list_projects 看有没有对应的工程；没有就问我工程名称、平台（博途 / CODESYS）、CPU 和 IP，再用 plc_create_project 新建')
         return (
-            f'请用 HMI Studio（工作区 {workspace_id}）处理这份 IO 点表：{file_path}。{target}。\n'
+            f'请用 HMI Studio（项目 {workspace_id}）处理这份 IO 点表：{file_path}。{target}。\n'
             '1. plc_import_points(file_path=...)：看各工作表的表头、列识别和样例行，核对建议的 mapping（地址、描述、信号、数据类型、'
             '柜号、模块、通道等列，表头行和数据起始行，各表默认信号），把有疑问的地方告诉我；已有同名点表时问我是替换为新版本还是另存。\n'
             '2. 确认后 plc_import_points(source=..., mapping=..., replace=...) 生成点表。\n'

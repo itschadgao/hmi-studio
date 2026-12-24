@@ -49,7 +49,7 @@ function McpConfig() {
     <p className="settings-note">仅连接可信的本机 Agent。需要逐项确认时，请让 Agent 提交「Agent 草案」。删除和现场写入须在窗口另行确认。</p>
     <div className="settings-row-end">
       <KitButton className="desktop-button" onClick={() => {
-        void navigator.clipboard.writeText('先调用 hmi_automation_guide 和 hmi_get_workbench_context，核对当前工作区及工程 ID。按我指定的目标操作。界面的工站对应 vsim，3D 场景对应 assembly，逻辑对应 sequence，场景和逻辑归在使用它们的工站下。同一台设备只建一个工站，新建前用 plc_list_vsims 查重，内部逻辑和外部程序都用它运行。搭建 3D 场景先调用 plc_list_assembly_models，优先复用设备库模板。读取 plc_get_scene_schema 的 placementExample，用 anchorsMm 和 placements 对齐安装面，不凭外形尺寸猜中心。先定基准、朝向和间隙，Y 向上，单位 mm。随动用 parent，纯传动用 source。先调用 plc_create_assembly 预检，根据 placementReport 核对零位世界坐标、重叠和入地提示，修正后再保存，然后用 hmi_apply_assembly 交给工站使用。外部程序控制工站时，用 hmi_save_line_plan 保存绑定，用 hmi_start_line 传 station_id 单独运行。库中没有符合需求的设备或我明确指定时再自建。写入前先预检，保留最新 revision 和返回的 historyId，写入后重新读取并核对。遇到冲突先停下，不要重放写入。涉及删除、现场写入或未保存编辑时请让我确认。')
+        void navigator.clipboard.writeText('先调用 hmi_automation_guide 和 hmi_get_workbench_context，核对当前项目及工程 ID。按我指定的目标操作。界面的工站对应 vsim，3D 场景对应 assembly，逻辑对应 sequence，场景和逻辑归在使用它们的工站下。同一台设备只建一个工站，新建前用 plc_list_vsims 查重，内部逻辑和外部程序都用它运行。搭建 3D 场景先调用 plc_list_assembly_models，优先复用设备库模板。读取 plc_get_scene_schema 的 placementExample，用 anchorsMm 和 placements 对齐安装面，不凭外形尺寸猜中心。先定基准、朝向和间隙，Y 向上，单位 mm。随动用 parent，纯传动用 source。先调用 plc_create_assembly 预检，根据 placementReport 核对零位世界坐标、重叠和入地提示，修正后再保存，然后用 hmi_apply_assembly 交给工站使用。外部程序控制工站时，用 hmi_save_line_plan 保存绑定，用 hmi_start_line 传 station_id 单独运行。库中没有符合需求的设备或我明确指定时再自建。写入前先预检，保留最新 revision 和返回的 historyId，写入后重新读取并核对。遇到冲突先停下，不要重放写入。涉及删除、现场写入或未保存编辑时请让我确认。')
           .then(() => setWorkflowCopied(true)).catch(reason => setError(errorText(reason)))
       }}>{workflowCopied ? '已复制自动化提示' : '复制自动化提示'}</KitButton>
     </div>

@@ -17,7 +17,7 @@
 
 按用户要求，T073 起后续检查跳过 `pnpm install`，直接用本机已有依赖运行以下检查。安装依赖或下载文件仍须事先获得用户许可。
 
-工程与授权默认存放在 `%LOCALAPPDATA%\HMIStudio`。PLC 工程和它的点表随工作区存放在其数据目录的 `plc-projects\` 下，命名词典、功能块库和程序模板在 `plc\` 下全局共用。凸轮曲线、PID 回路、时序图、步序、运动规划和 3D 仿真按项目保存，原共享凸轮保留在本机项目。Tauri 窗口配置位于其 `tauri-userdata` 子目录。构建和隔离验证使用当前项目的脚本。 [桌面开发说明](app/README.md)
+工程与授权默认存放在 `%LOCALAPPDATA%\HMIStudio`。PLC 工程和它的点表随项目存放在其数据目录的 `plc-projects\` 下，命名词典、功能块库和程序模板在 `plc\` 下全局共用。凸轮曲线、PID 回路、时序图、步序、运动规划和 3D 仿真按项目保存，原共享凸轮保留在本机项目。Tauri 窗口配置位于其 `tauri-userdata` 子目录。构建和隔离验证使用当前项目的脚本。 [桌面开发说明](app/README.md)
 
 ```powershell
 pnpm.cmd --dir .\app\desktop run check
