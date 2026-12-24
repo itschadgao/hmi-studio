@@ -64,7 +64,7 @@ export function DebugPackages({ workspaceId, items, locked, close, restored }: {
       {!catalog && !error && workspaceId !== 'local' && <p role="status">正在核对 PM 工程…</p>}
       {!catalog && (error || workspaceId === 'local') && <div className={css.tip}>
         <strong>请先打开已关联的客户项目</strong>
-        <p>在画面工坊选择「＋ → 打开文件夹」，打开客户项目。首次使用时，在 PM 的「概览 → 自动化工程」关联 PLC 或画面。</p>
+        <p>在画面工坊选择「＋ → 打开项目索引」，打开客户项目。首次使用时，在 PM 的「概览 → 自动化工程」关联 PLC 或画面。</p>
         <p>换机恢复时，先把 PM 快照中的 files 目录复制到新的工程目录，再从这里打开其中的 hmi 文件夹。</p>
       </div>}
       {catalog && <>

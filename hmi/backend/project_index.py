@@ -1,4 +1,7 @@
-"""The visible index file of a folder with several projects. It names them; the folder itself stays the truth."""
+"""The visible index files that open projects. Every project has its own, and a folder with several projects has one for all.
+
+An index names projects; the folder itself stays the truth.
+"""
 import json
 import os
 from pathlib import Path
@@ -6,8 +9,9 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from . import pm_link
-from .folder_identity import DEPTH, _same, project, projects_inside
+from .folder_identity import DEPTH, _managed, _same, project, projects_inside
 from .storage import atomic_json
+from .workspaces import DIRECTORY, SUPPORT_MARKER
 
 SUFFIX = ".hmistudio"
 APP = "HMI Studio"
@@ -22,10 +26,23 @@ def find(folder):
         return None
 
 
+def _home(path):
+    """The folder an index speaks for. Projects from older versions have no index, so their own marker file works too."""
+    name, parent = path.name.lower(), path.parent
+    if path.suffix.lower() == SUFFIX or name == SUPPORT_MARKER.lower():
+        folder = parent
+    elif (name, parent.name.lower()) in {("workspace.json", DIRECTORY), ("project.json", "pm"), ("project.json", "_pm")}:
+        folder = parent.parent
+    else:
+        return None
+    # The screens of a joint project are part of it.
+    return folder.parent if folder.name.lower() == "hmi" and _managed(folder.parent) else folder
+
+
 def chosen(raw):
     path = Path(raw)
     if (not path.is_absolute() or str(path).startswith("\\\\") or ".." in path.parts
-            or path.suffix.lower() != SUFFIX or not path.is_file()):
+            or not path.is_file() or not _home(path)):
         raise ValueError(f"请选择可用的项目索引文件（*{SUFFIX}）")
     return pm_link._plain(path)
 
@@ -81,18 +98,12 @@ def allowed(catalog, folder):
         return False
 
 
-def describe(catalog, folder):
-    """The existing index, or the name a new one would get."""
-    index = find(folder)
-    return {"index": str(index) if index else "",
-            "indexName": index.name if index else folder.name + SUFFIX if allowed(catalog, folder) else ""}
-
-
-def _write(catalog, folder, index):
+def _write(catalog, folder, index, own=None):
     if index.exists() and _entries(index) is None:
         return
-    rows, _, _ = inside(catalog, folder, index if index.exists() else None)
-    value = {"app": APP, "version": 1, "note": "用画面工坊打开本文件，可列出这个文件夹里的项目。内容由软件更新。",
+    rows = [own] if own else inside(catalog, folder, index if index.exists() else None)[0]
+    note = "用画面工坊打开本文件，可打开这个项目。" if own else "用画面工坊打开本文件，可列出这个文件夹里的项目。"
+    value = {"app": APP, "version": 1, "note": note + "内容由软件更新。",
              "projects": [{"name": row["name"], "path": Path(os.path.relpath(row["path"], folder)).as_posix(),
                            **({"id": row["id"]} if row["id"] else {})} for row in sorted(rows, key=lambda row: row["path"].casefold())]}
     try:
@@ -103,30 +114,52 @@ def _write(catalog, folder, index):
     atomic_json(index, value)
 
 
-def update(catalog, raw, create):
-    """Bring the indexes above a changed project up to date. With create, make one where none covers the folder."""
+def _project(catalog, folder):
+    try:
+        return project(catalog, folder)
+    except ValueError:
+        return None
+
+
+def update(catalog, raw, create=False, own=False):
+    """Bring a project's own index and the indexes above it up to date.
+
+    With create, make one in the folder that holds the project where none covers it. With own, stop at the project's own.
+    """
     folder = Path(raw)
     if not folder.is_absolute() or str(folder).startswith("\\\\") or ".." in folder.parts or not folder.is_dir():
         raise ValueError("项目位置无效")
     folder = pm_link._plain(folder).resolve(strict=True)
-    covering = [(item, index) for item in (folder, *folder.parents)[:DEPTH] if (index := find(item))]
+    written = []
+    row = _project(catalog, folder)
+    if row:
+        index = pm_link._plain(find(folder) or folder / (folder.name + SUFFIX))
+        _write(catalog, folder, index, row)
+        written.append(str(index))
+        folder = folder.parent
+    if own:
+        return written
+    covering = [(item, index) for item in (folder, *folder.parents)[:DEPTH] if (index := find(item)) and not _project(catalog, item)]
     if not covering and create and allowed(catalog, folder):
         covering = [(folder, folder / (folder.name + SUFFIX))]
     for item, index in covering:
         _write(catalog, item, pm_link._plain(index))
-    return [str(index) for _, index in covering]
+    return written + [str(index) for _, index in covering]
 
 
 def identify(catalog, raw):
-    """Open an index: always the projects of its folder, never the folder as a project."""
-    index = chosen(raw)
-    folder = index.parent.resolve(strict=True)
+    """What an index opens: the project it lies in, or else the projects of its folder."""
+    file = chosen(raw)
+    folder = _home(file).resolve(strict=True)
     if folder == Path(folder.anchor):
         raise ValueError("不能使用磁盘根目录，请把索引文件放进项目所在的文件夹")
     if catalog.data.resolve().is_relative_to(folder):
         raise ValueError("这个文件夹里有画面工坊自己的数据，不能从这里打开")
-    if _entries(index) is None:
+    row = project(catalog, folder)
+    if row:
+        return {**row, "projects": [row], "partial": False, "missing": []}
+    if _entries(file) is None:
         raise ValueError("这个索引文件由更新版本的画面工坊生成，请先更新软件")
-    rows, partial, missing = inside(catalog, folder, index)
-    return {"kind": "several", "path": str(folder), "name": index.stem, "id": "", "copyOf": "", "projects": rows,
-            "partial": partial, "missing": missing, "index": str(index), "indexName": index.name}
+    rows, partial, missing = inside(catalog, folder, file)
+    return {"kind": "several", "path": str(folder), "name": file.stem, "id": "", "copyOf": "", "projects": rows,
+            "partial": partial, "missing": missing}

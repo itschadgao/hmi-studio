@@ -43,16 +43,18 @@ class FolderIdentityTests(TestCase):
         self.assertEqual(response.status_code, status, response.text)
         return response.json()
 
-    def test_only_the_window_may_ask(self):
-        self.assertEqual(self.api.post("/api/project-tree/identify", json={"path": str(self.root)}).status_code, 403)
+    def index(self, folder):
+        path = folder / "项目.hmistudio"
+        path.write_text("{}", encoding="utf-8")
+        return path
 
-    def test_empty_folder_is_left_untouched(self):
+    def test_only_the_window_may_ask_and_a_folder_is_not_enough(self):
+        self.assertEqual(self.api.post("/api/project-tree/identify", json={"path": str(self.root)}).status_code, 403)
         plain = self.folder("新客户")
-        result = self.identify(plain)
-        self.assertEqual((result["kind"], result["projects"]), ("plain", []))
+        self.identify(plain, 409)
         self.assertEqual(list(plain.iterdir()), [])
 
-    def test_each_project_kind_and_folders_picked_inside_a_project(self):
+    def test_each_project_kind_opens_through_its_index_or_its_marker(self):
         blank = self.folder("甲", "包装线")
         entry = self.catalog.register(blank, create=True)
         self.catalog.detach(entry["id"])
@@ -61,45 +63,43 @@ class FolderIdentityTests(TestCase):
         self.catalog.register(joint / "hmi", create=True)
         support = self.folder("甲", "售后")
         (support / "HMIStudio.support.json").write_text(json.dumps({"id": "a" * 32, "name": "售后"}), encoding="utf-8")
-        for picked in (blank, blank / ".hmi-studio"):
+        for picked in (blank / ".hmi-studio" / "workspace.json", self.index(blank)):
             result = self.identify(picked)
             self.assertEqual((result["kind"], result["path"], result["id"]), ("hmi", str(blank), entry["id"]))
-        for picked in (joint, joint / "hmi"):
+            self.assertEqual([row["path"] for row in result["projects"]], [str(blank)])
+        for picked in (joint / "pm" / "project.json", joint / "hmi" / ".hmi-studio" / "workspace.json", self.index(joint)):
             result = self.identify(picked)
             self.assertEqual((result["kind"], result["path"], result["name"]), ("managed", str(joint), "联合项目"))
-        self.assertEqual(self.identify(support)["kind"], "support")
-        parent = self.identify(blank.parent)
+        self.assertEqual(self.identify(support / "HMIStudio.support.json")["kind"], "support")
+        parent = self.identify(self.index(blank.parent))
         self.assertEqual(parent["kind"], "several")
         self.assertEqual({row["name"]: row["kind"] for row in parent["projects"]},
                          {"包装线": "hmi", "联合项目": "managed", "售后": "support"})
 
-    def test_projects_in_subfolders_are_listed(self):
-        self.catalog.register(self.folder("工厂", "一车间", "输送线"), create=True)
-        result = self.identify(self.folder("工厂"))
-        self.assertEqual((result["kind"], [row["name"] for row in result["projects"]]), ("several", ["输送线"]))
-
     def test_a_copy_names_the_original_but_a_moved_project_does_not(self):
         first = self.folder("原件")
         self.catalog.register(first, create=True)
+        self.index(first)
         copied = copytree(first, first.parent / "副本")
-        self.assertEqual(self.identify(copied)["copyOf"], str(first))
+        self.assertEqual(self.identify(copied / "项目.hmistudio")["copyOf"], str(first))
         moved = first.rename(first.parent / "搬走")
-        self.assertEqual(self.identify(moved)["copyOf"], "")
+        self.assertEqual(self.identify(moved / "项目.hmistudio")["copyOf"], "")
 
-    def test_folders_that_cannot_be_used_say_why(self):
-        self.assertIn("子文件夹", self.identify(self.root / "app", 409)["detail"])
-        self.assertIn("磁盘根目录", self.identify(Path(self.root.anchor), 409)["detail"])
-        self.assertEqual(self.identify(self.catalog.data)["id"], "local")
-        self.identify(self.root / "不存在", 409)
+    def test_files_that_cannot_be_used_say_why(self):
+        self.assertIn("自己的数据", self.identify(self.index(self.root / "app"), 409)["detail"])
+        self.identify(self.root / "不存在.hmistudio", 409)
+        other = self.folder("别的") / "project.json"
+        other.write_text("{}", encoding="utf-8")
+        self.assertIn("索引文件", self.identify(other, 409)["detail"])
         broken = self.folder("损坏")
         (broken / ".hmi-studio").mkdir()
-        self.assertIn("损坏", self.identify(broken, 409)["detail"])
+        self.assertIn("损坏", self.identify(self.index(broken), 409)["detail"])
 
     def test_search_is_limited(self):
         base = self.folder("大目录")
         for index in range(6):
             (base / str(index)).mkdir()
         with patch.object(folder_identity, "FOLDER_LIMIT", 3):
-            self.assertTrue(self.identify(base)["partial"])
+            self.assertTrue(self.identify(self.index(base))["partial"])
         self.catalog.register(self.folder("深", "1", "2", "3", "4"), create=True)
-        self.assertEqual(self.identify(self.root / "现场" / "深")["projects"], [])
+        self.assertEqual(self.identify(self.index(self.root / "现场" / "深"))["projects"], [])

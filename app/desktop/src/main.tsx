@@ -24,12 +24,12 @@ import { PmRequest, PmSummary } from './PmWorkspace.tsx'
 import { ProjectContext, useProjectManagement, type Removal } from './ProjectManagement.tsx'
 import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, revealDeliverables, type AddKind, type EngineeringKind, type Item } from './projectTree.ts'
 import { RemoveRegistration, folderRemoval } from './ProjectInventory.tsx'
-import { OpenFolderDialog, identifyFolder, indexSuffix, listedAt, newProjects, parentFolder, registerFound, registerProjects, updateIndex, useIndexRequests, type FolderIdentity } from './OpenFolder.tsx'
+import { OpenIndexDialog, identifyIndex, indexSuffix, listedAt, newProjects, parentFolder, registerProjects, updateIndex, useIndexRequests, type FolderIdentity } from './OpenIndex.tsx'
 import { SupportWorkbench } from './SupportProject.tsx'
 import deviceStyles from './DeviceSupport.module.css'
 import type { SupportClient, SupportTab } from '../support/src/preferences.ts'
 import { supportRoot } from './projectCatalog.ts'
-import { enterProject, verifyProject, unregisterProject, recycleFolder, projectCall, globalPage, workspaceKey, type ProjectPage, type ProjectRow, type WorkspaceTarget } from './projectCatalog.ts'
+import { enterProject, verifyProject, unregisterProject, recycleFolder, projectCall, globalPage, workspaceKey, projectFolder, type ProjectPage, type ProjectRow, type WorkspaceTarget } from './projectCatalog.ts'
 import { LibraryModule } from './plc/LibraryModule.tsx'
 import { CamModule } from './plc/cam/CamModule.tsx'
 import { TemplateModule } from './plc/framework/TemplateModule.tsx'
@@ -246,7 +246,7 @@ function DesktopApp() {
     setError('')
     try {
       const workspace = await hmiFetch<HmiWorkspace>('/workspaces/new', 'POST', { name, ...(parent ? { parent } : {}) })
-      if (parent) void updateIndex(parent, true)
+      void updateIndex(workspace.path, { create: true })
       await refreshWorkspaces()
       if (!await enter(workspace)) return
       localStorage.setItem(workspaceKey, workspace.id)
@@ -491,37 +491,9 @@ function DesktopApp() {
     } catch (reason) { setError(errorText(reason)) } finally { setBusy(false) }
   }
 
-  /** One entry for every folder: a project, a folder with projects in it, or a folder not used yet. */
-  async function openFolder() {
-    if (busy) return
-    setBusy(true)
-    setError('')
-    let ready: (() => unknown) | undefined
-    try {
-      const path = await window.hmiDesktop.pickWorkspace()
-      if (path) ready = await openIdentified(await identifyFolder(path))
-    } catch (reason) { setError(errorText(reason)) }
-    finally { setBusy(false) }
-    void ready?.()
-  }
-
-  /** Opening a listed project leaves the busy state first, because choosing a project sets its own. */
-  async function openIdentified(identity: FolderIdentity): Promise<(() => unknown) | undefined> {
-    const row = identity.id === 'local' ? management.rows.find(item => item.id === 'local') : listedAt(management.rows, identity.path)
-    if (row?.available) return () => chooseProject(row)
-    if (identity.kind === 'support') await management.registerSupport({ path: identity.path }).then(() => showView('projects'))
-    else if (identity.kind === 'managed') {
-      await registerFound({ kind: identity.kind, path: identity.path })
-      await management.reload()
-      return () => management.navigate('overview', identity.path)
-    } else if (identity.kind === 'hmi' && !identity.copyOf) await openAttached('/workspaces/attach', identity.path)
-    else setFolder(identity)
-    return undefined
-  }
-
-  async function openAttached(entry: '/workspaces/attach' | '/workspaces/reidentify', path: string, created = false) {
-    const { id } = await hmiFetch<HmiWorkspace>(entry, 'POST', { path })
-    void updateIndex(parentFolder(path), created)
+  async function openCopy(path: string) {
+    const { id } = await hmiFetch<HmiWorkspace>('/workspaces/reidentify', 'POST', { path })
+    void updateIndex(path)
     const workspace = (await refreshWorkspaces()).find(item => item.id === id)
     if (!workspace) throw new Error('项目登记已变化，请刷新后重试。')
     if (await showWorkspace(workspace)) { management.setPage('overview'); showView('projects') }
@@ -539,13 +511,10 @@ function DesktopApp() {
   async function addProjects(identity: FolderIdentity) {
     const failed = await registerProjects(identity, management.rows)
     await Promise.all([refreshWorkspaces(), management.reload()])
-    void updateIndex(identity.path, true)
+    for (const item of identity.projects) void updateIndex(item.path, { own: true })
+    void updateIndex(identity.path, { create: true })
+    setIndexed(identity.projects.map(item => item.path))
     if (failed.length) setError('有 ' + failed.length + ' 个项目没有加入。' + failed.join('；'))
-  }
-
-  async function makeIndex(path: string) {
-    const { written } = await hmiFetch<{ written: string[] }>('/project-tree/index', 'POST', { path, create: true })
-    if (!written.length) throw new Error('这个文件夹不能生成索引文件。')
   }
 
   /** Pick an index file. The page gets the file, and the window tells its full path. */
@@ -566,19 +535,19 @@ function DesktopApp() {
     if (busy) return
     setBusy(true)
     setError('')
-    let paths: string[] | undefined
     try {
-      const identity = await identifyFolder(path)
+      const identity = await identifyIndex(path)
       const { add, copies } = newProjects(identity, management.rows)
-      if (ask && add.length || !identity.projects.length || copies.length || identity.missing?.length) setFolder(identity)
+      if (ask && add.length || !identity.projects.length || copies.length || identity.missing?.length) setFolder(identity.copyOf ? identity : { ...identity, kind: 'several' })
       else {
         if (add.length) await addProjects(identity)
-        else void updateIndex(identity.path)
-        paths = identity.projects.map(item => item.path)
+        else {
+          void updateIndex(identity.path)
+          setIndexed(identity.projects.map(item => item.path))
+        }
       }
     } catch (reason) { setError(errorText(reason)) }
     finally { setBusy(false) }
-    if (paths) setIndexed(paths)
   }
   // Registering refreshes the list first. Then one of the index's projects is shown, unless one already is.
   useEffect(() => {
@@ -587,6 +556,10 @@ function DesktopApp() {
     const listed = indexed.map(path => listedAt(management.rows, path)).filter(row => row?.available)
     if (listed[0] && (management.tree.localInactive || !listed.some(row => row!.id === management.row?.id))) chooseProject(listed[0])
   }, [indexed, busy, management.busy])
+
+  // Projects from older versions get their index when they are opened.
+  const openedFolder = management.row?.available && management.row.id !== 'local' ? projectFolder(management.row) : ''
+  useEffect(() => { if (openedFolder) void updateIndex(openedFolder, { own: true }) }, [openedFolder])
 
   async function addStarter() {
     if (busy) return
@@ -666,6 +639,8 @@ function DesktopApp() {
         // A management-only selection can still have another HMI store in the background.
         if (!await runtime.switchWorkspace(local)) return
       }
+      // Its index is the way back to the list.
+      await updateIndex(projectFolder(row), { own: true })
       try { await unregisterProject(row) }
       finally {
         // Either registry can change independently, including on a partial failure.
@@ -902,8 +877,7 @@ function DesktopApp() {
       openLine={() => afterLeaving(openLine)}
       addWorkspace={action => afterLeaving(() => {
         if (action === 'starter') void addStarter()
-        else if (action === 'index') pickIndex()
-        else void openFolder()
+        else pickIndex()
       })}
       workspaceAction={(action, workspace, item) => {
         if (action === 'open') chooseProject(workspace, 'overview')
@@ -989,11 +963,8 @@ function DesktopApp() {
             busy: management.busy, back: () => setView('projects') } : undefined} />
       </main>}
     </div>
-    {folder && <OpenFolderDialog identity={folder} rows={management.rows} busy={busy} close={() => setFolder(undefined)}
-      asProject={() => void useFolder(identity => openAttached('/workspaces/attach', identity.path, true))}
-      asCopy={() => void useFolder(identity => openAttached('/workspaces/reidentify', identity.path))}
-      addAll={() => void useFolder(addProjects)} makeIndex={() => void useFolder(identity => makeIndex(identity.path))}
-      organize={() => { setFolder(undefined); openHomePage('register') }} />}
+    {folder && <OpenIndexDialog identity={folder} rows={management.rows} busy={busy} close={() => setFolder(undefined)}
+      asCopy={() => void useFolder(identity => openCopy(identity.path))} addAll={() => void useFolder(addProjects)} />}
     {management.removal && <RemoveRegistration target={management.removal} rows={management.rows} cancel={() => management.setRemoval(undefined)}
       confirm={deleteFiles => confirmRemoval(management.removal!, deleteFiles)} />}
     {settingsDialog && <Dialog open hideActions title="设置" onOpenChange={open => { if (!open) setSettingsDialog(false) }}>

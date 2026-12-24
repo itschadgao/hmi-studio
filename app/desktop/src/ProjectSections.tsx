@@ -1,4 +1,4 @@
-import { parentFolder, updateIndex } from './OpenFolder.tsx'
+import { updateIndex } from './OpenIndex.tsx'
 import { NativeSelect } from './ui-kit/NativeSelect.tsx'
 import { lazy, Suspense, useContext, useEffect, useState } from 'react'
 import type { Management } from './ProjectManagement.tsx'
@@ -44,7 +44,7 @@ export const pageGroups = {
   checks: { label: '设备与检查', pages: ['assistant', 'devices', 'connections'] },
 } satisfies Record<string, { label: string; pages: ProjectPage[] }>
 /** The bundled wizard reports the folder of each new project here. */
-const indexCreated = (path: string) => updateIndex(parentFolder(path), true)
+const indexCreated = (path: string) => updateIndex(path, { create: true })
 export const pageGroup = (page: ProjectPage | null) =>
   Object.values(pageGroups).find(group => (group.pages as ProjectPage[]).includes(page === 'loop' ? 'variables' : page!))
 
@@ -112,7 +112,7 @@ function ChooseDirectory({ hub, page }: { hub: Management; page: ProjectPage }) 
     {choices.map(item => <button key={item.id} disabled={hub.busy} onClick={() => hub.onSelect(item, page)}>
       <SectionIcon page="folders" /><span><strong>{item.name}</strong><small>{workspaceDirectory(item)}</small></span>
       <span aria-hidden="true">›</span></button>)}
-    {!choices.length && <p className={styles.muted}>{query ? '没有匹配的项目。' : '也可以从左侧「＋ → 打开文件夹」加入已有项目。'}</p>}
+    {!choices.length && <p className={styles.muted}>{query ? '没有匹配的项目。' : '也可以从左侧「＋ → 打开项目索引」加入已有项目。'}</p>}
   </div>
 }
 

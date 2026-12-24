@@ -12,7 +12,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from pydantic import Field
 
-from . import debug_packages as packages, plc, pm_link
+from . import debug_packages as packages, plc, pm_link, project_index
 from .storage import atomic_json
 from .workspaces import DIRECTORY
 
@@ -37,7 +37,7 @@ def _inventory(root, hmi, skip):
             key = path.relative_to(root).as_posix()
             name = path.name.lower()
             if (name in SKIP or name.startswith(".env.") or name.endswith(".tmp")
-                    or (directory == root and name in ROOT_SKIP)
+                    or (directory == root and (name in ROOT_SKIP or name.endswith(project_index.SUFFIX)))
                     or (directory == hmi and name in {packages.DIRECTORY, pm_link.SUMMARY.lower()})
                     or (directory == hmi / DIRECTORY and name == "jobs")):
                 omitted.append(key)

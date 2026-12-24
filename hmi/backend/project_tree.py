@@ -5,13 +5,12 @@ import threading
 import time
 from contextlib import contextmanager
 from datetime import datetime
-from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import folder_identity, folder_removal, pm_link, project_index, support_projects, vsims
+from . import folder_removal, pm_link, project_index, support_projects, vsims
 from .storage import atomic_json, valid_id
 from .workspaces import LOCAL
 
@@ -38,6 +37,7 @@ class ChosenFolder(BaseModel):
 
 class IndexFolder(ChosenFolder):
     create: bool = False
+    own: bool = False
 
 
 class Selection(BaseModel):
@@ -97,15 +97,12 @@ def create_router(catalog):
     @router.post("/identify")
     def identify(body: ChosenFolder, request: Request):
         with access(request):
-            if body.path.lower().endswith(project_index.SUFFIX) and not os.path.isdir(body.path):
-                return project_index.identify(catalog, body.path)
-            found = folder_identity.identify(catalog, body.path)
-            return {**found, **project_index.describe(catalog, Path(found["path"]))} if found["kind"] == "several" else found
+            return project_index.identify(catalog, body.path)
 
     @router.post("/index")
     def update_index(body: IndexFolder, request: Request):
         with access(request):
-            return {"written": project_index.update(catalog, body.path, body.create)}
+            return {"written": project_index.update(catalog, body.path, body.create, body.own)}
 
     @router.post("/open")
     def ask_to_open(body: ChosenFolder, request: Request):

@@ -60,7 +60,6 @@ class ProjectIndexTests(TestCase):
         self.managed("甲厂", "灌装线")
         folder = self.folder("甲厂")
         self.assertEqual(self.call("index", folder)["written"], [])
-        self.assertEqual(self.identify(folder)["indexName"], "甲厂.hmistudio")
         index = folder / "甲厂.hmistudio"
         self.assertEqual(self.call("index", folder, create=True)["written"], [str(index)])
         text = index.read_text(encoding="utf-8")
@@ -118,9 +117,24 @@ class ProjectIndexTests(TestCase):
         inner = self.line("丙厂", "线体")
         private = self.catalog.create("示例")
         for folder in (self.folder("Desktop"), inner["path"], self.catalog.data / "workspaces", self.root):
-            self.assertEqual(self.call("index", folder, create=True)["written"], [])
-        self.assertEqual(private["available"], True)
-        self.assertEqual(list(self.root.rglob("*.hmistudio")), [])
+            self.call("index", folder, create=True)
+        self.call("index", private["path"], create=True)
+        # Only the projects and the folder made for one of them have an index.
+        self.assertEqual({str(path.parent) for path in self.root.rglob("*.hmistudio")}, {inner["path"], str(Path(inner["path"]).parent), private["path"]})
+        self.assertEqual(self.identify(Path(private["path"]) / "示例.hmistudio")["id"], private["id"])
+
+    def test_every_project_has_an_index_of_its_own(self):
+        first = self.line("戊厂", "线体")
+        home = Path(first["path"])
+        self.assertEqual(self.call("index", home, own=True)["written"], [str(home / "线体.hmistudio")])
+        self.assertFalse((home.parent / "戊厂.hmistudio").exists())
+        self.assertEqual(len(self.call("index", home, create=True)["written"]), 2)
+        self.assertEqual(self.names(home.parent / "戊厂.hmistudio"), ["线体"])
+        # A copied folder brings the index along. It still opens the folder that it lies in.
+        moved = self.root / "带走"
+        copytree(home, moved)
+        result = self.identify(moved / "线体.hmistudio")
+        self.assertEqual((result["path"], result["copyOf"]), (str(moved), first["path"]))
 
     def test_double_click_only_queues_and_the_window_takes_it_once(self):
         self.line("丁厂", "线体")

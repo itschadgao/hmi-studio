@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
-import { newProjects, OpenFolderDialog, parentFolder, registerProjects, useIndexRequests, type FolderIdentity, type FoundProject } from '../src/OpenFolder.tsx'
+import { newProjects, OpenIndexDialog, parentFolder, registerProjects, useIndexRequests, type FolderIdentity, type FoundProject } from '../src/OpenIndex.tsx'
 import type { ProjectRow } from '../src/projectCatalog.ts'
 
 beforeAll(() => { Object.defineProperty(globalThis, 'CSS', { configurable: true, value: { escape: (value: string) => value } }) })
@@ -11,8 +11,8 @@ const folder = (extra: Partial<FolderIdentity>): FolderIdentity => ({ kind: 'sev
   projects: [], partial: false, ...extra })
 const listed = { id: 'a'.repeat(32), name: '已有', path: 'd:\\工厂\\已有', available: true } as ProjectRow
 const show = (identity: FolderIdentity) => {
-  const actions = { close: vi.fn(), asProject: vi.fn(), addAll: vi.fn(), asCopy: vi.fn(), organize: vi.fn(), makeIndex: vi.fn() }
-  render(<OpenFolderDialog identity={identity} rows={[listed]} busy={false} {...actions} />)
+  const actions = { close: vi.fn(), addAll: vi.fn(), asCopy: vi.fn() }
+  render(<OpenIndexDialog identity={identity} rows={[listed]} busy={false} {...actions} />)
   return actions
 }
 
@@ -24,13 +24,6 @@ it('lists what a folder adds and leaves listed projects and copies out', () => {
   expect(screen.getByText(/备份.*编号相同/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '添加 1 个项目' }))
   expect(actions.addAll).toHaveBeenCalledOnce()
-})
-
-it('asks before a plain folder becomes a project', () => {
-  const actions = show(folder({ kind: 'plain' }))
-  expect(actions.asProject).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: '建立项目' }))
-  expect(actions.asProject).toHaveBeenCalledOnce()
 })
 
 it('only closes when every project in the folder is listed', () => {
@@ -58,14 +51,10 @@ it('registers each kind through its own entry and continues after a failure', as
   expect(result).toEqual(['坏：无法读取'])
 })
 
-it('offers an index for listed projects and names projects that left the folder', () => {
-  const identity = folder({ projects: [found('hmi', '已有')], index: '', indexName: '工厂.hmistudio' })
-  const actions = show(identity)
-  fireEvent.click(screen.getByRole('button', { name: '生成索引文件' }))
-  expect(actions.makeIndex).toHaveBeenCalledOnce()
-  cleanup()
-  show(folder({ projects: [found('hmi', '已有')], index: 'D:\\工厂\\工厂.hmistudio', indexName: '工厂.hmistudio', missing: ['旧线'] }))
-  expect(screen.queryByRole('button', { name: '生成索引文件' })).toBeNull()
+it('names a single project once and says which projects left the folder', () => {
+  show({ ...folder({ projects: [{ ...found('hmi', '新线'), path: 'D:\\工厂' }] }), missing: ['旧线'] })
+  expect(screen.getByText('自动化项目')).toBeTruthy()
+  expect(screen.getByRole('button', { name: '添加 1 个项目' })).toBeTruthy()
   expect(screen.getByText(/旧线.*不在这个文件夹里/)).toBeTruthy()
 })
 

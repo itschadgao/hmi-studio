@@ -91,7 +91,7 @@ export function RemoveRegistration({ target, rows = [], cancel, confirm }: {
         {contents.tickets && <span>技术支持工单会一起删除，资源包不受影响。需要恢复时，请在回收站还原两个文件夹：项目文件夹，以及同时删除的编号文件夹。</span>}
       </div>}
       {!deleting && (local ? <span>本机项目是内置的，只能隐藏。里面的工程全部保留，可从「＋ → 恢复本机项目」重新显示。</span>
-        : <span>仅从列表移除。可从「＋ → 打开文件夹」重新添加。</span>)}
+        : <span>仅从列表移除。以后双击项目文件夹里的 .hmistudio 索引文件，或从「＋ → 打开项目索引」选择它，可重新添加。</span>)}
     </div>
   </Dialog>
 }
@@ -103,7 +103,7 @@ export function Welcome({ hub }: { hub: Management }) {
     <div className={styles.groupEmpty}>
       <IconFolderCloseRegular size={32} />
       <strong>{empty ? '还没有项目' : '从左侧选择一个项目'}</strong>
-      <p>画面、PLC 和仿真都在项目里做。已有的项目从左侧「＋ → 打开文件夹」加入。</p>
+      <p>画面、PLC 和仿真都在项目里做。已有的项目从左侧「＋ → 打开项目索引」加入。</p>
       <KitButton className="desktop-button desktop-primary" disabled={hub.busy} onClick={() => hub.setPage('templates')}>新建项目</KitButton>
     </div>
   </section>

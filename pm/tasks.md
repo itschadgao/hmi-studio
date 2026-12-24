@@ -171,3 +171,4 @@
 | T163 | [统一「打开文件夹」入口](handoff/交接汇总.md) · 合并三个登记入口，自动识别项目，副本可换编号打开。其中工作区部分由 T164 取代，已随 [v0.4.22](https://github.com/itschadgao/hmi-studio/releases/tag/v0.4.22) 公开 | **已验收（2026-12-24）** | Claude |
 | T164 | [去掉工作区](handoff/交接汇总.md) · 左侧直接列项目，只剩项目和工程两级。同名显示所在文件夹，最近打开在前，文件夹里的项目一次加入，已随 [v0.4.22](https://github.com/itschadgao/hmi-studio/releases/tag/v0.4.22) 公开 | **已验收（2026-12-24）** | Claude |
 | T165 | [项目索引文件](handoff/交接汇总.md) · 存放多个项目的文件夹里生成 `.hmistudio`，双击或从菜单打开即可列出项目，随新建、复制、删除更新，已随 [v0.4.22](https://github.com/itschadgao/hmi-studio/releases/tag/v0.4.22) 公开 | **已验收（2026-12-24）** | Claude |
+| T166 | [添加项目只用索引文件](handoff/交接汇总.md) · 去掉「打开文件夹」，每个项目自带 `.hmistudio`，旧项目打开一次后补上 | **已验收（2026-12-25）** | Claude |

@@ -53,8 +53,7 @@ export function useDesktopSidebar() {
 const addActions: readonly MenuEntry[] = [
   { id: 'templates', label: '新建项目…', icon: <IconPlusOutlineRegular size={16} /> },
   { type: 'separator', id: 'open-separator' },
-  { id: 'open', label: '打开文件夹…', icon: <IconFolderCloseRegular size={16} /> },
-  { id: 'index', label: '打开项目索引…', icon: <IconArchiveOutlineRegular size={16} /> },
+  { id: 'index', label: '打开项目索引…', icon: <IconFolderCloseRegular size={16} /> },
   { id: 'starter', label: '添加示例项目', icon: <IconWorkspaceTreeOutlineRegular size={16} /> },
 ]
 export function workspaceLabel(item: HmiWorkspace) {
@@ -84,7 +83,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
   activePage?: ProjectPage | null | undefined
   projectPage?(page: ProjectPage): void
   openLine?(): void
-  addWorkspace(action: 'open' | 'index' | 'starter'): void; workspaceAction(action: WorkspaceAction, workspace: ProjectRow, item?: Item): void
+  addWorkspace(action: 'index' | 'starter'): void; workspaceAction(action: WorkspaceAction, workspace: ProjectRow, item?: Item): void
   addToProject(kind: AddKind, workspace: ProjectRow, plcId?: string): void
 }) {
   const { collapsed, canToggle, toggleLabel, toggle } = sidebar
@@ -143,7 +142,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
       const child = hub?.inventory.items.find(x => id === 'item:' + x.kind + ':' + x.id)
       if (child) hub?.onItem(child)
     } else if (id === 'templates' || id === 'register' || id === 'prompts' || id === 'analysis' || id === 'git') projectPage?.(id)
-    else if (id === 'open' || id === 'index' || id === 'starter') addWorkspace(id)
+    else if (id === 'index' || id === 'starter') addWorkspace(id)
     else {
       const item = workspaces.find(workspace => 'workspace:' + workspace.id === id)
       if (item) selectWorkspace(item)
@@ -312,7 +311,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
           </li>
         })}
       </ul>
-      {!listed.length && <p className="desktop-workspace-empty">点「＋」新建项目或打开文件夹</p>}
+      {!listed.length && <p className="desktop-workspace-empty">点「＋」新建项目或打开项目索引</p>}
       {!!term && !!listed.length && !visible.length && <p className="desktop-workspace-empty">没有匹配的项目</p>}
     </nav>}
     <nav className="desktop-tools" aria-label="功能">

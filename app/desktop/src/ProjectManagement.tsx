@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Target } from './assistantApi.ts'
-import { parentFolder, updateIndex } from './OpenFolder.tsx'
+import { updateIndex } from './OpenIndex.tsx'
 import { useInventory, useLocalProject, type Item, type CreateKind, type TreeAction } from './projectTree.ts'
 import { Dialog } from './ui-kit/index.tsx'
 import { hmiFetch, type HmiWorkspace } from './workbench/api/hmiApi.ts'
@@ -128,7 +128,7 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
   async function registerSupport(input: { name: string; parent: string } | { path: string }) {
     const entry = await hmiFetch<HmiWorkspace>(supportRoot + ('path' in input ? '/attach' : ''), 'POST', input)
     const target = supportRow(entry)
-    void updateIndex(parentFolder(target.path), 'parent' in input)
+    void updateIndex(target.path, { create: 'parent' in input })
     supportRequest.current++
     setSupport(list => [...list.filter(item => item.id !== target.id), target])
     activate(target, 'overview')

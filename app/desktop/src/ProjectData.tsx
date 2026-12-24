@@ -1,4 +1,4 @@
-import { parentFolder, updateIndex } from './OpenFolder.tsx'
+import { updateIndex } from './OpenIndex.tsx'
 import { useEffect, useState } from 'react'
 import { Dialog, KitButton } from './ui-kit/index.tsx'
 import { hmiFetch, workspacePath, type HmiWorkspace } from './workbench/api/hmiApi.ts'
@@ -106,7 +106,7 @@ export function CopyProject({ hub, row, close }: Props) {
       setResult(value)
       if (value.workspace) {
         created = value.path
-        void updateIndex(parentFolder(value.path), true)
+        void updateIndex(value.path, { create: true })
         await hub.refreshWorkspaces()
         if (row.project) {
           await projectCall('Register', value.path)

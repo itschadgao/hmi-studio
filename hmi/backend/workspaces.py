@@ -70,14 +70,14 @@ class WorkspaceCatalog:
             raise ValueError("请选择项目的外层文件夹")
         with self.lock:
             if os.path.lexists(directory / SUPPORT_MARKER):
-                raise ValueError("这是技术支持项目，请用「打开文件夹…」打开")
+                raise ValueError("这是技术支持项目，请用「打开项目索引…」打开")
             rows = self.registrations()
             owned = directory / DIRECTORY
             if create is True or (create is None and not os.path.lexists(owned)):
                 try:
                     owned.mkdir()
                 except FileExistsError as error:
-                    raise ValueError("文件夹里已有画面工坊项目，请用「打开文件夹…」打开") from error
+                    raise ValueError("文件夹里已有画面工坊项目，请用「打开项目索引…」打开") from error
                 identity, name = uuid4().hex, project_name or directory.name or str(directory)
                 atomic_json(owned / "workspace.json", {"id": identity, "name": name, "version": 1})
             else:
@@ -121,7 +121,7 @@ class WorkspaceCatalog:
                 raise FileNotFoundError("项目未登记")
             directory = Path(row["path"])
             if not self.available(identity, directory):
-                raise FileNotFoundError("项目文件夹不可用，请用「打开文件夹…」重新选择")
+                raise FileNotFoundError("项目文件夹不可用，请用「打开项目索引…」重新选择")
             root = directory / DIRECTORY
             if root not in self.stores:
                 self.stores[root] = Store(root)

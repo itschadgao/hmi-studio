@@ -1,11 +1,10 @@
-"""Tell what a chosen folder is, so the window needs only one way to open any of them. Reads only."""
+"""Tell which projects a folder holds. Reads only."""
 import json
 import os
 import time
 from pathlib import Path
 
-from . import pm_link
-from .workspaces import DIRECTORY, LOCAL, SUPPORT_MARKER
+from .workspaces import DIRECTORY, SUPPORT_MARKER
 
 DEPTH = 3
 FOLDER_LIMIT = 3000
@@ -84,28 +83,3 @@ def projects_inside(catalog, root):
             elif depth + 1 < DEPTH:
                 queue.append((child, depth + 1))
     return found, False
-
-
-def identify(catalog, raw):
-    folder = Path(raw)
-    if not folder.is_absolute() or str(folder).startswith("\\\\") or not folder.is_dir():
-        raise ValueError("请选择可用的本机文件夹")
-    folder = pm_link._plain(folder).resolve(strict=True)
-    data = catalog.data.resolve()
-    # Picking a folder inside the project is a common slip, and its parent is what was meant.
-    if folder.name.lower() == DIRECTORY or (folder.name == "工程" and (folder.parent / DIRECTORY).is_dir()):
-        folder = folder.parent
-    if folder.name.lower() == "hmi" and _managed(folder.parent):
-        folder = folder.parent
-    row = {"path": str(folder), "name": folder.name or str(folder), "id": "", "copyOf": "", "projects": [], "partial": False}
-    if _same(folder, data):
-        return {**row, "kind": "hmi", "id": LOCAL, "name": "本机项目"}
-    own = project(catalog, folder)
-    if own:
-        return {**row, **own}
-    if folder == Path(folder.anchor):
-        raise ValueError("不能使用磁盘根目录，请选择其中的文件夹")
-    if data.is_relative_to(folder):
-        raise ValueError("这个文件夹里有画面工坊自己的数据，不能用作项目。请选择其中的子文件夹")
-    row["projects"], row["partial"] = projects_inside(catalog, folder)
-    return {**row, "kind": "several" if row["projects"] else "plain"}
