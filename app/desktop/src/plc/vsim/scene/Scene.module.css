@@ -119,5 +119,6 @@
 .picker li > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .picker li strong { font-weight: 600; }
 .picker li small { color: var(--studio-alias-label-secondary); }
+.picker li > span { flex: 1; }
 .picker li > button { flex: none; }
 .pickerActions { display: flex; flex-wrap: wrap; gap: 8px; }

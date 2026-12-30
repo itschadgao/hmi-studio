@@ -534,6 +534,20 @@ def get_scene(vid: str):
     return FileResponse(path, media_type="model/gltf-binary", headers={"Cache-Control": "no-store"})
 
 
+def clear_scene(folder: Path) -> None:
+    """Take the 3D scene out of a station. Its devices and logic stay. The caller holds plc.lock."""
+    record = _read(folder / "vsim.json")
+    target = plc.automation_file(folder / scene.FILE_NAME)
+    if target.is_file():
+        trash = plc.automation_path("vsims", ".trash")
+        trash.mkdir(exist_ok=True)
+        shutil.copyfile(target, trash / f"{folder.name}-{datetime.now():%Y%m%d-%H%M%S-%f}.glb")
+    # The record goes first, so a failure never leaves it naming a missing file.
+    _write(folder / "vsim.json", {**record, "scene": {"bindings": []},
+                                  "updatedAt": datetime.now().isoformat(timespec="microseconds")})
+    target.unlink(missing_ok=True)
+
+
 @router.delete("/{vid}")
 def delete_vsim(vid: str):
     with plc.lock:

@@ -33,13 +33,13 @@ function readQuality(): SceneQuality | null {
 }
 
 export default function VSim3D({ config, draft, controls, placements, replay, allowEdit, allowImport, importScene, saveCamera, openRun, openStep,
-  view = 'scene', picked, onPick, useDesign, usedBy, build, wave, manual }: {
+  view = 'scene', picked, onPick, useDesign, usedBy, onSceneDeleted, build, wave, manual }: {
   wave: RunViewProps['wave']; manual: RunViewProps['manual']
   /** `scene` chooses and binds the scene. `run` plays the simulation in it. */
   view?: 'scene' | 'run'
   /** The device shown beside the scene, and what a click in the scene selects. */
   picked?: Selection | null; onPick?(selection: Selection | null): void
-  useDesign?: ((id: string) => Promise<void>) | undefined; usedBy?: ((id: string) => string) | undefined; build?: (() => void) | undefined
+  useDesign?: ((id: string) => Promise<void>) | undefined; usedBy?: ((id: string) => string) | undefined; onSceneDeleted?: (() => void) | undefined; build?: (() => void) | undefined
   config: StoredVSim; draft: VSim; controls: RunControlsProps | null; placements: ScenePlacement[]; replay: Replay | null
   allowEdit: boolean; allowImport: boolean; importScene(path: string): Promise<void>; saveCamera(pose: CameraPose): void
   openRun(): void; openStep?: ((id: string) => void) | undefined
@@ -201,7 +201,7 @@ export default function VSim3D({ config, draft, controls, placements, replay, al
   const importButton = <KitButton className={plc.button} disabled={!allowImport || choosing}
     onClick={() => fileInput.current?.click()}>{choosing ? '正在导入…' : hasScene ? '更换 GLB' : '导入 GLB'}</KitButton>
   const assemblyId = config.scene.spatial?.origin ?? config.sceneInfo?.assemblyId
-  const picker = useDesign && build ? <ScenePicker usedBy={usedBy} disabled={!allowImport || choosing} current={hasScene ? assemblyId : undefined} create={build}
+  const picker = useDesign && build ? <ScenePicker usedBy={usedBy} onDeleted={onSceneDeleted} disabled={!allowImport || choosing} current={hasScene ? assemblyId : undefined} create={build}
     use={design => {
       setPicking(false); setFileError(''); setChoosing(true)
       void useDesign(design.id).catch(reason => setFileError(errorText(reason))).finally(() => setChoosing(false))

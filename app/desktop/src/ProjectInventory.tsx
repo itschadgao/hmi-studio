@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AlertDialog, Dialog, KitButton } from './ui-kit/index.tsx'
-import { canDeleteItem, rowLabel, itemTypes, type ItemKind } from './projectTree.ts'
+import { canDeleteItem, ownScene, rowLabel, itemTypes, unusedScenes, type Item, type ItemKind } from './projectTree.ts'
 import type { Management, Removal } from './ProjectManagement.tsx'
 import { inspectRemoval, pathKey, projectFolder, projectRemoval, type FolderContents, type FolderRemoval, type ProjectRow } from './projectCatalog.ts'
 import { ImportLocal, CopyProject } from './ProjectData.tsx'
@@ -17,7 +17,7 @@ const recycled = '移到当前项目的回收文件夹（.trash）。'
 const disposal: Partial<Record<ItemKind, string>> = {
   hmi: '画面工程及其导入副本、导出记录会移到 Windows 回收站。“工程”文件夹里已导出的文件会保留。',
   plc: '工程和它的点表会' + recycled + '“工程”文件夹里已生成的程序、变量表和原厂工程会保留。',
-  sim: '工站的设备配置和最近的报告会' + recycled + '它的 3D 场景和关联的 PLC 逻辑会保留。',
+  sim: '工站的设备配置和最近的报告会' + recycled + '关联的 PLC 逻辑会保留。',
   design: '3D 场景会' + recycled + 'GLB 模型文件会保留。',
   sequence: '逻辑会' + recycled + '使用它的工站需要重新关联逻辑。',
 }
@@ -39,10 +39,16 @@ function sizeText(bytes: number) {
   return (unit ? value.toFixed(value < 10 ? 1 : 0) : value) + ' ' + units[unit]
 }
 
-export function RemoveRegistration({ target, rows = [], cancel, confirm }: {
-  target: Removal; rows?: readonly ProjectRow[]; cancel(): void; confirm(deleteFiles: boolean): void
+export function RemoveRegistration({ target, rows = [], items = [], cancel, confirm }: {
+  target: Removal; rows?: readonly ProjectRow[]
+  /** The engineering files of the project, to tell which station shows a scene. */
+  items?: readonly Item[]
+  cancel(): void
+  /** For a project: delete its folder. For a station: delete its scene too. For a scene: take it out of its stations. */
+  confirm(linked: boolean): void
 }) {
   const [files, setFiles] = useState(false)
+  const [withScene, setWithScene] = useState(true)
   const [contents, setContents] = useState<FolderContents>()
   const folder = folderRemoval(target)
   const key = folder && JSON.stringify(folder)
@@ -57,14 +63,27 @@ export function RemoveRegistration({ target, rows = [], cancel, confirm }: {
   }, [key])
   if (target.kind === 'item') {
     const { item, row } = target
+    const scene = item.kind === 'sim' ? ownScene(items, item) : undefined
+    const users = item.kind === 'design' ? items.filter(other => other.parts?.design === item.id) : []
     return <AlertDialog open title={'删除“' + item.name + '”？'} confirmLabel="删除" cancelLabel="取消"
-      onOpenChange={open => { if (!open) cancel() }} onConfirm={() => confirm(true)}>
+      onOpenChange={open => { if (!open) cancel() }} onConfirm={() => confirm(scene ? withScene : !!users.length)}>
       <div className={styles.form}>
         <span>{itemTypes[item.kind]} · {rowLabel(row)}</span>
         <span>{disposal[item.kind] ?? itemTypes[item.kind] + '会' + recycled}</span>
+        {users.length > 0 && <strong>工站{users.map(user => '「' + user.name + '」').join('')}正在使用它，删除后工站的 3D 画面变为空白。设备和逻辑不受影响。</strong>}
+        {scene && <label className={styles.withScene}><input type="checkbox" checked={withScene} onChange={event => setWithScene(event.target.checked)} />
+          <span>同时删除它的 3D 场景「{scene.name}」</span></label>}
+        {!scene && item.kind === 'sim' && item.parts?.design && <span>它的 3D 场景还有其他工站使用，会保留。</span>}
       </div>
     </AlertDialog>
   }
+  if (target.kind === 'scenes') return <AlertDialog open title={'删除 ' + target.items.length + ' 个未使用的 3D 场景？'} confirmLabel="全部删除" cancelLabel="取消"
+    onOpenChange={open => { if (!open) cancel() }} onConfirm={() => confirm(false)}>
+    <div className={styles.form}>
+      <ul className={styles.sceneNames} aria-label="将删除的 3D 场景">{target.items.map(item => <li key={item.id}>{item.name}</li>)}</ul>
+      <span>{disposal.design}</span>
+    </div>
+  </AlertDialog>
   const { row } = target
   const local = row.id === 'local'
   const path = local ? '' : projectFolder(row)
@@ -119,6 +138,7 @@ export function ProjectInventory({ hub, manage = [] }: { hub: Management; manage
   const [filter, setFilter] = useState<ItemKind>()
   if (!inventory) return null
   const items = inventory.items
+  const unused = unusedScenes(items)
   const matches = items.filter(item => !filter || item.kind === filter)
   return <div className={styles.box}>
     <div className={styles.top}>
@@ -136,6 +156,11 @@ export function ProjectInventory({ hub, manage = [] }: { hub: Management; manage
         {itemTypes[k]} <span>{items.filter(item => item.kind === k).length}</span>
       </button>)}
     </div>
+    {filter === 'design' && unused.length > 1 && hub.row && <div className={styles.cleanup}>
+      <span>{unused.length} 个 3D 场景没有工站使用。</span>
+      <KitButton className="desktop-button" disabled={hub.busy}
+        onClick={() => hub.setRemoval({ kind: 'scenes', row: hub.row!, items: unused })}>全部删除…</KitButton>
+    </div>}
     {inventory.errors.map((error, i) => <p role="alert" key={i}>{error}</p>)}
     {!inventory.loading && !matches.length && <p className={styles.note}>暂无{filter ? itemTypes[filter] : '工程'}。在左侧项目上点右键，选择「添加工程」。{target && !!inventory.pending?.length && '旧版关联的仿真可用同一菜单的「从本机导入」找回。'}</p>}
     <div className={styles.list}>

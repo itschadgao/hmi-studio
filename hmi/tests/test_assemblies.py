@@ -46,8 +46,8 @@ class AssemblyTests(TestCase):
     def post(self, data):
         return self.client.post(URL, json=data, headers=WINDOW)
 
-    def remove(self, doc, headers=WINDOW, **kwargs):
-        return self.client.request("DELETE", URL + "/" + doc["id"], json={"revision": doc["revision"]},
+    def remove(self, doc, headers=WINDOW, detach=False, **kwargs):
+        return self.client.request("DELETE", URL + "/" + doc["id"], json={"revision": doc["revision"], "detach": detach},
                                    headers=headers, **kwargs)
 
     def test_versions_and_copies(self):
@@ -125,6 +125,26 @@ class AssemblyTests(TestCase):
         self.assertEqual(self.client.post(route, json=source, headers=WINDOW).status_code, 409)
         self.assertEqual((folder / "scene.glb").read_bytes(), neutral.read_bytes())
         self.assertEqual(report.read_bytes(), before["report.json"])
+
+    def test_delete_takes_the_scene_out_of_its_stations_when_confirmed(self):
+        doc = self.post({"name": "送料场景", "parts": [component("a")]}).json()
+        path = glb_fixture(self.home / "tagged.glb", scenes=[{"nodes": [0], "extras": {"studioAssembly": doc["id"]}}],
+                           nodes=[{"name": "Rail"}])
+        folder = vsims.vsims_dir() / ("c" * 12)
+        atomic_json(folder / "vsim.json", {"name": "送料工站", "sequenceId": "", "devices": [], "scene": {}, "updatedAt": "before"})
+        self.assertEqual(self.client.post(f"/api/plc/vsims/{folder.name}/scene", json={"path": str(path), "assemblyId": doc["id"]},
+                                          headers=WINDOW).status_code, 200)
+        glb = (folder / "scene.glb").read_bytes()
+        self.assertEqual(self.remove(doc).status_code, 409)
+        self.assertEqual(self.remove(doc, detach=True).status_code, 200)
+        self.assertFalse((folder / "scene.glb").exists())
+        record = json.loads((folder / "vsim.json").read_bytes())
+        self.assertEqual((record["name"], record["scene"]), ("送料工站", {"bindings": []}))
+        row, = vsims.list_vsims(None)["vsims"]
+        self.assertEqual((row["hasScene"], row["assemblyId"]), (False, ""))
+        archived, = (vsims.vsims_dir() / ".trash").glob("*.glb")
+        self.assertEqual(archived.read_bytes(), glb)
+        self.assertEqual(self.client.get(URL).json()["items"], [])
 
     def test_protects_legacy_spatial_origin_and_component_references(self):
         doc = self.post({"name": "有工程关联的装配", "parts": [component("a")]}).json()

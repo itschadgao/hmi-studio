@@ -972,7 +972,7 @@ def build_server(client):
     @tool()
     def plc_list_assemblies(offset: int = 0, limit: int = 24, workspace_id: str = 'local') -> dict[str, Any]:
         """按版本倒序列出指定项目保存的 3D 装配（界面称 3D 场景），workspace_id 默认本机项目，返回 id、名称、版本、部件数和使用它的工站 stations。
-        stations 为空表示还没有工站使用，可用 hmi_apply_assembly 交给工站。每页 1–64 条。"""
+        搭建 3D 场景前先查这里，已有场景时在原场景上修改。stations 为空表示还没有工站使用，应优先复用，可用 hmi_apply_assembly 交给工站。每页 1–64 条。"""
         if offset < 0 or not 1 <= limit <= 64:
             raise ValueError('offset 不能为负，limit 须为 1–64')
         items = automation_request(workspace_id, '/plc/assemblies')['items']

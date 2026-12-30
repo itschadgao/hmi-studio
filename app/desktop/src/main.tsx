@@ -623,15 +623,17 @@ function DesktopApp() {
     } finally { await Promise.all([refreshWorkspaces(), management.reload()]) }
   }
 
-  async function removeRegistration(target: Removal, deleteFiles = false) {
+  async function removeRegistration(target: Removal, linked = false) {
     management.setBusy(true)
     setError('')
     try {
-      if (target.kind === 'item') {
-        try { await deleteItem(target.row, target.item) }
-        finally {
+      if (target.kind !== 'project') {
+        try {
+          if (target.kind === 'item') await deleteItem(target.row, target.item, linked)
+          else for (const item of target.items) await deleteItem(target.row, item)
+        } finally {
           // Project pages keep their own lists, so refresh them along with the tree.
-          if (target.item.kind === 'hmi' && !runtime.editing.getSnapshot()) await runtime.showProjects()
+          if (target.kind === 'item' && target.item.kind === 'hmi' && !runtime.editing.getSnapshot()) await runtime.showProjects()
           await management.reload()
           management.inventory.refresh()
         }
@@ -639,7 +641,7 @@ function DesktopApp() {
       }
       const { row } = target
       if (row.id === 'local') { management.tree.hideLocal(); return }
-      if (deleteFiles) { await deleteFolder(row); return }
+      if (linked) { await deleteFolder(row); return }
       const local = workspaces.find(item => item.id === 'local') ?? localWorkspace
       if (focusedWorkspace?.id === row.id) {
         if (!await showWorkspace(local)) return
@@ -658,26 +660,27 @@ function DesktopApp() {
     finally { management.setBusy(false) }
   }
 
-  function confirmRemoval(target: Removal, deleteFiles: boolean) {
+  function confirmRemoval(target: Removal, linked: boolean) {
     if (busy || management.busy) return
     management.setRemoval(undefined)
     if (target.kind === 'project' && deviceVisit?.project.id === target.row.id) {
       setError('请先返回设备台账，再移除当前受理工单的技术支持项目。')
       return
     }
-    if (target.kind === 'item') {
+    if (target.kind !== 'project') {
       if (target.row.id !== focusedWorkspace?.id) { setError('当前项目已切换，请重新选择要删除的工程。'); return }
       if (management.draftOpen) { setError('当前项目还有未保存的内容。请先保存或取消编辑，再删除工程。'); return }
       const { activeItem } = management
-      const open = activeItem?.id === target.item.id && activeItem.kind === target.item.kind
+      const targets = target.kind === 'item' ? [target.item] : target.items
+      const open = targets.some(item => activeItem?.id === item.id && activeItem.kind === item.kind)
       // Engineering modules keep a list of their own, and a screen can be opened without selecting its tree row.
-      if (open || (runtime.editing.getSnapshot() ? target.item.kind === 'hmi' : view !== 'projects')) {
+      if (open || (runtime.editing.getSnapshot() ? targets[0]?.kind === 'hmi' : view !== 'projects')) {
         afterLeaving(() => {
           management.setPage('overview')
           showView('projects')
-          void removeRegistration(target)
+          void removeRegistration(target, linked)
         })
-      } else void removeRegistration(target)
+      } else void removeRegistration(target, linked)
       return
     }
     const leavesCurrent = target.row.id === focusedWorkspace?.id
@@ -688,9 +691,9 @@ function DesktopApp() {
     if (leavesCurrent) {
       afterLeaving(() => {
         if (target.row.id === 'local') { management.setPage('welcome'); showView('projects') }
-        void removeRegistration(target, deleteFiles)
+        void removeRegistration(target, linked)
       })
-    } else void removeRegistration(target, deleteFiles)
+    } else void removeRegistration(target, linked)
   }
 
   const { setActiveItem } = management
@@ -990,8 +993,8 @@ function DesktopApp() {
     </div>
     {folder && <OpenIndexDialog identity={folder} rows={management.rows} busy={busy} close={() => setFolder(undefined)}
       asCopy={() => void useFolder(identity => openCopy(identity.path))} addAll={() => void useFolder(addProjects)} />}
-    {management.removal && <RemoveRegistration target={management.removal} rows={management.rows} cancel={() => management.setRemoval(undefined)}
-      confirm={deleteFiles => confirmRemoval(management.removal!, deleteFiles)} />}
+    {management.removal && <RemoveRegistration target={management.removal} rows={management.rows} items={management.inventory.items}
+      cancel={() => management.setRemoval(undefined)} confirm={linked => confirmRemoval(management.removal!, linked)} />}
     {settingsDialog && <Dialog open hideActions title="设置" onOpenChange={open => { if (!open) setSettingsDialog(false) }}>
       <div className="settings-dialog">
         <SettingsPage appearance={appearance} onAppearance={setAppearance} focus={settingsFocus} />

@@ -11,6 +11,8 @@ import { globalPage, projectCall, projectRows, projectSelection, workspaceKey, p
 
 export type Removal = { kind: 'project'; row: ProjectRow }
   | { kind: 'item'; row: ProjectRow; item: Item }
+  /** Several 3D scenes that no station shows. */
+  | { kind: 'scenes'; row: ProjectRow; items: readonly Item[] }
 
 export function useProjectManagement(workspaces: readonly HmiWorkspace[], current: HmiWorkspace | undefined,
     onSelect: (row: ProjectRow, page: ProjectPage | null) => void, goodbye: () => Promise<void>, publish: () => void,

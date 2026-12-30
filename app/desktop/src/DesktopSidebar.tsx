@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { ProjectContext } from './ProjectManagement.tsx'
-import { canAddEngineering, canDeleteItem, engineeringKinds, hasDeliverables, itemTypes, ownerOf, plcOf, recordOpened, rowLabel, sameNameFolder, stationTree, useProjectOrder, type AddKind, type Item } from './projectTree.ts'
+import { canAddEngineering, canDeleteItem, engineeringKinds, hasDeliverables, itemTypes, ownerOf, plcOf, recordOpened, rowLabel, sameNameFolder, stationTree, unusedScenes, useProjectOrder, type AddKind, type Item } from './projectTree.ts'
 import { KindMark } from './ProjectInventory.tsx'
 import { SupportIcon } from './SupportProject.tsx'
 import type { ProjectPage, ProjectRow } from './projectCatalog.ts'
@@ -66,7 +66,7 @@ const shortcuts = [
   ['analysis', '文件分析'], ['git', 'Git 版本管理'], ['prompts', '提示词管理'],
 ] as const
 /** The rows under a project. The project gives the context, so they only name the kind of work. */
-const categoryOf: Partial<Record<Item['kind'], string>> = { hmi: 'HMI', plc: 'PLC', sequence: 'PLC', sim: '仿真' }
+const categoryOf: Partial<Record<Item['kind'], string>> = { hmi: 'HMI', plc: 'PLC', sequence: 'PLC', sim: '仿真', design: '仿真' }
 type WorkspaceAction = 'open' | 'reveal' | 'deliverables' | 'detach' | 'folders' | 'import' | 'copy'
 
 const addEntries: readonly MenuEntry[] = [
@@ -157,10 +157,11 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
     </button>} items={actions} onSelect={choose} />
 
   const tree = useMemo(() => stationTree(hub?.inventory.items ?? []), [hub?.inventory.items])
-  const nested = !!(tree.hmi.length || tree.plc.length || tree.logic.length || tree.stations.length || tree.tools.length)
+  const nested = !!(tree.hmi.length || tree.plc.length || tree.logic.length || tree.stations.length || tree.scenes.length || tree.tools.length)
   // A scene opened from the project page has no row of its own, so its station is marked.
   const shownItem = hub?.activeItem && (ownerOf(hub.inventory.items, hub.activeItem) ?? hub.activeItem)
   const isActive = (child: Item) => shownItem?.id === child.id && shownItem.kind === child.kind
+  const unused = useMemo(() => unusedScenes(hub?.inventory.items ?? []), [hub?.inventory.items])
   // A tool or the settings cover the open item, so only their own row is marked.
   const covered = view === 'settings' || modules.some(([id]) => id === view)
   const treeEntry = (row: ProjectRow, child: Item, place: number | null = 0) => <>
@@ -177,7 +178,8 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
         setItemMenu({ row, item: child, x: box.right, y: box.bottom })
       }}><IconEllipsisOutlineRegular size={16} /></button>}
   </>
-  /** HMI, PLC and the simulation stand side by side. Only the simulation has a page of its own, for all stations together. */
+  /** HMI, PLC and the simulation stand side by side. Only the simulation has a page of its own, for all stations together.
+   * It lists the 3D scenes while there is no station. */
   const category = (row: ProjectRow, name: string, items: readonly Item[], page?: { title: string; current: boolean; open?: (() => void) | undefined },
     logic: readonly Item[] = []) => {
     if (!items.length && !logic.length) return null
@@ -200,7 +202,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
           return own.length ? <li key={child.id}>
             <div className="desktop-tree-item">{treeEntry(row, child, null)}</div>
             <ul className="desktop-tree-parts" aria-label={child.name + ' 的逻辑'}>{own.map(file => logicRow(file, true))}</ul>
-          </li> : <li key={child.id} className="desktop-tree-item">{treeEntry(row, child, page ? index + 1 : null)}</li>
+          </li> : <li key={child.id} className="desktop-tree-item">{treeEntry(row, child, child.kind === 'design' ? 0 : page ? index + 1 : null)}</li>
         })}
         {logic.filter(file => !plcOf(items, file.plc)).map(file => logicRow(file))}
       </List>}
@@ -252,7 +254,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
             { id: 'add', label: '添加工程到「' + rowLabel(hub.row) + '」', submenu: addEntries },
           ] : []),
           ...(!hub?.tree.localInactive && hub && tree.stations.length ? [{ id: 'line', label: '仿真' }] : []),
-          ...(!hub?.tree.localInactive && hub ? [...tree.hmi, ...tree.plc, ...tree.logic, ...tree.stations, ...tree.nodes, ...tree.tools].map(item => ({
+          ...(!hub?.tree.localInactive && hub ? [...tree.hmi, ...tree.plc, ...tree.logic, ...tree.stations, ...tree.scenes, ...tree.nodes, ...tree.tools].map(item => ({
             id: 'item:' + item.kind + ':' + item.id, label: itemTypes[item.kind] + ' · ' + item.name, disabled: !!item.missing,
           })) : []),
           ...listed.map(item => {
@@ -300,7 +302,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
             {active && !hideChildren && hub && !item.supportId && <ul className="desktop-tree-children" aria-label={label + ' 的工程'}>
               {category(item, 'HMI', tree.hmi)}
               {category(item, 'PLC', tree.plc, undefined, tree.logic)}
-              {category(item, '仿真', tree.stations, { title: '查看工站流程，联合运行', open: openLine,
+              {category(item, '仿真', tree.stations.length ? tree.stations : tree.scenes, { title: '查看工站流程，联合运行', open: openLine,
                 current: view === 'projects' && activePage === 'simulation' })}
               {tree.nodes.map(child => <li key={child.kind + child.id} className="desktop-tree-item">
                 {nested && <span className="desktop-tree-gap" />}{treeEntry(item, child)}
@@ -338,6 +340,8 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
         ...(hasDeliverables(itemMenu.item) ? [{ id: 'deliverables', label: '打开工程文件夹' }] : []),
         ...(canDeleteItem(itemMenu.item) ? [{ type: 'separator' as const, id: 'item-separator' },
           { id: 'delete', label: '删除…', danger: true }] : []),
+        ...(unused.length > 1 && unused.some(item => itemMenu.item.kind === 'design' && item.id === itemMenu.item.id)
+          ? [{ id: 'delete-unused', label: '删除全部未使用的 3D 场景（' + unused.length + '）…', danger: true }] : []),
       ]} onSelect={action => {
         const { row, item } = itemMenu
         setItemMenu(null)
@@ -347,6 +351,7 @@ export function DesktopSidebar({ sidebar, view, editing, workspaces, current, bu
           .then(hub.inventory.refresh, reason => hub.setError(errorText(reason)))
         if (action === 'deliverables') workspaceAction(action, row, item)
         if (action === 'delete') hub.setRemoval({ kind: 'item', row, item })
+        if (action === 'delete-unused') hub.setRemoval({ kind: 'scenes', row, items: unused })
       }} />}
     {rowMenu && <Menu open portal contextual autoFocus anchor={null} anchorPoint={{ x: rowMenu.x, y: rowMenu.y }}
       onClose={() => setRowMenu(null)} items={[

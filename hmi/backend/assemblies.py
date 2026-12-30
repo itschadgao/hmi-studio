@@ -159,6 +159,8 @@ class Assembly(BaseModel):
 class DeleteAssembly(BaseModel):
     model_config = ConfigDict(extra="forbid")
     revision: str = Field(max_length=64)
+    # Set after the window has told the user which stations lose their 3D view.
+    detach: bool = False
 
 
 def root():
@@ -222,15 +224,20 @@ async def upload(request: Request, exportName: Annotated[str, Field(max_length=6
 
 @router.get("")
 def list_assemblies():
-    items = []
     with plc.lock:
-        for path in root().glob("*.json"):
-            try:
-                doc = Assembly.model_validate_json(plc.automation_file(path).read_bytes())
-                items.append({"name": doc.name, "id": doc.id, "revision": doc.revision, "count": len(doc.parts)})
-            except (ValueError, OSError):
-                continue
-    return {"items": sorted(items, key=lambda x: x["revision"], reverse=True)}
+        return {"items": rows()}
+
+
+def rows() -> list[dict]:
+    """Saved scenes, newest first. The caller holds plc.lock."""
+    items = []
+    for path in root().glob("*.json"):
+        try:
+            doc = Assembly.model_validate_json(plc.automation_file(path).read_bytes())
+            items.append({"name": doc.name, "id": doc.id, "revision": doc.revision, "count": len(doc.parts)})
+        except (ValueError, OSError):
+            continue
+    return sorted(items, key=lambda x: x["revision"], reverse=True)
 
 
 def read(ident: str) -> Assembly:
@@ -248,9 +255,11 @@ def get_assembly(ident: str):
         return read(ident).model_dump(exclude_none=True)
 
 
-def _require_unreferenced(doc: Assembly) -> None:
+def _require_unreferenced(doc: Assembly, detach: bool = False) -> list:
+    """Refuse a scene that is still referenced. With detach, return the folders of the stations that show it."""
     from . import device_registry, engineering_links, pm_link
 
+    users = []
     folder = pm_link._plain(plc.automation_path("vsims"))
     for child in folder.iterdir() if folder.is_dir() else ():
         if not re.fullmatch("[0-9a-f]{12}", child.name):
@@ -265,8 +274,10 @@ def _require_unreferenced(doc: Assembly) -> None:
             if ((scene.get("spatial") or {}).get("origin") == doc.id
                     or (stored.get("sceneInfo") or {}).get("assemblyId") == doc.id
                     or glb.is_file() and vsim_scene.references_assembly(glb, doc.id)):
-                name = str(stored.get("name") or child.name)[:120]
-                raise HTTPException(409, f"工站「{name}」仍在使用此 3D 场景。请先在该工站中更换场景。")
+                if not detach:
+                    name = str(stored.get("name") or child.name)[:120]
+                    raise HTTPException(409, f"工站「{name}」仍在使用此 3D 场景。请在该工站中更换场景，或在项目的工程清单中删除此场景。")
+                users.append(child)
         except (OSError, ValueError, AttributeError, RecursionError) as exc:
             raise HTTPException(409, f"无法核对仿真 {child.name} 的场景引用，请先检查该仿真。") from exc
 
@@ -279,10 +290,12 @@ def _require_unreferenced(doc: Assembly) -> None:
         for device in registry.devices:
             if any(binding.id in part_ids for binding in device.bindings):
                 raise HTTPException(409, f"设备台账「{device.name}」仍引用此场景的部件，请先解除对应映射。")
+    return users
 
 
 @router.delete("/{ident}")
 def delete_assembly(ident: str, body: DeleteAssembly, request: Request):
+    from . import vsims
     from .pm_link import _plain
 
     window(request)
@@ -294,10 +307,12 @@ def delete_assembly(ident: str, body: DeleteAssembly, request: Request):
         if doc.id != ident or doc.revision != body.revision:
             raise HTTPException(409, "场景已在其他窗口更新，请刷新后重新确认。")
         try:
-            _require_unreferenced(doc)
+            users = _require_unreferenced(doc, body.detach)
             trash = _plain(plc.automation_path("assemblies", ".trash"))
             trash.mkdir(exist_ok=True)
             archive = _plain(trash / f"{ident}-{datetime.now():%Y%m%d-%H%M%S-%f}-{secrets.token_hex(4)}.json")
+            for station in users:
+                vsims.clear_scene(station)
             source.rename(archive)
         except OSError as exc:
             raise HTTPException(409, "无法将场景移至回收目录，请检查目录权限和文件占用。") from exc

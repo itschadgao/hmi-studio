@@ -7,8 +7,15 @@ export const listDesigns = (workspaceId: string, signal?: AbortSignal) =>
   hmiFetch<{ items: DesignRow[] }>(workspacePath(base, workspaceId), 'GET', undefined, signal)
 export const readDesign = (id: string, workspaceId: string) => hmiFetch<Layout>(workspacePath(base + '/' + encodeURIComponent(id), workspaceId))
 export const saveDesign = (doc: Layout, workspaceId: string) => hmiFetch<Layout>(workspacePath(base, workspaceId), 'POST', doc)
-export const deleteDesign = ({ id, revision }: Pick<Layout, 'id' | 'revision'>, workspaceId: string) =>
-  hmiFetch<{ deleted: string }>(workspacePath(base + '/' + encodeURIComponent(id), workspaceId), 'DELETE', { revision })
+export const deleteDesign = ({ id, revision }: Pick<Layout, 'id' | 'revision'>, workspaceId: string, detach = false) =>
+  hmiFetch<{ deleted: string }>(workspacePath(base + '/' + encodeURIComponent(id), workspaceId), 'DELETE', { revision, ...(detach && { detach }) })
+/** Deletes the scene of a station that is already gone. */
+export async function deleteSceneOf(workspaceId: string, id: string) {
+  try {
+    const design = (await listDesigns(workspaceId)).items.find(candidate => candidate.id === id)
+    if (design) await deleteDesign(design, workspaceId)
+  } catch (reason) { throw new Error('工站已删除，3D 场景没有删除。' + (reason instanceof Error ? reason.message : String(reason))) }
+}
 export const imageUrl = (kind: string) => new URL(`./models/${kind}.png`, import.meta.url).href
 export const modelUrl = (kind: string, asset: string, workspaceId: string) => asset ? workspacePath('/api/hmi' + base + '/assets/' + encodeURIComponent(asset) + '.glb', workspaceId)
   : new URL(`./models/${kind}.glb`, import.meta.url).href

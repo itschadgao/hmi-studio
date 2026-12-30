@@ -285,9 +285,64 @@ it('names the deleted item and says where its files go', () => {
   const confirm = vi.fn()
   render(<RemoveRegistration target={{ kind: 'item', row: combined, item: item('sim', 'c'.repeat(12)) }} cancel={vi.fn()} confirm={confirm} />)
   expect(screen.getByText(/示例 sim/)).toBeTruthy()
-  expect(screen.getByText(/回收文件夹.*3D 场景和关联的 PLC 逻辑会保留/)).toBeTruthy()
+  expect(screen.getByText(/回收文件夹.*关联的 PLC 逻辑会保留/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '删除' }))
   expect(confirm).toHaveBeenCalledOnce()
+})
+
+it('takes the scene of a station along unless it is kept, and warns before a station loses its scene', () => {
+  const confirm = vi.fn()
+  const station = item('sim', 's1', { name: '压装工站', parts: { sequence: '', design: 'd1' } }), scene = item('design', 'd1', { name: '压装场景' })
+  const props = { items: [station, scene], cancel: vi.fn(), confirm }
+  const view = render(<RemoveRegistration target={{ kind: 'item', row: combined, item: station }} {...props} />)
+  const box = screen.getByRole('checkbox', { name: '同时删除它的 3D 场景「压装场景」' }) as HTMLInputElement
+  expect(box.checked).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: '删除' }))
+  expect(confirm).toHaveBeenLastCalledWith(true)
+  fireEvent.click(box)
+  fireEvent.click(screen.getByRole('button', { name: '删除' }))
+  expect(confirm).toHaveBeenLastCalledWith(false)
+  view.rerender(<RemoveRegistration target={{ kind: 'item', row: combined, item: scene }} {...props} />)
+  expect(screen.getByText(/「压装工站」正在使用它.*变为空白/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '删除' }))
+  expect(confirm).toHaveBeenLastCalledWith(true)
+})
+
+it('deletes all unused scenes from the inventory together', () => {
+  const hub = hubFixture(), confirm = vi.fn()
+  const unused = [item('design', 'd2', { name: '试验二' }), item('design', 'd3', { name: '试验三' })]
+  Object.assign(hub.inventory, { items: [item('sim', 's1', { parts: { sequence: '', design: 'd1' } }), item('design', 'd1'), ...unused] })
+  render(<ProjectInventory hub={hub} />)
+  expect(screen.queryByRole('button', { name: '全部删除…' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /3D 场景 3/ }))
+  fireEvent.click(screen.getByRole('button', { name: '全部删除…' }))
+  expect(hub.setRemoval).toHaveBeenCalledWith({ kind: 'scenes', row: combined, items: unused })
+  render(<RemoveRegistration target={{ kind: 'scenes', row: combined, items: unused }} cancel={vi.fn()} confirm={confirm} />)
+  expect(within(screen.getByRole('list', { name: '将删除的 3D 场景' })).getAllByRole('listitem').map(row => row.textContent)).toEqual(['试验二', '试验三'])
+  fireEvent.click(screen.getByRole('button', { name: '全部删除' }))
+  expect(confirm).toHaveBeenCalledOnce()
+})
+
+it('lists leftover scenes under the simulation when the last station is gone', async () => {
+  mockPreferences()
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal('innerWidth', 1400)
+  const hub = hubFixture()
+  const scenes = [item('design', 'd1', { name: '场景一' }), item('design', 'd2', { name: '场景二' })]
+  Object.assign(hub.inventory, { items: [item('plc', 'p'), ...scenes] })
+  function Sidebar() {
+    return <ProjectContext.Provider value={hub}><DesktopSidebar sidebar={useDesktopSidebar()} view="projects"
+      editing={false} workspaces={rows} current={combined} busy={false} dragWindow={vi.fn()} goHome={vi.fn()}
+      selectModule={vi.fn()} settings={vi.fn()} selectWorkspace={vi.fn()} addWorkspace={vi.fn()} workspaceAction={vi.fn()}
+      addToProject={vi.fn()} />
+    </ProjectContext.Provider>
+  }
+  render(<Sidebar />)
+  const simulation = screen.getByRole('list', { name: '仿真工站' })
+  expect(within(simulation).getByText('场景一')).toBeTruthy()
+  fireEvent.click(within(simulation).getByRole('button', { name: '3D 场景 场景一 更多操作' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: '删除全部未使用的 3D 场景（2）…' }))
+  expect(hub.setRemoval).toHaveBeenCalledWith({ kind: 'scenes', row: combined, items: scenes })
 })
 
 it('deletes every engineering kind in the selected project only', async () => {

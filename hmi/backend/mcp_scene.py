@@ -56,6 +56,7 @@ class AssemblyCopy(BaseModel):
     physics: PhysicsOptions | None = None
     sourceId: SceneId | None = None
     sourceRevision: Revision | None = None
+    anotherScene: StrictBool = False
     dry_run: StrictBool = True
 
 
@@ -226,10 +227,19 @@ def read_assembly(workspaceId: WorkspaceId, ident: SceneId):
             "placementReport": report}
 
 
+def _scene_list(rows: list[dict]) -> str:
+    text = "、".join(f"「{row['name']}」（{row['id']}，" + ("工站 " + "、".join(row["stations"]) + " 使用" if row["stations"] else "没有工站使用") + "）"
+                    for row in rows[:8])
+    return text + (f"等 {len(rows)} 个" if len(rows) > 8 else "")
+
+
 @router.post("/assemblies")
 def create_assembly(workspaceId: WorkspaceId, body: AssemblyCopy):
     with plc.lock:
         _plain(assemblies.root())
+        existing = [{"id": row["id"], "name": row["name"], "revision": row["revision"],
+                     "stations": [station["name"] for station in _stations_using(row["id"])]}
+                    for row in assemblies.rows()]
         source = _assembly_source(body.sourceId) if body.sourceId else None
         if body.sourceRevision is not None and (source is None or source.revision != body.sourceRevision):
             raise HTTPException(409, "源装配版本已变化，请重新读取。")
@@ -245,10 +255,19 @@ def create_assembly(workspaceId: WorkspaceId, body: AssemblyCopy):
         for digest in {part.asset for part in document.parts if part.asset}:
             _plain(assemblies.asset_file(digest))
         suggestions = _model_suggestions(document) if body.parts is not None else []
-        record = assemblies.save_document(document, dry_run=body.dry_run)
+        record = assemblies.save_document(document, dry_run=True)
+        if existing and not body.anotherScene and not body.dry_run:
+            raise HTTPException(409, f"没有新建。项目里已有 3D 场景：{_scene_list(existing)}。请用 plc_read_assembly 读取，"
+                                     "再用 plc_update_assembly 在原场景上修改。只有另一个工站需要自己的场景，"
+                                     "且没有闲置场景可用时，才传 another_scene=true 新建。")
+        if not body.dry_run:
+            record = assemblies.save_document(document)
     return {"workspaceId": workspaceId, "dry_run": body.dry_run, "assembly": record,
             "modelSuggestions": suggestions, "placementReport": report,
-            "source": {"id": source.id, "revision": source.revision} if source else None}
+            "source": {"id": source.id, "revision": source.revision} if source else None,
+            **({"existingScenes": existing} if existing else {}),
+            **({"next": "项目里已有 3D 场景，保存会被拒绝。请改用 plc_update_assembly 修改 existingScenes 中的场景。"}
+               if existing and not body.anotherScene else {})}
 
 
 def _stations_using(ident: str) -> list[dict]:
@@ -426,18 +445,22 @@ def register(tool, client):
     def plc_create_assembly(workspace_id: str, name: Name, parts: list[dict[str, Any]] | None = None,
                             physics: dict[str, Any] | None = None, source_id: SceneId | None = None,
                             source_revision: Revision | None = None, dry_run: StrictBool = True,
-                            placements: list[Placement] | None = None) -> dict[str, Any]:
-        """预检或新建装配（界面称 3D 场景）。保存后用 hmi_apply_assembly 交给工站使用。先用 plc_list_assembly_models 查库，优先复用命中项的 partTemplate。
+                            placements: list[Placement] | None = None,
+                            another_scene: StrictBool = False) -> dict[str, Any]:
+        """预检或新建项目的第一个装配（界面称 3D 场景）。保存后用 hmi_apply_assembly 交给工站使用。先用 plc_list_assembly_models 查库，优先复用命中项的 partTemplate。
+
+        一个工站只用一个场景。先用 plc_list_assemblies 查看，已有场景时用 plc_update_assembly 在原场景上增删和调整，不要为每次修改、试验或版本新建。
+        项目已有场景时本工具拒绝保存。只有另一个工站需要自己的场景，且没有闲置场景（stations 为空）可用时，才传 another_scene=true。
 
         为每个部件指定唯一 id 和安装角。用 placements 使 partId.anchor 对准 targetId.targetAnchor，
         offsetMm 沿参考件的局部轴偏移。省略 targetId 时以世界原点为基准。只定位零位，不自动建立随动关系。
         滑台面用 movingTop，输送面用 surface，轴端用 shaftEnd，管道接口用 port:接口id 并设 face=true。随动设置 parent，纯传动只设置 source。
         检查 placementReport 的世界坐标、入地和可能重叠。按需调整再预检。基本形体用于支架等简单结构。
         预检若返回 modelSuggestions，核对对应库件后再决定是否改稿。dry_run=false 创建新记录。
-        修改已保存的装配用 plc_update_assembly，不要反复新建。
         用 source_id 另存已有装配，省略 parts、physics 时沿用原配置。可传 plc_read_assembly 的 revision 核对源版本。"""
         values = {"parts": parts, "physics": physics, "sourceId": source_id, "sourceRevision": source_revision,
-                  "placements": [rule.model_dump(mode="json") for rule in placements] if placements else None}
+                  "placements": [rule.model_dump(mode="json") for rule in placements] if placements else None,
+                  "anotherScene": another_scene or None}
         return request(workspace_id, "/assemblies", "POST", {
             "name": name, "dry_run": dry_run, **{key: value for key, value in values.items() if value is not None},
         })

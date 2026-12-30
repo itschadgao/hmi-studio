@@ -142,7 +142,7 @@ class SceneRouteTests(SceneFixture, TestCase):
         first = self.request("POST", "/assemblies", data, _WORKSPACE).raise_for_status().json()["assembly"]
         source = self.workspaces[_WORKSPACE] / "plc" / "assemblies" / (first["id"] + ".json")
         pristine = source.read_bytes()
-        copy = {"name": "装配副本", "sourceId": first["id"], "sourceRevision": first["revision"], "dry_run": False}
+        copy = {"name": "装配副本", "sourceId": first["id"], "sourceRevision": first["revision"], "dry_run": False, "anotherScene": True}
         self.assertEqual(self.request("POST", "/assemblies", copy).status_code, 404)
         self.assertEqual(self.request("POST", "/assemblies", {**copy, "sourceRevision": "changed"}, _WORKSPACE).status_code, 409)
         with patch.object(assemblies.secrets, "token_hex", side_effect=[first["id"], "9" * 12]):
@@ -189,6 +189,24 @@ class SceneRouteTests(SceneFixture, TestCase):
         self.assertFalse((root / second / "report.json").exists())
         self.assertEqual((source / "scene.glb").read_bytes(), scene)
         self.assertEqual((source / "vsim.json").read_bytes(), config)
+
+    def test_a_second_scene_is_refused_unless_it_is_for_another_station(self):
+        data = {**self.example(), "dry_run": False}
+        first = self.request("POST", "/assemblies", data).raise_for_status().json()
+        self.assertNotIn("existingScenes", first)
+        preview = self.request("POST", "/assemblies", self.example()).raise_for_status().json()
+        self.assertEqual([row["id"] for row in preview["existingScenes"]], [first["assembly"]["id"]])
+        self.assertIn("plc_update_assembly", preview["next"])
+        refused = self.request("POST", "/assemblies", data)
+        self.assertEqual(refused.status_code, 409)
+        for text in (first["assembly"]["id"], "没有工站使用", "plc_update_assembly", "another_scene"):
+            self.assertIn(text, refused.json()["detail"])
+        self.assertEqual(len(assemblies.list_assemblies()["items"]), 1)
+        second = self.request("POST", "/assemblies", {**data, "anotherScene": True}).raise_for_status().json()
+        self.assertNotIn("next", second)
+        self.assertEqual(len(assemblies.list_assemblies()["items"]), 2)
+        # Another project has scenes of its own.
+        self.request("POST", "/assemblies", data, _WORKSPACE).raise_for_status()
 
     def test_assembly_update_keeps_its_id_and_the_previous_version(self):
         first = self.request("POST", "/assemblies", {**self.example(), "dry_run": False}).raise_for_status().json()["assembly"]
@@ -267,7 +285,7 @@ class SceneMcpTests(SceneFixture, IsolatedAsyncioTestCase):
             self.assertFalse(tools[name].annotations.read_only_hint)
             self.assertIn("workspace_id", tools[name].input_schema["required"])
         guide = await self.mcp.call_tool("hmi_automation_guide", {"topic": "scene"})
-        self.assertIn("1. `plc_list_assembly_models`", guide.structured_content["guide"])
+        self.assertIn("1. `plc_list_assemblies`", guide.structured_content["guide"])
         search = await self.mcp.call_tool("plc_list_assembly_models", {
             "workspace_id": "local", "query": "suction cup", "category": "pneumatic",
         })
@@ -284,6 +302,9 @@ class SceneMcpTests(SceneFixture, IsolatedAsyncioTestCase):
         self.assertIn(("/plc/agent-scene/assemblies?workspaceId=local", "POST"), self.routed.calls)
         made = await self.mcp.call_tool("plc_create_assembly", {"workspace_id": "local", **self.example(), "dry_run": False})
         made = made.structured_content["assembly"]
+        again = await self.mcp.call_tool("plc_create_assembly", {"workspace_id": "local", **self.example(), "dry_run": False})
+        self.assertTrue(again.is_error)
+        self.assertIn(made["id"], str(again.content))
         tool = await self.mcp.call_tool("plc_update_assembly", {
             "workspace_id": "local", "assembly": made["id"], "revision": made["revision"], "name": "改名", "dry_run": False})
         self.assertFalse(tool.is_error, tool.content)

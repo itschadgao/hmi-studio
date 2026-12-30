@@ -18,6 +18,7 @@ import { rulesOf, templates, type Sequence } from '../sequence/engine.ts'
 import { StationLink, type LinkDraft } from './StationLink.tsx'
 import { signalVariables } from './linkSignals.ts'
 import { createSequenceApi, isSignalTable, type SequenceSummary, type StoredSequence } from '../sequence/sequenceApi.ts'
+import { deleteSceneOf } from './assembly/files.ts'
 import plc from '../Plc.module.css'
 import cam from '../cam/Cam.module.css'
 import styles from './VSim.module.css'
@@ -85,6 +86,7 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
     if (!building && items !== null) onActive?.(id)
   }, [building, items, id, onActive])
   const [creating, setCreating] = useState<string | null>(initial && 'newSimulation' in initial ? 'blank' : source), [removing, setRemoving] = useState(false)
+  const [withScene, setWithScene] = useState(true)
   const [external, setExternal] = useState(!!target?.external)
   const lineDirty = useRef(false)
   const operation = useRef<Promise<void> | null>(null)
@@ -229,13 +231,20 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
     adoptScene(result.config)
     setSceneNote(appliedText(result))
   })
+  /** The scene only this station shows. */
+  const shownScene = items?.find(row => row.id === id)?.assemblyId ?? ''
+  const sceneId = usedBy(shownScene) ? '' : shownScene
   const remove = () => update(async () => {
+    const scene = withScene ? sceneId : ''
     await vsimApi.remove(id)
+    let failure: unknown
+    if (scene) await deleteSceneOf(workspaceId, scene).catch(reason => { failure = reason })
     onCreated?.()
     setRemoving(false); open('')
     const next = await refresh()
     setId(next[0]?.id ?? '')
     lastRunRevisions.delete(id)
+    if (failure) throw failure
   }).catch(showError)
 
   const { requestLeave, prompt } = usePlcLeave(building ? undefined : registerLeave, {
@@ -329,7 +338,7 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
             change={edits.edit} generated={generated} generate={names => setGenerated(old => new Set([...old, ...names.map(name => name.toLowerCase())]))} save={() => save().catch(showError)} saveCamera={data => void saveCamera(data).catch(showError)}
             importScene={importScene} applyScene={applyScene} sceneNote={sceneNote} onLine={onLine && (() => requestLeave(onLine))} usedBy={usedBy} onVariables={onVariables} initialExternal={external}
             lineDirty={lineDirty} leaveLine={next => { if (lineDirty.current) requestLeave(next); else next() }}
-            build={() => requestLeave(() => { setError(''); setBuilding(true) })} remove={() => setRemoving(true)} initialTab={initialTab} onSources={onSources} />
+            build={() => requestLeave(() => { setError(''); setBuilding(true) })} remove={() => { setWithScene(true); setRemoving(true) }} onSceneDeleted={onCreated} initialTab={initialTab} onSources={onSources} />
             : <p role="status" className={styles.blank}>{error ? '读取工站失败，请在左侧项目树中重新选择。' : '正在读取工站…'}</p>}
       </div>}
     {merging && items && config && <MergeStation api={vsimApi} station={config} items={items} close={() => setMerging(false)}
@@ -355,7 +364,9 @@ export default function VSimModule({ workspaceId, projectName, onProjectHome, on
     {prompt}
     {removing && config && <Dialog open title={'删除“' + config.name + '”？'} confirmLabel="删除" onOpenChange={v => { if (!v && !busy) setRemoving(false) }}
       {...(!busy ? { onConfirm: () => void remove() } : {})}>
-      <p>设备配置和最近的报告会移到数据目录的回收文件夹。逻辑、3D 场景和已导出的 Excel 报告会保留。</p>
+      <p>设备配置和最近的报告会移到数据目录的回收文件夹。逻辑和已导出的 Excel 报告会保留。{shownScene && !sceneId && '它的 3D 场景还有其他工站使用，会保留。'}</p>
+      {sceneId && <label className={styles.withScene}><input type="checkbox" checked={withScene} disabled={busy} onChange={event => setWithScene(event.target.checked)} />
+        <span>同时删除它的 3D 场景</span></label>}
       {error && <p role="alert" className={plc.error}>{error}</p>}
     </Dialog>}
   </section>
@@ -389,14 +400,14 @@ function CreateDialog({ sequences, busy, error, close, create, initialSource }: 
   </Dialog>
 }
 
-function VSimDetail({ edits, savable, saveCamera, actions, replace, config, draft, generated, generate, logic, workspaceId, busy, dirty, licence, prompting, others, unlink, link, setLink, openLogic, change, save, importScene, applyScene, sceneNote, build, onLine, usedBy, onVariables, initialExternal, lineDirty, leaveLine, remove, initialTab, onSources }: {
+function VSimDetail({ edits, savable, saveCamera, actions, replace, config, draft, generated, generate, logic, workspaceId, busy, dirty, licence, prompting, others, unlink, link, setLink, openLogic, change, save, importScene, applyScene, sceneNote, build, onLine, usedBy, onSceneDeleted, onVariables, initialExternal, lineDirty, leaveLine, remove, initialTab, onSources }: {
   actions: HTMLElement | null; replace(config: StoredVSim): void; config: StoredVSim; draft: VSim; generated: ReadonlySet<string>; generate(names: string[]): void; logic: SequenceSummary[]; workspaceId: string
   busy: boolean; dirty: boolean; licence: string; change(config: VSim): void; save(): Promise<void>; saveCamera(config: VSim): void
   edits: ReturnType<typeof useStationEdits>
   /** The open edits are complete enough to be written. */
   savable: { current: boolean }
   importScene(path: string): Promise<void>; applyScene(designId: string): Promise<void>; sceneNote: string
-  usedBy(designId: string): string; onVariables: (() => void) | undefined; initialExternal: boolean
+  usedBy(designId: string): string; onSceneDeleted: (() => void) | undefined; onVariables: (() => void) | undefined; initialExternal: boolean
   /** Device bindings are saved on their own, so leaving them open is confirmed. */
   lineDirty: { current: boolean }; leaveLine(next: () => void): void
   build(): void; onLine: (() => void) | undefined; remove(): void
@@ -585,7 +596,7 @@ function VSimDetail({ edits, savable, saveCamera, actions, replace, config, draf
   const canEditScene = canEdit
   const scene = (view: 'scene' | 'run', picked: Selection | null = null, onPick?: (selection: Selection | null) => void) => <Suspense fallback={<p className={styles.blank} role="status">正在加载 3D 场景…</p>}>
     <VSim3D view={view} {...(onPick ? { picked, onPick } : {})} wave={run.io} manual={run.manual} config={config} draft={draft} controls={controls} replay={run.replay} placements={run.placements} allowEdit={canEditScene}
-      allowImport={canEditScene && !dirty} openRun={() => setTab('run')} openStep={openRunStep} build={build} usedBy={usedBy}
+      allowImport={canEditScene && !dirty} openRun={() => setTab('run')} openStep={openRunStep} build={build} usedBy={usedBy} onSceneDeleted={onSceneDeleted}
       useDesign={async id => { await applyScene(id); run.reset() }}
       importScene={async path => { await importScene(path); run.reset() }}
       saveCamera={camera => {

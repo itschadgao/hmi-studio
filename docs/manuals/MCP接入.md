@@ -25,7 +25,7 @@
 | 批量画面编辑 | `hmi_get_project` 读取修订。`hmi_edit_objects` 按 ID 一次编辑 1 至 500 项，`hmi_commit_project` 可提交完整工程。用 `hmi_get_editor_context` 获取当前控件。需人工审阅时沿用 `hmi_propose_project`。 |
 | 项目变量 | `hmi_project_data_schema` 查字段。`hmi_project_variables` 与 `hmi_project_variable_targets` 读定义和候选绑定，`hmi_save_project_variables` 保存。操作静态配置，禁止把现场采样回写初始值。 |
 | 项目设备 | `hmi_get_project_devices` 与 `hmi_project_device_sources` 查台账和来源，`hmi_save_project_device` 校验并保存，`hmi_trace_connections` 核对连接。 |
-| 3D 与虚拟调试 | `plc_list_assembly_models`、`plc_get_scene_schema` 和 `plc_read_assembly` 读取可用模型、结构、装配。`plc_create_assembly` 新建或另存装配。`plc_update_assembly` 修改已保存的装配，编号不变，保存后须对返回的 `stations` 再调用 `hmi_apply_assembly`。`plc_create_vsim_with_scene` 从同项目已有带场景方案另存，不继承旧报告。新装配用 `hmi_apply_assembly` 设为工站的场景。名称对应和推荐顺序见[工站的操作顺序](#工站的操作顺序)。 |
+| 3D 与虚拟调试 | `plc_list_assembly_models`、`plc_get_scene_schema` 和 `plc_read_assembly` 读取可用模型、结构、装配。`plc_create_assembly` 新建项目的第一个场景，已有场景时拒绝保存，另一个工站需要自己的场景时才传 `another_scene=true`。`plc_update_assembly` 修改已保存的装配，编号不变，保存后须对返回的 `stations` 再调用 `hmi_apply_assembly`。`plc_create_vsim_with_scene` 从同项目已有带场景方案另存，不继承旧报告。新装配用 `hmi_apply_assembly` 设为工站的场景。名称对应和推荐顺序见[工站的操作顺序](#工站的操作顺序)。 |
 | 联合运行 | `hmi_line_stations`、`hmi_get_line_plan`、`hmi_save_line_plan` 核对工位和端口再改配置。命令必须全部绑定，反馈可省略。`inLine: false` 的工站只单独运行。`hmi_line_reports` 按页或编号读取真实运行报告。 |
 | 恢复 | `hmi_agent_history` 用当前项目和对象坐标列出副本，传 entry 取内容，大副本依序读取 part。`hmi_restore_project` 恢复画面。`hmi_restore_project_data` 恢复变量、设备或整线。恢复前再次存档，恢复会产生新修订。 |
 
@@ -41,7 +41,7 @@
 
 1. 用 `plc_list_vsims` 查重。同一台设备只建一个工站，内部逻辑和外部程序都运行它。已有重复时用 `plc_merge_vsims` 合并。
 2. 用 `plc_save_vsim` 新建工站。传 `create_signals=true` 可省略逻辑，软件会同时新建空逻辑并生成信号。
-3. 用 `plc_create_assembly` 保存 3D 场景，再用 `hmi_apply_assembly` 交给工站。后一步需要仿真联动授权，未授权时可由用户在工站的「搭建」点「使用」。
+3. 用 `plc_list_assemblies` 查看已有的 3D 场景。有场景时用 `plc_update_assembly` 在原场景上修改，没有时用 `plc_create_assembly` 新建。再用 `hmi_apply_assembly` 交给工站。后一步需要仿真联动授权，未授权时可由用户在工站的「搭建」点「使用」。
 4. 由内部逻辑控制时，用户在窗口的「运行」中启动。由外部程序控制时，用 `hmi_save_line_plan` 保存绑定，再用 `hmi_start_line` 传 `station_id` 启动。只有一个工站也按此操作。
 5. 两个以上工站需要联合运行时，才省略 `station_id`。
 

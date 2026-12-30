@@ -7,7 +7,7 @@ import { createSequenceApi, isSignalTable, type SequenceSummary } from './plc/se
 import { createCamApi } from './plc/cam/camApi.ts'
 import { createPidApi } from './plc/pid/pidApi.ts'
 import { createMotionApi } from './plc/motion/motionApi.ts'
-import { deleteDesign, listDesigns } from './plc/vsim/assembly/files.ts'
+import { deleteDesign, deleteSceneOf, listDesigns } from './plc/vsim/assembly/files.ts'
 import { createVSimApi } from './plc/vsim/vsimApi.ts'
 import { forgetRecentProject } from './workbench/recentProjects.ts'
 import { plcSelection, projectCall, projectSelection, workspaceDirectory, type ProjectRow } from './projectCatalog.ts'
@@ -44,15 +44,21 @@ export type Item = { kind: ItemKind; id: string; name: string; detail: string; l
 const toolKinds: readonly ItemKind[] = ['pid', 'cam', 'timing', 'motion']
 /** The groups under a project: screens, PLC projects with their logic, stations in processing order, other projects, and calculation files.
  * Scenes are chosen and edited in a station, so the tree leaves them out. The inventory of the project lists them all.
- * Without a station they stay with the other projects. */
+ * Without a station they take the place of the stations, where they can be opened and deleted. */
 export function stationTree(items: readonly Item[]) {
   const stations = items.filter(item => item.kind === 'sim'), tools = items.filter(item => toolKinds.includes(item.kind))
-  const scene = (item: Item) => !!stations.length && item.kind === 'design'
+  const designs = items.filter(item => item.kind === 'design')
   const hmi = items.filter(item => item.kind === 'hmi'), plc = items.filter(item => item.kind === 'plc')
   const logic = items.filter(item => item.kind === 'sequence')
-  const grouped = new Set([...hmi, ...plc, ...logic, ...stations, ...tools])
-  return { hmi, plc, logic, stations, tools, nodes: items.filter(item => !grouped.has(item) && !scene(item)) }
+  const grouped = new Set([...hmi, ...plc, ...logic, ...stations, ...designs, ...tools])
+  return { hmi, plc, logic, stations, scenes: stations.length ? [] : designs, tools, nodes: items.filter(item => !grouped.has(item)) }
 }
+/** Scenes no station shows, such as the ones an agent left behind. */
+export const unusedScenes = (items: readonly Item[]) => items.filter(item => item.kind === 'design' && !ownerOf(items, item))
+/** The scene that only this station shows. It can go together with the station. */
+export const ownScene = (items: readonly Item[], station: Pick<Item, 'id' | 'parts'>) =>
+  items.some(item => item.kind === 'sim' && item.id !== station.id && item.parts?.design === station.parts?.design) ? undefined
+    : items.find(item => item.kind === 'design' && item.id === station.parts?.design)
 /** The station a 3D scene belongs to. */
 export const ownerOf = (items: readonly Item[], part: Pick<Item, 'kind' | 'id'>) =>
   part.kind === 'design' ? items.find(item => item.parts?.design === part.id) : undefined
@@ -124,7 +130,8 @@ const itemApis = {
   sequence: createSequenceApi, cam: createCamApi, motion: createMotionApi,
 } as const
 
-export async function deleteItem(row: ProjectRow, item: Item) {
+/** `linked` also takes the scene of a deleted station, or takes a deleted scene out of the stations that show it. */
+export async function deleteItem(row: ProjectRow, item: Item, linked = false) {
   if (!canDeleteItem(item)) throw new Error('此项是项目目录，不能在这里删除。')
   if (item.kind === 'hmi') {
     await createHmiApi(row.id).deleteProject(item.id)
@@ -132,9 +139,11 @@ export async function deleteItem(row: ProjectRow, item: Item) {
   } else if (item.kind === 'design') {
     const design = (await listDesigns(row.id)).items.find(candidate => candidate.id === item.id)
     if (!design) throw new Error('3D 场景已不存在，请刷新后核对。')
-    await deleteDesign(design, row.id)
-  } else if (Object.hasOwn(itemApis, item.kind)) await itemApis[item.kind as keyof typeof itemApis](row.id).remove(item.id)
-  else throw new Error('此项不能在这里删除。')
+    await deleteDesign(design, row.id, linked)
+  } else if (Object.hasOwn(itemApis, item.kind)) {
+    await itemApis[item.kind as keyof typeof itemApis](row.id).remove(item.id)
+    if (linked && item.kind === 'sim' && item.parts?.design) await deleteSceneOf(row.id, item.parts.design)
+  } else throw new Error('此项不能在这里删除。')
 }
 
 export function legacySimulationIds(id: string) {

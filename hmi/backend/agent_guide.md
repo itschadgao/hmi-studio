@@ -98,15 +98,19 @@
 
 ## scene | 3D 场景 | 搭建或修改工站的 3D 画面
 
+一个工站只用一个场景。始终在同一个场景上修改，不要为每次调整、试验或版本新建。
+
 步骤
-1. `plc_list_assembly_models` 按设备名称或用途查库，优先用命中项的 `partTemplate`。
-2. `plc_get_scene_schema` 读字段和 `placementExample`。
-3. `plc_create_assembly` 预检，核对 `placementReport` 的坐标、入地、重叠和 `modelSuggestions`。
-4. 修正后传 `dry_run=false` 保存，用 `plc_read_assembly` 回读。
+1. `plc_list_assemblies` 查看已有场景。已有场景时不新建，在原场景上增删和调整部件，按第 6 步保存。
+2. `plc_list_assembly_models` 按设备名称或用途查库，优先用命中项的 `partTemplate`。
+3. `plc_get_scene_schema` 读字段和 `placementExample`。
+4. 项目还没有场景时，用 `plc_create_assembly` 预检，核对 `placementReport` 的坐标、入地、重叠和 `modelSuggestions`。修正后传 `dry_run=false` 保存。
 5. `hmi_apply_assembly` 交给工站。只保存场景时，工站里仍是空白。
-6. 以后修改用 `plc_read_assembly` 取 `revision`，再用 `plc_update_assembly`，保存后对返回的 `stations` 再调用 `hmi_apply_assembly`。
+6. 修改时用 `plc_read_assembly` 取 `revision` 和部件，再用 `plc_update_assembly` 预检并保存。保存后对返回的 `stations` 再调用 `hmi_apply_assembly`。改错了用 `history_id` 恢复，不需要另存备份。
 
 要点
+- 项目已有场景时，`plc_create_assembly` 拒绝保存。只有另一个工站需要自己的场景，且没有闲置场景（`stations` 为空）可用时，才传 `another_scene=true`。
+- Agent 不能删除场景。发现多余的场景时，告诉用户名称，由用户在窗口中删除。
 - Y 轴向上，单位毫米。`position` 是模型原点，不是中心或底面。
 - 用 `placements` 和 `anchorsMm` 对齐，不要按外形尺寸推算中心。
 - 管道、阀门、泵和罐用 `port:接口id` 对接并设 `face: true`。不要用外形面对接管路。预检后核对 `connections`，没有列出的接口没有接上。
@@ -115,7 +119,7 @@
 - `hiddenParts` 中的输送带没有模型，运行时看不到工件，须补模型。
 
 常见错误
-- 反复调用 `plc_create_assembly` 调整位置，留下一批废弃场景。应改用 `plc_update_assembly`。
+- 传 `another_scene=true` 绕过拒绝，为同一个工站再建一份场景。应改用 `plc_update_assembly`。
 - 把 `missingSteps` 当成场景没有用上。它说的是外部程序联动还缺的步骤，场景结果看 `scene`。
 - `plc_create_vsim_with_scene` 的 `source_id` 填工站 id，不是场景 id。
 

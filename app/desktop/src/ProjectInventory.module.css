@@ -69,3 +69,6 @@
 .found li { display: grid; gap: 2px; padding: 8px 12px; }
 .found li + li { border-top: 1px solid var(--studio-alias-border-l2); }
 .found small { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); overflow-wrap: anywhere; }
+.withScene { display: flex; align-items: center; gap: 8px; }
+.sceneNames { max-height: 180px; margin: 0; padding-inline-start: 20px; overflow: auto; overflow-wrap: anywhere; }
+.cleanup { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; color: var(--studio-alias-label-secondary); }
