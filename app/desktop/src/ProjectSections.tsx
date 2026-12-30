@@ -7,11 +7,12 @@ import { KitButton } from './ui-kit/index.tsx'
 import { usePlcLicence } from './plc/PlcModule.tsx'
 import { hasLine } from './projectTree.ts'
 import styles from './ProjectSections.module.css'
-import { CreateChoices, ProjectInventory, Welcome, type ManagePage } from './ProjectInventory.tsx'
+import { NewProjectForm, NewProjectKinds, type NewKind } from './NewProject.tsx'
+import { ProjectInventory, Welcome, type ManagePage } from './ProjectInventory.tsx'
 import { NextSteps } from './NextSteps.tsx'
 import { useProjectToolsTheme } from './projectToolsTheme.ts'
 import { ProjectFiles } from './ProjectFiles.tsx'
-import { ProjectCategory, BlankProject, SupportForm } from './SupportProject.tsx'
+import { ProjectCategory, SupportForm } from './SupportProject.tsx'
 
 import { VariableContext } from './projectVariables/useVariables.ts'
 import { SourceContext } from './linkscope/source.ts'
@@ -191,10 +192,9 @@ export function ProjectSection({ hub, page, counts, manage = [] }: {
   const [actions, setActions] = useState<HTMLElement | null>(null)
   const group = pageGroup(page)
   const [inspection, inspect] = useState(0)
-  const [category, setCategory] = useState<'blank' | 'support' | 'projects'>('projects')
-  const support = category === 'support'
-  const blank = category === 'blank'
-  const chooseSupport = (value: boolean) => setCategory(value ? 'support' : 'projects')
+  const [kind, setKind] = useState<NewKind>('hmi')
+  const [attachSupport, setAttachSupport] = useState(false)
+  const support = page === 'register' ? attachSupport : kind === 'support'
   const hmi = !hub.projectOnly && row && !row.projectOnly
   const controls = page === 'overview'
   const source = useContext(SourceContext)
@@ -252,12 +252,14 @@ export function ProjectSection({ hub, page, counts, manage = [] }: {
         </button>}
       </>}
       {page === 'register' && <>
-        <ProjectCategory selected={support} choose={chooseSupport} disabled={hub.busy || hub.draftOpen} />
+        <ProjectCategory selected={support} choose={setAttachSupport} disabled={hub.busy || hub.draftOpen} />
         {!support && <p className={styles.muted}>选择已有项目的根目录。登记后文件保留原位。没有项目配置时可先生成规范化提示词。</p>}
       </>}
-      {page === 'templates' && <CreateChoices hub={hub} support={support} choose={chooseSupport}
-        blank={blank} onBlank={() => setCategory('blank')} />}
-      {blank && page === 'templates' ? <BlankProject hub={hub} />
+      {page === 'templates' && <div className={styles.create}>
+        <NewProjectKinds kind={kind} choose={setKind} disabled={hub.busy || hub.draftOpen} />
+        {kind === 'templates' && <p className={styles.muted}>桌面应用、脚本和文档项目从这里建。需要目录规范、Agent 分工和本地 Git 的联合项目或 PLC 项目，也可以用这里的模板。</p>}
+      </div>}
+      {page === 'templates' && kind !== 'support' && kind !== 'templates' ? <NewProjectForm hub={hub} kind={kind} />
       : support && (page === 'templates' || page === 'register') ? <SupportForm hub={hub} attach={page === 'register'} />
       : (page === 'loop' || page === 'variables') ? hmi && row.available && <Suspense fallback={<p>正在读取项目变量…</p>}>
         <VariableCenter key={row.id} workspaceId={row.id} />

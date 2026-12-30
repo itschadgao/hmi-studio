@@ -46,6 +46,10 @@ export interface Control {
   minimum: number
   maximum: number
   action: Action
+  /** Only in an imported MCGS project: how the original draws the control. The colour fields are then not used. */
+  noFill?: boolean
+  noBorder?: boolean
+  shape?: 'ellipse' | 'round'
 }
 
 export interface Page {
@@ -53,6 +57,8 @@ export interface Page {
   name: string
   background: string
   controls: Control[]
+  /** Size of an imported window that differs from the panel, such as a popup. */
+  screen?: { width: number; height: number }
 }
 
 export interface Project {

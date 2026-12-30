@@ -36,12 +36,14 @@ function Field({ label, value, commit, check, mono }: {
   </div>
 }
 
-function Overview({ variables, referenced, select }: {
+function Overview({ variables, referenced, native, select }: {
   variables: readonly Variable[]
   referenced: ReadonlySet<string>
+  /** An imported MCGS project keeps its scripts and animations out of sight, so "unused" cannot be told. */
+  native: boolean
   select(id: string): void
 }) {
-  const unused = variables.filter(v => !referenced.has(v.id))
+  const unused = native ? [] : variables.filter(v => !referenced.has(v.id))
   return <div className={styles.inspector}>
     <div className={styles.inspectorHead}>
       <strong>{t.overview}</strong>
@@ -53,7 +55,7 @@ function Overview({ variables, referenced, select }: {
         <strong>{variables.filter(v => v.type === type).length}</strong>
       </div>)}
     </div>
-    <Disclosure title={`${t.unusedList}（${unused.length}）`} defaultExpanded>
+    {native ? <p className={styles.inspectorNote}>{t.nativeRefs}</p> : <Disclosure title={`${t.unusedList}（${unused.length}）`} defaultExpanded>
       {unused.length
         ? <ul className={styles.refList}>{unused.map(v => <li key={v.id}>
           <button type="button" className={styles.refRow} onClick={() => select(v.id)}>
@@ -63,7 +65,7 @@ function Overview({ variables, referenced, select }: {
           </button>
         </li>)}</ul>
         : <p className={styles.inspectorNote}>{t.allUsed}</p>}
-    </Disclosure>
+    </Disclosure>}
     <p className={styles.inspectorNote}>{t.pick}</p>
   </div>
 }
@@ -83,13 +85,14 @@ export function VariableInspector({ useWorkbench, useVariable, selectVariable, m
   const references = buildVariableReferences(project)
   const variable = project.variables.find(v => v.id === selected)
   if (!variable) {
-    return <Overview variables={project.variables} referenced={new Set(references.map(r => r.variableId))} select={selectVariable} />
+    return <Overview variables={project.variables} referenced={new Set(references.map(r => r.variableId))} native={project.nativeSource === 'mcgs-pro'} select={selectVariable} />
   }
   const refs = references.filter(r => r.variableId === variable.id)
   const pages = new Map<string, VariableReference[]>()
   for (const ref of refs) pages.set(ref.pageId, [...(pages.get(ref.pageId) ?? []), ref])
   const kindOf = (ref: VariableReference) =>
     project.pages.find(p => p.id === ref.pageId)?.controls.find(c => c.id === ref.controlId)?.kind
+  const native = project.nativeSource === 'mcgs-pro'
   const edit = (key: EditableKey, value: string) => mutate(p => applyVariableEdit(p, variable.id, key, value))
 
   return <div className={styles.inspector} key={variable.id}>
@@ -103,12 +106,17 @@ export function VariableInspector({ useWorkbench, useVariable, selectVariable, m
       </div>
       <span>
         <span className={styles.type} data-type={variable.type}>{t[variable.type]}</span>
-        {refs.length ? t.usedBy(refs.length) : t.notUsed}
+        {refs.length ? t.usedBy(refs.length) : native ? '' : t.notUsed}
       </span>
     </div>
 
     <ProjectVariableHint project={project} workspaceId={workspaceId} name={variable.name} />
 
+    {native ? <Disclosure title={t.general} defaultExpanded>
+      {([[t.initial, String(variable.initial)], [t.note, variable.note], [t.address, variable.address], [t.plcType, variable.plcType]] as const)
+        .map(([label, value]) => <div key={label} className={styles.field}><span>{label}</span><span className={styles.readonly}>{value || '—'}</span></div>)}
+      <p className={styles.inspectorNote}>{t.nativeReadonly}</p>
+    </Disclosure> : <>
     <Disclosure title={t.general} defaultExpanded>
       <Field label={t.name} value={variable.name} commit={value => edit('name', value)}
         check={value => nameProblem(project.variables, variable.id, value)} />
@@ -130,12 +138,13 @@ export function VariableInspector({ useWorkbench, useVariable, selectVariable, m
 
     <Disclosure title={t.plc} defaultExpanded={Boolean(variable.address || variable.plcType)}>
       <Field label={t.address} value={variable.address ?? ''} mono commit={value => edit('address', value)}
-        check={value => value.trim().length > 32 ? '最多 32 个字符' : ''} />
+        check={value => value.trim().length > 64 ? '最多 64 个字符' : ''} />
       {variable.plcType && <div className={styles.field}>
         <span>{t.plcType}</span>
         <span className={styles.readonly}>{variable.plcType}</span>
       </div>}
     </Disclosure>
+    </>}
 
     <Disclosure title={`${t.references}（${refs.length}）`} defaultExpanded>
       {refs.length ? <>
@@ -154,7 +163,7 @@ export function VariableInspector({ useWorkbench, useVariable, selectVariable, m
           })}</ul>
         </section>)}
         <p className={styles.inspectorNote}>{t.usedHint}</p>
-      </> : <p className={styles.inspectorNote}>{t.noRefs}</p>}
+      </> : <p className={styles.inspectorNote}>{native ? t.nativeRefs : t.noRefs}</p>}
     </Disclosure>
   </div>
 }

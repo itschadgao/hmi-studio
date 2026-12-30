@@ -5,6 +5,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 NAME = re.compile(r"^[A-Za-z_\u4e00-\u9fff][A-Za-z0-9_\u4e00-\u9fff]{0,31}$")
+# MCGS Pro accepts longer names than the other platforms.
+LONG_NAME = re.compile(r"^[A-Za-z_\u4e00-\u9fff][A-Za-z0-9_\u4e00-\u9fff]{0,127}$")
 COLOR = r"^#[0-9a-fA-F]{6}$"
 
 class Model(BaseModel):
@@ -16,13 +18,13 @@ class Variable(Model):
     type: Literal["number", "switch", "string"] = "number"
     initial: float | str = 0
     note: str = Field(default="",max_length=240)
-    address: str = Field(default="",max_length=32)
+    address: str = Field(default="",max_length=64)
     plcType: str = Field(default="",max_length=16)
 
     @model_validator(mode="after")
     def valid(self):
-        if not NAME.fullmatch(self.name):
-            raise ValueError("变量名须以汉字、字母或下划线开头，最多32字")
+        if not 1 <= len(self.name) <= 128 or self.name != self.name.strip() or not self.name.isprintable():
+            raise ValueError("变量名须为1至128个可见字符，首尾不能有空格")
         if self.type != "string":
             try:
                 n = float(self.initial)
@@ -60,16 +62,22 @@ class Control(Model):
     minimum: float = Field(default=0,allow_inf_nan=False)
     maximum: float = Field(default=100,allow_inf_nan=False)
     action: Action = Field(default_factory=Action)
+    # How the original draws a control; only an imported MCGS project carries these.
+    noFill: bool = Field(default=False, exclude_if=lambda value: not value)
+    noBorder: bool = Field(default=False, exclude_if=lambda value: not value)
+    shape: Literal["ellipse", "round"] | None = Field(default=None, exclude_if=lambda value: value is None)
+
+class Screen(Model):
+    width: int = Field(default=800, ge=2, le=4096)
+    height: int = Field(default=480, ge=2, le=4096)
 
 class Page(Model):
     id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")
     name: str = Field(min_length=1,max_length=32)
     background: str = Field(default="#edf2f7",pattern=COLOR)
-    controls: list[Control] = Field(default_factory=list,max_length=300)
-
-class Screen(Model):
-    width: int = Field(default=800, ge=2, le=4096)
-    height: int = Field(default=480, ge=2, le=4096)
+    controls: list[Control] = Field(default_factory=list,max_length=2000)
+    # Size of an imported window that differs from the panel, such as a popup.
+    screen: Screen | None = Field(default=None, exclude_if=lambda value: value is None)
 
 class ProjectDesign(Model):
     deviceModel: str = Field(default="", max_length=80)
@@ -88,17 +96,29 @@ class Project(Model):
     # PLC projects in the same workspace this project takes variables from.
     plcProjects: list[Annotated[str, Field(pattern=r"^[a-f0-9]{12}$")]] = Field(default_factory=list, max_length=20, exclude_if=lambda value: not value)
     screen: Screen = Field(default_factory=Screen)
-    variables: list[Variable] = Field(default_factory=list,max_length=1000)
-    pages: list[Page] = Field(min_length=1,max_length=30)
+    variables: list[Variable] = Field(default_factory=list,max_length=5000)
+    pages: list[Page] = Field(min_length=1,max_length=200)
 
     @property
     def platform_id(self):
         return self.targetPlatform or ('weintek' if self.nativeSource == 'weintek-ebpro' else 'mcgs')
 
+    def own_limits(self):
+        """What a project this app generates itself must keep to; an imported MCGS project mirrors its source."""
+        if len(self.variables) > 1000 or len(self.pages) > 30 or any(len(p.controls) > 300 for p in self.pages):
+            raise ValueError('工程最多 1000 个变量、30 个画面，每个画面最多 300 个控件')
+        pattern, longest = (LONG_NAME, 128) if self.platform_id == 'mcgs' else (NAME, 32)
+        if any(not pattern.fullmatch(v.name) for v in self.variables):
+            raise ValueError(f'变量名须以汉字、字母或下划线开头，最多{longest}字')
+        if any(p.screen or any(c.noFill or c.noBorder or c.shape for c in p.controls) for p in self.pages):
+            raise ValueError('画面单独尺寸、无填充、无边框和外形只用于导入的 MCGS 工程')
+
     @model_validator(mode="after")
     def cross_references(self):
         if self.nativeSource and self.platform_id != {'mcgs-pro': 'mcgs', 'weintek-ebpro': 'weintek'}[self.nativeSource]:
             raise ValueError('目标平台与原工程格式不一致')
+        if self.nativeSource != 'mcgs-pro':
+            self.own_limits()
         if len({v.id for v in self.variables})!=len(self.variables) or len({v.name.casefold() for v in self.variables})!=len(self.variables):
             raise ValueError("变量名称和ID不能重复")
         if len({p.id for p in self.pages})!=len(self.pages) or len({p.name.casefold() for p in self.pages})!=len(self.pages):
@@ -110,7 +130,8 @@ class Project(Model):
             if len({c.id for c in page.controls})!=len(page.controls):
                 raise ValueError("同一页面的控件ID不能重复")
             for c in page.controls:
-                if c.x+c.w>self.screen.width or c.y+c.h>self.screen.height:
+                screen = page.screen or self.screen
+                if c.x+c.w>screen.width or c.y+c.h>screen.height:
                     raise ValueError(f"{page.name} / {c.name} 超出画面边界")
                 if c.kind in ("numeric-display","numeric-input","status"):
                     v=variables.get(c.binding)

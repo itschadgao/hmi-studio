@@ -25,6 +25,8 @@ import { ProjectContext, useProjectManagement, type Removal } from './ProjectMan
 import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, revealDeliverables, type AddKind, type EngineeringKind, type Item } from './projectTree.ts'
 import { RemoveRegistration, folderRemoval } from './ProjectInventory.tsx'
 import { OpenIndexDialog, identifyIndex, indexSuffix, listedAt, newProjects, parentFolder, registerProjects, updateIndex, useIndexRequests, type FolderIdentity } from './OpenIndex.tsx'
+import { startEngineering } from './startEngineering.ts'
+import type { ProjectStart } from './NewProject.tsx'
 import { SupportWorkbench } from './SupportProject.tsx'
 import deviceStyles from './DeviceSupport.module.css'
 import type { SupportClient, SupportTab } from '../support/src/preferences.ts'
@@ -37,7 +39,7 @@ import { ToolsModule } from './tools/ToolsModule.tsx'
 import { ToolTransfer } from './tools/CopyToolResult.tsx'
 import { TimingModule } from './plc/timing/TimingModule.tsx'
 import { SequenceModule } from './plc/sequence/SequenceModule.tsx'
-import { usePlcLeave, type PlcLink, type RegisterPlcLeave } from './plc/navigation.tsx'
+import { usePlcLeave, type PlcLink, type RegisterPlcLeave, type VSimTab } from './plc/navigation.tsx'
 import { SizingModule } from './plc/sizing/SizingModule.tsx'
 import { PidModule } from './plc/pid/PidModule.tsx'
 import { MotionModule } from './plc/motion/MotionModule.tsx'
@@ -236,22 +238,28 @@ function DesktopApp() {
       showView('plc-motion')
     })
   }
-  function createProject(name: string, parent: string) {
+  function createProject(name: string, parent: string, start: ProjectStart) {
     if (management.page !== 'templates' || management.draftOpen) return
-    afterLeaving(() => { void openNewProject(name, parent) })
+    afterLeaving(() => { void openNewProject(name, parent, start) })
   }
 
-  async function openNewProject(name: string, parent: string) {
+  async function openNewProject(name: string, parent: string, start: ProjectStart) {
     management.setBusy(true)
     setError('')
     try {
       const workspace = await hmiFetch<HmiWorkspace>('/workspaces/new', 'POST', { name, ...(parent ? { parent } : {}) })
       void updateIndex(workspace.path, { create: true })
       await refreshWorkspaces()
+      // Before the project opens, so its lists already hold the new files.
+      const { plcId, hmiId, failed } = await startEngineering(workspace.id, name, start)
       if (!await enter(workspace)) return
-      localStorage.setItem(workspaceKey, workspace.id)
       management.activate(null, 'overview')
       showView('projects')
+      const wizard = start.hmi?.platform === 'weintek'
+      if (failed) setError(failed)
+      else if (wizard) management.setRequest({ kind: 'hmi', workspace: workspace.id, create: 'hmi', weintek: name })
+      else if (hmiId && !plcId) await runtime.openIn(workspace, hmiId)
+      else if (plcId && !hmiId) management.setRequest({ kind: 'plc', id: plcId, workspace: workspace.id })
     } catch (reason) {
       setError(errorText(reason))
     } finally {
@@ -779,24 +787,25 @@ function DesktopApp() {
     const navigationSignal = AbortSignal.any([signal, userAction.signal,
       AbortSignal.timeout(Math.max(0, command.expiresAt - Date.now() - 500))])
     const stillRequested = () => !navigationSignal.aborted && Date.now() < command.expiresAt - 500
-    const unchangedPosition = () => stillRequested() && controls.snapshot()?.navigationRevision === command.revision
+    // Leaving the canvas moves the window by itself. From then on only the engineer's own input cancels the request.
+    let left = false
+    const unchangedPosition = () => stillRequested() && (left || controls.snapshot()?.navigationRevision === command.revision)
     const blocked = (): NavigationOutcome | undefined => {
       if (!unchangedPosition()) return 'context_changed'
       const state = controls.snapshot()
       if (lineRunning() || loopRunning() || replaying() || state?.running) return 'running'
       if (management.draftOpen || state?.dirty || runtime.hasDraft()) return 'dirty'
-      if (runtime.editing.getSnapshot()) return 'editing'
       if (navigationBusy || editorNavigation.current || state?.busy || variables.snapshot().busy || source.snapshot().busy ||
         document.querySelector('[aria-modal="true"], dialog[open], .hmi-modal [role="dialog"], [role="alertdialog"]')) return 'busy'
-      if (!state || !['projects', 'settings', 'plc-vsim', 'plc-sequence'].includes(state.module)) return 'unsafe_view'
+      if (!state || !['projects', 'editor', 'settings', 'plc-vsim', 'plc-sequence'].includes(state.module)) return 'unsafe_view'
       if (command.workspaceId !== state.workspaceId &&
         (variables.snapshot().share || variables.snapshot().sharing || source.snapshot().status === 'live')) return 'busy'
       return leave.current?.blocked()
     }
+    // Already there, for example because applying a 3D scene has just opened the station.
+    if (stillRequested() && opened(command, controls.snapshot())) return 'opened'
     const first = blocked()
     if (first) return first
-    if (opened(command, controls.snapshot())) return 'opened'
-    if (controls.snapshot()?.plcDetailOpen) return 'editing'
 
     window.addEventListener('pointerdown', interrupt, true)
     window.addEventListener('keydown', interrupt, true)
@@ -805,19 +814,30 @@ function DesktopApp() {
       const list = (await hmiFetch<HmiWorkspace[]>('/workspaces', 'GET', undefined, navigationSignal))
         .map(item => ({ ...item, name: workspaceLabel(item) }))
       const target = list.find(item => item.id === command.workspaceId && item.available)
-      if (!target || (target.id === 'local' && management.tree.localHidden)) return 'unavailable_workspace'
+      if (!target) return 'unavailable_workspace'
+      if (target.id === 'local' && management.tree.localHidden) return 'hidden_workspace'
       if (command.objectId) {
-        const resource = command.target === 'hmi' ? '/projects/' : command.target === 'plc' ? '/plc/projects/' : '/plc/vsims/'
-        await hmiFetch(workspacePath(resource + command.objectId, target.id), 'GET', undefined, navigationSignal)
+        const resource = { hmi: '/projects/', plc: '/plc/projects/', sequence: '/plc/sequences/' }[command.target as string] ?? '/plc/vsims/'
+        const read = <T,>(tail = '') => hmiFetch<T>(workspacePath(resource + command.objectId + tail, target.id), 'GET', undefined, navigationSignal)
+        const found = await read<{ pages?: { id: string }[]; steps?: { id: string }[] }>()
+        const { place } = command
+        if (place && (command.target === 'hmi' && !found.pages?.some(page => page.id === place) ||
+          command.target === 'sequence' && !found.steps?.some(step => step.id === place) ||
+          command.target === 'plc' && !place.startsWith('#') &&
+            !(await read<{ workfiles: { filename: string }[] }>('/workfiles')).workfiles.some(file => file.filename === place))) return 'unavailable_place'
       }
       const second = blocked()
       if (second) return second
-      if (controls.snapshot()?.plcDetailOpen) return 'editing'
       let permitted = false
       leavePlc(() => { permitted = true })
       if (!permitted) return 'busy'
       setBusy(true)
       acting = true
+      if (runtime.editing.getSnapshot()) {
+        left = true
+        // Refused while a control is being dragged.
+        if (!await runtime.showProjects()) return 'editing'
+      }
       setWorkspaces(list)
       const canSwitch = () => unchangedPosition() && !runtime.hasDraft() && !lineRunning() && !loopRunning() && !replaying()
       if (target.id !== controls.snapshot()?.workspaceId && !await showWorkspace(target, canSwitch)) {
@@ -828,14 +848,19 @@ function DesktopApp() {
         management.setPage('overview')
         showView('projects')
         if (!await runtime.openIn(target, command.objectId, stillRequested)) return 'context_changed'
+        if (command.place) runtime.showPage(command.place)
       } else if (command.target === 'hmi' || command.target === 'plc') {
         management.setPage(null)
         showView('projects')
-        management.setRequest({ kind: command.target, workspace: target.id, ...(command.objectId ? { id: command.objectId } : {}) })
+        management.setRequest({ kind: command.target, workspace: target.id, ...(command.objectId ? { id: command.objectId } : {}),
+          ...(command.place ? { place: command.place } : {}) })
+      } else if (command.target === 'sequence') {
+        management.setPage('overview')
+        showView('plc-sequence', { to: 'sequence', sequenceId: command.objectId!, ...(command.place ? { stepId: command.place } : {}) }, target.id)
       } else {
         management.setPage(command.target)
         if (command.target === 'simulation' && command.objectId) {
-          showView('plc-vsim', { to: 'vsim', vsimId: command.objectId }, target.id)
+          showView('plc-vsim', { to: 'vsim', vsimId: command.objectId, ...(command.place ? { tab: command.place as VSimTab } : {}) }, target.id)
         } else showView('projects')
       }
       if (await observeNavigation(command, controls, navigationSignal)) return 'opened'

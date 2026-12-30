@@ -1,5 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Target } from './assistantApi.ts'
+import type { ProjectStart } from './NewProject.tsx'
 import { updateIndex } from './OpenIndex.tsx'
 import { useInventory, useLocalProject, type Item, type CreateKind, type TreeAction } from './projectTree.ts'
 import { Dialog } from './ui-kit/index.tsx'
@@ -15,7 +16,7 @@ export function useProjectManagement(workspaces: readonly HmiWorkspace[], curren
     onSelect: (row: ProjectRow, page: ProjectPage | null) => void, goodbye: () => Promise<void>, publish: () => void,
     visit: number, onItem: (item: Item) => void,
     refreshWorkspaces: () => Promise<HmiWorkspace[]>, openLinked: (workspace: string, kind: string, id: string, focus?: string) => void,
-    createProject: (name: string, parent: string) => void,
+    createProject: (name: string, parent: string, start: ProjectStart) => void,
     openMotion: () => void, addStation: () => void) {
   const [data, setData] = useState<Catalog>()
   const [error, setError] = useState('')

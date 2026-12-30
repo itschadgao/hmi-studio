@@ -130,7 +130,41 @@ def device_type(noun_cls: str, features: set[str]) -> str:
     return "other"
 
 
+def table_ids(pid: str) -> dict[str, set[str]]:
+    tables = {}
+    for name in plc_insight.workfile_names(pid):
+        try:
+            tables[name] = {p["id"] for p in plc_insight.load(pid, name).get("points") or []}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue  # A damaged table is reported in the table list.
+    return tables
+
+
+def shared_ids(pid: str) -> set[str]:
+    """Point IDs that several tables of the project use. Tables imported before numbering ran on have them."""
+    counts = Counter(ident for ids in table_ids(pid).values() for ident in ids)
+    return {ident for ident, count in counts.items() if count > 1}
+
+
+def reference_issues(pid: str, devices: list[dict[str, Any]]) -> list[str]:
+    """Point references of a device list that name no point, or more than one."""
+    if not any(d.get("points") for d in devices):
+        return []
+    tables = table_ids(pid)
+    issues = []
+    for d in devices:
+        for ref in d.get("points") or []:
+            table, mark, ident = ref.rpartition("#")
+            found = [name for name, ids in tables.items() if ident in ids and (not mark or name == table)]
+            if not found:
+                issues.append(f"设备“{d['name']}”的点号 {ref} 不存在")
+            elif len(found) > 1:
+                issues.append(f"设备“{d['name']}”的点号 {ref} 在 {len(found)} 张点表中都有，请写成“点表文件名#点号”，如 {found[0]}#{ident}")
+    return issues[:50]
+
+
 def group_devices(pid: str, workfile: str | None = None) -> dict[str, Any]:
+    shared = shared_ids(pid)
     categories, names = plc_insight.term_categories(), term_names()
     devices: dict[str, dict[str, Any]] = {}
     unassigned = []
@@ -142,7 +176,7 @@ def group_devices(pid: str, workfile: str | None = None) -> dict[str, Any]:
                 continue
             device, terms, noun = plc_insight.split_point(p, categories)
             view = plc_insight.view(p, roles, categories)
-            item = {"id": p["id"], "workfile": name, "signal": p.get("signal"), "address": view["address"], "name": view["name"],
+            item = {"id": p["id"], "ref": f"{name}#{p['id']}" if p["id"] in shared else p["id"], "workfile": name, "signal": p.get("signal"), "address": view["address"], "name": view["name"],
                     "description": view["description"], "feature": feature(p.get("signal"), terms)}
             if not device:
                 unassigned.append(item)
@@ -160,7 +194,7 @@ def group_devices(pid: str, workfile: str | None = None) -> dict[str, Any]:
             "device": d["device"], "type": kind, "type_text": TYPES[kind], "noun": names.get(d["noun"], d["noun"]),
             "signature": {FEATURES.get(f, f): n for f, n in features.items()}, "features": sorted(features),
             "signals": dict(Counter(p["signal"] for p in d["points"])), "cabinet": sorted(d["cabinet"]), "module": sorted(d["module"]),
-            "points": [{k: p[k] for k in ("id", "signal", "address", "name", "description", "feature")} for p in d["points"]],
+            "points": [{k: p[k] for k in ("id", "ref", "workfile", "signal", "address", "name", "description", "feature")} for p in d["points"]],
         })
     result.sort(key=lambda d: (list(TYPES).index(d["type"]), d["device"]))
     return {"devices": result, "counts": {TYPES[k]: n for k, n in Counter(d["type"] for d in result).items()},
@@ -243,6 +277,8 @@ def notes_for(kind: str, features: set[str], block: dict[str, Any]) -> list[str]
 
 def match_blocks(pid: str, workfile: str | None = None) -> dict[str, Any]:
     platform = plc.read_project(plc.project_dir(pid)).get("platform", "tia")
+    if platform == plc.SMART:
+        return {"platform": platform, "classes": [], "blocks_checked": 0, "notes": [plc.SMART_LIMIT.format("功能块库")]}
     devices = group_devices(pid, workfile)["devices"]
     blocks = library_blocks(platform)
     # One block per device type; it has to cover every signal any device of that type has.
@@ -340,6 +376,9 @@ def suggest_framework(pid: str, workfile: str | None = None):
     counts = Counter(d["type"] for d in grouped)
     cabinets = len({c for d in grouped for c in d["cabinet"]})
     suggestions = []
+    if platform == plc.SMART:
+        return {"platform": platform, "devices": {TYPES[k]: n for k, n in counts.items()}, "cabinets": cabinets,
+                "suggestions": [], "notes": [plc.SMART_LIMIT.format("程序框架")]}
     for summary in frameworks.list_templates():
         template = frameworks.get_template(summary["id"])
         values, notes = suggest_values(template, counts, cabinets)
@@ -597,7 +636,7 @@ def save_devices(pid: str, body: DevicesBody):
         data = {"author": body.author, "devices": [d.model_dump() for d in body.devices]}
         write_text(path, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
         plc.touch(pid)
-    return get_devices(pid)
+    return {**get_devices(pid), "issues": reference_issues(pid, data["devices"])}
 
 
 @router.post("/projects/{pid}/plan/reveal")

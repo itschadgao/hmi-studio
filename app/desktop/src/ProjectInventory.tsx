@@ -5,7 +5,6 @@ import type { Management, Removal } from './ProjectManagement.tsx'
 import { inspectRemoval, pathKey, projectFolder, projectRemoval, type FolderContents, type FolderRemoval, type ProjectRow } from './projectCatalog.ts'
 import { ImportLocal, CopyProject } from './ProjectData.tsx'
 import styles from './ProjectInventory.module.css'
-import { ProjectCategory } from './SupportProject.tsx'
 import { IconChevronDownOutlineRegular, Menu, IconFolderCloseRegular, IconTrashOutlineRegular } from './ui-primitives.ts'
 
 const marks: Record<ItemKind, string> = { hmi: 'HMI', plc: 'PLC', software: 'APP', sim: '工站', design: '3D', pid: 'PID', timing: '时序', sequence: '逻辑', cam: 'CAM', motion: '运动', script: '</>', docs: 'DOC' }
@@ -154,13 +153,5 @@ export function ProjectInventory({ hub, manage = [] }: { hub: Management; manage
     </div>
     {target && picker === 'import' && <ImportLocal key={target.id} hub={hub} row={target} close={() => hub.setPicker(undefined)} />}
     {target && picker === 'copy' && <CopyProject key={target.id} hub={hub} row={target} close={() => hub.setPicker(undefined)} />}
-  </div>
-}
-
-export function CreateChoices({ hub, support, choose, blank, onBlank }: {
-  hub: Management; support: boolean; choose(value: boolean): void; blank: boolean; onBlank(): void
-}) {
-  return <div className={styles.create}>
-    <ProjectCategory selected={support} choose={choose} blank={blank} onBlank={onBlank} disabled={hub.busy || hub.draftOpen} />
   </div>
 }

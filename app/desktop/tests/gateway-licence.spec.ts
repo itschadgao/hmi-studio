@@ -72,7 +72,8 @@ describe('gateway MCP writes for PLC projects', () => {
     expect((await mcp('/api/plc/projects/0123456789ab/plan/reveal')).status).toBe(403)
     expect((await mcp('/api/plc/projects/0123456789ab/documents/reveal')).status).toBe(403)
     expect((await mcp('/api/plc/projects/0123456789ab/frameworks/reveal')).status).toBe(403)
-    expect((await mcp('/api/plc/library/exports')).status).toBe(403)
+    expect((await mcp('/api/plc/library/exports')).status).toBe(503)
+    expect((await mcp('/api/plc/library/exports/reveal')).status).toBe(403)
     expect((await mcp('/api/plc/cams/0123456789ab/exports')).status).toBe(403)
     expect((await mcp('/api/plc/timings/0123456789ab/exports')).status).toBe(403)
     expect((await mcp('/api/plc/sequences/0123456789ab/exports')).status).toBe(403)
@@ -155,6 +156,8 @@ describe('gateway MCP import of vendor projects', () => {
     const mcp = (path: string) => fetch(gateway.origin + path, { method: 'POST', headers: { 'x-hmistudio-instance': 'i1' }, body: '{}' })
     expect((await mcp('/api/desktop/import-mcgs')).status).toBe(503)
     expect((await mcp('/api/desktop/import-weintek')).status).toBe(503)
+    // Reading a variable table creates nothing, so it needs no create licence.
+    expect((await mcp('/api/desktop/read-mcgs-variables')).status).toBe(503)
     expect(checked).toEqual(['create', 'create'])
     for (const path of ['/api/desktop/enable-weintek', '/api/desktop/install-flexem-template', '/api/desktop/import-other']) {
       expect([path, (await mcp(path)).status]).toEqual([path, 403])

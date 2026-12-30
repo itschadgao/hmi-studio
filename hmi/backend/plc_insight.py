@@ -21,7 +21,7 @@ from . import frameworks as frameworks_module, plc
 
 SIGNALS = ("DI", "DO", "AI", "AO")
 # The area a signal type normally sits in, and whether it is a bit or a word.
-EXPECTED_AREA = {"DI": "I", "DO": "Q", "AI": "I", "AO": "Q"}
+EXPECTED_AREA = {"DI": ("I", "V"), "DO": ("Q", "V"), "AI": ("I", "AI", "V"), "AO": ("Q", "AQ", "V")}
 ROLES = ("cabinet", "module", "channel", "comment")
 TABLE_COLUMNS = ("id", "signal", "address", "name", "description", "data_type", "spare", "name_status", "device",
                  "cabinet", "module", "channel", "comment", "issues")
@@ -130,7 +130,7 @@ def parse_bound(text: str | None) -> dict[str, Any] | None:
     from plc_kernel.address import parse_address
     parsed = parse_address(text)
     if parsed is None:
-        raise HTTPException(400, f"地址“{text}”无法识别，示例：I0.0、%IX10.0、IW64")
+        raise HTTPException(400, f"地址“{text}”无法识别，示例：I0.0、%IX10.0、IW64、AIW16")
     return parsed.to_dict()
 
 
@@ -217,7 +217,7 @@ def workfile_summary(name: str, workfile: dict[str, Any], roles: dict[str, str])
     }
 
 
-def next_steps(workfiles: list[dict[str, Any]], frameworks: list[dict[str, Any]]) -> list[str]:
+def next_steps(workfiles: list[dict[str, Any]], frameworks: list[dict[str, Any]], platform: str = "") -> list[str]:
     steps = []
     if not workfiles:
         return ["工程还没有点表：请在 HMI Studio 的 PLC 工程中导入 Excel / CSV 点表，再继续分析。"]
@@ -227,6 +227,9 @@ def next_steps(workfiles: list[dict[str, Any]], frameworks: list[dict[str, Any]]
         if w["pending_names"]:
             steps.append(f"{w['name']} 有 {w['pending_names']} 个点待命名，缺 {w['pending_terms']} 个词条：用 plc_get_workfile 的 pending_terms 补词典（plc_add_terms）或直接 plc_set_names。")
     steps.append("用 plc_analyze_io 查看 IO 分布、模块余量、备用点和一致性问题。")
+    if platform == plc.SMART:
+        steps.append("用 plc_points_table 通读点表，按设备整理实施方案。S7-200 SMART 不支持 SCL 和 ST，没有功能块库和程序框架；点表用 plc_export 导出 s7_200_smart 符号表。")
+        return steps
     steps.append("用 plc_points_table 通读点表，按设备整理实施方案；可用功能块见 plc_list_blocks，程序结构模板见 plc_list_templates。")
     if not frameworks:
         steps.append("尚未生成程序框架；确定设备和功能块后可用 plc_generate_framework(dry_run=true) 预览结构。")
@@ -256,7 +259,7 @@ def overview(pid: str):
         "workfiles": workfiles,
         "hmi_projects": plc.linked_hmi_projects(pid),
         "frameworks": frameworks,
-        "next_steps": next_steps(workfiles, frameworks),
+        "next_steps": next_steps(workfiles, frameworks, data.get("platform", "")),
     }
 
 
@@ -473,7 +476,7 @@ def checks(points: list[dict[str, Any]]) -> list[dict[str, Any]]:
         s, a = p.get("signal"), p.get("address") or {}
         if s not in SIGNALS or not a.get("area"):
             continue
-        if a["area"] != EXPECTED_AREA[s]:
+        if a["area"] not in EXPECTED_AREA[s]:
             wrong_area.append(p["id"])
         digital = s in ("DI", "DO")
         if digital != (a.get("width") == "X"):
@@ -481,7 +484,7 @@ def checks(points: list[dict[str, Any]]) -> list[dict[str, Any]]:
         dtype = (p.get("data_type") or "").lower()
         if dtype and digital != (dtype == "bool"):
             wrong_type.append(p["id"])
-    add("signal_area", "error", "信号类型与地址区不符（DI / AI 应在 I 区，DO / AO 应在 Q 区）", wrong_area)
+    add("signal_area", "error", "信号类型与地址区不符（DI / AI 应在 I 区，DO / AO 应在 Q 区；S7-200 SMART 的模拟量为 AIW / AQW）", wrong_area)
     add("signal_width", "warning", "数字量用了字地址，或模拟量用了位地址", wrong_width)
     add("signal_type", "warning", "数据类型与信号类型不符（数字量应为 Bool，模拟量不应为 Bool）", wrong_type)
     names: dict[str, list[str]] = defaultdict(list)

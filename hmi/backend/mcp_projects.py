@@ -11,7 +11,7 @@ from .models import Project
 from .pm_link import _plain
 from .storage import Conflict, valid_id
 
-Scope = Literal["hmi", "device-registry", "project-variables", "line"]
+Scope = Literal["hmi", "assembly", "device-registry", "project-variables", "line"]
 
 
 class Commit(BaseModel):
@@ -148,21 +148,21 @@ def register(tool, client):
 
     @tool(read_only=False)
     def hmi_commit_project(workspace_id: str, project: Project, dry_run: bool = True) -> dict[str, Any]:
-        """读取工程后原样保留 id、revision 和原有对象 ID。默认检查，dry_run=false 对当前项目直接保存并返回 historyId。删除须改用草案在窗口确认。"""
+        """直接保存修改后的画面工程。写入（dry_run=false）要求桌面窗口正打开该工程所在的项目，且没有未保存的修改，否则改用 hmi_propose_project 提交草案。读取工程后原样保留 id、revision 和原有对象 ID。默认检查，dry_run=false 对当前项目直接保存并返回 historyId。删除须改用草案在窗口确认。"""
         return save(workspace_id, project.id, project.revision, dry_run, project=project.model_dump())
 
     @tool(read_only=False)
     def hmi_edit_objects(workspace_id: str, project_id: str, revision: int, edits: list[dict[str, Any]],
                          dry_run: bool = True) -> dict[str, Any]:
-        """一次编辑 1–500 项，整批校验并保存一个修订。例 [{"target":"control","page":"main","id":"temp","fields":{"x":50}}]。
+        """一次编辑 1–500 项，整批校验并保存一个修订。写入（dry_run=false）要求桌面窗口正打开该工程所在的项目，且没有未保存的修改。例 [{"target":"control","page":"main","id":"temp","fields":{"x":50}}]。
         target 为 project（仅 name/design/screen）、page、variable 或 control。除 project 必填 id，控件指定 page。
-        新增用 add=true 并提供完整字段。嵌套字段整项替换。dry_run=false 执行并留历史。"""
+        新增用 add=true 并提供完整字段。action 等嵌套字段整项替换，须写全其中的子字段。dry_run=false 执行并留历史。"""
         return save(workspace_id, project_id, revision, dry_run, edits=edits)
 
     @tool()
     def hmi_agent_history(workspace_id: str, kind: Scope, identity: str, entry: str = "",
                           offset: int = 0, limit: int = 20, part: int = 0) -> dict[str, Any]:
-        """按项目列出 Agent 改写前的历史，传 entry 读取副本。大副本按 part 从 0 开始依序拼接 parts 个 jsonText。kind/identity 为 hmi/工程ID、project-variables/definitions、device-registry/registry 或 line/plan。"""
+        """按项目列出 Agent 改写前的历史，传 entry 读取副本。大副本按 part 从 0 开始依序拼接 parts 个 jsonText。kind/identity 为 hmi/工程ID、assembly/装配ID、project-variables/definitions、device-registry/registry 或 line/plan。"""
         return client.request(endpoint(workspace_id, "history", kind=kind, identity=identity, offset=offset, limit=limit, part=part,
                                        **({"entry": valid_id(entry)} if entry else {})))
 

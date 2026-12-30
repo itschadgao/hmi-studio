@@ -30,7 +30,7 @@ export function ProposalPreview({ draft, original = null, focusId = '', pageId, 
       <button type="button" className={styles.btnSecondary} onClick={close}>返回编辑</button></header>
     <CanvasEditor project={draft} page={page} selectedId="" importedNative={true}
       isWeintek={false} fromTemplate={false} preview={true} highlightIds={changed} focusId={focusId} grid={false} snap={false}
-      values={Object.fromEntries(draft.variables.map(v => [v.name,v.initial]))} resolution={draft.screen} dragActiveRef={drag}
+      values={Object.fromEntries(draft.variables.map(v => [v.name,v.initial]))} resolution={draft.pages.find(item => item.id === pageId)?.screen ?? draft.screen} dragActiveRef={drag}
       onSelectPage={setCurrent} onSelectControl={noEdit} onAddPage={noEdit} onCopyPage={noEdit} onRemovePage={noEdit}
       onAddControl={noEdit} onMutateControl={noEdit} onMutatePage={noEdit} onSnapshot={noEdit} onToggleGrid={noEdit} onToggleSnap={noEdit}
       onResetValues={noEdit} onTriggerValueChange={noEdit} />

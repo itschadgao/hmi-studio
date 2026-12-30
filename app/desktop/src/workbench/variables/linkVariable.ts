@@ -66,7 +66,7 @@ export async function linkProjectVariable(store: VariableStore, editor: () => Sc
   const name = existing?.name ?? screenName(item.name, new Set(project.variables.map(variable => variable.name)))
   // A single PLC point carries its address over, so the exported screen can talk to the controller.
   const points = item.targets.flatMap(ref => targets.filter(target => target.kind === 'io' && target.id === ref.id && target.stamp === ref.stamp))
-  const point = points.length === 1 && points[0]!.address.trim().length <= 32 ? points[0] : undefined
+  const point = points.length === 1 && points[0]!.address.trim().length <= 64 ? points[0] : undefined
   editor().mutateProject(draft => {
     if (!existing) {
       draft.variables.push({

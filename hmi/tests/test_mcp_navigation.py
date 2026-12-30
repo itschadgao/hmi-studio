@@ -84,7 +84,7 @@ class NavigationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.client.post(PATH + "/claim", headers=MCP, json={"window": WINDOW_ID}).status_code, 403)
         for fields, reason in (
             ({"dirty": True}, "dirty"), ({"running": True}, "running"), ({"busy": True}, "busy"),
-            ({"module": "editor"}, "editing"), ({"module": "plc-cam"}, "unsafe_view"),
+            ({"module": "editor", "dirty": True}, "dirty"), ({"module": "plc-cam"}, "unsafe_view"),
             ({"workspaceId": "unassigned"}, "unavailable_workspace"),
         ):
             self.publish(**fields)
@@ -97,6 +97,15 @@ class NavigationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.submit(target="devices", objectId="a" * 12).status_code, 422)
         self.assertEqual(self.submit(workspaceId="f" * 32).json()["code"], "unavailable_workspace")
         self.assertEqual(self.submit(path="D:/outside").status_code, 422)
+
+    def test_a_clean_canvas_or_plc_page_can_be_left(self):
+        for fields in ({"module": "editor", "hmiProjectId": "e" * 32}, {"plcDetailOpen": True, "plcProjectId": "e" * 12}):
+            with self.subTest(fields=fields):
+                self.publish(**fields)
+                command = self.submit(target="overview").json()
+                self.assertEqual(command["status"], "queued")
+                self.assertEqual(self.claim()["id"], command["id"])
+                self.complete(command["id"]).raise_for_status()
 
     def test_claim_is_one_shot_and_bound_to_window_revision_and_deadline(self):
         self.publish()
@@ -120,6 +129,20 @@ class NavigationTests(unittest.IsolatedAsyncioTestCase):
             expired = self.submit().json()
             self.assertIsNone(self.claim())
             self.assertEqual(self.status(expired["id"])["status"], "expired")
+
+    def test_places_inside_an_object_are_checked_and_delivered(self):
+        self.publish()
+        for target, ident, place in (("hmi", "0" * 32, "page-1"), ("plc", "0" * 12, "io.points.json"), ("plc", "0" * 12, "#devices"),
+                                     ("sequence", "0" * 12, "s10"), ("simulation", "0" * 12, "report")):
+            with self.subTest(place=place):
+                command = self.submit(target=target, objectId=ident, place=place).json()
+                self.assertEqual(command["status"], "queued", command)
+                self.assertEqual(self.claim()["place"], place)
+                self.complete(command["id"], "unavailable_place").raise_for_status()
+                self.assertEqual(self.status(command["id"])["code"], "unavailable_place")
+        for target, ident, place in (("plc", "0" * 12, "../x.points.json"), ("simulation", "0" * 12, "secret"), ("overview", None, "page-1")):
+            with self.subTest(place=place):
+                self.assertEqual(self.submit(target=target, objectId=ident, place=place).status_code, 422)
 
     def test_waiting_window_receives_submitted_command(self):
         self.publish()

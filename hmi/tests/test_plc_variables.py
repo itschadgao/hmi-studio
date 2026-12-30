@@ -27,7 +27,7 @@ class PlcVariableTests(unittest.TestCase):
 
     def test_limits(self):
         data = pump_project().model_dump()
-        data['variables'][0]['address'] = '%' + 'M' * 40
+        data['variables'][0]['address'] = '%' + 'M' * 70
         with self.assertRaises(ValidationError):
             Project.model_validate(data)
         data = pump_project().model_dump()

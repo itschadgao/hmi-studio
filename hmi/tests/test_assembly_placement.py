@@ -1,4 +1,5 @@
 """The assembly MCP and desktop must agree on model-local placement at zero pose."""
+import math
 from unittest import IsolatedAsyncioTestCase, TestCase
 
 from tests.test_mcp_scene import SceneFixture, with_mcp
@@ -36,6 +37,28 @@ class PlacementTests(SceneFixture, TestCase):
         self.assertEqual(saved, readback["assembly"])
         self.assertEqual(readback["placementReport"]["parts"][0]["worldOriginMm"], [105, 429.75, 204])
         self.assertEqual(readback["placementReport"]["parts"][0]["worldBoundsMm"], child_row["worldBoundsMm"])
+
+    def test_pipework_meets_at_ports_and_turns_to_face(self):
+        models = self.models()
+        self.assertEqual([p["id"] for p in models["pump"]["ports"]], ["in", "out"])
+        self.assertNotIn("ports", models["servo"])
+        part = lambda kind, ident, **more: dict(models[kind]["partTemplate"], id=ident, **more)
+        parts = [part("pump", "pump", rotation=[0, 40, 0]), part("elbow", "e1"), part("pipeline", "p1"), part("elbow", "e2", scale=.8)]
+        join = lambda a, own, b, other: {"partId": a, "anchor": "port:" + own, "targetId": b, "targetAnchor": "port:" + other, "face": True}
+        rules = [join("e1", "a", "pump", "out"), join("p1", "b", "e1", "b"), join("e2", "a", "p1", "a")]
+        reply = self.request("POST", "/assemblies", {"name": "管路", "parts": parts, "placements": rules}).raise_for_status().json()
+        rows = {row["id"]: row["portsMm"] for row in reply["placementReport"]["parts"]}
+        for a, own, b, other in (("e1", "a", "pump", "out"), ("p1", "b", "e1", "b"), ("e2", "a", "p1", "a")):
+            for x, y in zip(rows[a][own], rows[b][other]):
+                self.assertAlmostEqual(x, y, places=2)
+        # The straight pipe leaves the elbow instead of running back through it.
+        away = [math.dist(rows["pump"]["out"], rows["p1"][end]) for end in "ab"]
+        self.assertGreater(away[0], away[1])
+        sizes = [w["part"] for w in reply["placementReport"]["warnings"] if w["kind"] == "portSize"]
+        self.assertEqual(sizes, ["e1", "e2"])
+        for bad in ({"anchor": "port:x"}, {"targetAnchor": "top"}):
+            failed = self.request("POST", "/assemblies", {"name": "管路", "parts": parts, "placements": [{**rules[0], **bad}]})
+            self.assertEqual(failed.status_code, 422, failed.text)
 
     def test_rejects_invalid_rules_before_creating_files(self):
         example = self.example()

@@ -43,6 +43,7 @@ import {
   IconDownloadOutlineRegular,
   IconPlayOutlineRegular, IconSparkleRegular, Menu, Tooltip,
 } from '../../ui-primitives.ts'
+import { PageSwitcher } from './PageSwitcher.tsx'
 import styles from './Workbench.module.css'
 
 export interface WorkbenchRoute {
@@ -241,7 +242,9 @@ function WorkspaceEditor({
   const plcLocked = usePlcLicence()
   const [homeKind, setHomeKind] = useState<HomeKind>('hmi')
   const [plcOpen, setPlcOpen] = useState('')
+  const [plcPlace, setPlcPlace] = useState<{ key: string }>()
   const [plcCreating, setPlcCreating] = useState(false)
+  const [weintekName, setWeintekName] = useState<string>()
   useEffect(() => { setPlcOpen('') }, [workspace.id, homeVisit])
   const request = hub?.request
   const finish = hub?.setRequest
@@ -260,7 +263,9 @@ function WorkspaceEditor({
   useEffect(() => {
     if (request?.workspace !== workspace.id) return
     setPlcOpen(request.kind === 'plc' ? request.id ?? '' : '')
+    setPlcPlace(request.place ? { key: request.place } : undefined)
     setHomeKind(request.kind)
+    setWeintekName(request.weintek)
     if (request.create) hub?.create(request.create)
     finish?.(undefined)
   }, [request, workspace.id, finish])
@@ -271,6 +276,7 @@ function WorkspaceEditor({
   const [renameTarget, setRenameTarget] = useState<HomeProject | null>(null)
   const [managerBusy, setManagerBusy] = useState(false)
   useWorkbenchFocus({ homeKind, plcDetailOpen: !!plcOpen, hmiProjectId: editing ? hmi.project?.id : undefined,
+    pageId: editing ? hmi.page?.id : undefined,
     dirty: hmi.dirty, busy: hmi.switchingProject || importBusy || managerBusy })
 
   const handleEnableWeintek = async (): Promise<void> => {
@@ -293,7 +299,8 @@ function WorkspaceEditor({
       await openWorkspaceProject(workspace.id, res.project.id)
       await hmi.refreshProjects()
       setModal('none')
-      hmi.tell(`导入成功：${res.project.name}（${res.info.editable_controls} 个可编辑控件）`)
+      const skipped = res.info.skipped_pages?.length ?? 0
+      hmi.tell(`导入成功：${res.project.name}（${res.project.pages.length} 个画面，${res.project.variables.length} 个变量，${res.info.editable_controls} 个可编辑控件${skipped ? `；${skipped} 个画面无法读取：${res.info.skipped_pages.slice(0, 3).join('、')}` : ''}）`)
     } catch (e) {
       hmi.setError(String(e instanceof Error ? e.message : e))
     } finally {
@@ -600,7 +607,7 @@ function WorkspaceEditor({
       )}
 
       {!editing ? <div className={styles.workspaceHomeBody}>
-        {plcOpen ? <PlcProjectPage key={workspace.id + ':' + plcOpen} workspaceId={workspace.id} workspaceName={workspace.name} projectId={plcOpen}
+        {plcOpen ? <PlcProjectPage key={workspace.id + ':' + plcOpen} workspaceId={workspace.id} workspaceName={workspace.name} projectId={plcOpen} place={plcPlace}
           back={() => { setPlcOpen(''); hub?.setPage('overview') }} changed={() => void plc.reload()}
           onOpenHmi={projectId => { setPlcOpen(''); void openProjectIn(workspace.id, projectId) }} />
         : <ProjectHome workspaceName={workspace.name} projects={homeRows} loading={hmi.loading}
@@ -734,7 +741,10 @@ function WorkspaceEditor({
                 disabled={!commandAccess.enabled('hmi.zoom.100')} onClick={() => void run('hmi.zoom.100')}>{pane.actualSize}</button>
             </div>
           </div>}
-          {screenEditor && !activeProposal && <span className={styles.canvasDimensions} aria-hidden="true">{hmi.resolution.width} × {hmi.resolution.height}</span>}
+          {screenEditor && !activeProposal && <div className={styles.canvasPages}>
+            {hmi.project!.pages.length > 1 && <PageSwitcher pages={hmi.project!.pages} pageId={hmi.page?.id ?? ''} open={id => openTreeEditor('screen', id)} />}
+            <span className={styles.canvasDimensions} aria-hidden="true">{hmi.resolution.width} × {hmi.resolution.height}</span>
+          </div>}
           </div>
           {layout.panelShown && <section className={styles.bottomPanel} aria-label={shell.drawer} style={{ height: layout.panelHeight }}>
             <div className={styles.panelResize} role="separator" aria-orientation="horizontal" aria-label={shell.drawerHeight} tabIndex={0}
@@ -792,15 +802,16 @@ function WorkspaceEditor({
         <span className={styles.statusDimensions}>{hmi.platform.editor}</span>
       </footer>}
 
-      {modal === 'create' && <ProjectWizard workspace={workspace} api={api}
+      {modal === 'create' && <ProjectWizard workspace={workspace} api={api} weintekName={weintekName}
         weintekAvailable={Boolean(hmi.environment?.weintek?.available)}
         onEnableWeintek={async () => {
           const status = await api.enableWeintek()
           await hmi.loadEnvironment(true)
           if (!status.available) throw new Error(status.reason)
         }}
-        onClose={() => setModal('none')}
+        onClose={() => { setModal('none'); setWeintekName(undefined) }}
         onCreated={project => {
+          setWeintekName(undefined)
           hub?.setPage('overview')
           void openProjectIn(workspace.id, project.id)
           void hmi.refreshProjects()

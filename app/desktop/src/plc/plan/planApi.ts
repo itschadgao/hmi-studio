@@ -13,7 +13,8 @@ export interface DeviceList {
 }
 export interface DetectedDevice {
   device: string; type: DeviceType; type_text: string; signature: Record<string, number>; cabinet: string[]; module: string[]
-  points: { id: string; signal: string; address: string; name: string; description: string }[]
+  /** `ref` names the table as well when several tables use the same point ID. */
+  points: { id: string; ref?: string; signal: string; address: string; name: string; description: string }[]
 }
 export interface DocumentFile { name: string; size: number; type: string; readable: boolean; modified: string }
 
@@ -35,5 +36,5 @@ export type PlanApi = ReturnType<typeof createPlanApi>
 
 /** A device list entry from what the point tables say, for the engineer to start from without an agent. */
 export function fromDetected(d: DetectedDevice): Device {
-  return { name: d.device, type: d.type, description: '', points: d.points.map(p => p.id), block: '', cabinet: d.cabinet.join('、'), comment: '', confirmed: false }
+  return { name: d.device, type: d.type, description: '', points: d.points.map(p => p.ref ?? p.id), block: '', cabinet: d.cabinet.join('、'), comment: '', confirmed: false }
 }

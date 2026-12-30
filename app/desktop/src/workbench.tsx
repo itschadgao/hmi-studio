@@ -258,6 +258,7 @@ export function createDesktopWorkbench(onSettings: () => void, onAgentSetup: () 
       await workbench.openProject(projectId, sameWorkspace)
       return sameWorkspace()
     },
+    showPage(id: string) { workbench.setPage(id) },
     dispose() {
       disposers.reverse().forEach(dispose => dispose())
       window.removeEventListener('resize', onResize)

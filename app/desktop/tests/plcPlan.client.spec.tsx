@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Markdown, parseMarkdown } from '../src/plc/plan/Markdown.tsx'
 import { DevicesPanel, DocumentsPanel, PlanPanel } from '../src/plc/plan/PlanPanels.tsx'
+import { WorkbenchContext } from '../src/WorkbenchContext.tsx'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
@@ -99,6 +100,16 @@ describe('plan panels', () => {
     state.updated = 't9'
     fireEvent.click(screen.getByRole('button', { name: '保存' }))
     expect((await screen.findByRole('alert')).textContent).toContain('内容已被修改')
+  })
+
+  it('tells the window about edits that are not saved, so that an agent cannot leave the page', async () => {
+    const calls = backend({ devices: [{ name: 'Pmp1', type: 'motor_vfd', description: '', points: [], block: '', cabinet: '', comment: '', confirmed: false }] })
+    render(<WorkbenchContext module="projects" workspaceId="local"><DevicesPanel workspaceId="local" projectId="0123456789ab" locked="" /></WorkbenchContext>)
+    const state = () => calls.filter(c => c.url.includes('/workbench-context/current')).at(-1)?.body.dirty
+    fireEvent.click(await screen.findByRole('checkbox', { name: '确认 Pmp1' }))
+    await waitFor(() => expect(state()).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: '放弃修改' }))
+    await waitFor(() => expect(state()).toBeFalsy())
   })
 
   it('keeps the device list read-only without the licence', async () => {

@@ -52,6 +52,7 @@
 .secondaryButton:hover { background: var(--studio-alias-bg-layer-2); }
 .secondaryButton svg { width: 14px; height: 14px; color: var(--studio-alias-label-secondary); }
 .skipped { margin: 4px 0 8px; padding-left: 18px; max-height: 160px; overflow: auto; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
+.pathRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-block: 0 10px; }
 .importHint { color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
 
 /* Table card */

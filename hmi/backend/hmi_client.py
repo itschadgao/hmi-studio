@@ -1,5 +1,6 @@
 """Loopback-only APP API client shared by MCP tools; no direct project-file writes."""
 import json
+import re
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -15,6 +16,46 @@ def workspace_path(path, workspace_id='local'):
 
 class HmiClientError(RuntimeError):
     pass
+
+
+# Many refusals share HTTP 409. Only a changed version calls for reading and merging again.
+_CHANGED=re.compile('已变化|已变更|已改变|已更新|已被更新|已被修改|发生变化|已在其他窗口|不能使用其他版本')
+_NOT_A_VERSION=re.compile('工作台|窗口所在|APP 实例|草案|草稿')
+
+
+def conflict_hint(detail):
+    text=str(detail)
+    return '请重新读取并合并，不能只替换 revision 后强推。' if _CHANGED.search(text) and not _NOT_A_VERSION.search(text) else ''
+
+
+_PROBLEM={'missing':'缺少必填字段','extra_forbidden':'没有这个字段','int_type':'应为整数','int_from_float':'应为整数',
+          'float_type':'应为数字','string_type':'应为文本','bool_type':'应为 true 或 false','list_type':'应为列表 [...]',
+          'dict_type':'应为对象 {...}','model_attributes_type':'应为对象 {...}','model_type':'应为对象 {...}'}
+
+_MESSAGE={'Field required':'缺少必填字段','Extra inputs are not permitted':'没有这个字段','Input should be a valid string':'应为文本',
+          'Input should be a valid number':'应为数字','Input should be a valid integer':'应为整数',
+          'Input should be a valid boolean':'应为 true 或 false','Input should be a valid list':'应为列表 [...]',
+          'Input should be a valid dictionary':'应为对象 {...}'}
+
+
+def problem_text(detail):
+    """Name the field and the fault. The kernel lists them with inputs and links that only cost an agent tokens."""
+    if not isinstance(detail,list) or not detail or not all(isinstance(row,dict) for row in detail):return str(detail)
+    if all('path' in row and 'message' in row for row in detail):
+        detail=[{'loc':str(row['path']).split('.'),'msg':row['message']} for row in detail]
+    if not all('msg' in row for row in detail):return str(detail)
+    rows=[]
+    for row in detail[:12]:
+        where='.'.join(str(part) for part in row.get('loc',()) if part!='body')
+        kind,limits=row.get('type',''),row.get('ctx') or {}
+        text=_PROBLEM.get(kind) or (
+            f"只能填 {limits.get('expected')}" if kind in ('literal_error','enum') else
+            f"至少 {limits.get('min_length')} 项" if kind=='too_short' else
+            f"最多 {limits.get('max_length')} 项" if kind=='too_long' else
+            _MESSAGE.get(str(row['msg'])) or str(row['msg']).removeprefix('Value error, '))
+        rows.append((where+'：' if where else '')+text)
+    more=f'；另有 {len(detail)-12} 处' if len(detail)>12 else ''
+    return '参数校验失败。'+'；'.join(rows)+more
 
 
 class NoRedirects(HTTPRedirectHandler):
@@ -51,8 +92,8 @@ class HmiClient:
             try:detail=json.loads(error.read(100_000)).get('detail',str(error))
             except (ValueError,OSError):detail=str(error)
             finally:error.close()
-            hint='请重新读取并合并，不能只替换 revision 后强推。' if error.code==409 else ''
-            raise HmiClientError(f'APP HTTP {error.code}: {detail} {hint}'.strip()) from error
+            hint=conflict_hint(detail) if error.code==409 else ''
+            raise HmiClientError(f'APP HTTP {error.code}: {problem_text(detail)} {hint}'.strip()) from error
         except (URLError,TimeoutError,OSError,ValueError) as error:
             hint='本次写入结果未确认；禁止自动重试，请先读取工程或 APP 导出记录核对。' if method!='GET' else '请先打开 HMI Studio APP，并核对服务端口。'
             raise HmiClientError(f'APP 连接失败或响应无效：{error}。{hint}') from error

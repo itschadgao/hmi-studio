@@ -52,6 +52,9 @@ function backend(licence: Record<string, unknown> = { valid: true, products: ['h
     }
     if (input.startsWith('/api/hmi/plc/projects/abc123abc123/compare?')) return reply(comparison)
     if (input === '/api/hmi/plc/projects/abc123abc123/workfiles/line1.points.json') return reply(workfile)
+    if (input.endsWith('/line1.points.json/exports')) return reply({ folder: 'C:\\out', files: ['C:\\out\\GVL_IO.st'], warnings: [
+      { format: 'codesys', kind: 'unaligned', text: '2 个点的地址没有对齐，变量没有写入物理地址', count: 2,
+        points: [{ id: 'P0002', name: 'P0002', description: '进料阀开到位', address: 'IW65' }] }] })
     return reply({ summary: {} })
   })
   vi.stubGlobal('fetch', fetch)
@@ -178,4 +181,18 @@ describe('IO point table module', () => {
     expect(draft.variables.map(v => [v.name, v.address])).toEqual([['DI_Pmp1_Run', '%I0.0']])
     expect(draft.plcProjects).toEqual(['abc123abc123'])
   })
+})
+
+it('lists what to check after an export', async () => {
+  const calls = backend()
+  render(<Points />)
+  fireEvent.click(await screen.findByRole('button', { name: /^导出/ }))
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.click(within(dialog).getByRole('checkbox', { name: /仍然导出/ }))
+  fireEvent.click(within(dialog).getByRole('button', { name: '导出' }))
+  const notes = await within(dialog).findByRole('region', { name: '导出提示' })
+  expect(notes.textContent).toContain('CODESYS 全局变量：2 个点的地址没有对齐')
+  expect(notes.textContent).toContain('IW65 · P0002')
+  expect(notes.textContent).toContain('另有 1 个点未列出')
+  expect(calls.find(c => c.url.endsWith('/exports'))!.body).toMatchObject({ force: true })
 })

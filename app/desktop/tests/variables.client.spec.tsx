@@ -83,6 +83,57 @@ describe('variable table', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   })
 
+  it('reads the variable table of an MCGS project and applies it on confirm', async () => {
+    const project = blankProject('泵站')
+    project.variables = [{ id: 'v1', name: '压力', type: 'number', initial: 1, note: '' }]
+    const fetched = vi.fn(async (..._args: unknown[]) => Response.json({ filename: 'a.mcp', variables: [
+      { name: '压力', type: 'number', initial: 0, note: '管网', address: 'VD284', plcType: 'Real' },
+      { name: '配方名', type: 'string', initial: '默认', note: '', address: '', plcType: '' },
+      { name: '1号泵 状态', type: 'switch', initial: 0, note: '', address: '', plcType: '' },
+    ], skipped: [{ name: '存盘组', reason: '组对象，没有单独的值' }] }))
+    vi.stubGlobal('fetch', fetched)
+    const mutate = mount(project)
+    fireEvent.click(screen.getByRole('button', { name: '读取 MCGS 变量表' }))
+    let dialog = await screen.findByRole('alertdialog')
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: ' D:\\a.mcp ' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: '读取' }))
+    await waitFor(() => expect(screen.getByRole('alertdialog').textContent).toContain('新增 1 个变量'))
+    dialog = screen.getByRole('alertdialog')
+    expect(String(fetched.mock.calls[0]![0])).toContain('/desktop/read-mcgs-variables')
+    expect(JSON.parse((fetched.mock.calls[0]![1] as RequestInit).body as string)).toEqual({ source: 'D:\\a.mcp' })
+    expect(dialog.textContent).toContain('更新 1 个同名变量')
+    expect(dialog.textContent).toContain('其中 1 个带有设备通道地址')
+    expect(dialog.textContent).toContain('跳过 2 个变量')
+    fireEvent.click(within(dialog).getByRole('button', { name: '导入' }))
+    const draft = structuredClone(project)
+    mutate.mock.calls[0]![0](draft)
+    expect(draft.variables.map(v => [v.name, v.type, v.initial, v.address])).toEqual([['压力', 'number', 1, 'VD284'], ['配方名', 'string', '默认', '']])
+    vi.unstubAllGlobals()
+  })
+
+  it('shows why an MCGS project could not be read and keeps the path', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ detail: '变量表格式暂时无法读取' }, { status: 422 })))
+    mount(blankProject('泵站'))
+    fireEvent.click(screen.getByRole('button', { name: '读取 MCGS 变量表' }))
+    fireEvent.change(within(await screen.findByRole('alertdialog')).getByRole('textbox'), { target: { value: 'D:\\b.mcp' } })
+    fireEvent.click(screen.getByRole('button', { name: '读取' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('变量表格式暂时无法读取')
+    expect((screen.getByRole('alertdialog').querySelector('input') as HTMLInputElement).value).toBe('D:\\b.mcp')
+    vi.unstubAllGlobals()
+  })
+
+  it('does not offer to change the table of an imported native project', () => {
+    const project = { ...blankProject('泵站'), nativeSource: 'mcgs-pro' as const }
+    project.variables = [{ id: 'v1', name: '压力', type: 'number', initial: 0, note: '' }]
+    mount(project)
+    expect(screen.queryByRole('button', { name: '读取 MCGS 变量表' })).toBeNull()
+    for (const name of ['新增变量', '删除 压力']) expect(screen.queryByRole('button', { name })).toBeNull()
+    expect(screen.getByText(/只能查看/)).toBeTruthy()
+    // Its scripts are not read, so the table does not call a variable unused.
+    expect(screen.getByText('1 个变量')).toBeTruthy()
+    expect(screen.getByRole('row', { name: /压力/ }).querySelector('[data-zero]')?.textContent).toBe('—')
+  })
+
   it('reports a file that is not a point table', async () => {
     mount(blankProject('泵站'))
     const file = new File(['{"pages":[]}'], 'x.json', { type: 'application/json' })

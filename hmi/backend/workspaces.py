@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import RLock
 from uuid import uuid4
 
+from .agent_guide import write_project_file
 from .storage import Store, atomic_json, valid_id
 
 LOCAL = "local"
@@ -112,7 +113,9 @@ class WorkspaceCatalog:
                 directory.mkdir()
             except FileExistsError as error:
                 raise ValueError(f"“{name}”已存在，请换一个名称") from error
-            return self.register(str(directory), True)
+            row = self.register(str(directory), True)
+            write_project_file(directory, name)
+            return row
 
     def get_store(self, identity):
         with self.lock:

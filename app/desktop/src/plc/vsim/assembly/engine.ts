@@ -36,7 +36,7 @@ interface BuiltinTemplate extends Template {
   /** Absent on general components that belong to every industry. */
   industries?: Industry[]
 }
-const models = catalog.models as Record<BuiltinKind, BuiltinTemplate>
+const models = catalog.models as unknown as Record<BuiltinKind, BuiltinTemplate>
 const partDefaults = {
   ...catalog.partDefaults,
   position: catalog.partDefaults.position as Vec,

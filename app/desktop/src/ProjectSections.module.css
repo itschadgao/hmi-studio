@@ -52,6 +52,8 @@
 .error { color: var(--studio-alias-label-primary); border-inline-start: 3px solid var(--studio-specific-hmi-accent); padding-inline-start: 8px; }
 .head h3 { flex: none; margin-inline-end: auto; }
 .scope { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--studio-text-footnote); color: var(--studio-alias-label-secondary); }
+.create { display: grid; gap: 10px; justify-items: start; flex: none !important; padding-bottom: 12px; }
+.create p { margin: 0; max-width: 70ch; }
 .directoryPicker { margin: 6px 0; }
 .directoryPicker > strong { font-size: var(--studio-text-title3); }
 .directoryPicker input { background: var(--studio-alias-bg-layer-1); border: 1px solid var(--studio-alias-border-l2); border-radius: 6px; padding: 7px 10px; color: inherit; font: inherit; }

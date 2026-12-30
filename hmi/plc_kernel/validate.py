@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Union
 
+from .address import SMART_AREAS
 from .model import HistoryItem, Issue, Point, Workfile
 from .paths import resolve_rules_ref
 from .rules.parser import NamingRules, parse_rules
@@ -111,13 +112,17 @@ def validate(
         if p.address and p.signal:
             sig_u = p.signal.upper()
             area_u = p.address.area.upper()
-            if sig_u in ("DI", "AI") and area_u != "I":
+            if area_u == "V":
+                pass  # Mapped or communicated points of an S7-200 SMART may sit in V memory.
+            elif sig_u in ("DI", "AI") and area_u != "I" and (sig_u, area_u) != ("AI", "AI"):
                 issues.append(Issue(code="SIGNAL_MISMATCH", level="error", message=f"信号类型为 {sig_u} 但地址区域为 {area_u}"))
-            elif sig_u in ("DO", "AO") and area_u != "Q":
+            elif sig_u in ("DO", "AO") and area_u != "Q" and (sig_u, area_u) != ("AO", "AQ"):
                 issues.append(Issue(code="SIGNAL_MISMATCH", level="error", message=f"信号类型为 {sig_u} 但地址区域为 {area_u}"))
 
         # CODESYS Address Alignment
-        if p.address:
+        if p.address and p.address.area.upper() in ("AI", "AQ") and p.address.byte % 2:
+            issues.append(Issue(code="ADDR_INVALID", level="error", message=f"模拟量地址须为偶数: {p.address.raw}"))
+        if p.address and p.address.area.upper() not in SMART_AREAS:
             w_u = p.address.width.upper()
             b_val = p.address.byte
             if w_u == "W" and b_val % 2 != 0:

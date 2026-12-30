@@ -507,11 +507,13 @@ export function CanvasEditor({
                         top,
                         width: Math.max(minimumPixel, pixel(c.x + c.w) - left),
                         height: Math.max(minimumPixel, pixel(c.y + c.h) - top),
-                        backgroundColor: c.fill || '#ffffff',
+                        backgroundColor: c.noFill ? 'transparent' : c.fill || '#ffffff',
+                        ...(c.shape ? { borderRadius: c.shape === 'ellipse' ? '50%' : pixel(Math.min(c.w, c.h) / 5) } : {}),
                         color: c.textColor || '#172b4d',
                         fontSize: (c.fontSize || 16) * vp.zoom,
-                        boxShadow: `inset 0 0 0 ${Math.max(minimumPixel, pixel(1))}px ${c.border || '#d5deea'}`,
-                        paddingInline: pixel(6),
+                        boxShadow: c.noBorder ? 'none' : `inset 0 0 0 ${Math.max(minimumPixel, pixel(1))}px ${c.border || '#d5deea'}`,
+                        // The vendor draws text up to the edge of the control, so an extra inset would cut it off.
+                        paddingInline: pixel(importedNative ? 1 : 6),
                         justifyContent: c.align === 'left' ? 'flex-start' : c.align === 'right' ? 'flex-end' : 'center',
                       }}
                       onPointerDown={e => beginDrag(e, c, 'move')}
@@ -527,7 +529,7 @@ export function CanvasEditor({
                         else if (!e.shiftKey && !e.ctrlKey && !e.metaKey) selectControl(c.id)
                       }}
                     >
-                      <span className={styles.controlText}>
+                      <span className={styles.controlText} data-native={importedNative || undefined}>
                         {displayControlText(c, projectValue)}
                       </span>
                       {chosen && (

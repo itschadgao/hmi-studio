@@ -18,6 +18,8 @@ from typing import Any, Callable, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError
 
+from plc_kernel.address import to_s7_200_smart
+
 from . import plc, plc_insight
 from .models import NAME, Project
 
@@ -52,8 +54,10 @@ def format_address(address: dict[str, Any] | None) -> str:
     if raw.startswith("%"):
         return raw[:32]
     area, width, byte, bit = address.get("area"), address.get("width"), address.get("byte"), address.get("bit")
-    if not isinstance(area, str) or area not in ("I", "Q", "M") or not isinstance(byte, int) or byte < 0:
+    if not isinstance(area, str) or area not in ("I", "Q", "M", "V", "AI", "AQ") or not isinstance(byte, int) or byte < 0:
         return ""
+    if area in ("V", "AI", "AQ"):  # S7-200 SMART writes these without a percent sign.
+        return to_s7_200_smart(address) if width in ("B", "W", "D") or isinstance(bit, int) and 0 <= bit <= 7 else ""
     if width == "X":
         return f"%{area}{byte}.{bit}" if isinstance(bit, int) and 0 <= bit <= 7 else ""
     return f"%{area}{width}{byte}" if width in ("B", "W", "D") else ""

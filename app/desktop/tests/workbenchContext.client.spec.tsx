@@ -65,6 +65,39 @@ it('confirms the loaded object in the specified project and merges protection fr
   end()
 })
 
+it('confirms the requested page, table, tab or step, not only the object', () => {
+  const at = (target: string, objectId: string, place: string | null) =>
+    ({ id: 'a'.repeat(32), target, objectId, place, workspaceId: 'local', revision: 'c'.repeat(32), expiresAt: 0 }) as Parameters<typeof opened>[0]
+  const hmi = { module: 'editor' as const, workspaceId: 'local', hmiProjectId: 'p', pageId: 'page-1' }
+  expect(opened(at('hmi', 'p', 'page-1'), hmi)).toBe(true)
+  expect(opened(at('hmi', 'p', 'page-2'), hmi)).toBe(false)
+  expect(opened(at('hmi', 'p', null), hmi)).toBe(true)
+  const logic = { module: 'plc-sequence' as const, workspaceId: 'local', sequenceId: 's', stepId: 's10' }
+  expect(opened(at('sequence', 's', 's10'), logic)).toBe(true)
+  expect(opened(at('sequence', 's', 's20'), logic)).toBe(false)
+  const plc = { module: 'projects' as const, workspaceId: 'local', homeKind: 'plc' as const, plcDetailOpen: true, plcProjectId: 'x' }
+  expect(opened(at('plc', 'x', 'io.points.json'), { ...plc, workfile: 'io.points.json' })).toBe(true)
+  expect(opened(at('plc', 'x', '#devices'), { ...plc, tab: 'devices' })).toBe(true)
+  expect(opened(at('plc', 'x', '#devices'), { ...plc, workfile: 'io.points.json' })).toBe(false)
+})
+
+it('reports the new position before a navigation is answered', async () => {
+  vi.useFakeTimers()
+  const send = vi.fn().mockResolvedValue({})
+  const publisher = createPublisher(send)
+  const stop = publisher.start({ module: 'editor', workspaceId: 'local' })
+  await vi.advanceTimersByTimeAsync(300)
+  publisher.update(Symbol(), { hmiProjectId: 'b'.repeat(32) })
+  const settled = vi.fn()
+  void publisher.settle().then(settled)
+  await vi.advanceTimersByTimeAsync(100)
+  expect(settled).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(200)
+  expect(send.mock.calls.at(-1)?.[0]).toMatchObject({ hmiProjectId: 'b'.repeat(32) })
+  expect(settled).toHaveBeenCalledOnce()
+  stop()
+})
+
 it('holds one navigation claim and closes it with the window', async () => {
   vi.useFakeTimers()
   const fetch = vi.fn((_url: string, options: RequestInit) =>

@@ -76,6 +76,8 @@ it('separates automation, window acknowledgement, license gates and opaque insta
     expect((await post('workbench-context/navigation/claim', id)).status).toBe(403)
     expect(await (await post('hmi/workbench-context/navigation/claim',
       { 'x-hmistudio-renderer':'r', 'x-hmistudio-mcp':'1' })).json()).toEqual(['0','1'])
+    expect(await (await post('plc/agent-scene/assemblies/0123456789ab?workspaceId=local', id)).json()).toEqual(['1','0'])
+    expect((await post('plc/agent-scene/assemblies/other?workspaceId=local', id)).status).toBe(403)
     const linkage = 'workbench-context/linkage'
     expect(await (await post(linkage, { ...id, 'x-hmistudio-window':'1' })).json()).toEqual(['1','0'])
     expect((await post(linkage, { ...id, 'sec-fetch-site': 'same-origin' })).status).toBe(403)

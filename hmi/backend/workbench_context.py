@@ -30,6 +30,8 @@ class Frame(BaseModel):
     projectPage: str = Field(default="", pattern=r"^[a-zA-Z]{0,24}$")
     customerProjectId: str = Field(default="", pattern=r"^[a-zA-Z0-9_-]{0,64}$")
     tab: str = Field(default="", pattern=r"^[a-z0-9_-]{0,32}$")
+    pageId: str = Field(default="", pattern=r"^[a-zA-Z0-9_-]{0,64}$")
+    workfile: str = Field(default="", max_length=255)
     vsimId: Id = ""
     sequenceId: Id = ""
     motionId: Id = ""

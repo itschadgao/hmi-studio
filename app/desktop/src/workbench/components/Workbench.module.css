@@ -1002,16 +1002,15 @@
 /* Center: transparent, the canvas mat is the window ground itself. */
 .centerStack { background: transparent; }
 .centerStack > .pluginEditorTabs { min-height: 36px; flex-basis: 36px; padding-inline: 4px; background: transparent; }
-.canvasRegion { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
+.canvasRegion { position: relative; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; container: hmi-canvas / inline-size; }
 .canvasArea { background-color: var(--studio-specific-hmi-window); }
 
-/* Floating edit dock, top center. */
+/* Edit dock, top center. It has its own row, so no zoom level or window size puts it over the screen. */
 .canvasRegion > .stage2Toolbar {
-  position: absolute;
-  z-index: 6;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  flex: none;
+  align-self: center;
+  margin: 10px 12px 6px;
+  overflow: visible;
   display: flex;
   height: 40px;
   max-width: calc(100% - 24px);
@@ -1022,24 +1021,24 @@
   border-radius: var(--studio-radius-xl);
   background: var(--studio-floating-fill);
   backdrop-filter: var(--studio-menu-backdrop-filter);
-  box-shadow: var(--studio-elevation-prominent);
-  scrollbar-width: none;
+  box-shadow: var(--studio-elevation-panel);
 }
 .canvasRegion > .stage2Toolbar .btnIcon { width: 32px; min-width: 32px; height: 32px; border-radius: 8px; }
 .canvasRegion > .stage2Toolbar :global(.hmi-kit-button) { min-height: 32px; box-shadow: none; background: transparent; border-radius: 8px; }
-.canvasRegion > .stage2Toolbar .toolbarGroup { padding-inline: 4px 0; margin-inline-start: 4px; border-inline-start: .5px solid var(--hmi-stroke); }
+.canvasRegion > .stage2Toolbar .toolbarGroup { padding-inline: 4px 0; margin-inline-start: 4px; border-inline-start: .5px solid var(--hmi-stroke);
+  /* The only part that scrolls when space runs out; the export button at the end always stays whole. */
+  flex: 0 1 auto; min-width: 34px; overflow-x: auto; scrollbar-width: none; }
+.canvasRegion > .stage2Toolbar .toolbarGroup > * { flex: none; }
 .dockDivider { flex: none; width: .5px; height: 20px; margin-inline: 4px; background: var(--hmi-stroke); }
 @media (hover: hover) {
   .canvasRegion > .stage2Toolbar :global(.hmi-kit-button):not([data-disabled]):hover { background: var(--studio-alias-interactive-bg-hover); }
 }
 
-/* Floating view capsule, bottom right; canvas size as a quiet caption, bottom left. */
+/* View capsule, bottom right; canvas size as a quiet caption, bottom left. Both sit below the canvas, not on it. */
 .canvasRegion > .canvasViewBar {
-  position: absolute;
-  z-index: 6;
-  right: 12px;
-  bottom: 12px;
   flex: none;
+  align-self: flex-end;
+  margin: 6px 12px 10px;
   height: 36px;
   padding: 0 4px;
   border: 0;
@@ -1053,16 +1052,49 @@
 }
 .canvasRegion > .canvasViewBar :is(.btnIcon, .zoomMenu, .viewPreset) { height: 28px; border-radius: 7px; }
 .canvasRegion > .canvasViewBar .btnIcon { width: 28px; }
-.canvasRegion > .canvasDimensions {
+.canvasPages {
   position: absolute;
-  z-index: 5;
-  left: 14px;
-  bottom: 20px;
-  color: var(--hmi-muted);
-  font-size: var(--studio-text-footnote);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
+  left: 12px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
 }
+.canvasPages > .canvasDimensions { color: var(--hmi-muted); font-size: var(--studio-text-footnote); font-variant-numeric: tabular-nums; pointer-events: none; }
+.pageSwitcher {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border-radius: var(--studio-radius-lg);
+  background: var(--studio-floating-fill);
+  box-shadow: var(--studio-elevation-panel);
+}
+.pageSwitcher button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--studio-control-radius-sm);
+  color: var(--hmi-ink);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.pageSwitcher button:disabled { opacity: .35; cursor: default; }
+.pagePrevious, .pageNext { display: inline-flex; transform: rotate(90deg); }
+.pageNext { transform: rotate(-90deg); }
+.pageSwitcher .pageSwitcherName { padding-inline: 6px; }
+.pageSwitcherName > span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pageSwitcherName > small { color: var(--hmi-muted); font-size: var(--studio-text-footnote); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pageSwitcher button:focus-visible { outline: 2px solid var(--hmi-accent); outline-offset: -2px; }
+@media (hover: hover) { .pageSwitcher button:hover:not(:disabled) { background: var(--studio-alias-interactive-bg-hover); } }
+.controlText[data-native] { overflow: visible; text-overflow: clip; }
 
 /* Screen on the mat: a crisp device edge and a soft, long shadow. */
 .canvasWrap { border-radius: 3px; box-shadow: 0 0 0 .5px rgb(0 0 0 / 14%), 0 2px 6px rgb(0 0 0 / 6%), 0 18px 48px rgb(0 0 0 / 14%); }
@@ -1110,6 +1142,27 @@
 /* The dock's only filled button; its right gap equals the 4px above and below it. */
 .canvasRegion > .stage2Toolbar .exportButton { height: 32px; margin-inline: 4px -2px; padding: 0 12px 0 10px; border-radius: 8px; }
 .root[data-compact-header] .canvasRegion > .stage2Toolbar :is(.exportButton, .simulateToggle) { padding: 0; }
+/* Labels give way before anything is cut off: earlier when the alignment buttons are shown. */
+@container hmi-canvas (max-width: 500px) {
+  .canvasRegion > .stage2Toolbar :is(.exportButton, .simulateToggle) { width: 32px; padding: 0; }
+  .canvasRegion > .stage2Toolbar :is(.exportButton, .simulateToggle) > span { display: none; }
+}
+/* The page switcher and the view tools share one row: give up what is shown elsewhere first. */
+@container hmi-canvas (max-width: 720px) {
+  .canvasPages > .canvasDimensions, .canvasRegion > .canvasViewBar .viewPreset { display: none; }
+  .canvasRegion > .canvasViewBar .zoomOptions { margin: 0; padding: 0; border: 0; }
+}
+@container hmi-canvas (max-width: 540px) {
+  .pageSwitcherName > span { max-width: 72px; }
+  .canvasRegion > .canvasViewBar .viewToggles { display: none; }
+}
+@container hmi-canvas (max-width: 380px) {
+  .pageSwitcherName > span { display: none; }
+}
+@container hmi-canvas (max-width: 760px) {
+  .canvasRegion > .stage2Toolbar:has(.toolbarGroup) :is(.exportButton, .simulateToggle) { width: 32px; padding: 0; }
+  .canvasRegion > .stage2Toolbar:has(.toolbarGroup) :is(.exportButton, .simulateToggle) > span { display: none; }
+}
 .portalLink { min-width: 0; max-width: 260px; }
 .portalLink > button { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .bar .projectMeta { gap: 6px; }

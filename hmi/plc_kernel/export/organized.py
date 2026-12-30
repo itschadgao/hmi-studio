@@ -10,7 +10,7 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from ..address import to_codesys, to_tia
+from ..address import SMART_AREAS, to_codesys, to_s7_200_smart, to_tia
 from ..model import HistoryItem, Workfile
 from ..rules.parser import NamingRules
 from .common import check_file_overwrite, resolve_rules, validate_before_export
@@ -87,7 +87,10 @@ def export_organized(
     ws_points.freeze_panes = "A2"
 
     # Write Header
-    for col_idx, h_text in enumerate(ORGANIZED_HEADERS, start=1):
+    # A table with V, AIW or AQW addresses belongs to an S7-200 SMART; the other notations do not apply to it.
+    smart = any(p.address and p.address.area in SMART_AREAS for p in workfile.points)
+    headers = [{"博途地址": "S7-200 SMART 地址"}.get(h, h) if smart else h for h in ORGANIZED_HEADERS]
+    for col_idx, h_text in enumerate(headers, start=1):
         cell = ws_points.cell(row=1, column=col_idx, value=h_text)
         cell.font = header_font
         cell.fill = header_fill
@@ -108,8 +111,8 @@ def export_organized(
         elif has_warning:
             row_fill = warning_fill
 
-        tia_addr = to_tia(point.address) if point.address else ""
-        cds_addr = to_codesys(point.address) if point.address else ""
+        tia_addr = (to_s7_200_smart if smart else to_tia)(point.address) if point.address else ""
+        cds_addr = to_codesys(point.address) if point.address and not smart else ""
         if cds_addr is None:
             cds_addr = ""
 

@@ -28,6 +28,7 @@ it('lets the user select the support category in the unified wizard and starts i
   const hub = { row: a, tree: {}, data: { projects: [] },
     projectOnly: true, setBusy: vi.fn(), registerSupport } as unknown as Management
   render(<ProjectSection hub={hub} page="templates" counts={[null, null]} />)
+  fireEvent.click(screen.getByRole('button', { name: '其他模板' }))
   expect(await screen.findByText('常规模板向导')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '技术支持' }))
   expect(screen.queryByText('常规模板向导')).toBeNull()

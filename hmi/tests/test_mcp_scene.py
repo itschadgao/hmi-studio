@@ -190,6 +190,41 @@ class SceneRouteTests(SceneFixture, TestCase):
         self.assertEqual((source / "scene.glb").read_bytes(), scene)
         self.assertEqual((source / "vsim.json").read_bytes(), config)
 
+    def test_assembly_update_keeps_its_id_and_the_previous_version(self):
+        first = self.request("POST", "/assemblies", {**self.example(), "dry_run": False}).raise_for_status().json()["assembly"]
+        route = "/assemblies/" + first["id"]
+        folder = self.workspaces["local"] / "plc" / "assemblies"
+        pristine = (folder / (first["id"] + ".json")).read_bytes()
+        extra = {**first["parts"][0], "id": "second"}
+        body = {"revision": first["revision"], "name": "改名", "parts": [*first["parts"], extra]}
+        preview = self.request("POST", route, body).raise_for_status().json()
+        self.assertEqual((preview["saved"], preview["changes"]), (False, {"added": ["second"], "removed": [], "changed": []}))
+        self.assertEqual((folder / (first["id"] + ".json")).read_bytes(), pristine)
+        self.assertEqual(self.request("POST", route, {**body, "revision": "stale"}).status_code, 409)
+        self.assertEqual(self.request("POST", route, body, _WORKSPACE).status_code, 404)
+        self.assertEqual(self.request("POST", "/assemblies/" + "0" * 12, body).status_code, 404)
+
+        with patch.object(mcp_scene, "_stations_using", return_value=[{"id": "a" * 12, "name": "工站"}]):
+            saved = self.request("POST", route, {**body, "dry_run": False}).raise_for_status().json()
+        self.assertEqual((saved["assembly"]["id"], saved["assembly"]["name"], len(saved["assembly"]["parts"])),
+                         (first["id"], "改名", len(first["parts"]) + 1))
+        self.assertIn("hmi_apply_assembly", saved["next"])
+        self.assertEqual(len(list(folder.glob("*.json"))), 1)
+
+        # Unchanged content does not create a version.
+        revision = saved["assembly"]["revision"]
+        same = self.request("POST", route, {"revision": revision, "dry_run": False}).raise_for_status().json()
+        self.assertEqual((same["saved"], same["assembly"]["revision"]), (False, revision))
+        moved = self.request("POST", route, {"revision": revision, "placements": [
+            {"partId": "second", "anchor": "origin", "offsetMm": [500, 0, 0]}]}).raise_for_status().json()
+        self.assertEqual(moved["changes"], {"added": [], "removed": [], "changed": ["second"]})
+
+        back = {"revision": revision, "historyId": saved["historyId"], "dry_run": False}
+        self.assertEqual(self.request("POST", route, {**back, "name": "同时改名"}).status_code, 422)
+        restored = self.request("POST", route, back).raise_for_status().json()
+        self.assertEqual((restored["assembly"]["name"], restored["assembly"]["parts"]), (first["name"], first["parts"]))
+        self.assertEqual(restored["changes"]["removed"], ["second"])
+
     def test_bad_scene_reference_or_failed_copy_cannot_create_a_plan(self):
         first = self.source_vsim()
         root = self.workspaces["local"] / "plc" / "vsims"
@@ -228,11 +263,11 @@ class SceneMcpTests(SceneFixture, IsolatedAsyncioTestCase):
         tools = {tool.name: tool for tool in (await self.mcp.list_tools()).tools}
         for name in ("plc_list_assembly_models", "plc_get_scene_schema", "plc_read_assembly"):
             self.assertTrue(tools[name].annotations.read_only_hint)
-        for name in ("plc_create_assembly", "plc_create_vsim_with_scene"):
+        for name in ("plc_create_assembly", "plc_update_assembly", "plc_create_vsim_with_scene"):
             self.assertFalse(tools[name].annotations.read_only_hint)
             self.assertIn("workspace_id", tools[name].input_schema["required"])
-        guide = await self.mcp.call_tool("hmi_automation_guide", {})
-        self.assertEqual(guide.structured_content["workflows"]["装配"][0], "plc_list_assembly_models")
+        guide = await self.mcp.call_tool("hmi_automation_guide", {"topic": "scene"})
+        self.assertIn("1. `plc_list_assembly_models`", guide.structured_content["guide"])
         search = await self.mcp.call_tool("plc_list_assembly_models", {
             "workspace_id": "local", "query": "suction cup", "category": "pneumatic",
         })
@@ -247,6 +282,12 @@ class SceneMcpTests(SceneFixture, IsolatedAsyncioTestCase):
         self.assertTrue(tool.structured_content["dry_run"])
         self.assertFalse(self.workspaces["local"].exists())
         self.assertIn(("/plc/agent-scene/assemblies?workspaceId=local", "POST"), self.routed.calls)
+        made = await self.mcp.call_tool("plc_create_assembly", {"workspace_id": "local", **self.example(), "dry_run": False})
+        made = made.structured_content["assembly"]
+        tool = await self.mcp.call_tool("plc_update_assembly", {
+            "workspace_id": "local", "assembly": made["id"], "revision": made["revision"], "name": "改名", "dry_run": False})
+        self.assertFalse(tool.is_error, tool.content)
+        self.assertEqual((tool.structured_content["assembly"]["id"], tool.structured_content["assembly"]["name"]), (made["id"], "改名"))
         first = self.source_vsim()
         tool = await self.mcp.call_tool("plc_create_vsim_with_scene", {
             "workspace_id": "local", "source_id": first["id"], "name": "场景复测", "dry_run": False,

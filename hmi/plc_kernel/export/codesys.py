@@ -8,10 +8,10 @@ from typing import Any, Optional, Union
 import uuid
 import xml.etree.ElementTree as ET
 
-from ..address import to_codesys
+from ..address import SMART_AREAS, to_codesys
 from ..model import HistoryItem, Workfile
 from ..rules.parser import NamingRules
-from .common import check_file_overwrite, resolve_rules, validate_before_export
+from .common import check_file_overwrite, export_names, export_warning, resolve_rules, validate_before_export
 
 STANDARD_PLC_TYPES = {
     "BOOL", "BYTE", "WORD", "DWORD", "LWORD",
@@ -74,11 +74,12 @@ def export_codesys(
 
     unaligned_points: list[dict[str, Any]] = []
     points_data: list[dict[str, Any]] = []
+    names, warnings = export_names(workfile.points)
+    unaligned, mismatched, unaddressed, smart_only = [], [], [], []
 
     # Process all points
-    for point in workfile.points:
+    for point, name_val in zip(workfile.points, names):
         sig = (point.signal or "").upper()
-        name_val = point.name or point.id
 
         # Determine CODESYS data type
         data_type = ""
@@ -90,12 +91,20 @@ def export_codesys(
 
         # Determine Address & AT statement
         at_address: Optional[str] = None
-        if write_at and point.address:
+        if write_at and not point.address:
+            unaddressed.append((point, name_val))
+        elif write_at:
             cds_addr = to_codesys(point.address)
-            if cds_addr:
+            if cds_addr and (point.address.width == "X") != (data_type == "BOOL"):
+                # "AT %IX1.0 : INT" does not compile.
+                mismatched.append((point, name_val))
+            elif point.address.area in SMART_AREAS:
+                smart_only.append((point, name_val))
+            elif cds_addr:
                 at_address = cds_addr
             else:
                 # Address alignment failure or unconvertible
+                unaligned.append((point, name_val))
                 unaligned_points.append({
                     "id": point.id,
                     "name": name_val,
@@ -110,6 +119,15 @@ def export_codesys(
             "at_address": at_address,
             "description": point.description or "",
         })
+
+    for kind, text, rows in (
+        ("smart_only", "使用 S7-200 SMART 的 V、AIW 或 AQW 地址，CODESYS 没有这些地址区，已留空", smart_only),
+        ("unaligned", "的字或双字地址没有按 2 或 4 字节对齐，变量没有写入物理地址", unaligned),
+        ("mismatched", "的地址与数据类型不符，变量没有写入物理地址", mismatched),
+        ("unaddressed", "缺少地址，变量没有写入物理地址", unaddressed),
+    ):
+        if rows:
+            warnings.append(export_warning(kind, text, rows))
 
     # ==========================================
     # 1. Generate <GVL名>.st
@@ -239,6 +257,7 @@ def export_codesys(
         "xml_file": str(xml_path.resolve()),
         "points_count": len(workfile.points),
         "unaligned_points": unaligned_points,
+        "warnings": warnings,
         "validation_summary": val_res.get("summary", {}),
         "uncalibrated": True,
         "notes": [

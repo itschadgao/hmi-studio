@@ -184,14 +184,16 @@ def apply(fw, pid: str, workfiles: list[str], alarms: bool, alarm_points: list[s
         if image.members:
             fw.blocks.append(image)
         if summary["scaled"]:
-            fw.checks.append(Check("warning", f"{summary['scaled']} 个模拟量按原表量程换算，满量程按 {full_scale}（西门子模块常用值）；"
+            fw.checks.append(Check("warning", f"{summary['scaled']} 个模拟量按原表量程换算，满量程按 {full_scale}"
+                                              + ("（西门子模块常用值）" if tia else "（默认值取自西门子模块）") + "；"
                                               "其他模块请改满量程参数", "io"))
 
     if alarms:
         if alarm_points is not None:
             chosen = set(alarm_points)
-            found = [p for p in points if p.get("id") in chosen]
-            missing = chosen - {p.get("id") for p in found}
+            named = {ref: p for p in points for ref in (p.get("id"), f"{p['workfile']}#{p.get('id')}") if ref in chosen}
+            found = [p for p in points if p.get("id") in chosen or f"{p['workfile']}#{p.get('id')}" in chosen]
+            missing = chosen - set(named)
             if missing:
                 fw.checks.append(Check("warning", f"报警点 {', '.join(sorted(missing))} 不在所选点表中或未命名，已忽略", "alarms"))
         else:

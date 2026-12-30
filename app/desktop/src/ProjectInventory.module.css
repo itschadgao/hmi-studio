@@ -55,12 +55,10 @@
 .choices { max-height: 34vh; overflow: auto; }
 .choices > div { padding: 4px 0; }
 .choices label { display: flex; gap: 8px; padding: 8px; align-items: center; }
-.create { flex: none !important; padding-bottom: 12px; }
 .workspace {
   display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px;
   width: min(100%, clamp(354px, 40cqw, 540px)); min-width: 0; margin-inline-start: auto;
 }
-.create .workspace select { width: 100%; min-width: 0; height: 34px; }
 @container (max-width: 750px) {
   .workspace { width: 100%; }
 }

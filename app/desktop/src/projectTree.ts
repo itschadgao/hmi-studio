@@ -64,7 +64,11 @@ export function plcOf<T extends { id: string }>(projects: readonly T[], chosen: 
 export const hasLine = (items: readonly Item[]) => items.some(item => item.kind === 'sim')
 export type CreateKind = 'hmi' | 'plc' | 'import'
 export type AddKind = CreateKind | EngineeringKind
-export type TreeAction = { kind: 'hmi' | 'plc'; id?: string; workspace: string; create?: CreateKind }
+export type TreeAction = { kind: 'hmi' | 'plc'; id?: string; workspace: string; create?: CreateKind
+  /** The section or point table to show in a PLC project. */
+  place?: string
+  /** Name of a Weintek file to create. Its wizard opens with the name and platform filled in. */
+  weintek?: string }
 
 export const projectKey = (row: ProjectRow) => row.project ? projectSelection(row.project) : row.id
 export const rowLabel = (row: ProjectRow) => row.id === 'local' ? '本机项目' : row.name

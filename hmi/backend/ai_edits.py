@@ -102,8 +102,13 @@ def create_router(active_store, load_project, validate_project, save_project):
         with active_store().lock:
             state = read(ident)
             current = load_project(ident)
-            if (state.get("draft") or {}).get("proposalId") != body.proposalId:
-                raise HTTPException(409, "预览草稿已更新，请重新读取")
+            pending = (state.get("draft") or {}).get("proposalId")
+            if pending != body.proposalId:
+                if not body.proposalId:
+                    raise HTTPException(409, f"这个工程已有待审草案。要替换它，请传 proposal_id={pending}，否则请用户先应用或放弃")
+                if not pending:
+                    raise HTTPException(409, "待审草案已被应用或放弃。请重新读取工程，不带 proposal_id 再提交")
+                raise HTTPException(409, "待审草案已更新，请用 hmi_get_draft 读取新的 proposal_id 后再提交")
             project = body.project
             if project.id != ident:
                 raise HTTPException(400, "工程 ID 不匹配")

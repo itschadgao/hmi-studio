@@ -20,6 +20,12 @@ def inspect_import(source, output):
     return {'status': 'project_inspected'}
 
 
+def inspect_variables(source, output):
+    from backend.mcgs_variables import read_table
+    output.write_text(json.dumps(read_table(upstream, upstream.read(source)), ensure_ascii=False), encoding='utf-8')
+    return {'status': 'variables_inspected'}
+
+
 def edit_import(source, spec_path, output):
     spec = json.loads(spec_path.read_text(encoding='utf-8'))
     receipt = upstream.write_project(output, spec, source)
@@ -39,8 +45,8 @@ def edit_import(source, spec_path, output):
 
 def main():
     mode = sys.argv[1]
-    if mode in {'--inspect-project', '--edit-project'}:
-        handler = inspect_import if mode == '--inspect-project' else edit_import
+    handler = {'--inspect-project': inspect_import, '--inspect-variables': inspect_variables, '--edit-project': edit_import}.get(mode)
+    if handler:
         print(json.dumps(handler(*map(Path, sys.argv[2:])), ensure_ascii=False))
         return
     def stage(name):print('[native-worker] '+name,file=sys.stderr,flush=True)

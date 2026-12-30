@@ -16,13 +16,11 @@ export function SupportIcon() {
   </svg>
 }
 
-export function ProjectCategory({ selected, choose, disabled, blank, onBlank }: {
-  blank?: boolean; onBlank?(): void
+export function ProjectCategory({ selected, choose, disabled }: {
   selected: boolean; choose(value: boolean): void; disabled: boolean
 }) {
   return <div className={styles.category} role="group" aria-label="项目类目">
-    <button type="button" disabled={disabled} aria-pressed={!selected && !blank} onClick={() => choose(false)}>自动化与软件</button>
-    {onBlank && <button type="button" disabled={disabled} aria-pressed={!!blank} onClick={onBlank}>空白项目</button>}
+    <button type="button" disabled={disabled} aria-pressed={!selected} onClick={() => choose(false)}>自动化与软件</button>
     <button type="button" disabled={disabled} aria-pressed={selected} onClick={() => choose(true)}>
       <SupportIcon />技术支持
     </button>
@@ -31,7 +29,7 @@ export function ProjectCategory({ selected, choose, disabled, blank, onBlank }: 
 
 const locationKey = 'hmi-studio:project-location'
 /** New projects start in the folder chosen last time. */
-function useLocation() {
+export function useLocation() {
   const [location, setLocation] = useState(() => { try { return localStorage.getItem(locationKey) ?? '' } catch { return '' } })
   return [location, (next: string) => {
     setLocation(next)
@@ -40,40 +38,6 @@ function useLocation() {
       else localStorage.removeItem(locationKey)
     } catch { /* Only the suggestion is lost. */ }
   }] as const
-}
-
-/** A project without template folders. Screens, PLC and simulation files are added to it afterwards. */
-export function BlankProject({ hub }: { hub: Management }) {
-  const [name, setName] = useState('')
-  const [parent, setLocation] = useLocation()
-  const [error, setError] = useState('')
-  return <form className={styles.form} onSubmit={event => {
-    event.preventDefault()
-    if (hub.busy) return
-    if (name.trim()) hub.createProject(name.trim(), parent)
-    else setError('请填写项目名称。')
-  }}>
-    <h3>新建空白项目</h3>
-    <p>项目有自己的变量中心和设备台账。建好后右键该项目，从「添加工程」加入触摸屏、PLC 和工站。</p>
-    <div className={styles.field}>
-      <strong>项目名称</strong>
-      <TextField label="空白项目名称" autoFocus maxLength={64} value={name} onChange={setName} placeholder="例如 包装线调试" />
-    </div>
-    <div className={styles.field}>
-      <strong>项目位置</strong>
-      <div className={styles.location}>
-        <span>{parent ? parent.replace(/[\\/]+$/, '') : '画面工坊数据目录下的 workspaces'}{name.trim() ? '\\' + name.trim() : ''}</span>
-        {parent && <KitButton className="desktop-button" disabled={hub.busy} onClick={() => setLocation('')}>默认位置</KitButton>}
-        <KitButton className="desktop-button" disabled={hub.busy} onClick={() => {
-          setError('')
-          void window.hmiDesktop.pickWorkspace().then(folder => { if (folder) setLocation(folder) })
-            .catch(reason => setError(reason instanceof Error ? reason.message : String(reason)))
-        }}>更改…</KitButton>
-      </div>
-    </div>
-    {error && <div role="alert" className="desktop-error">{error}</div>}
-    <KitButton disabled={hub.busy} className="desktop-button desktop-primary" type="submit">创建并打开</KitButton>
-  </form>
 }
 
 export function SupportForm({ hub, attach }: { hub: Management; attach: boolean }) {

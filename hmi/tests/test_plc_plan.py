@@ -159,6 +159,35 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(edited.status_code, 200, edited.text)
         self.assertEqual(edited.json()['author'], 'engineer')
 
+    def test_point_ids_run_on_and_repeated_ones_can_be_told_apart(self):
+        pid = self.client.post('/api/plc/projects', json={'name': '双表', 'platform': 'tia'}).json()['id']
+        url = f'/api/plc/projects/{pid}'
+        up = self.client.post(url + '/sources', params={'name': SAMPLE_A.name}, content=SAMPLE_A.read_bytes()).json()
+        body = {'source': up['source'], 'mapping': up['mapping']}
+        names = [self.client.post(url + '/workfiles', json=body).json()['workfile'] for _ in range(2)]
+        folder = plc.work_dir(pid)
+        load = lambda name: plc.json.loads((folder / name).read_text(encoding='utf-8'))
+        first, second = (load(name) for name in names)
+        self.assertEqual(first['points'][0]['id'], 'P0001')
+        self.assertEqual(second['points'][0]['id'], f"P{len(first['points']) + 1:04d}")
+        # A new version of a table keeps its own range.
+        replaced = self.client.post(url + '/workfiles', json={**body, 'replace': names[1]}).json()['workfile']
+        self.assertEqual(load(replaced)['points'][0]['id'], second['points'][0]['id'])
+        detected = self.client.get(url + '/devices/detected').json()['devices']
+        self.assertTrue(all(p['ref'] == p['id'] for d in detected for p in d['points']))
+
+        # Tables imported before numbering ran on share their IDs and stay as they are.
+        for i, point in enumerate(second['points'], 1):
+            point['id'] = f'P{i:04d}'
+        (folder / names[1]).write_text(plc.json.dumps(second, ensure_ascii=False), encoding='utf-8')
+        refs = [p['ref'] for d in self.client.get(url + '/devices/detected').json()['devices'] for p in d['points']]
+        self.assertEqual(len(refs), len(set(refs)))
+        self.assertIn(names[1] + '#', ''.join(refs))
+        save = lambda points: self.client.post(url + '/devices', json={'devices': [{'name': '泵', 'points': points}]}).json()['issues']
+        self.assertEqual(save([refs[0]]), [])
+        self.assertIn('2 张点表', save(['P0001'])[0])
+        self.assertIn('不存在', save(['P9999'])[0])
+
 
 class FakeClient:
     standalone = True

@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from backend import app as api
+from backend import agent_guide, app as api
 from backend.samples import pump_project
 from backend.storage import Store
 from backend.workspaces import WorkspaceCatalog
@@ -96,6 +96,12 @@ class WorkspaceTests(TestCase):
                 self.assertEqual(entry["name"], "一号泵站")
                 self.assertEqual(Path(entry["path"]), (local.root / "workspaces" / "一号泵站").resolve())
                 self.assertEqual(catalog.get_store(entry["id"]).list(), [])
+                guide = Path(entry["path"]) / "AGENTS.md"
+                self.assertTrue(guide.read_text(encoding="utf-8").startswith("# 一号泵站\n"))
+                self.assertIn("hmi_automation_guide", guide.read_text(encoding="utf-8"))
+                guide.write_text("我的规则", encoding="utf-8")
+                agent_guide.write_project_file(guide.parent, "一号泵站")
+                self.assertEqual(guide.read_text(encoding="utf-8"), "我的规则")
                 again = client.post("/api/workspaces/new", json={"name": "一号泵站"})
                 self.assertEqual(again.status_code, 422)
                 self.assertIn("已存在", again.json()["detail"])

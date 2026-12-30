@@ -92,6 +92,7 @@ it('creates projects only and lets the project wizard ask for the folder', async
   render(<ProjectContext.Provider value={hub}><ProjectHome workspaceName={active.name} projects={[]} loading={false}
     onOpen={() => {}} onDelete={() => {}} onRename={() => {}} onRevealProject={() => {}} onClone={() => {}} />
   </ProjectContext.Provider>)
+  fireEvent.click(screen.getByRole('button', { name: '其他模板' }))
   expect(await screen.findByText('项目向导')).toBeTruthy()
   expect(screen.queryByText('软件模板')).toBeNull()
   expect(screen.queryByText('工程模板')).toBeNull()
@@ -112,9 +113,20 @@ it('creates a blank project in the folder used last time after a name is given',
   fireEvent.click(submit)
   expect(screen.getByRole('alert').textContent).toBe('请填写项目名称。')
   expect(hub.createProject).not.toHaveBeenCalled()
-  fireEvent.change(screen.getByRole('textbox', { name: '空白项目名称' }), { target: { value: ' 测试线 ' } })
+  fireEvent.change(screen.getByRole('textbox', { name: '项目名称' }), { target: { value: ' 测试线 ' } })
   fireEvent.click(submit)
-  expect(hub.createProject).toHaveBeenCalledWith('测试线', 'E:/工厂')
+  expect(hub.createProject).toHaveBeenCalledWith('测试线', 'E:/工厂', {})
+  const name = (value: string) => fireEvent.change(screen.getByRole('textbox', { name: '项目名称' }), { target: { value } })
+  fireEvent.click(screen.getByRole('button', { name: 'HMI 项目' }))
+  expect(screen.queryByRole('textbox', { name: 'CPU' })).toBeNull()
+  name('包装机')
+  fireEvent.click(screen.getByRole('button', { name: '创建并打开' }))
+  expect(hub.createProject).toHaveBeenLastCalledWith('包装机', 'E:/工厂', { hmi: { platform: 'mcgs', screen: { width: 800, height: 480 } } })
+  fireEvent.click(screen.getByRole('button', { name: 'PLC 项目' }))
+  name('泵站')
+  fireEvent.change(screen.getByRole('textbox', { name: 'CPU' }), { target: { value: ' ST40 ' } })
+  fireEvent.click(screen.getByRole('button', { name: '创建并打开' }))
+  expect(hub.createProject).toHaveBeenLastCalledWith('泵站', 'E:/工厂', { plc: { platform: 'tia', cpu: 'ST40' } })
 })
 
 it('shows motion and simulation pages once the project has such files', async () => {

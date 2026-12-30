@@ -42,7 +42,7 @@ def register(tool, client):
         layout {kind, length, speed, part, stations}：kind 取 line（工件沿直线经过各位置，length 总长 mm 必填，speed 为 mm/s，填了会算出到达时间）、
         cell（设备围绕一个工位）、none（转盘、机器人等先不画图）；part 为工件名称，如「箱」；
         stations 最多 12 个 {id, name 12 字内, type: sensor 检测 / actuator 执行机构 / station 工位 / exit 出口, at 距起点 mm，仅 line 使用}；
-        beats 1–40 个 {id, name 16 字内, station 所在位置 id 或空, see 看到什么, act 做什么, done 怎样算完成, fault 出错怎么办, blocks 功能块名, note 补充}，
+        beats 1–40 个 {id, name 16 字内, station 所在位置 id 或空, see 看到什么, act 做什么, done 怎样算完成, fault 出错怎么办, blocks 功能块名列表，如 ["FB_MotorDol"], note 补充}，
         see / act / done / fault 都是 {text 60 字内, signals 信号名列表}；信号名优先用点表中的准确名称（可带出地址），点表没有的再用逻辑或变量名；
         decisions 最多 20 个 {id, question, why 为什么要定, beats 影响的节拍 id, options 2–4 个 {id, label, detail, recommended}}。
         资料没写清楚或有多种做法时，必须列进 decisions，不要自己假定。

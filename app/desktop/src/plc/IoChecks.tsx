@@ -8,6 +8,7 @@ import {
 import plc from './Plc.module.css'
 import styles from './IoChecks.module.css'
 import { useOnReturn } from './useOnReturn.ts'
+import { useWorkbenchFocus } from '../WorkbenchContext.tsx'
 
 /** IO commissioning: every point of a table with how to test it, a pass / fail / skip result, a reading and a note.
  *  Results are kept per address in the project (hmi/backend/io_checks.py) and exported as an Excel record. */
@@ -203,6 +204,7 @@ function CheckRow({ point, locked, onResult, onText }: {
 function TextCell({ label, value, placeholder, disabled, onCommit }: { label: string; value: string; placeholder: string; disabled: boolean; onCommit(text: string): void }) {
   const [text, setText] = useState(value)
   useEffect(() => setText(value), [value])
+  useWorkbenchFocus(text === value ? undefined : { dirty: true })
   return <span className={styles.cell}><TextField label={label} value={text} maxLength={200} placeholder={placeholder} disabled={disabled}
     onChange={setText} onBlur={() => onCommit(text)} onKeyDown={event => { if (event.key === 'Enter') onCommit(text); if (event.key === 'Escape') setText(value) }} /></span>
 }

@@ -20,6 +20,11 @@ export interface Point {
   name_status: NameStatus
   issues: PointIssue[]
 }
+/** Something to check before the exported file is used, with the first 50 points it concerns. */
+export interface ExportWarning {
+  format: PointFormat; kind: string; text: string; count: number
+  points: { id: string; name: string; description: string; address: string }[]
+}
 export interface PendingTerm { term: string; count: number; examples: string[] }
 export interface Workfile {
   source: { path: string; sheet_names: string[] }
@@ -99,7 +104,8 @@ export interface CheckProgress {
 export interface CheckSheet { workfile: string; tester: string; progress: CheckProgress; points: CheckPoint[] }
 export interface CheckRecord { key: string; status?: CheckStatus; value?: string; note?: string }
 
-export type PlcPlatform = 'tia' | 'codesys'
+export type PlcPlatform = 'tia' | 'codesys' | 's7_200_smart'
+export type PointFormat = PlcPlatform | 'organized'
 export interface PlcProjectInfo {
   name: string
   platform: PlcPlatform
@@ -164,8 +170,8 @@ export function createPlcApi(workspaceId: string, projectId: string) {
     rename: (name: string) => hmiFetch<{ pending: number; summary: ValidationSummary }>(path(name, '/rename'), 'POST'),
     addTerms: (name: string, terms: Term[]) =>
       hmiFetch<{ pending: number; summary: ValidationSummary }>(path(name, '/terms'), 'POST', { terms }),
-    export: (name: string, formats: ('tia' | 'codesys' | 'organized')[], force: boolean) =>
-      hmiFetch<{ folder: string; files: string[] }>(path(name, '/exports'), 'POST', { formats, force }),
+    export: (name: string, formats: PointFormat[], force: boolean) =>
+      hmiFetch<{ folder: string; files: string[]; warnings?: ExportWarning[] }>(path(name, '/exports'), 'POST', { formats, force }),
     reveal: (name: string) => hmiFetch<unknown>(path(name, '/reveal'), 'POST'),
     checks: (name: string) => hmiFetch<CheckSheet>(at('/checks?' + new URLSearchParams({ workfile: name }).toString())),
     saveChecks: (body: { workfile?: string; records?: CheckRecord[]; tester?: string }) =>
@@ -185,7 +191,7 @@ export function usePlcApi(): PlcApi {
   return api
 }
 
-export const platformText: Record<PlcPlatform, string> = { tia: '博途', codesys: 'CODESYS' }
+export const platformText: Record<PlcPlatform, string> = { tia: '博途', codesys: 'CODESYS', s7_200_smart: 'S7-200 SMART' }
 
 export const signals: Signal[] = ['DI', 'DO', 'AI', 'AO']
 

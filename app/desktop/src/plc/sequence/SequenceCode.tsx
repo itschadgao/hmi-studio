@@ -26,7 +26,9 @@ function excerpt(content: string, [from, to]: [number, number]) {
 }
 
 /** The generated program under the editor. It follows the selected rule or step and is read only. */
-export function ProgramPanel({ seq, chk, format, setFormat, rule, step, onCheck }: {
+export function ProgramPanel({ smart = false, seq, chk, format, setFormat, rule, step, onCheck }: {
+  /** The PLC project is an S7-200 SMART, which has neither language. */
+  smart?: boolean
   seq: Sequence; chk: Check; format: ProgramFormat; setFormat(format: ProgramFormat): void
   /** The selected rule. Without one the panel follows the step. */
   rule?: string | undefined; step: string; onCheck(): void
@@ -43,7 +45,7 @@ export function ProgramPanel({ seq, chk, format, setFormat, rule, step, onCheck 
   return <section className={styles.program} aria-label="程序">
     <div className={styles.codeBar}>
       <strong>程序</strong>
-      <small>{whole && output.help ? `${output.filename} · ` : ''}自动生成，只读</small>
+      <small>{whole && output.help ? `${output.filename} · ` : ''}{smart ? '仅供参考，S7-200 SMART 不支持 SCL 和 ST' : '自动生成，只读'}</small>
       <span role="status">{notice && <>{notice.ok && <IconCheckCircleOutlineRegular size={13} />}{notice.ok ? '已复制' : '无法写入剪贴板'}</>}</span>
       <div className={plc.segmented} role="group" aria-label="程序范围">
         <button type="button" aria-pressed={!whole} onClick={() => setWhole(false)}>{rule !== undefined ? '所选规则' : '所选步'}</button>

@@ -88,6 +88,19 @@ class SequenceRouteTests(unittest.TestCase):
         self.assertEqual(self.client.post(path, json={**SEQ, 'plcId': other}).status_code, 200)
         self.assertEqual(self.client.get('/api/plc/sequences').json()['sequences'][0]['plcId'], other)
 
+    def test_smart_logic_exports_tables_only(self):
+        owner = 'd' * 12
+        store = Path(self.temp.name) / 'project'
+        patched = mock.patch.object(plc, 'store_root', lambda: store)
+        patched.start()
+        self.addCleanup(patched.stop)
+        plc.write_project(plc.projects_dir() / owner, {'id': owner, 'name': '泵站', 'platform': 's7_200_smart'})
+        sid = self.client.post('/api/plc/sequences', json={**SEQ, 'plcId': owner}).json()['id']
+        export = lambda name: self.client.post(f'/api/plc/sequences/{sid}/exports', json={'filename': name, 'content': 'x'})
+        self.assertEqual(export('FB_Pump.scl').status_code, 409)
+        self.assertEqual(export('FB_Pump.st').status_code, 409)
+        self.assertEqual(export('steps.csv').status_code, 200)
+
     @staticmethod
     def known(*ids):
         def find(pid):

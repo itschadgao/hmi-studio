@@ -18,6 +18,9 @@ def scope(workspace_id, kind, identity):
         valid_id(workspace_id)
     if kind == "hmi":
         valid_id(identity)
+    elif kind == "assembly":
+        if not re.fullmatch("[0-9a-f]{12}", identity):
+            raise HTTPException(422, "没有此历史分类或对象")
     elif kind not in SINGLETONS or identity != SINGLETONS[kind]:
         raise HTTPException(422, "没有此历史分类或对象")
     return _plain(plc.automation_path("agent-history", workspace_id, kind, identity))

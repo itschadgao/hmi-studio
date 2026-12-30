@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import Field, ValidationError, model_validator
+from pydantic import Discriminator, Field, Tag, ValidationError, model_validator
 
 from . import closed_loop, device_registry as devices, engineering_links as links, line, plc
 from . import pm_link, project_variables as variables, vsim_validation as sim
@@ -84,6 +84,15 @@ class RestoreChange(Strict):
 
 class LineRestore(RestoreChange):
     variablesRevision: Revision
+
+
+def _purpose(value):
+    """Check a request against the one form it uses, so that errors never mix saving with restoring."""
+    return 'restore' if (isinstance(value, Mapping) and 'historyId' in value) or isinstance(value, RestoreChange) else 'save'
+
+
+def either(change, restore):
+    return Annotated[Annotated[change, Tag('save')] | Annotated[restore, Tag('restore')], Discriminator(_purpose)]
 
 
 def page(rows, offset, limit):
@@ -228,7 +237,7 @@ def get_variable_targets(workspaceId: WorkspaceID, id: links.KEY | None = None, 
 
 
 @router.post('/variables')
-def save_variables(workspaceId: WorkspaceID, change: VariableChange | RestoreChange):
+def save_variables(workspaceId: WorkspaceID, change: either(VariableChange, RestoreChange)):
     from .app import active_store
 
     static_content(change.model_dump())
@@ -329,7 +338,7 @@ def get_device_sources(workspaceId: WorkspaceID, id: links.KEY | None = None, qu
 
 
 @router.post('/devices')
-def save_device(workspaceId: WorkspaceID, change: DeviceChange | RestoreChange):
+def save_device(workspaceId: WorkspaceID, change: either(DeviceChange, RestoreChange)):
     from .agent_history import archive
     from .app import active_store, current_agent_workspace
 
@@ -439,7 +448,7 @@ def get_line(workspaceId: WorkspaceID):
 
 
 @router.post('/line')
-def save_line(workspaceId: WorkspaceID, change: LineChange | LineRestore):
+def save_line(workspaceId: WorkspaceID, change: either(LineChange, LineRestore)):
     with plc.lock:
         doc = line.current()
         current = line.revision(workspaceId, doc)
@@ -568,7 +577,7 @@ def register(tool, client):
     @tool(read_only=False)
     def hmi_save_line_plan(workspace_id: str, revision: str, variables_revision: str, plan: dict[str, Any],
                            dry_run: bool = True) -> dict[str, Any]:
-        """预检或保存各工站的外部程序绑定，只有一个工站时也在这里保存。需要当前联合运行配置与变量表修订和全部原有工位。命令端口须全部绑定，反馈端口可以不绑定。按钮等手动信号由外部程序给值时不要绑定，否则模型会不断写入关。工位可填 inLine=false，只用 hmi_start_line 的 station_id 单独运行，不参加联合运行。默认只预检工程配置。"""
+        """预检或保存各工站的外部程序绑定，只有一个工站时也在这里保存。需要当前联合运行配置与变量表修订和全部原有工位。每个工站的 signals 至少一条，还没有绑定的工站不要列入。命令端口须全部绑定，反馈端口可以不绑定。按钮等手动信号由外部程序给值时不要绑定，否则模型会不断写入关。工位可填 inLine=false，只用 hmi_start_line 的 station_id 单独运行，不参加联合运行。默认只预检工程配置。"""
         return request(workspace_id, 'line', body=dict(revision=revision, variablesRevision=variables_revision,
                                                        plan=plan, dry_run=dry_run))
 

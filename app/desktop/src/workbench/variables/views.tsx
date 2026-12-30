@@ -6,7 +6,8 @@ import { AlertDialog, DataTable, TextField, Select, KitButton } from '../../ui-k
 import type { HmiWorkbenchService, WorkbenchState } from '../service.ts'
 import { renameReferences, uid, type Project, type Variable } from '../domain/model.ts'
 import { buildVariableReferences } from './references.ts'
-import { applyPlcImport, parsePlcPoints, parsePlcPointsData, planPlcImport, VARIABLE_LIMIT, type PlcPointsImport } from '../domain/plcPoints.ts'
+import { createHmiApi, nativePathFor } from '../api/hmiApi.ts'
+import { applyPlcImport, mcgsVariableImport, parsePlcPoints, parsePlcPointsData, planPlcImport, VARIABLE_LIMIT, type PlcPointsImport } from '../domain/plcPoints.ts'
 import { createPlcApi, createPlcProjectsApi, type PlcProject, type WorkfileSummary } from '../../plc/api.ts'
 import { variableText as t } from '../locale.ts'
 import styles from './Variables.module.css'
@@ -41,7 +42,7 @@ export function applyVariableEdit(p: Project, id: string, key: EditableKey, valu
   } else if (key === 'initial') {
     target.initial = target.type === 'string' ? value : Number(value) || 0
   } else if (key === 'address') {
-    target.address = value.trim().slice(0, 32)
+    target.address = value.trim().slice(0, 64)
   } else target.note = value
 }
 type PlcChoice = { project: PlcProject & { plc_linked?: boolean }; workfiles: WorkfileSummary[] }
@@ -63,9 +64,13 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
       result?: PlcPointsImport; error?: string; choices?: PlcChoice[] | null
       /** The PLC project the points came from; importing links the HMI project to it. */
       source?: string
-    } | null>(null)
+      /** Reading a vendor project file instead of a PLC point table. */
+      mcgs?: 'pick' | 'reading' | 'read'
+    } | null>(null),
+    [mcgsPath, setMcgsPath] = useState('')
   const workspaceId = useWorkbench((s) => s.workspaceId)
   const fileInput = useRef<HTMLInputElement>(null)
+  const mcgsInput = useRef<HTMLInputElement>(null)
   const [sort, setSort] = useState<{ column: string; direction: 'ascending' | 'descending' }>({
     column: 'name',
     direction: 'ascending',
@@ -108,7 +113,9 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
     setDeleting('')
   }
   const order = new Map(project.variables.map((v, i) => [v.id, i + 1]))
-  const unused = project.variables.filter((v) => !grouped.get(v.id)?.length).length
+  // Scripts and animations of an imported MCGS project are not read, so a count of 0 does not mean "unused".
+  const native = project.nativeSource === 'mcgs-pro'
+  const unused = native ? 0 : project.variables.filter((v) => !grouped.get(v.id)?.length).length
   const add = () =>
     mutate((p) => {
       let n = p.variables.length + 1
@@ -143,6 +150,24 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
       setImporting({ error: error instanceof Error ? error.message : String(error) })
     }
   }
+  const readMcgs = async (source: string) => {
+    setImporting({ mcgs: 'reading' })
+    let next: NonNullable<typeof importing>
+    try {
+      next = { mcgs: 'read', result: mcgsVariableImport(await createHmiApi(workspaceId).readMcgsVariables(source), project) }
+    } catch (error) {
+      next = { mcgs: 'pick', error: error instanceof Error ? error.message : String(error) }
+    }
+    setImporting((current) => (current?.mcgs === 'reading' ? next : current))
+  }
+  const pickMcgs = async (file: File | undefined) => {
+    if (!file) return
+    const path = await nativePathFor(file)
+    if (path) { setMcgsPath(path); await readMcgs(path) }
+    else setImporting({ mcgs: 'pick', error: '无法取得文件的完整路径，请直接填写。' })
+  }
+  const mcgs = importing?.mcgs
+  const located = importing?.result?.variables.filter((v) => v.address).length ?? 0
   const plan = importing?.result ? planPlcImport(project, importing.result) : null
   const confirmImport = () => {
     const result = importing?.result
@@ -169,10 +194,26 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
             <IconSearchOutlineRegular />
             <TextField label={t.filter} placeholder={t.filter} value={filter} onChange={setFilter} />
           </div>
-          <KitButton className={styles.secondaryButton} onClick={choose}>
+          {!native && <KitButton className={styles.secondaryButton} onClick={choose}>
             <IconFolderOpenOutlineRegular />
             {t.importPlc}
-          </KitButton>
+          </KitButton>}
+          {/* An imported vendor project already carries its own table, and it must stay as it is. */}
+          {!project.nativeSource && <KitButton className={styles.secondaryButton} onClick={() => setImporting({ mcgs: 'pick' })}>
+            <IconFolderOpenOutlineRegular />
+            {t.importMcgs}
+          </KitButton>}
+          <input
+            ref={mcgsInput}
+            type="file"
+            accept=".mcp"
+            hidden
+            aria-label={t.importMcgs}
+            onChange={(e) => {
+              void pickMcgs(e.currentTarget.files?.[0])
+              e.currentTarget.value = ''
+            }}
+          />
           <input
             ref={fileInput}
             type="file"
@@ -184,10 +225,10 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
               e.currentTarget.value = ''
             }}
           />
-          <KitButton className={styles.addButton} onClick={add}>
+          {!native && <KitButton className={styles.addButton} onClick={add}>
             <IconPlusOutlineRegular />
             {t.add}
-          </KitButton>
+          </KitButton>}
         </div>
       </header>
       <div className={styles.card}>
@@ -210,7 +251,9 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
               key,
               label: t[key],
               allowsSorting: true,
-              render: (v: Variable) => (
+              render: (v: Variable) => native ? (
+                key === 'type' ? <span className={styles.type} data-type={v.type}>{t[v.type]}</span> : <span>{String(v[key] ?? '') || '—'}</span>
+              ) : (
                 <Editable
                   value={String(v[key] ?? '')}
                   label={v.name + ' ' + t[key]}
@@ -233,10 +276,10 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
               allowsSorting: true,
               render: (v: Variable) => {
                 const n = grouped.get(v.id)?.length ?? 0
-                return <span className={styles.count} data-zero={n === 0 || undefined}>{n}</span>
+                return <span className={styles.count} data-zero={n === 0 || undefined}>{n === 0 && native ? '—' : n}</span>
               },
             },
-            {
+            ...(native ? [] : [{
               key: 'remove',
               label: <span className={styles.hidden}>{t.remove}</span>,
               render: (v: Variable) => (
@@ -244,7 +287,7 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
                   <IconTrashOutlineRegular />
                 </KitButton>
               ),
-            },
+            }]),
           ]}
         />
         {rows.length === 0 && (
@@ -252,11 +295,11 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
             {project.variables.length === 0 ? (
               <>
                 <strong>{t.emptyTitle}</strong>
-                <span>{t.emptyBody}</span>
-                <KitButton className={styles.addButton} onClick={add}>
+                {!native && <span>{t.emptyBody}</span>}
+                {!native && <KitButton className={styles.addButton} onClick={add}>
                   <IconPlusOutlineRegular />
                   {t.add}
-                </KitButton>
+                </KitButton>}
               </>
             ) : (
               <span>{t.noMatch(filter.trim())}</span>
@@ -266,7 +309,7 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
       </div>
       <footer className={styles.footer}>
         <span>{filter.trim() ? t.shown(rows.length) : ''}</span>
-        <span>{t.hint}</span>
+        <span>{native ? t.nativeReadonly : t.hint}</span>
       </footer>
       <AlertDialog
         open={Boolean(deleting)}
@@ -290,12 +333,30 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
         onOpenChange={(open) => {
           if (!open) setImporting(null)
         }}
-        title={t.importTitle}
+        title={mcgs ? t.importMcgsTitle : t.importTitle}
         confirmLabel={t.importConfirm}
         cancelLabel={t.cancel}
         {...(plan && !plan.overLimit && importing?.result?.variables.length ? { onConfirm: confirmImport } : {})}
       >
-        {importing && 'choices' in importing ? (
+        {mcgs === 'pick' ? (
+          <>
+            {importing?.error && <p role="alert">{importing.error}</p>}
+            <p>{t.importMcgsPath}</p>
+            <div className={styles.pathRow}>
+              <TextField label={t.importMcgsPath} placeholder={t.importMcgsExample} value={mcgsPath} onChange={setMcgsPath}
+                onKeyDown={(e) => { if (e.key === 'Enter' && mcgsPath.trim()) { e.preventDefault(); void readMcgs(mcgsPath.trim()) } }} />
+              <KitButton className={styles.secondaryButton} disabled={!mcgsPath.trim()} onClick={() => void readMcgs(mcgsPath.trim())}>
+                {t.importMcgsRead}
+              </KitButton>
+            </div>
+            <KitButton className={styles.secondaryButton} onClick={() => mcgsInput.current?.click()}>
+              <IconFolderOpenOutlineRegular />
+              {t.importFile}
+            </KitButton>
+          </>
+        ) : mcgs === 'reading' ? (
+          <p role="status">{t.importMcgsReading}</p>
+        ) : importing && 'choices' in importing ? (
           <>
             <p>{t.importChoose}</p>
             {importing.choices === null ? (
@@ -330,13 +391,14 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
           <p role="alert">{importing.error}</p>
         ) : plan && importing?.result ? (
           <>
-            {importing.result.variables.length === 0 && <p>{t.importNothing}</p>}
+            {importing.result.variables.length === 0 && <p>{mcgs ? t.importMcgsNothing : t.importNothing}</p>}
             {plan.added.length > 0 && <p>{t.importAdded(plan.added.length)}</p>}
             {plan.updated.length > 0 && <p>{t.importUpdated(plan.updated.length)}</p>}
-            {plan.overLimit && <p role="alert">{t.importOverLimit(VARIABLE_LIMIT)}</p>}
+            {mcgs && located > 0 && <p>{t.importMcgsLinked(located)}</p>}
+            {plan.overLimit && <p role="alert">{(mcgs ? t.importMcgsOverLimit : t.importOverLimit)(VARIABLE_LIMIT)}</p>}
             {importing.result.skipped.length > 0 && (
               <>
-                <p>{t.importSkipped(importing.result.skipped.length)}</p>
+                <p>{(mcgs ? t.importMcgsSkipped : t.importSkipped)(importing.result.skipped.length)}</p>
                 <ul className={styles.skipped}>
                   {importing.result.skipped.slice(0, 8).map((s, i) => (
                     <li key={i}>
@@ -349,7 +411,7 @@ export function Variables({ useWorkbench, useVariable, selectVariable, mutate }:
             )}
           </>
         ) : null}
-        <p className={styles.importHint}>{t.importHint}</p>
+        <p className={styles.importHint}>{mcgs ? t.importMcgsHint : t.importHint}</p>
       </AlertDialog>
     </section>
   )

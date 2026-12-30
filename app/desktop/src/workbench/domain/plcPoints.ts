@@ -10,12 +10,16 @@ import { uid, type Project, type Variable } from './model.ts'
 
 export const VARIABLE_LIMIT = 1000
 const NAME = /^[A-Za-z_一-鿿][A-Za-z0-9_一-鿿]{0,31}$/
+/** MCGS Pro accepts longer names than the other platforms. */
+const LONG_NAME = /^[A-Za-z_一-鿿][A-Za-z0-9_一-鿿]{0,127}$/
 const NUMERIC = new Set(['byte', 'word', 'dword', 'lword', 'sint', 'usint', 'int', 'uint', 'dint', 'udint',
   'lint', 'ulint', 'real', 'lreal'])
 
 export interface ImportedVariable {
   name: string
-  type: 'number' | 'switch'
+  type: Variable['type']
+  /** Starting value from the source; a PLC point has none and starts at 0. */
+  initial?: number | string
   address: string
   plcType: string
   note: string
@@ -36,6 +40,11 @@ export function formatAddress(address: PointAddress | null | undefined): string 
   const raw = typeof address.raw === 'string' ? address.raw.trim() : ''
   if (raw.startsWith('%')) return raw.slice(0, 32)
   const { area, width, byte, bit } = address
+  // S7-200 SMART writes its own areas without a percent sign (VW100, AIW16).
+  if (typeof area === 'string' && /^(V|AI|AQ)$/.test(area) && Number.isInteger(byte) && (byte as number) >= 0) {
+    if (width === 'X') return Number.isInteger(bit) && (bit as number) >= 0 && (bit as number) <= 7 ? `${area}${byte}.${bit}` : ''
+    return typeof width === 'string' && /^[BWD]$/.test(width) ? `${area}${width}${byte}` : ''
+  }
   if (typeof area !== 'string' || !/^[IQM]$/.test(area) || !Number.isInteger(byte) || (byte as number) < 0) return ''
   if (width === 'X') return Number.isInteger(bit) && (bit as number) >= 0 && (bit as number) <= 7 ? `%${area}${byte}.${bit}` : ''
   return typeof width === 'string' && /^[BWD]$/.test(width) ? `%${area}${width}${byte}` : ''
@@ -84,6 +93,23 @@ export function parsePlcPointsData(data: unknown): PlcPointsImport {
   return { variables, skipped }
 }
 
+export interface McgsVariableTable {
+  filename: string
+  variables: { name: string; type: Variable['type']; initial: number | string; note: string; address?: string; plcType?: string }[]
+  skipped: { name: string; reason: string }[]
+}
+
+/** Variables read from an MCGS project file, checked against the names the target platform accepts. */
+export function mcgsVariableImport(table: McgsVariableTable, project: Pick<Project, 'targetPlatform'>): PlcPointsImport {
+  const mcgs = (project.targetPlatform ?? 'mcgs') === 'mcgs'
+  const result: PlcPointsImport = { variables: [], skipped: table.skipped.map(({ name, reason }) => ({ label: name, reason })) }
+  for (const { name, type, initial, note, address = '', plcType = '' } of table.variables) {
+    if ((mcgs ? LONG_NAME : NAME).test(name)) result.variables.push({ name, type, initial, note, address, plcType })
+    else result.skipped.push({ label: name, reason: mcgs ? '名称不符合变量名规则' : '名称超过 32 字，目标平台不支持' })
+  }
+  return result
+}
+
 /** How an import would change the project: names that are new and names that already exist. */
 export function planPlcImport(project: Pick<Project, 'variables'>, imported: PlcPointsImport) {
   const existing = new Set(project.variables.map(v => v.name.toLowerCase()))
@@ -101,12 +127,12 @@ export function applyPlcImport(project: Project, imported: PlcPointsImport): voi
   for (const item of imported.variables) {
     const target = project.variables.find(v => v.name.toLowerCase() === item.name.toLowerCase())
     if (!target) {
-      const variable: Variable = { id: uid(), name: item.name, type: item.type, initial: 0, note: item.note,
+      const variable: Variable = { id: uid(), name: item.name, type: item.type, initial: item.initial ?? 0, note: item.note,
         address: item.address, plcType: item.plcType }
       project.variables.push(variable)
       continue
     }
-    if (target.type !== item.type) { target.type = item.type; target.initial = 0 }
+    if (target.type !== item.type) { target.type = item.type; target.initial = item.initial ?? 0 }
     target.address = item.address
     target.plcType = item.plcType
     if (item.note) target.note = item.note

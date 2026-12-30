@@ -147,6 +147,10 @@ tr:hover .iconButton, .iconButton:focus-visible { opacity: 1; }
 .notes { margin: 0; padding-left: 18px; color: var(--studio-alias-label-secondary); font-size: var(--studio-text-footnote); }
 .formats { display: grid; gap: 14px; min-width: min(460px, 86vw); }
 .files { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.exportWarnings { margin-top: 14px; display: grid; gap: 6px; }
+.exportWarnings h3 { margin: 0; font-size: 13px; }
+.exportWarnings summary { cursor: pointer; }
+.exportWarnings ul { margin: 6px 0 2px; padding-left: 18px; display: grid; gap: 4px; max-height: 180px; overflow: auto; }
 
 /* Function block library */
 .pick { width: 28px; padding-right: 0 !important; }

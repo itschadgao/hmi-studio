@@ -1,16 +1,19 @@
 import { ApiError, hmiFetch } from './workbench/api/hmiApi.ts'
 
 const path = '/workbench-context/navigation'
-type Target = 'overview' | 'hmi' | 'plc' | 'variables' | 'devices' | 'connections' | 'simulation' | 'plans'
+type Target = 'overview' | 'hmi' | 'plc' | 'variables' | 'devices' | 'connections' | 'simulation' | 'plans' | 'sequence'
 export type NavigationCommand = {
   id: string; target: Target; workspaceId: string; objectId: string | null; revision: string; expiresAt: number
+  /** A page, a point table or tab, or a step inside the object. */
+  place?: string | null
 }
 export type NavigationOutcome = 'opened' | 'busy' | 'editing' | 'dirty' | 'running' | 'context_changed'
-  | 'unsafe_view' | 'unavailable_workspace' | 'unavailable_object' | 'open_failed'
+  | 'unsafe_view' | 'unavailable_workspace' | 'hidden_workspace' | 'unavailable_object' | 'unavailable_place' | 'open_failed'
 export type NavigationPosition = {
   module: string; workspaceId: string; projectPage?: string
   hmiProjectId?: string | undefined; plcProjectId?: string | undefined; plcDetailOpen?: boolean
   homeKind?: 'hmi' | 'plc'; vsimId?: string | undefined
+  pageId?: string | undefined; workfile?: string | undefined; tab?: string; sequenceId?: string | undefined; stepId?: string | undefined
   dirty?: boolean; busy?: boolean; running?: boolean; navigationRevision?: string
 }
 export type NavigationControls = {
@@ -21,9 +24,15 @@ export type NavigationControls = {
 export function opened(command: NavigationCommand, position: NavigationPosition | undefined): boolean {
   if (!position || position.workspaceId !== command.workspaceId) return false
   if (command.objectId) {
-    if (command.target === 'hmi') return position.module === 'editor' && position.hmiProjectId === command.objectId
-    if (command.target === 'plc') return position.module === 'projects' && position.plcProjectId === command.objectId
-    return command.target === 'simulation' && position.module === 'plc-vsim' && position.vsimId === command.objectId
+    const { place } = command
+    switch (command.target) {
+      case 'hmi': return position.module === 'editor' && position.hmiProjectId === command.objectId && (!place || position.pageId === place)
+      case 'plc': return position.module === 'projects' && position.plcProjectId === command.objectId &&
+        (!place || (place.startsWith('#') ? '#' + position.tab === place : position.workfile === place))
+      case 'sequence': return position.module === 'plc-sequence' && position.sequenceId === command.objectId && (!place || position.stepId === place)
+      case 'simulation': return position.module === 'plc-vsim' && position.vsimId === command.objectId && (!place || position.tab === place)
+      default: return false
+    }
   }
   if (position.module !== 'projects' || position.plcDetailOpen) return false
   if (command.target === 'hmi' || command.target === 'plc') {

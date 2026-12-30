@@ -1052,7 +1052,12 @@
       "aliases": ["储罐", "水箱", "液罐", "罐体", "storage vessel", "liquid tank"],
       "use": "液体存储和液位控制；liquid storage, level control",
       "industries": ["water", "pharma", "packaging", "utility"],
-      "boundsMm": {"min": [-405, 0, -405], "max": [535.439, 1548.682, 470.4]}
+      "boundsMm": {"min": [-405, 0, -405], "max": [535.439, 1548.682, 470.4]},
+      "ports": [
+        {"id": "top1", "name": "顶部接管 1", "posMm": [-190, 1538, 0], "normal": [0, 1, 0], "diameterMm": 120},
+        {"id": "top2", "name": "顶部接管 2", "posMm": [-60, 1538, 210], "normal": [0, 1, 0], "diameterMm": 120},
+        {"id": "out", "name": "底部出口", "posMm": [0, 110, 0], "normal": [0, -1, 0], "diameterMm": 160}
+      ]
     },
     "reactor": {
       "title": "搅拌反应釜",
@@ -1067,7 +1072,12 @@
       "use": "搅拌、反应和配料；mixing, reaction, batching",
       "industries": ["pharma", "packaging", "water", "energy"],
       "boundsMm": {"min": [-392.5, 0, -320], "max": [392.5, 1477, 320]},
-      "movingBoundsMm": {"min": [-173.293, 360, -173.293], "max": [173.293, 1140, 173.293]}
+      "movingBoundsMm": {"min": [-173.293, 360, -173.293], "max": [173.293, 1140, 173.293]},
+      "ports": [
+        {"id": "out", "name": "底部出料口", "posMm": [0, 204, 0], "normal": [0, -1, 0], "diameterMm": 140},
+        {"id": "jacket1", "name": "夹套上接口", "posMm": [388, 820, 0], "normal": [1, 0, 0], "diameterMm": 110},
+        {"id": "jacket2", "name": "夹套下接口", "posMm": [-388, 560, 0], "normal": [-1, 0, 0], "diameterMm": 110}
+      ]
     },
     "pump": {
       "title": "离心泵",
@@ -1082,7 +1092,11 @@
       "use": "恒压供水和液体输送；pressure control, liquid transfer",
       "industries": ["water", "pharma", "utility", "packaging"],
       "boundsMm": {"min": [-490, 0, -142], "max": [276.5, 386.5, 143]},
-      "movingBoundsMm": {"min": [-115, 118, -52], "max": [55, 222, 52]}
+      "movingBoundsMm": {"min": [-115, 118, -52], "max": [55, 222, 52]},
+      "ports": [
+        {"id": "in", "name": "吸入口（轴向）", "posMm": [272, 170, 0], "normal": [1, 0, 0], "diameterMm": 170},
+        {"id": "out", "name": "排出口（向上）", "posMm": [160, 382, -62], "normal": [0, 1, 0], "diameterMm": 160}
+      ]
     },
     "butterfly": {
       "title": "电动蝶阀",
@@ -1097,7 +1111,11 @@
       "use": "管道通断和粗调；shut-off, coarse flow control",
       "industries": ["water", "pharma", "utility"],
       "boundsMm": {"min": [-94, 0, -120], "max": [110, 438, 120]},
-      "movingBoundsMm": {"min": [-10, 41, -77], "max": [10, 312, 77]}
+      "movingBoundsMm": {"min": [-10, 41, -77], "max": [10, 312, 77]},
+      "ports": [
+        {"id": "a", "name": "左侧密封面", "posMm": [-30, 120, 0], "normal": [-1, 0, 0], "diameterMm": 240},
+        {"id": "b", "name": "右侧密封面", "posMm": [30, 120, 0], "normal": [1, 0, 0], "diameterMm": 240}
+      ]
     },
     "controlvalve": {
       "title": "气动调节阀",
@@ -1112,7 +1130,11 @@
       "use": "流量和压力连续调节；continuous flow and pressure control",
       "industries": ["pharma", "water", "utility"],
       "boundsMm": {"min": [-154.5, 20, -140], "max": [154.5, 536.297, 140]},
-      "movingBoundsMm": {"min": [-26, 220, -17], "max": [53, 390, 27]}
+      "movingBoundsMm": {"min": [-26, 220, -17], "max": [53, 390, 27]},
+      "ports": [
+        {"id": "a", "name": "左端法兰", "posMm": [-150, 110, 0], "normal": [-1, 0, 0], "diameterMm": 180},
+        {"id": "b", "name": "右端法兰", "posMm": [150, 110, 0], "normal": [1, 0, 0], "diameterMm": 180}
+      ]
     },
     "fan": {
       "title": "离心风机",
@@ -1127,7 +1149,10 @@
       "use": "通风、除尘和曝气；ventilation, dust removal, aeration",
       "industries": ["utility", "water", "materials"],
       "boundsMm": {"min": [-380, 0, -365], "max": [380, 767, 220]},
-      "movingBoundsMm": {"min": [-155, 265, -160], "max": [155, 575, 99]}
+      "movingBoundsMm": {"min": [-155, 265, -160], "max": [155, 575, 99]},
+      "ports": [
+        {"id": "in", "name": "进风口（圆形）", "posMm": [0, 420, 143], "normal": [0, 0, 1], "diameterMm": 360}
+      ]
     },
     "heatex": {
       "title": "板式换热器",
@@ -1137,7 +1162,13 @@
       "aliases": ["换热器", "热交换器", "板换", "heat exchanger"],
       "use": "加热、冷却和换热站；heating, cooling, heat transfer station",
       "industries": ["utility", "pharma", "packaging"],
-      "boundsMm": {"min": [-268.5, 0, -197.883], "max": [355, 680, 197.883]}
+      "boundsMm": {"min": [-268.5, 0, -197.883], "max": [355, 680, 197.883]},
+      "ports": [
+        {"id": "cold1", "name": "下部接口（蓝，Z 正侧）", "posMm": [-264, 130, 90], "normal": [-1, 0, 0], "diameterMm": 140},
+        {"id": "cold2", "name": "下部接口（蓝，Z 负侧）", "posMm": [-264, 130, -90], "normal": [-1, 0, 0], "diameterMm": 140},
+        {"id": "hot1", "name": "上部接口（红，Z 正侧）", "posMm": [-264, 530, 90], "normal": [-1, 0, 0], "diameterMm": 140},
+        {"id": "hot2", "name": "上部接口（红，Z 负侧）", "posMm": [-264, 530, -90], "normal": [-1, 0, 0], "diameterMm": 140}
+      ]
     },
     "flowmeter": {
       "title": "电磁流量计",
@@ -1147,7 +1178,11 @@
       "aliases": ["流量计", "流量传感器", "流量变送器", "flow meter", "flow transmitter"],
       "use": "液体流量测量外观件；liquid flow measurement",
       "industries": ["water", "pharma", "utility", "packaging"],
-      "boundsMm": {"min": [-154, 10, -100], "max": [154, 355, 100]}
+      "boundsMm": {"min": [-154, 10, -100], "max": [154, 355, 100]},
+      "ports": [
+        {"id": "in", "name": "入口法兰", "posMm": [-154, 110, 0], "normal": [-1, 0, 0], "diameterMm": 200},
+        {"id": "out", "name": "出口法兰", "posMm": [154, 110, 0], "normal": [1, 0, 0], "diameterMm": 200}
+      ]
     },
     "leveltx": {
       "title": "雷达液位计",
@@ -1157,7 +1192,10 @@
       "aliases": ["液位计", "液位传感器", "料位计", "level sensor", "level transmitter"],
       "use": "储罐液位和料位测量外观件；tank level measurement",
       "industries": ["water", "pharma", "materials"],
-      "boundsMm": {"min": [-83, 0, -80], "max": [83, 269, 80]}
+      "boundsMm": {"min": [-83, 0, -80], "max": [83, 269, 80]},
+      "ports": [
+        {"id": "mount", "name": "安装法兰", "posMm": [0, 91, 0], "normal": [0, -1, 0], "diameterMm": 160}
+      ]
     },
     "pressuretx": {
       "title": "压力变送器",
@@ -1167,7 +1205,10 @@
       "aliases": ["压力传感器", "压力表", "差压变送器", "pressure sensor", "pressure gauge"],
       "use": "管道和容器压力测量外观件；process pressure measurement",
       "industries": ["water", "pharma", "utility", "plastics"],
-      "boundsMm": {"min": [-75, 0, -63], "max": [75, 210, 66.5]}
+      "boundsMm": {"min": [-75, 0, -63], "max": [75, 210, 66.5]},
+      "ports": [
+        {"id": "mount", "name": "螺纹接头", "posMm": [0, 0, 0], "normal": [0, -1, 0], "diameterMm": 22}
+      ]
     },
     "pipeline": {
       "title": "法兰直管",
@@ -1177,7 +1218,11 @@
       "aliases": ["管道", "直管", "管路", "straight pipe", "pipe spool"],
       "use": "工艺管道布置，轴线高 100 mm；process piping layout",
       "industries": ["water", "pharma", "utility"],
-      "boundsMm": {"min": [-305.5, 0, -100], "max": [305.5, 200, 100]}
+      "boundsMm": {"min": [-305.5, 0, -100], "max": [305.5, 200, 100]},
+      "ports": [
+        {"id": "a", "name": "左端法兰", "posMm": [-303, 100, 0], "normal": [-1, 0, 0], "diameterMm": 200},
+        {"id": "b", "name": "右端法兰", "posMm": [303, 100, 0], "normal": [1, 0, 0], "diameterMm": 200}
+      ]
     },
     "elbow": {
       "title": "法兰弯头",
@@ -1187,7 +1232,11 @@
       "aliases": ["弯头", "弯管", "90度弯头", "pipe elbow", "pipe bend"],
       "use": "管道转向，由水平转为垂直；90 degree piping turn",
       "industries": ["water", "pharma", "utility"],
-      "boundsMm": {"min": [-100, 0, -100], "max": [211.5, 311.5, 100]}
+      "boundsMm": {"min": [-100, 0, -100], "max": [211.5, 311.5, 100]},
+      "ports": [
+        {"id": "a", "name": "水平端法兰", "posMm": [209, 100, 0], "normal": [1, 0, 0], "diameterMm": 200},
+        {"id": "b", "name": "垂直端法兰", "posMm": [0, 309, 0], "normal": [0, 1, 0], "diameterMm": 200}
+      ]
     },
     "injection": {
       "title": "注塑机",

@@ -59,6 +59,7 @@ def load_points(
     rules_path: str = "rules/naming.md",
     profile: Optional[str] = None,
     overwrite: bool = False,
+    first_id: int = 1,
     profiles_dir: Optional[Union[str, Path]] = None,
 ) -> Workfile:
     """
@@ -96,7 +97,7 @@ def load_points(
 
     points: list[Point] = []
     seen_addrs: dict[tuple, Point] = {}
-    pt_counter = 1
+    pt_counter = first_id
 
     mapped_sheets = mapping.get("sheets", [])
     if not mapped_sheets and sheet_grids:
@@ -239,7 +240,7 @@ def load_points(
                 addr_key = (addr.area, addr.width, addr.byte, addr.bit)
                 if addr_key in seen_addrs:
                     dup_point = seen_addrs[addr_key]
-                    dup_msg = f"地址与其他点位重复: {to_tia(addr)}"
+                    dup_msg = f"地址与其他点位重复: {to_tia(addr) or addr.raw}"
                     issues.append(Issue(code="ADDR_DUPLICATE", level="error", message=dup_msg))
                     if not any(i.code == "ADDR_DUPLICATE" for i in dup_point.issues):
                         dup_point.issues.append(Issue(code="ADDR_DUPLICATE", level="error", message=dup_msg))

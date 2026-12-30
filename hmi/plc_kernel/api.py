@@ -27,6 +27,7 @@ from .excel import (
 from .export import (
     export_codesys as _export_codesys,
     export_organized as _export_organized,
+    export_s7_200_smart as _export_s7_200_smart,
     export_tia as _export_tia,
 )
 from .naming import (
@@ -125,6 +126,7 @@ def load_points(
     rules_path: str = "rules/naming.md",
     profile: Optional[str] = None,
     overwrite: bool = False,
+    first_id: int = 1,
 ) -> dict[str, Any]:
     """
     Load points from file into a workfile and return a summary.
@@ -136,6 +138,7 @@ def load_points(
         rules_path: Path to naming rules markdown file (defaults to rules/naming.md).
         profile: Optional profile template name to load mapping from.
         overwrite: Whether to overwrite existing output workfile.
+        first_id: Number of the first point, so that several tables of one project can keep their point IDs apart.
     """
     resolved_path = resolve_project_path(path)
     resolved_rules = resolve_project_path(rules_path) if rules_path else None
@@ -154,6 +157,7 @@ def load_points(
         rules_path=str(resolved_rules) if resolved_rules else "rules/naming.md",
         profile=profile,
         overwrite=overwrite or (out_workfile is None),
+        first_id=first_id,
     )
 
     signal_counts: dict[str, int] = {}
@@ -382,6 +386,24 @@ def export_tia(
     target_out.parent.mkdir(parents=True, exist_ok=True)
     rules_p = str(resolve_project_path(rules_path)) if rules_path else None
     res = _export_tia(wf, target_out, rules=rules_p, force=force, overwrite=overwrite)
+    save_workfile(wf, wf_path, overwrite=True)
+    return res
+
+
+def export_s7_200_smart(
+    workfile: str,
+    out_path: str,
+    rules_path: Optional[str] = None,
+    force: bool = False,
+    overwrite: bool = False,
+) -> dict[str, Any]:
+    """Export points as an S7-200 SMART symbol table xlsx (symbol, address, comment)."""
+    wf_path = resolve_project_path(workfile)
+    wf = load_workfile(wf_path)
+    target_out = resolve_project_path(out_path)
+    target_out.parent.mkdir(parents=True, exist_ok=True)
+    rules_p = str(resolve_project_path(rules_path)) if rules_path else None
+    res = _export_s7_200_smart(wf, target_out, rules=rules_p, force=force, overwrite=overwrite)
     save_workfile(wf, wf_path, overwrite=True)
     return res
 

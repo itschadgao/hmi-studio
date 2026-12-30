@@ -122,6 +122,10 @@ class EngineeringAssistantTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows["framework"]["target"]["kind"], "io")
         self.assertEqual(rows["test"]["target"]["id"], self.controller)
         self.assertEqual(rows["hmi"]["component"], "hmi")
+        meta = table.parent.parent / "project.json"
+        atomic_json(meta, dict(id=self.controller, name="上料主控", platform="s7_200_smart"))
+        self.assertNotIn("framework", [s["id"] for s in steps(self.first)])
+        atomic_json(meta, dict(id=self.controller, name="上料主控", platform="tia"))
         table.unlink()
         self.assertEqual([s["id"] for s in steps(self.first)], ["points", "hmi"])
         self.assertEqual([s["id"] for s in steps(self.other)], ["start"])

@@ -256,7 +256,8 @@ def inspect_program(graph, findings, pid, data):
                                 "如需检查信号，先在此工程保存点表。", jump))
     records = data.get("frameworks", [])
     if not records:
-        if tables:
+        # S7-200 SMART has no generated frameworks, so there is nothing to suggest.
+        if tables and data.get("platform") != plc.SMART:
             findings.append(finding("info", "program", NO_FRAMEWORK, name, "可用点表已保存。",
                                     "如果使用内置框架，先预览目标平台和 IO 映射。外部程序请单独核对。", jump))
         return 0

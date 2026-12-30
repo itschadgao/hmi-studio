@@ -12,6 +12,8 @@ from .assemblies import Assembly, CATALOG, Component, Vec
 
 Anchor = Literal["origin", "center", "bottom", "top", "xMin", "xMax", "zMin", "zMax",
                  "joint", "movingCenter", "movingTop", "movingBottom", "surface", "shaftEnd", "probe"]
+# Pipework meets at ports, written port:<id>. Bounding faces only fit mechanical mounting.
+Port = Annotated[str, Field(pattern=r"^port:[a-z0-9]{1,16}$")]
 PartId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,39}$")]
 _ZERO = (0., 0., 0.)
 _AXES = {"xMin": (0, "min"), "xMax": (0, "max"), "bottom": (1, "min"),
@@ -25,9 +27,10 @@ class Placement(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     partId: PartId = Field(description="待定位的部件 id，每个部件最多一条。")
-    anchor: Anchor = Field(description="自身模型局部锚点，按自身安装角度旋转。")
+    anchor: Anchor | Port = Field(description="自身模型局部锚点，按自身安装角度旋转。管道、阀门等的接口写 port:接口id，如 port:a。")
     targetId: PartId | None = Field(default=None, description="参考部件 id。省略时使用世界原点。")
-    targetAnchor: Anchor = Field(default="origin", description="参考部件局部锚点，世界坐标只用 origin。")
+    targetAnchor: Anchor | Port = Field(default="origin", description="参考部件局部锚点或 port:接口id，世界坐标只用 origin。")
+    face: bool = Field(default=False, description="仅用于接口对接口。true 时同时转动该部件，使两个接口面对面，绕管道轴线的角度尽量不变。")
     offsetMm: Vec = Field(default=_ZERO, description="沿参考部件局部 XYZ 方向的额外毫米偏移。省略参考部件时沿世界轴。")
 
 
@@ -72,6 +75,19 @@ def local_anchors(part: Component) -> dict:
     return points
 
 
+def ports(part: Component) -> list[dict]:
+    """Where pipework connects: the sealing face, the direction out of the part and the outer diameter."""
+    return _MODELS.get(part.kind, {}).get("ports", [])
+
+
+def _port(part: Component, key: str) -> dict:
+    found = next((row for row in ports(part) if "port:" + row["id"] == key), None)
+    if found is None:
+        names = "、".join("port:" + row["id"] for row in ports(part))
+        raise ValueError(f"部件 {part.id} 没有接口 {key}。" + (f"可用接口：{names}。" if names else "这种模型没有管道接口。"))
+    return found
+
+
 def _add(a, b):
     return tuple(x+y for x, y in zip(a, b))
 
@@ -101,6 +117,35 @@ def _rotation(degrees):
             (b*f-a*e*d, b*e+a*f*d, a*c))
 
 
+def _product(a, b):
+    return tuple(tuple(sum(x*y for x, y in zip(row, col)) for col in zip(*b)) for row in a)
+
+
+def _angles(m):
+    """Three.Euler.setFromRotationMatrix for the XYZ order, in degrees."""
+    y = math.asin(max(-1, min(1, m[0][2])))
+    x, z = ((math.atan2(-m[1][2], m[2][2]), math.atan2(-m[0][1], m[0][0])) if abs(m[0][2]) < .9999999
+            else (math.atan2(m[2][1], m[1][1]), 0))
+    return tuple(round(math.degrees(v), 6) + 0. for v in (x, y, z))
+
+
+def _turn(a, b):
+    """The smallest rotation taking one unit direction to another."""
+    dot = sum(x*y for x, y in zip(a, b))
+    if dot < -.9999999:
+        # Opposite directions: half a turn about the vertical, or about X for a vertical port.
+        axis = (1., 0., 0.) if abs(a[1]) > .7 else (0., 1., 0.)
+        along = sum(x*y for x, y in zip(axis, a))
+        axis = tuple(x-along*y for x, y in zip(axis, a))
+        size = math.sqrt(sum(x*x for x in axis))
+        axis = tuple(x/size for x in axis)
+        return tuple(tuple(2*axis[i]*axis[j]-(i == j) for j in range(3)) for i in range(3))
+    x, y, z = a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]
+    k = ((0, -z, y), (z, 0, -x), (-y, x, 0))
+    square = _product(k, k)
+    return tuple(tuple((i == j)+k[i][j]+square[i][j]/(1+dot) for j in range(3)) for i in range(3))
+
+
 @dataclass(frozen=True)
 class _Frame:
     origin: Vec = _ZERO
@@ -118,6 +163,8 @@ class _Frame:
 
 
 def _anchor(part: Component, key: Anchor):
+    if key.startswith("port:"):
+        return _scale(_port(part, key)["posMm"], part.scale)
     point = local_anchors(part).get(key)
     if point is None:
         raise ValueError(f"部件 {part.id} 无 {key} 锚点，请核对模型、运动关节或改用 origin 和明确偏移。")
@@ -143,6 +190,8 @@ def resolve(document: Assembly, placements: list[Placement] | None = None) -> tu
             raise ValueError(f"定位部件或参考部件不存在，请核对 {rule.partId} 和 {rule.targetId}。")
         if not rule.targetId and rule.targetAnchor != "origin":
             raise ValueError("世界坐标只支持 origin，请用 offsetMm 指定世界坐标。")
+        if rule.face and not (rule.anchor.startswith("port:") and rule.targetAnchor.startswith("port:")):
+            raise ValueError("face 只用于接口对接口，anchor 和 targetAnchor 都要写 port:接口id。")
 
     frames, resolved, visiting = {}, {}, set()
     warnings = []
@@ -170,6 +219,17 @@ def resolve(document: Assembly, placements: list[Placement] | None = None) -> tu
                 if rule.targetAnchor.startswith("moving") and part.parent != rule.targetId:
                     warnings.append({"kind": "mount", "part": ident, "target": rule.targetId,
                                      "message": "定位只对齐零位。若要跟随活动件，请核对 parent。"})
+            if rule.anchor.startswith("port:") and rule.targetAnchor.startswith("port:"):
+                own_port, other = _port(part, rule.anchor), _port(parts[rule.targetId], rule.targetAnchor)
+                sizes = own_port["diameterMm"]*part.scale, other["diameterMm"]*parts[rule.targetId].scale
+                if rule.face:
+                    wanted = tuple(-x for x in _rotate(target.rotation, other["normal"]))
+                    placed = _product(parent.rotation, _rotation(part.rotation))
+                    turned = _product(_turn(_rotate(placed, own_port["normal"]), wanted), placed)
+                    part = part.model_copy(update={"rotation": _angles(_product(tuple(zip(*parent.rotation)), turned))})
+                if abs(sizes[0]-sizes[1]) > .1*max(sizes):
+                    warnings.append({"kind": "portSize", "part": ident, "target": rule.targetId,
+                                     "message": f"两个接口的外径不同（{sizes[0]:g} 和 {sizes[1]:g} mm），可调整 scale，或确认实际有变径。"})
             desired = target.point(_add(ref, rule.offsetMm))
             own = _rotate(_rotation(part.rotation), _anchor(part, rule.anchor))
             position = _rounded(_sub(parent.inverse(desired), own))
@@ -194,6 +254,8 @@ def resolve(document: Assembly, placements: list[Placement] | None = None) -> tu
         for key in ("joint", "probe", "surface", "shaftEnd", "movingTop"):
             if key in points:
                 row[key+"Mm"] = _rounded(frame.point(_scale(points[key], part.scale)))
+        if own := ports(part):
+            row["portsMm"] = {p["id"]: _rounded(frame.point(_scale(p["posMm"], part.scale))) for p in own}
         rows.append(row)
         if box is None:
             warnings.append({"kind": "unmeasured", "part": ident, "message": "自定义 GLB 未测量外形，请在搭建页复核。"})

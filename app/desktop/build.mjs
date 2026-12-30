@@ -37,6 +37,20 @@ await build({
   },
 })
 
+// Exports and unattended station runs for MCP, also in a Node worker.
+await build({
+  configFile: false,
+  root,
+  build: {
+    outDir: join(output, 'dist-main'),
+    emptyOutDir: false,
+    target: 'node22',
+    minify: false,
+    lib: { entry: join(root, 'src/agent/nodeAgent.ts'), formats: ['cjs'], fileName: () => 'agent.cjs' },
+    rollupOptions: { external: id => id.startsWith('node:') },
+  },
+})
+
 // The isolated plant runs in a Node worker. It has no dependency on the render loop.
 await build({
   configFile: false,

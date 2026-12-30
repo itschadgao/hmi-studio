@@ -56,7 +56,7 @@ $web = if ($env:HMI_STUDIO_BUILD_ROOT) { [IO.Path]::GetFullPath($env:HMI_STUDIO_
 if ($SkipBuild -and (Test-Path -LiteralPath (Join-Path $tauri 'bin\HMIStudio-Tauri.exe') -PathType Leaf)) {
   $shell = Join-Path $tauri 'bin\HMIStudio-Tauri.exe'
 }
-foreach ($required in @($shell, (Join-Path $web 'dist\index.html'), (Join-Path $web 'dist\support\index.html'), (Join-Path $web 'dist-main\license.cjs'), (Join-Path $web 'dist-main\plant.cjs'),
+foreach ($required in @($shell, (Join-Path $web 'dist\index.html'), (Join-Path $web 'dist\support\index.html'), (Join-Path $web 'dist-main\license.cjs'), (Join-Path $web 'dist-main\plant.cjs'), (Join-Path $web 'dist-main\agent.cjs'),
     (Join-Path $desktop 'pm-module\engine\pm-core.exe'))) {
   if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "缺少构建产物：$required" }
 }
@@ -77,7 +77,7 @@ function Copy-File([string]$from, [string]$to) {
 
 # 2. Shell and workbench, in the same layout as the source tree so the start script and services find each other.
 Copy-File $shell (Join-Path $stage 'app\tauri\bin\HMIStudio-Tauri.exe')
-foreach ($file in 'local-service.cjs', 'gateway.cjs', 'management.cjs', 'linkscope.cjs', 'linkscope-sessions.cjs', 'closed-loop-host.cjs', 'closed-loop-worker.cjs', 'sim-wire.cjs', 'variable-share-host.cjs', 'linkscope-control.cjs', 'variable-publisher.cjs', 'line-host.cjs', 'line-worker.cjs',
+foreach ($file in 'local-service.cjs', 'gateway.cjs', 'management.cjs', 'linkscope.cjs', 'linkscope-sessions.cjs', 'closed-loop-host.cjs', 'closed-loop-worker.cjs', 'sim-wire.cjs', 'variable-share-host.cjs', 'linkscope-control.cjs', 'variable-publisher.cjs', 'line-host.cjs', 'line-worker.cjs', 'agent-tools.cjs', 'agent-worker.cjs',
     'github-releases.cjs', 'update-service.cjs', 'update-signature.cjs', 'update-public.json', 'windows-protection.cjs', 'update-runner.cjs') { Copy-File (Join-Path $desktop $file) (Join-Path $stage "app\desktop\$file") }
 Copy-File (Join-Path $desktop 'pm-module\engine\pm-core.exe') (Join-Path $stage 'app\desktop\pm-module\engine\pm-core.exe')
 Copy-Tree (Join-Path $web 'dist') (Join-Path $stage 'app\desktop\dist')

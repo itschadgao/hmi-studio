@@ -221,9 +221,19 @@ def migrate_legacy() -> None:
     marker.write_text(folder.name, encoding="utf-8")
 
 
+Platform = Literal["tia", "codesys", "s7_200_smart"]
+SMART = "s7_200_smart"
+SMART_LIMIT = "S7-200 SMART 不支持 SCL 和 ST，不能使用{}。请在 STEP 7-Micro/WIN SMART 中编写程序。"
+
+
+def refuse_smart(platform: str, feature: str) -> None:
+    if platform == SMART:
+        raise HTTPException(409, SMART_LIMIT.format(feature))
+
+
 class ProjectBody(BaseModel):
     name: str = Field(min_length=1, max_length=64)
-    platform: Literal["tia", "codesys"]
+    platform: Platform
     platform_version: str = Field(default="", max_length=32)
     cpu: str = Field(default="", max_length=64)
     address: str = Field(default="", max_length=64)
@@ -233,7 +243,7 @@ class ProjectBody(BaseModel):
 
 class ProjectPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=64)
-    platform: Literal["tia", "codesys"] | None = None
+    platform: Platform | None = None
     platform_version: str | None = Field(default=None, max_length=32)
     cpu: str | None = Field(default=None, max_length=64)
     address: str | None = Field(default=None, max_length=64)
@@ -305,7 +315,7 @@ class TermsBody(BaseModel):
 
 
 class ExportBody(BaseModel):
-    formats: list[Literal["tia", "codesys", "organized"]] = Field(min_length=1)
+    formats: list[Literal["tia", "codesys", "s7_200_smart", "organized"]] = Field(min_length=1)
     force: bool = False
 
 
@@ -407,6 +417,19 @@ def touch(pid: str) -> None:
     write_project(folder, data)
 
 
+def first_point(work: Path, previous: Path | None) -> int:
+    """Number the points on from the project's other tables, so that an ID names one point. A new version keeps its range."""
+    def numbers(path):
+        try:
+            points = json.loads(path.read_text(encoding="utf-8")).get("points", [])
+        except (OSError, ValueError, AttributeError):
+            return []
+        return [int(p["id"][1:]) for p in points if re.fullmatch(r"P[0-9]{1,9}", str(p.get("id")))]
+    if previous:
+        return min(numbers(previous), default=1)
+    return max((n for path in work.glob("*" + SUFFIX) for n in numbers(path)), default=0) + 1
+
+
 @router.post("/projects/{pid}/workfiles")
 def create_workfile(pid: str, body: PipelineBody):
     """Read points with the confirmed mapping, then organize, name and validate them."""
@@ -420,7 +443,8 @@ def create_workfile(pid: str, body: PipelineBody):
     kept = 0
     try:
         with scoped(work):
-            loaded = api.load_points(str(source), mapping=body.mapping, out_workfile=str(target), rules_path=RULES)
+            loaded = api.load_points(str(source), mapping=body.mapping, out_workfile=str(target), rules_path=RULES,
+                                     first_id=first_point(work, previous))
             api.organize(str(target), rules_path=RULES)
             named = api.name_points(str(target), rules_path=RULES)
             if previous:
@@ -524,11 +548,15 @@ def export(pid: str, name: str, body: ExportBody):
     stem = name[: -len(SUFFIX)]
     folder = tables_dir(pid, name)
     files: list[str] = []
+    warnings: list[dict] = []
     with scoped(path.parent):
         for kind in dict.fromkeys(body.formats):
             if kind == "tia":
                 result = api.export_tia(str(path), str(folder / f"{stem}-TIA变量表.xlsx"), rules_path=RULES,
                                         force=body.force, overwrite=True)
+            elif kind == SMART:
+                result = api.export_s7_200_smart(str(path), str(folder / f"{stem}-SMART符号表.xlsx"), rules_path=RULES,
+                                                 force=body.force, overwrite=True)
             elif kind == "codesys":
                 result = api.export_codesys(str(path), str(folder / "codesys"), rules_path=RULES,
                                             force=body.force, overwrite=True)
@@ -536,7 +564,8 @@ def export(pid: str, name: str, body: ExportBody):
                 result = api.export_organized(str(path), str(folder / f"{stem}-整理.xlsx"), rules_path=RULES,
                                               force=body.force, overwrite=True)
             files += [str(result[key]) for key in ("out_file", "st_file", "xml_file") if result.get(key)]
-    return {"folder": str(folder), "files": files}
+            warnings += [{"format": kind, **row} for row in result.get("warnings", [])]
+    return {"folder": str(folder), "files": files, "warnings": warnings}
 
 
 @router.post("/projects/{pid}/workfiles/{name}/reveal")

@@ -14,7 +14,7 @@ $launcher = Start-Process -FilePath (Join-Path $root 'HMIStudio.exe') -ArgumentL
 if ($launcher.ExitCode -ne 0) { throw '图形启动器自检失败。' }
 Push-Location -LiteralPath (Join-Path $root 'app\desktop')
 try {
-  & $runtime.Node -e "require('./local-service.cjs');require('./dist-main/license.cjs');require('./update-signature.cjs').loadKey();require('./dist-main/plant.cjs').loadPhysics().catch(()=>process.exit(1))"
+  & $runtime.Node -e "require('./local-service.cjs');require('./dist-main/license.cjs');require('./dist-main/agent.cjs');require('./update-signature.cjs').loadKey();require('./dist-main/plant.cjs').loadPhysics().catch(()=>process.exit(1))"
   if ($LASTEXITCODE) { throw '工作台自检失败。' }
 } finally { Pop-Location }
 Push-Location -LiteralPath (Join-Path $root 'hmi')

@@ -29,6 +29,10 @@ def router(get_store, component_root):
         target = native(get_store, body.workspaceId)
         return native(mcgs_import.import_project, body.source, target)
 
+    @routes.post("/read-mcgs-variables")
+    def read_mcgs_variables(body: ImportSource):
+        return native(mcgs_import.read_variables, body.source)
+
     @routes.post("/import-weintek")
     def import_weintek(body: WeintekSource):
         if body.mode == "inspect":

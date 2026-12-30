@@ -15,6 +15,8 @@ interface Props {
   readonly workspace: HmiWorkspace
   readonly api: ReturnType<typeof createHmiApi>
   readonly weintekAvailable: boolean
+  /** Start with this name on the Weintek platform, chosen on the new project page. */
+  readonly weintekName?: string | undefined
   readonly onEnableWeintek: () => Promise<void>
   readonly onClose: () => void
   readonly onCreated: (project: Project, info?: NativeImportInfo) => void
@@ -22,10 +24,10 @@ interface Props {
 
 const labels = ['工程与设备', '行业与风格', '确认创建']
 
-export function ProjectWizard({ workspace, api, weintekAvailable, onEnableWeintek, onClose, onCreated }: Props) {
+export function ProjectWizard({ workspace, api, weintekAvailable, weintekName, onEnableWeintek, onClose, onCreated }: Props) {
   const [step, setStep] = useState(0)
-  const [name, setName] = useState('')
-  const [platform, setPlatform] = useState<NonNullable<Project['targetPlatform']>>('mcgs')
+  const [name, setName] = useState(weintekName ?? '')
+  const [platform, setPlatform] = useState<NonNullable<Project['targetPlatform']>>(weintekName ? 'weintek' : 'mcgs')
   const [template, setTemplate] = useState('')
   const [mcgsScreen, setMcgsScreen] = useState(defaultMcgsResolution)
   const [templateScreen, setTemplateScreen] = useState(defaultMcgsResolution)

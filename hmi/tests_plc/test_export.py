@@ -422,3 +422,36 @@ def test_mcp_export_tools(tmp_path: Path, valid_workfile: Workfile):
     res_org = mcp_export_organized(str(wf_path), str(org_out), force=True)
     assert res_org["success"] is True
     assert org_out.is_file()
+
+
+def test_forced_export_names_are_unique_and_problems_are_listed(tmp_path: Path, clean_rules: NamingRules):
+    def point(ident, name, signal, address):
+        return Point(id=ident, source={"sheet": "IO", "row": 1}, raw={}, description=ident, signal=signal,
+                     address=address, name=name, name_status="auto" if name else "pending")
+
+    bit = Address(area="I", width="X", byte=0, bit=0, raw="I0.0")
+    workfile = Workfile(schema_version=1, source=SourceInfo(path="bad.xlsx"), points=[
+        point("P0001", "DI_Run", "DI", bit),
+        point("P0002", "di_run", "DI", bit),
+        point("P0003", "DI_Run_2", "DI", Address(area="I", width="X", byte=0, bit=1, raw="I0.1")),
+        point("P0004", None, "DI", Address(area="I", width="X", byte=0, bit=2, raw="I0.2")),
+        point("P0005", "AI_Odd", "AI", Address(area="I", width="W", byte=65, raw="IW65")),
+        point("P0006", "AI_Bit", "AI", Address(area="I", width="X", byte=1, bit=0, raw="I1.0")),
+        point("P0007", "AI_None", "AI", None),
+        point("P0008", "AI_Press", "AI", Address(area="I", width="W", byte=64, raw="IW64")),
+    ])
+    result = export_codesys(workfile, tmp_path, rules=clean_rules, force=True)
+    text = Path(result["st_file"]).read_text(encoding="utf-8")
+    names = [line.split()[0] for line in text.splitlines()[1:-1]]
+    assert names == ["DI_Run", "di_run_3", "DI_Run_2", "P0004", "AI_Odd", "AI_Bit", "AI_None", "AI_Press"]
+    # CODESYS numbers %IW by word, so byte 64 is word 32.
+    assert "AI_Press AT %IW32 : INT" in text
+    assert "AI_Bit : INT" in text
+    listed = {row["kind"]: [p["id"] for p in row["points"]] for row in result["warnings"]}
+    assert listed == {"renamed": ["P0002"], "unnamed": ["P0004"], "unaligned": ["P0005"],
+                      "mismatched": ["P0006"], "unaddressed": ["P0007"]}
+
+    result = export_tia(workfile, tmp_path / "tia.xlsx", rules=clean_rules, force=True)
+    rows = list(openpyxl.load_workbook(result["out_file"]).active.values)[1:]
+    assert [row[0] for row in rows] == names
+    assert {row["kind"] for row in result["warnings"]} == {"renamed", "unnamed", "mismatched", "unaddressed"}

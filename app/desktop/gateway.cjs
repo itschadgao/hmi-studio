@@ -3,9 +3,12 @@ const { createLoopHost } = require('./closed-loop-host.cjs')
 const { createLinkScopeSessions } = require('./linkscope-sessions.cjs')
 const { createVariableShareHost } = require('./variable-share-host.cjs')
 const { createLineHost } = require('./line-host.cjs')
+const { createAgentTools } = require('./agent-tools.cjs')
 
 const SHARE_PATH = '/api/plc/variable-share'
 const VARIABLES_PATH = /^\/api\/plc\/(?:project-variables|agent-data\/variables)\/?$/
+
+const AGENT_WORK = /^\/api\/plc\/agent-work\/(export|run)$/
 
 function agentOperation(method, path) {
   if (method === 'GET') return path === '/api/agent/history' ||
@@ -15,7 +18,8 @@ function agentOperation(method, path) {
   return method === 'POST' && (
     /^\/api\/agent\/projects\/[a-f0-9]{32}\/commit$/.test(path) ||
     /^\/api\/plc\/agent-data\/(?:variables|devices|line)$/.test(path) ||
-    /^\/api\/plc\/agent-scene\/(?:assemblies|vsims)$/.test(path) ||
+    AGENT_WORK.test(path) ||
+    /^\/api\/plc\/agent-scene\/(?:assemblies(?:\/[a-f0-9]{12})?|vsims)$/.test(path) ||
     path === '/api/workbench-context/navigation' || path === '/api/workbench-context/linkage')
 }
 
@@ -48,6 +52,8 @@ function createGateway({ port, instance, proxyToken, rendererToken, license, man
   const variableShare = createVariableShareHost({ ...variableShareOptions, port: () => backendPort, proxyToken, license,
     onWrites: (wid,values)=>line.onWrites(wid,values), onReady:wid=>line.onReady(wid),
     canStart: workspaceId => !loop.active() && !pendingVariableEdits.has(workspaceId) })
+  const agentTools = createAgentTools({ port: () => backendPort, proxyToken,
+    canRun: workspaceId => !line.locked(workspaceId) && !loop.locked(workspaceId) })
   const line = createLineHost({ ...lineOptions, port: () => backendPort, proxyToken, license, share:variableShare,
     canStart: workspaceId => !loop.active() && !pendingVariableEdits.has(workspaceId) })
 
@@ -133,7 +139,7 @@ function createGateway({ port, instance, proxyToken, rendererToken, license, man
     const workspaceId = url.searchParams.get('workspaceId') || 'local'
     const editingVariables = !['GET', 'HEAD', 'OPTIONS'].includes(request.method) && VARIABLES_PATH.test(decodedPath)
     const editingLine = !['GET','HEAD','OPTIONS'].includes(request.method) &&
-      /^\/api\/plc\/(?:line(?:\/order)?\/?$|agent-data\/line$|agent-scene\/(?:vsims|assemblies)$|vsims(?:\/|$)|sequences(?:\/|$))/.test(decodedPath)
+      /^\/api\/plc\/(?:line(?:\/order)?\/?$|agent-data\/line$|agent-scene\/(?:vsims$|assemblies(?:\/|$))|vsims(?:\/|$)|sequences(?:\/|$))/.test(decodedPath)
     if ((editingLine || editingVariables) && line.locked(workspaceId)) {
       return json(response,409,{detail:'请先停止仿真，再修改变量定义、设备或步序。'})
     }
@@ -141,7 +147,7 @@ function createGateway({ port, instance, proxyToken, rendererToken, license, man
       return json(response, 409, { detail: '请先停止 LinkScope 变量共享，再修改项目变量。' })
     }
     if (request.method!=='GET' && loop.locked(workspaceId) &&
-        /^\/api\/plc\/(?:project-variables\/?$|agent-data\/(?:variables|line)$|agent-scene\/(?:vsims|assemblies)$|closed-loop\/?$|vsims(?:\/|$)|sequences(?:\/|$))/.test(decodedPath)) {
+        /^\/api\/plc\/(?:project-variables\/?$|agent-data\/(?:variables|line)$|agent-scene\/(?:vsims$|assemblies(?:\/|$))|closed-loop\/?$|vsims(?:\/|$)|sequences(?:\/|$))/.test(decodedPath)) {
       return json(response,409,{detail:'请先结束闭环联调，再修改项目变量、仿真或步序。'})
     }
     // This namespace belongs exclusively to the renderer and the fixed read-only local pipe.
@@ -218,8 +224,8 @@ function createGateway({ port, instance, proxyToken, rendererToken, license, man
         || request.method === 'POST' && /^\/api\/plc\/projects\/[a-f0-9]{12}\/(?:workfiles\/[^/]+\/(?:names|terms|exports|rename)|frameworks|plan|devices|sources|workfiles)$/.test(path)
         // Creating and editing PLC projects, user templates, cam profiles, timing charts, step sequences, servo sizings, PID loops, motion plans and library imports; deleting stays in the window.
         // Importing an MCGS or Weintek project from a local file creates a new HMI project; the original file is only read.
-        || request.method === 'POST' && /^\/api\/desktop\/import-(?:mcgs|weintek)$/.test(path)
-        || request.method === 'POST' && /^\/api\/plc\/(?:projects(?:\/[a-f0-9]{12})?|templates(?:\/u[0-9a-f]{10})?|cams(?:\/check|\/[0-9a-f]{12})?|timings(?:\/check|\/[0-9a-f]{12})?|sequences(?:\/check|\/[0-9a-f]{12})?|vsims(?:\/check|\/[0-9a-f]{12}(?:\/merge)?)?|sizings(?:\/check|\/[0-9a-f]{12})?|pid-loops(?:\/check|\/[0-9a-f]{12})?|motions(?:\/check|\/[0-9a-f]{12})?|implementation-plans(?:\/check|\/[0-9a-f]{12})?|library\/imports(?:\/[A-Za-z0-9_-]{1,64}\/commit)?|library\/blocks\/[A-Za-z_][A-Za-z0-9_]{0,127}\/meta)$/.test(path)
+        || request.method === 'POST' && /^\/api\/desktop\/(?:import-(?:mcgs|weintek)|read-mcgs-variables)$/.test(path)
+        || request.method === 'POST' && /^\/api\/plc\/(?:projects(?:\/[a-f0-9]{12})?|templates(?:\/u[0-9a-f]{10})?|cams(?:\/check|\/[0-9a-f]{12})?|timings(?:\/check|\/[0-9a-f]{12})?|sequences(?:\/check|\/[0-9a-f]{12})?|vsims(?:\/check|\/[0-9a-f]{12}(?:\/merge)?)?|sizings(?:\/check|\/[0-9a-f]{12})?|pid-loops(?:\/check|\/[0-9a-f]{12})?|motions(?:\/check|\/[0-9a-f]{12})?|implementation-plans(?:\/check|\/[0-9a-f]{12})?|library\/exports|library\/imports(?:\/[A-Za-z0-9_-]{1,64}\/commit)?|library\/blocks\/[A-Za-z_][A-Za-z0-9_]{0,127}\/meta)$/.test(path)
       if (!mcpWrite) return json(response, 403, { detail: '请在 HMI Studio 窗口操作' })
       if (!expectedInstance) return json(response, 409, { detail: '请先校验运行中的 APP 实例' })
     }
@@ -234,6 +240,7 @@ function createGateway({ port, instance, proxyToken, rendererToken, license, man
       return json(response, 403, { detail: error.message })
     }
     if (!backendPort) return json(response, 503, { detail: '组态内核正在启动' })
+    if (agent && AGENT_WORK.test(path)) return agentTools.serve(AGENT_WORK.exec(path)[1], workspaceId, request, response, json)
 
     // Preserve bodies and chunked SSE, and ignore user-supplied private proxy credentials.
     const finishVariableEdit = editingVariables || editingLine ? beginVariableEdit(workspaceId) : null

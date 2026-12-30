@@ -9,7 +9,7 @@ interface Focus {
   tab?: string; vsimId?: string | undefined; sequenceId?: string | undefined
   registryId?: string | undefined; motionId?: string | undefined; stepId?: string | undefined
   selectedPartId?: string | undefined; selectedDeviceId?: string | undefined; selectedNode?: string | undefined
-  hmiProjectId?: string | undefined; plcProjectId?: string | undefined; homeKind?: 'hmi' | 'plc'; plcDetailOpen?: boolean
+  hmiProjectId?: string | undefined; pageId?: string | undefined; plcProjectId?: string | undefined; workfile?: string | undefined; homeKind?: 'hmi' | 'plc'; plcDetailOpen?: boolean
   running?: boolean; busy?: boolean; dirty?: boolean; reportStale?: boolean | undefined; layout?: Layout
 }
 type Base = { module: DesktopView | 'editor'; workspaceId: string; managementOpen?: boolean
@@ -35,7 +35,7 @@ export function createPublisher(send: (data: Snapshot, signal: AbortSignal) => P
     }
     if (data.projectPage !== 'devices') delete data.registryId
     const position = JSON.stringify([data.module, data.workspaceId, data.projectPage, data.customerProjectId, navigationVisit,
-      data.homeKind, data.plcDetailOpen, data.plcProjectId, data.hmiProjectId, data.tab, data.vsimId, data.sequenceId])
+      data.homeKind, data.plcDetailOpen, data.plcProjectId, data.hmiProjectId, data.pageId, data.workfile, data.tab, data.vsimId, data.sequenceId])
     if (position !== lastPosition) {
       lastPosition = position
       navigationRevision = token()
@@ -76,6 +76,12 @@ export function createPublisher(send: (data: Snapshot, signal: AbortSignal) => P
   }
   return {
     navigationWindow, snapshot,
+    // Wait until the kernel knows the latest position. Navigation keeps 500 ms in reserve for its reply.
+    async settle() {
+      const end = Date.now() + 400
+      do await new Promise(done => window.setTimeout(done, 40))
+      while ((changed || request) && Date.now() < end)
+    },
     subscribe(listener: () => void) {
       observers.add(listener)
       return () => { observers.delete(listener) }
@@ -127,7 +133,12 @@ export function WorkbenchContext({ module, workspaceId, managementOpen = false, 
     [publisher, module, workspaceId, managementOpen, projectPage, customerProjectId, busy, dirty, running, navigationVisit])
   const enabled = !!navigate
   useEffect(() => enabled ? listenForNavigation(publisher.navigationWindow,
-    (command, signal) => current.current?.(command, publisher, signal) ?? Promise.resolve('open_failed')) : undefined, [enabled, publisher])
+    async (command, signal) => {
+      const outcome = await current.current?.(command, publisher, signal) ?? 'open_failed'
+      // An agent reads the context as soon as it sees the result.
+      await publisher.settle()
+      return outcome
+    }) : undefined, [enabled, publisher])
   const link = useRef(linkage)
   link.current = linkage
   const linked = !!linkage

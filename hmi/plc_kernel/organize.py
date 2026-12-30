@@ -23,7 +23,7 @@ def _get_sort_key(point: Point, signal_order: list[str]) -> tuple:
     # 2. Address rank
     if point.address:
         has_addr = 0
-        area_map = {"I": 0, "Q": 1, "M": 2}
+        area_map = {"I": 0, "Q": 1, "AI": 2, "AQ": 3, "M": 4, "V": 5}
         area_rank = area_map.get(point.address.area.upper(), 9)
         byte_val = point.address.byte
         bit_val = point.address.bit if point.address.bit is not None else -1

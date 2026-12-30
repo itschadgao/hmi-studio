@@ -6,6 +6,7 @@ import {
   IconRefreshOutlineRegular, IconSaveOutlineRegular, IconSparkleRegular,
 } from '../../ui-primitives.ts'
 import { errorText } from '../api.ts'
+import { useWorkbenchFocus } from '../../WorkbenchContext.tsx'
 import plc from '../Plc.module.css'
 import { Markdown } from './Markdown.tsx'
 import { createPlanApi, fromDetected, type Device, type DeviceList, type DocumentFile, type Plan, type PlanApi } from './planApi.ts'
@@ -99,6 +100,7 @@ export function DevicesPanel({ workspaceId, projectId, locked }: { workspaceId: 
   const dirty = draft !== null
   const dirtyRef = useRef(dirty)
   dirtyRef.current = dirty
+  useWorkbenchFocus(dirty ? { dirty } : undefined)
   const refresh = usePolled(api.devices, data => {
     setList(current => {
       if (dirtyRef.current && current && data.updated_at !== base) setStale(true)

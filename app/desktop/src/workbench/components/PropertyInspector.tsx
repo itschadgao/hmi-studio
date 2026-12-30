@@ -86,15 +86,16 @@ export function PropertyInspector(props: PropertyInspectorProps) {
   }
   const color = (field: 'fill' | 'border' | 'textColor', label: string) => first && <div className={styles.inspectorField}>
     <span>{label}{mixed(field) ? ' · —' : ''}</span>
-    <ColorField label={label} value={first[field]} disabled={!editable(field)} onChange={value => change(field, value)}
-      projectColors={Array.from(new Set([page?.background ?? first.fill, ...controls.flatMap(control => [control.fill, control.textColor])])).slice(0, 12)} />
+    {(field === 'fill' && first.noFill) || (field === 'border' && first.noBorder) ? <span className={styles.fieldLabel}>{t.noColour}</span>
+      : <ColorField label={label} value={first[field]} disabled={!editable(field)} onChange={value => change(field, value)}
+      projectColors={Array.from(new Set([page?.background ?? first.fill, ...controls.flatMap(control => [control.fill, control.textColor])])).slice(0, 12)} />}
     {hint(field)}
   </div>
   const updateGeometry = (field: typeof geometry[number]['field'], raw: number): void => {
     if (!editable(field) || !Number.isFinite(raw)) return
     update(control => {
       const value = Math.round(raw)
-      const size = project.screen
+      const size = page?.screen ?? project.screen
       if (field === 'x') control.x = Math.max(0, Math.min(size.width - control.w, value))
       if (field === 'y') control.y = Math.max(0, Math.min(size.height - control.h, value))
       if (field === 'w' || field === 'h') {
@@ -241,7 +242,7 @@ export function PropertyInspector(props: PropertyInspectorProps) {
           <span>{t.resolution}</span>
           <ResolutionSelect screen={project.screen} onChange={props.onResizeScreen} />
         </div>
-        : <div className={styles.fieldLabel}>{t.resolution} {project.screen.width} × {project.screen.height}</div>}
+        : <div className={styles.fieldLabel}>{page.screen ? t.windowSize : t.resolution} {(page.screen ?? project.screen).width} × {(page.screen ?? project.screen).height}</div>}
     </div>}
     {first && <Tabs items={[
       { key: 'properties', label: t.properties, content: general },

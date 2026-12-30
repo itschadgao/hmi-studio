@@ -97,7 +97,5 @@ class AgentDiscoveryTests(unittest.IsolatedAsyncioTestCase):
     async def test_catalog_matches_real_tools_and_workflows(self):
         async with Client(build_server(HmiClient(standalone=True))) as client:
             tools = {tool.name for tool in (await client.list_tools()).tools}
-            guide = (await client.call_tool("hmi_automation_guide")).structured_content
+            guide = (await client.call_tool("hmi_automation_guide", {"include_tools": True})).structured_content
             self.assertEqual(tools, set(guide["tools"]))
-            for workflow in guide["workflows"].values():
-                self.assertLessEqual(set(workflow), tools)

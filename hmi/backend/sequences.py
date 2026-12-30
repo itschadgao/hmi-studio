@@ -278,6 +278,9 @@ def export_sequence(sid: str, body: ExportBody):
     """Write one generated export (SCL, ST or CSV) under <project data>/plc/exports/sequences/<time>-<name>/."""
     data = _read(_path(sid))
     filename = _UNSAFE.sub("_", body.filename).strip(" .") or "sequence.txt"
+    owner = plc.projects_dir() / str(data.get("plcId") or "-") / "project.json"
+    if Path(filename).suffix.lower() in (".scl", ".st") and owner.is_file():
+        plc.refuse_smart(plc.read_project(owner.parent).get("platform", "tia"), "逻辑生成的功能块")
     folder = exports_root() / (datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + _UNSAFE.sub("_", data["name"])[:40])
     plc.automation_file(folder).mkdir(parents=True, exist_ok=True)
     target = plc.automation_file(folder / filename)

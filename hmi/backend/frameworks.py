@@ -1010,6 +1010,7 @@ def project_preview_route(pid: str, template: str, values: str | None = None, io
                             alarm_points=None if alarm_points is None else [n for n in alarm_points.split(",") if n])
     except ValueError as error:
         raise HTTPException(400, "IO 映射参数无效") from error
+    plc.refuse_smart(project.get("platform", "tia"), "程序框架")
     fw = expand(get_template(template), project.get("platform", "tia"), parse_values(values))
     return preview(with_points(fw, pid, options))
 
@@ -1018,6 +1019,7 @@ def project_preview_route(pid: str, template: str, values: str | None = None, io
 def generate_route(pid: str, body: GenerateBody):
     folder = plc.project_dir(pid)
     project = plc.read_project(folder)
+    plc.refuse_smart(project.get("platform", "tia"), "程序框架")
     template = get_template(body.template)
     fw = with_points(expand(template, project.get("platform", "tia"), body.values), pid, body)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")

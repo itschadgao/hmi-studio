@@ -30,7 +30,11 @@ export function usePlcProjects(workspaceId: string) {
   return { api, projects, error, reload }
 }
 
-export const versionHint: Record<PlcPlatform, string> = { tia: '如 V20', codesys: '如 3.5.18' }
+export const versionHint: Record<PlcPlatform, string> = { tia: '如 V20', codesys: '如 3.5.18', s7_200_smart: '如 V2.8' }
+export const cpuHint: Record<PlcPlatform, string> = { tia: '如 CPU 1515-2 PN', codesys: '如 汇川 AC801', s7_200_smart: '如 CPU ST40' }
+export const plcPlatforms: { value: PlcPlatform; label: string }[] = [
+  { value: 'tia', label: '博途（TIA Portal）' }, { value: 'codesys', label: 'CODESYS' }, { value: 's7_200_smart', label: 'S7-200 SMART' },
+]
 
 /** One line for the project: platform and version, CPU, address. */
 export function plcSummary(project: Pick<PlcProject, 'platform' | 'platform_version' | 'cpu' | 'address'>): string {
@@ -83,13 +87,24 @@ function InfoFields({ value, onChange }: { value: PlcProjectInfo; onChange(next:
   return <div className={styles.form}>
     <label>名称<TextField label="名称" value={value.name} maxLength={64} onChange={set('name')} placeholder="如 1 号线主站" /></label>
     <label>平台<Select label="平台" value={value.platform} onChange={v => onChange({ ...value, platform: v as PlcPlatform })}
-      options={[{ value: 'tia', label: '博途（TIA Portal）' }, { value: 'codesys', label: 'CODESYS' }]} /></label>
+      options={plcPlatforms} /></label>
     <label>版本<TextField label="版本" value={value.platform_version} maxLength={32} onChange={set('platform_version')} placeholder={versionHint[value.platform]} /></label>
-    <label>CPU<TextField label="CPU" value={value.cpu} maxLength={64} onChange={set('cpu')} placeholder={value.platform === 'tia' ? '如 CPU 1515-2 PN' : '如 汇川 AC801'} /></label>
+    <label>CPU<TextField label="CPU" value={value.cpu} maxLength={64} onChange={set('cpu')} placeholder={cpuHint[value.platform]} /></label>
     <label>IP 地址<TextField label="IP 地址" value={value.address} maxLength={64} onChange={set('address')} placeholder="如 192.168.0.1" /></label>
     <label>站名<TextField label="站名" value={value.station} maxLength={64} onChange={set('station')} placeholder="如 PLC_1" /></label>
     <label className={styles.wideField}>说明<TextField label="说明" value={value.description} maxLength={500} onChange={set('description')} /></label>
   </div>
+}
+
+/** S7-200 SMART has no SCL or ST, so a program framework cannot be generated for it. */
+function SmartNoFramework() {
+  return <section className={styles.detailPane} aria-labelledby="plc-framework-title">
+    <header className={styles.inspectorHead}><div className={styles.inspectorTitle}><h2 id="plc-framework-title">程序框架</h2></div></header>
+    <div className={styles.empty}>
+      <strong>S7-200 SMART 不能生成程序框架</strong>
+      <span>它不支持 SCL 和 ST。点表可以导出为符号表，程序在 STEP 7-Micro/WIN SMART 中编写。逻辑和工站仿真可以照常使用。</span>
+    </div>
+  </section>
 }
 
 export function NewPlcProjectDialog({ workspaceId, workspaceName, close, created }: {
@@ -114,10 +129,12 @@ export function NewPlcProjectDialog({ workspaceId, workspaceName, close, created
   </Dialog>
 }
 
-export function PlcProjectPage({ workspaceId, workspaceName, projectId, back, changed, onOpenHmi }: {
+export function PlcProjectPage({ workspaceId, workspaceName, projectId, place, back, changed, onOpenHmi }: {
   workspaceId: string
   workspaceName: string
   projectId: string
+  /** Where an agent asked the window to go. A new object repeats the request. */
+  place?: { key: string } | undefined
   back(): void
   /** The project list should be read again (renamed, deleted, point tables changed). */
   changed(): void
@@ -204,20 +221,20 @@ export function PlcProjectPage({ workspaceId, workspaceName, projectId, back, ch
   </section>
 
   return <PlcApiContext.Provider value={pointsApi}>
-    <PlcModule key={projectId} projectId={projectId} title={project.name} header={header} overview={overview}
+    <PlcModule key={projectId} projectId={projectId} title={project.name} platform={project.platform} header={header} overview={overview} place={place}
       sections={[
         { key: '#plan', label: '文字方案', icon: <IconListPenOutlineRegular size={14} />,
           content: <PlanPanel workspaceId={workspaceId} projectId={projectId} /> },
         { key: '#devices', label: '设备清单', icon: <IconChecklistOutlineRegular size={14} />,
           content: <DevicesPanel workspaceId={workspaceId} projectId={projectId} locked={locked} /> },
-        { key: '#docs', label: '工程资料', icon: <IconPaperclipOutlineRegular size={14} />,
+        { key: '#documents', label: '工程资料', icon: <IconPaperclipOutlineRegular size={14} />,
           content: <DocumentsPanel workspaceId={workspaceId} projectId={projectId} /> },
         { key: '#checks', label: 'IO 打点', icon: <IconCheckCircleOutlineRegular size={14} />,
           content: <IoChecksPanel workspaceId={workspaceId} projectId={projectId} locked={locked} /> },
         { key: '#monitor', label: 'IO 监控画面', icon: <IconGaugeOutlineRegular size={14} />,
           content: <MonitorPanel workspaceId={workspaceId} projectId={projectId} {...(onOpenHmi ? { onOpenHmi } : {})} /> },
         { key: '#framework', label: '程序框架', icon: <IconWorkspaceTreeOutlineRegular size={14} />,
-          content: <ProjectFramework workspaceId={workspaceId} projectId={projectId} platform={project.platform} locked={locked} changed={() => void load()} /> },
+          content: project.platform === 's7_200_smart' ? <SmartNoFramework /> : <ProjectFramework workspaceId={workspaceId} projectId={projectId} platform={project.platform} locked={locked} changed={() => void load()} /> },
       ]}
       actions={<KitButton className={styles.button} onClick={() => void projectsApi.reveal(projectId).catch(reason => setError(errorText(reason)))}>
         <IconFolderOpenOutlineRegular size={14} />打开工程文件夹

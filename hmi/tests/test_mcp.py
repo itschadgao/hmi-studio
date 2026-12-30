@@ -3,12 +3,21 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError,URLError
 from fastapi.testclient import TestClient
-from backend.hmi_client import HmiClient,HmiClientError
+from backend.hmi_client import HmiClient,HmiClientError,conflict_hint
 from backend.samples import pump_project
 from backend.storage import Store
 
 
 class MCPBoundaryTests(unittest.TestCase):
+    def test_only_a_changed_version_asks_for_a_merge(self):
+        for text in ('工程修订已变化，请重新读取','内容已被修改，请重新读取后再保存','装配版本已变化，请重新读取。',
+                     '工程已在其他窗口更新，请重新打开工程后再保存','项目变量已变化，请刷新后重试','导出修订已变更，请重新读取工程后再提交'):
+            with self.subTest(text=text):self.assertIn('强推',conflict_hint(text))
+        for text in ('西门子工程通过已连接的博途 V21.0 修改画面','当前项目不匹配或工作台状态已超时，请先在窗口打开目标项目并刷新上下文',
+                     '这个工程已有待审草案。要替换它，请传 proposal_id=x','工作台项目已变化，请重新读取上下文',
+                     '涉及移除画面、控件、变量或 PLC 关联，请提交草案并在窗口确认','已有导航命令待处理，请先查询该命令状态'):
+            with self.subTest(text=text):self.assertEqual(conflict_hint(text),'')
+
     def test_only_loopback_app_roots_are_accepted(self):
         for server in ['https://example.com','http://192.168.1.3:8767','file:///tmp','http://user:pass@127.0.0.1:8767','http://127.0.0.1:8767/api','http://127.0.0.1:8767/#fragment','http://127.0.0.1:8767/?q=1','http://127.0.0.1:80']:
             with self.subTest(server=server),self.assertRaises(ValueError):HmiClient(server)
@@ -86,6 +95,46 @@ class MCPProtocolTests(unittest.IsolatedAsyncioTestCase):
             tools = {tool.name for tool in (await client.list_tools()).tools}
             self.assertIn('hmi_propose_project', tools)
             self.assertNotIn('hmi_update_project', tools)
+
+    async def test_draft_can_be_read_back_whole_or_by_page(self):
+        from mcp import Client
+        from backend.mcp_server import build_server
+        project = pump_project().model_dump(); ident = 32 * 'a'; page = project['pages'][0]
+        client = HmiClient()
+        draft = {'proposalId': 'p1', 'baseRevision': 3, 'changes': [], 'project': project}
+        with patch.object(client, 'request', side_effect=lambda path, *rest: {'draft': draft}):
+            async with Client(build_server(client)) as session:
+                async def read(**args):
+                    return await session.call_tool('hmi_get_draft', {'project_id': ident, **args})
+                self.assertNotIn('project', (await read()).structured_content)
+                self.assertEqual((await read(include_project=True)).structured_content['project']['pages'][0]['id'], page['id'])
+                self.assertEqual((await read(page_id=page['id'])).structured_content['page']['name'], page['name'])
+                missing = await read(page_id='none')
+                self.assertTrue(missing.is_error)
+                self.assertIn(page['id'], str(missing.content))
+
+    async def test_parameter_fields_can_be_looked_up(self):
+        from mcp import Client
+        from backend import mcp_schemas
+        from backend.mcp_server import build_server
+        async with Client(build_server(HmiClient())) as client:
+            tools = {tool.name: tool for tool in (await client.list_tools()).tools}
+            self.assertLessEqual(set(mcp_schemas.PARAMETERS), tools.keys())
+            for name in mcp_schemas.PARAMETERS:
+                self.assertIn('hmi_get_tool_schema', tools[name].description, name)
+                result = await client.call_tool('hmi_get_tool_schema', {'tool_name': name})
+                self.assertFalse(result.is_error, str(result.content)[:300])
+            unknown = await client.call_tool('hmi_get_tool_schema', {'tool_name': 'hmi_status'})
+            self.assertIn('plc_save_vsim', str(unknown.content))
+
+    def test_validation_errors_name_the_field(self):
+        from backend.hmi_client import problem_text
+        text = problem_text([{'type': 'missing', 'loc': ['body', 'devices', 0, 'name'], 'msg': 'Field required', 'input': {}}])
+        self.assertIn('devices', text)
+        self.assertIn('name', text)
+        self.assertNotIn("{'type'", text)
+        self.assertEqual(problem_text([{'path': 'body.name', 'message': 'Input should be a valid string'}]), '参数校验失败。name：应为文本')
+        self.assertEqual(problem_text('已有修改'), '已有修改')
 
     async def test_editor_context_describes_the_selected_controls(self):
         from mcp import Client

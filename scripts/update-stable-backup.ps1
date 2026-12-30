@@ -43,7 +43,7 @@ if (!$verified.files -or $verified.archive_sha256 -ne $created.archive_sha256 -o
     throw '候选包发生变化，未替换稳定版。'
 }
 foreach ($file in @('AGENTS.md','pm\tasks.md','scripts\stable_backup.py','scripts\start-hmi-tauri.ps1',
-    'app\tauri\bin\HMIStudio-Tauri.exe','app\desktop\dist\index.html','app\desktop\dist-main\plant.cjs',
+    'app\tauri\bin\HMIStudio-Tauri.exe','app\desktop\dist\index.html','app\desktop\dist-main\plant.cjs','app\desktop\dist-main\agent.cjs',
     'app\desktop\dist-main\license.cjs','app\desktop\pm-module\engine\pm-core.exe',
     'hmi\backend\app.py','hmi\vendor-manifest.json','hmi\native-vendor-manifest.json',
     'examples\产线仿真\试用产线仿真.cmd')) {

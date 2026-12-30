@@ -172,19 +172,20 @@ export function SequenceModule({ workspaceId, initial, plcId, onNavigate, regist
         {seq && doc.openId === openId ? <SequenceWorkspace key={openId} doc={doc} seq={seq} locked={!!locked}
           navigate={navigate} onRemove={() => setRemoving(true)} workspaceId={workspaceId}
           focusStep={initial?.sequenceId === openId ? initial.stepId : undefined} layout={layout}
-          onExport={() => { if (doc.finishInline()) setExportSource(doc.currentDraft()) }} />
+          smart={owner?.platform === 's7_200_smart'} onExport={() => { if (doc.finishInline()) setExportSource(doc.currentDraft()) }} />
           : !openId || error ? <div className={cam.loading}>
             <Select label="选择逻辑" value={openId} onChange={open} options={items.map(file => ({ value: file.id, label: file.name }))} />
           </div> : <p className={`${plc.muted} ${cam.loading}`} role="status">正在读取…</p>}
       </div>}
     {creating && !locked && <NewSequenceDialog projects={projects} plcId={plcId ?? owner?.id} close={() => setCreating(false)} create={create} />}
-    {exportSource && <ExportDialog id={openId} seq={exportSource} initial={layout.format} locked={locked} close={() => setExportSource(null)} />}
+    {exportSource && <ExportDialog smart={owner?.platform === 's7_200_smart'} id={openId} seq={exportSource} initial={layout.format} locked={locked} close={() => setExportSource(null)} />}
     {removing && seq && <DeleteSequenceDialog sequenceId={openId} name={seq.name} locked={!!locked} remove={remove} close={() => setRemoving(false)} />}
     {prompt}
   </section>
 }
 
-function SequenceWorkspace({ doc, seq, locked, onRemove, navigate, workspaceId, onExport, focusStep, layout }: {
+function SequenceWorkspace({ doc, seq, locked, onRemove, navigate, workspaceId, onExport, focusStep, layout, smart }: {
+  smart: boolean
   doc: SequenceDocument; seq: Sequence; locked: boolean; workspaceId: string; onExport(): void
   onRemove(): void; navigate: ((link: VSimLink) => void) | undefined
   focusStep: string | undefined
@@ -346,7 +347,7 @@ function SequenceWorkspace({ doc, seq, locked, onRemove, navigate, workspaceId, 
         : <SequenceChartEditor seq={seq} chk={chk} selected={selected} onSelect={choose} active={shownStep} fault={simulating && sim.fault}
           focusStep={focusStep} revealStep={revealStep} locked={locked} inherited={inherited.current} edit={edit}
           onInsert={insert} onFirst={addFirst} onRemove={deleteFromChart} finishInline={finishInline} register={doc.registerInline} />}
-      {layout.programShown && <ProgramPanel seq={seq} chk={chk} format={layout.format} setFormat={layout.setFormat} rule={view === 'rules' ? ruleId : undefined}
+      {layout.programShown && <ProgramPanel smart={smart} seq={seq} chk={chk} format={layout.format} setFormat={layout.setFormat} rule={view === 'rules' ? ruleId : undefined}
         step={simulating ? sim.step : selected} onCheck={() => setTab('check')} />}
     </div>
     <InspectorResize width={layout.inspectorWidth} resize={layout.resize} />
@@ -715,9 +716,9 @@ function NewSequenceDialog({ projects, plcId, close, create }: { projects: reado
   </Dialog>
 }
 
-function ExportDialog({ id, seq, initial, locked, close }: { id: string; seq: Sequence; initial: ExportFormat; locked: string; close(): void }) {
+function ExportDialog({ smart, id, seq, initial, locked, close }: { smart: boolean; id: string; seq: Sequence; initial: ExportFormat; locked: string; close(): void }) {
   const sequenceApi = useProjectApi(createSequenceApi)
-  const [format, setFormat] = useState<ExportFormat>(initial)
+  const [format, setFormat] = useState<ExportFormat>(smart ? 'steps_csv' : initial)
   const [result, setResult] = useState<{ file: string } | null>(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -726,12 +727,13 @@ function ExportDialog({ id, seq, initial, locked, close }: { id: string; seq: Se
   return <Dialog open hideActions title="导出逻辑" onOpenChange={value => { if (!value) close() }}>
     <div className={cam.exportDialog}>
       <div className={cam.formats} role="radiogroup" aria-label="导出格式">
-        {exportFormats.map(f => <button key={f.key} type="button" role="radio" aria-checked={f.key === format} onClick={() => choose(f.key)}>
+        {exportFormats.filter(f => !smart || f.key.endsWith('_csv')).map(f => <button key={f.key} type="button" role="radio" aria-checked={f.key === format} onClick={() => choose(f.key)}>
           <strong>{f.label}</strong><small>{f.vendor}</small>
         </button>)}
       </div>
       <div className={cam.exportBody}>
         <p className={plc.mono}>{output.filename}</p>
+        {smart && <p className={cam.hint}>所属 PLC 工程是 S7-200 SMART，不支持 SCL 和 ST，只能导出文本表。</p>}
         {output.help && <p className={cam.hint}>{output.help}</p>}
         <CodeView className={cam.preview} label="导出预览" source={output.content} plain={!output.help || !isPlcSource(output.filename)} />
         {error && <p className={plc.error} role="alert">{error}</p>}

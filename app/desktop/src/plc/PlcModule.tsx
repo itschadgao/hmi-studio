@@ -7,7 +7,7 @@ import {
 } from '../ui-primitives.ts'
 import {
   addressText, errorText, roleText, signals, statusText, usePlcApi,
-  type ColumnRole, type Mapping, type Point, type Signal, type Term, type UploadResult, type Workfile, type WorkfileSummary,
+  type ColumnRole, type ExportWarning, type Mapping, type Point, type Signal, type Term, type UploadResult, type Workfile, type WorkfileSummary, type PlcPlatform,
 } from './api.ts'
 import type { LicenseStatus } from '../license/types.ts'
 import { formatAddress } from '../workbench/domain/plcPoints.ts'
@@ -15,6 +15,7 @@ import { PointCompare } from './PointCompare.tsx'
 import { qualityText, valueText } from './projectValues.ts'
 import styles from './Plc.module.css'
 import { useOnReturn } from './useOnReturn.ts'
+import { useWorkbenchFocus } from '../WorkbenchContext.tsx'
 
 /** Explains why changes are refused before the gateway does. Point tables stay readable either way. */
 export function usePlcLicence() {
@@ -47,8 +48,9 @@ export function usePlcLicenceState() {
  * IO point tables of one PLC project as a split view: a source list of the project's overview and its point tables,
  * and the selected item beside it. The project page supplies the header, toolbar extras and the overview.
  */
-export function PlcModule({ title, projectId, header, actions, overview, sections = [], changed }: {
+export function PlcModule({ title, projectId, platform = 'tia', header, actions, overview, sections = [], place, changed }: {
   title: string
+  platform?: PlcPlatform
   projectId?: string
   header: ReactNode
   /** Extra toolbar buttons placed before the import button. */
@@ -57,6 +59,7 @@ export function PlcModule({ title, projectId, header, actions, overview, section
   overview?: ReactNode
   /** More items of the project group, after "工程信息". */
   sections?: { key: string; label: string; icon: ReactNode; content: ReactNode }[]
+  place?: { key: string } | undefined
   changed?(): void
 }) {
   const plcApi = usePlcApi()
@@ -82,6 +85,7 @@ export function PlcModule({ title, projectId, header, actions, overview, section
     } catch (reason) { setError(errorText(reason)); setList([]) }
   }
   useEffect(() => { void refresh() }, [])
+  useEffect(() => { if (place) setOpen(place.key === '#info' ? '' : place.key) }, [place])
   useOnReturn(() => void refresh())
 
   const pick = async (file: File | undefined) => {
@@ -99,8 +103,12 @@ export function PlcModule({ title, projectId, header, actions, overview, section
       onChange={event => { void pick(event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
   </>
 
+  // The mapping being checked is not saved anywhere yet.
   const showing = open ?? ''
   const tables = list ?? []
+  const section = showing.startsWith('#')
+  useWorkbenchFocus({ ...(upload ? { dirty: true } : {}),
+    ...(list ? section || !showing ? { tab: section ? showing.slice(1) : 'info' } : { workfile: showing } : {}) })
   return <section className={styles.page} aria-label={title + ' IO 点表'}>
     <div className={styles.pageHead}>
       {header}
@@ -154,7 +162,7 @@ export function PlcModule({ title, projectId, header, actions, overview, section
         </>}
       </nav>
       <div className={styles.projectDetail}>
-        {sections.find(item => item.key === showing)?.content ?? (showing ? <PointsView key={showing} projectId={projectId} name={showing} tables={tables} locked={locked} changed={() => void refresh()}
+        {sections.find(item => item.key === showing)?.content ?? (showing ? <PointsView key={showing} platform={platform} projectId={projectId} name={showing} tables={tables} locked={locked} changed={() => void refresh()}
           remove={() => setRemoving(showing)} />
           : overview ?? <div className={styles.placeholder}>
             <IconFlatListOutlineRegular size={28} />
@@ -276,7 +284,7 @@ function MappingDialog({ upload, existing, close, done }: {
 
 type Filter = 'all' | 'pending' | 'issues'
 
-function PointsView({ projectId, name, tables, locked, changed, remove }: { projectId: string | undefined; name: string; tables: WorkfileSummary[]; locked: string; changed(): void; remove(): void }) {
+function PointsView({ platform, projectId, name, tables, locked, changed, remove }: { platform: PlcPlatform; projectId: string | undefined; name: string; tables: WorkfileSummary[]; locked: string; changed(): void; remove(): void }) {
   const plcApi = usePlcApi()
   const { links, ready, error: variableError } = useVariableLinks()
   const values = useMemo(() => new Map(links.filter(({ target }) => target.kind === 'io' && target.owner === projectId &&
@@ -367,7 +375,7 @@ function PointsView({ projectId, name, tables, locked, changed, remove }: { proj
     </div>
     {dialog === 'terms' && workfile && <TermsDialog terms={workfile.pending_terms} close={() => setDialog(null)}
       save={terms => act(() => plcApi.addTerms(name, terms), `已加入 ${terms.length} 个词条并重新命名。`).then(() => setDialog(null))} />}
-    {dialog === 'export' && <ExportDialog name={name} errors={errors} close={() => setDialog(null)} />}
+    {dialog === 'export' && <ExportDialog platform={platform} name={name} errors={errors} close={() => setDialog(null)} />}
     {dialog === 'compare' && <PointCompare name={name} tables={tables} close={() => setDialog(null)} />}
   </section>
 }
@@ -395,6 +403,7 @@ function PointValue({ point, link, ambiguous, available }: { point: Point; link:
 
 function PointRow({ point, projectValue, commit }: { point: Point; projectValue?: ReactNode; commit(value: string): void }) {
   const [draft, setDraft] = useState<string | null>(null)
+  useWorkbenchFocus(draft === null ? undefined : { dirty: true })
   const finish = () => {
     if (draft !== null && draft.trim() && draft.trim() !== point.name) commit(draft.trim())
     setDraft(null)
@@ -450,25 +459,29 @@ function TermsDialog({ terms, close, save }: {
   </Dialog>
 }
 
-const formats = [
+const allFormats = [
   { key: 'tia', label: 'TIA Portal 变量表', detail: 'xlsx，可在 TIA Portal V20+ 的 PLC 变量表中导入' },
   { key: 'codesys', label: 'CODESYS 全局变量', detail: 'GVL 的 .st 和 PLCopenXML，适用 CODESYS 3.5.18+' },
+  { key: 's7_200_smart', label: 'S7-200 SMART 符号表', detail: 'xlsx，符号、地址、注释三列，用于 STEP 7-Micro/WIN SMART' },
   { key: 'organized', label: '整理后的点表', detail: 'xlsx，按信号和地址排序并带规范名称，便于审核' },
 ] as const
 
-function ExportDialog({ name, errors, close }: { name: string; errors: number; close(): void }) {
+function ExportDialog({ platform, name, errors, close }: { platform: PlcPlatform; name: string; errors: number; close(): void }) {
   const plcApi = usePlcApi()
-  const [chosen, setChosen] = useState<Set<string>>(new Set(['tia']))
+  const smart = platform === 's7_200_smart'
+  // Its V, AIW and AQW addresses exist nowhere else, and the other platforms cannot use its symbol table.
+  const formats = allFormats.filter(f => f.key === 'organized' || (f.key === 's7_200_smart') === smart)
+  const [chosen, setChosen] = useState<Set<string>>(new Set([platform]))
   const [force, setForce] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [result, setResult] = useState<string[] | null>(null)
+  const [result, setResult] = useState<{ files: string[]; warnings?: ExportWarning[] } | null>(null)
   const run = async () => {
     setBusy(true)
     setError('')
     try {
       const keys = formats.map(f => f.key).filter(k => chosen.has(k))
-      setResult((await plcApi.export(name, keys, force)).files)
+      setResult(await plcApi.export(name, keys, force))
     } catch (reason) { setError(errorText(reason)) } finally { setBusy(false) }
   }
   const blocked = !chosen.size || (errors > 0 && !force) || busy
@@ -476,8 +489,18 @@ function ExportDialog({ name, errors, close }: { name: string; errors: number; c
     onOpenChange={value => { if (!value) close() }}
     {...(result ? { onConfirm: () => { void plcApi.reveal(name); close() } } : blocked ? {} : { onConfirm: () => void run() })}>
     {result ? <div className={styles.wide}>
-      <p>已导出 {result.length} 个文件：</p>
-      <ul className={styles.files}>{result.map(f => <li key={f} className={styles.mono}>{f.split(/[\\/]/).pop()}</li>)}</ul>
+      <p>已导出 {result.files.length} 个文件：</p>
+      <ul className={styles.files}>{result.files.map(f => <li key={f} className={styles.mono}>{f.split(/[\\/]/).pop()}</li>)}</ul>
+      {smart && chosen.has('s7_200_smart') && <p className={styles.muted}>用法：V2.x 打开符号表，按 Insert 键切换到覆盖（OVR）模式，再从 Excel 复制各行粘贴。
+        V3 先在变量表上点右键导出一份 Excel 作样板，把内容填进去后再导入。先用几个点试一次。</p>}
+      {!!result.warnings?.length && <section className={styles.exportWarnings} aria-label="导出提示">
+        <h3>使用前请核对</h3>
+        {result.warnings.map(w => <details key={w.format + w.kind}>
+          <summary>{formats.find(f => f.key === w.format)?.label}：{w.text}</summary>
+          <ul>{w.points.map(p => <li key={p.id}><span className={styles.mono}>{[p.address, p.name].filter(Boolean).join(' · ')}</span> {p.description}</li>)}
+            {w.count > w.points.length && <li>另有 {w.count - w.points.length} 个点未列出</li>}</ul>
+        </details>)}
+      </section>}
     </div> : <div className={styles.formats}>
       {formats.map(f => <label key={f.key} className={styles.check}>
         <input type="checkbox" checked={chosen.has(f.key)} onChange={event => {

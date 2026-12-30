@@ -46,6 +46,25 @@ class PlcRouteTests(unittest.TestCase):
         self.assertEqual(reply.status_code, 200, reply.text)
         return reply.json()
 
+    def test_smart_project_exports_a_symbol_table_but_no_program(self):
+        from backend import frameworks, plc_plan
+        self.client.app.include_router(frameworks.router)
+        self.client.app.include_router(plc_plan.router)
+        self.assertEqual(self.client.post(self.base, json={'platform': 's7_200_smart'}).json()['platform'], 's7_200_smart')
+        source = self.upload('sample-B-*.xlsx')
+        name = self.client.post(self.base + '/workfiles', json={'source': source['source'], 'mapping': source['mapping']}).json()['workfile']
+        done = self.client.post(self.base + f'/workfiles/{name}/exports', json={'formats': ['s7_200_smart'], 'force': True})
+        self.assertEqual(done.status_code, 200, done.text)
+        self.assertTrue(done.json()['files'][0].endswith('-SMART符号表.xlsx'))
+        for reply in (self.client.get(self.base + '/frameworks/preview', params={'template': 'standard'}),
+                      self.client.post(self.base + '/frameworks', json={'template': 'standard', 'values': {}})):
+            self.assertEqual(reply.status_code, 409, reply.text)
+            self.assertIn('S7-200 SMART', reply.json()['detail'])
+        suggested = self.client.get(self.base + '/devices/framework').json()
+        self.assertEqual(suggested['suggestions'], [])
+        from backend import plc_insight
+        self.assertFalse([s for s in plc_insight.next_steps([{'errors': 0, 'pending_names': 0}], [], 's7_200_smart') if 'plc_generate_framework' in s])
+
     def test_replaced_and_damaged_tables_can_be_told_apart_and_deleted(self):
         source = self.upload('sample-B-*.xlsx')
         body = {'source': source['source'], 'mapping': source['mapping']}
@@ -104,6 +123,7 @@ class PlcRouteTests(unittest.TestCase):
         self.assertTrue(any(f.suffix == '.xlsx' and 'TIA' in f.name for f in files))
         self.assertTrue(any(f.suffix == '.st' for f in files))
         self.assertTrue(all(f.is_file() for f in files))
+        self.assertIsInstance(exported.json()['warnings'], list)
 
         self.assertEqual(self.client.delete(self.base + '/workfiles/' + name).status_code, 200)
         self.assertEqual(self.client.get(self.base + '/workfiles/' + name).status_code, 404)

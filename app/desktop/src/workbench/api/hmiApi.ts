@@ -1,4 +1,5 @@
 import type { Job, Project, ProjectDesign } from '../domain/model.ts'
+import type { McgsVariableTable } from '../domain/plcPoints.ts'
 import type { ProjectSummary } from '../domain/platforms.ts'
 import type { ComponentStatus, EnvironmentStatus, LicenseStatusView, NativeImportInfo, WeintekMode } from '../domain/live.ts'
 
@@ -130,6 +131,8 @@ export function createHmiApi(workspaceId = 'local') {
       if (!source) throw new Error('请选择本机工程文件')
       return hmiFetch<{ project: Project; info: NativeImportInfo }>('/desktop/import-mcgs', 'POST', { source, workspaceId })
     },
+    readMcgsVariables: (source: string) =>
+      hmiFetch<McgsVariableTable>('/desktop/read-mcgs-variables', 'POST', { source }),
     importWeintekPath: (source: string, mode: WeintekMode) =>
       hmiFetch<{ project: Project; info: NativeImportInfo }>('/desktop/import-weintek', 'POST', { source, mode, workspaceId }),
     importWeintekFile: async (file: File, mode: WeintekMode) => {

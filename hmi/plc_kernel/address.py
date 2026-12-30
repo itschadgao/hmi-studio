@@ -37,6 +37,11 @@ _RE_BYTE_WORD_DWORD = re.compile(
     re.IGNORECASE,
 )
 
+# S7-200 SMART areas: V memory and the analog channels, which have their own process image.
+_RE_SMART_BIT = re.compile(r"^%?(V)(\d+)\.([0-7])$", re.IGNORECASE)
+_RE_SMART_WORD = re.compile(r"^%?(?:(V)([BWD])|(AI|AQ)(W))(\d+)$", re.IGNORECASE)
+SMART_AREAS = ("V", "AI", "AQ")
+
 # Numeric only with dot e.g. "0.0" when hint_signal is provided
 _RE_NUMERIC_BIT = re.compile(
     r"^%?(\d+)\.([0-7])$",
@@ -135,6 +140,14 @@ def parse_address(
             raw=raw_str,
         )
 
+    m_smart = _RE_SMART_BIT.match(norm)
+    if m_smart:
+        return Address(area="V", width="X", byte=int(m_smart[2]), bit=int(m_smart[3]), raw=raw_str)
+    m_smart = _RE_SMART_WORD.match(norm)
+    if m_smart:
+        return Address(area=(m_smart[1] or m_smart[3]).upper(), width=(m_smart[2] or m_smart[4]).upper(),
+                       byte=int(m_smart[5]), bit=None, raw=raw_str)
+
     # 3. Handle pure numeric addresses when hint_signal is available
     if hint_signal:
         upper_signal = hint_signal.strip().upper()
@@ -189,7 +202,7 @@ def parse_split_address(
     try:
         norm_byte_s = normalize_address_text(str(byte_val))
         # If byte_val itself contains a full address like "I0.0", defer to parse_address
-        if re.search(r"[IQEAM]", norm_byte_s, re.IGNORECASE) or "." in norm_byte_s:
+        if re.search(r"[IQEAMV]", norm_byte_s, re.IGNORECASE) or "." in norm_byte_s:
             return parse_address(byte_val, hint_signal=hint_signal, address_style=address_style)
 
         byte_num = int(norm_byte_s)
@@ -244,7 +257,7 @@ def parse_split_address(
 
 
 def to_tia(addr: Union[Address, dict[str, Any]]) -> str:
-    """Format an Address for Siemens TIA Portal (%I0.0, %IW64)."""
+    """Format an Address for Siemens TIA Portal (%I0.0, %IW64). Areas only S7-200 SMART has give an empty text."""
     if isinstance(addr, dict):
         area = addr.get("area", "")
         width = addr.get("width", "")
@@ -256,9 +269,20 @@ def to_tia(addr: Union[Address, dict[str, Any]]) -> str:
         byte_num = addr.byte
         bit_num = addr.bit
 
+    if area in SMART_AREAS:
+        return ""
     if width == "X":
         return f"%{area}{byte_num}.{bit_num}"
     return f"%{area}{width}{byte_num}"
+
+
+def to_s7_200_smart(addr: Union[Address, dict[str, Any]]) -> str:
+    """Format an Address the way STEP 7-Micro/WIN SMART writes it (I0.0, AIW16, VW100)."""
+    if isinstance(addr, dict):
+        addr = Address.from_dict(addr)
+    if addr.width == "X":
+        return f"{addr.area}{addr.byte}.{addr.bit}"
+    return f"{addr.area}{addr.width}{addr.byte}"
 
 
 def to_codesys(addr: Union[Address, dict[str, Any]]) -> Optional[str]:
@@ -278,6 +302,8 @@ def to_codesys(addr: Union[Address, dict[str, Any]]) -> Optional[str]:
         byte_num = addr.byte
         bit_num = addr.bit
 
+    if area in SMART_AREAS:
+        return None
     if width == "X":
         return f"%{area}X{byte_num}.{bit_num}"
     if width == "B":
@@ -328,6 +354,8 @@ def infer_signal(addr: Optional[Union[Address, dict[str, Any]]]) -> Optional[str
         area = addr.area
         width = addr.width
 
+    if area in ("AI", "AQ"):
+        return "AI" if area == "AI" else "AO"
     if area == "I":
         if width == "X":
             return "DI"

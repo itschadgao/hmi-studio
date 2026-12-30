@@ -6,15 +6,26 @@
 
 ## 0.4.3 工程自动化
 
-安装版从开始菜单或桌面打开，升级后重新复制 MCP 配置。只配置可信的本机客户端。工作台通过本机网关核对实例，复用已有授权和工程锁。`hmi_automation_guide` 返回当前注册的工具、读写分类和常用步骤。「设置 → MCP 接入」提供自动化提示和只读检查提示。
+安装版从开始菜单或桌面打开，升级后重新复制 MCP 配置。只配置可信的本机客户端。工作台通过本机网关核对实例，复用已有授权和工程锁。「设置 → MCP 接入」提供操作提示和只读检查提示。
+
+### 操作说明
+
+`hmi_automation_guide` 是写给 Agent 的操作说明，软件没有打开时也能读取。
+
+- 不传参数时返回通用规则和主题列表。传 `topic` 返回一个主题的步骤、要点和常见错误，例如 `logic`、`station`、`hmi`、`errors`。
+- 传 `include_tools=true` 时另附全部工具和读写分类。
+- 新建的 HMI、PLC 和空白项目带有 `AGENTS.md`，内容只有指引和补充规则的位置，可以自行修改，软件不会覆盖。
+- 已有项目、技术支持项目和「其他模板」建的项目不会自动加入。在「设置 → MCP 接入」点「复制操作提示」，粘贴到项目的 `AGENTS.md`，或直接发给 Agent。
+- 正文在 [agent_guide.md](../../hmi/backend/agent_guide.md)。增加或改名工具后同步修改，测试会检查其中的工具名。
+
 
 | 工作 | 操作 |
 | --- | --- |
-| 找到工程 | 从 `hmi_get_workbench_context` 开始。`hmi_navigate_workbench` 可定位已登记项目的概览、画面、PLC、变量、设备、连接和仿真。用返回的 ID 调用 `hmi_get_workbench_navigation`，直到窗口确认 opened。排队和领取尚未完成跳转。 |
+| 找到工程 | 从 `hmi_get_workbench_context` 开始。`hmi_navigate_workbench` 可定位已登记项目的概览、画面、PLC、变量、设备、连接和仿真。用返回的 ID 调用 `hmi_get_workbench_navigation`，直到窗口确认 opened。排队和领取尚未完成跳转。`target=overview` 可从画面编辑器或 PLC 工程页返回概览，有未保存内容时返回 `dirty`。打开画面时可加 `page_id`，打开 PLC 工程时可加 `workfile`（点表）或 `tab`，`sequence` 可加 `step_id`，`simulation` 可加 `tab`。`hmi_open_project_index` 请窗口打开项目索引文件，由用户确认加入。 |
 | 批量画面编辑 | `hmi_get_project` 读取修订。`hmi_edit_objects` 按 ID 一次编辑 1 至 500 项，`hmi_commit_project` 可提交完整工程。用 `hmi_get_editor_context` 获取当前控件。需人工审阅时沿用 `hmi_propose_project`。 |
 | 项目变量 | `hmi_project_data_schema` 查字段。`hmi_project_variables` 与 `hmi_project_variable_targets` 读定义和候选绑定，`hmi_save_project_variables` 保存。操作静态配置，禁止把现场采样回写初始值。 |
 | 项目设备 | `hmi_get_project_devices` 与 `hmi_project_device_sources` 查台账和来源，`hmi_save_project_device` 校验并保存，`hmi_trace_connections` 核对连接。 |
-| 3D 与虚拟调试 | `plc_list_assembly_models`、`plc_get_scene_schema` 和 `plc_read_assembly` 读取可用模型、结构、装配。`plc_create_assembly` 新建或另存装配。`plc_create_vsim_with_scene` 从同项目已有带场景方案另存，不继承旧报告。新装配用 `hmi_apply_assembly` 设为工站的场景。名称对应和推荐顺序见[工站的操作顺序](#工站的操作顺序)。 |
+| 3D 与虚拟调试 | `plc_list_assembly_models`、`plc_get_scene_schema` 和 `plc_read_assembly` 读取可用模型、结构、装配。`plc_create_assembly` 新建或另存装配。`plc_update_assembly` 修改已保存的装配，编号不变，保存后须对返回的 `stations` 再调用 `hmi_apply_assembly`。`plc_create_vsim_with_scene` 从同项目已有带场景方案另存，不继承旧报告。新装配用 `hmi_apply_assembly` 设为工站的场景。名称对应和推荐顺序见[工站的操作顺序](#工站的操作顺序)。 |
 | 联合运行 | `hmi_line_stations`、`hmi_get_line_plan`、`hmi_save_line_plan` 核对工位和端口再改配置。命令必须全部绑定，反馈可省略。`inLine: false` 的工站只单独运行。`hmi_line_reports` 按页或编号读取真实运行报告。 |
 | 恢复 | `hmi_agent_history` 用当前项目和对象坐标列出副本，传 entry 取内容，大副本依序读取 part。`hmi_restore_project` 恢复画面。`hmi_restore_project_data` 恢复变量、设备或整线。恢复前再次存档，恢复会产生新修订。 |
 
@@ -44,13 +55,13 @@ Agent 保存后，项目树和已打开的工站会自动更新。工站中有�
 
 #### 用安装面和轴端定位
 
-0.4.6 起，建议按「基准设备、朝向、相接的两个位置、间隙、是否随动」描述装配。在「设置 → MCP 接入」重新复制本版路径和自动化提示。以下内容可以直接发给 Agent。
+0.4.6 起，建议按「基准设备、朝向、相接的两个位置、间隙、是否随动」描述装配。在「设置 → MCP 接入」重新复制本版路径和操作提示。以下内容可以直接发给 Agent。
 
 > 以直线模组为基准，沿 X 布置，模组原点离地 100 mm。伺服装在模组的 +X 端，电机轴朝 −X，两轴端同轴，预留 20 mm 给联轴器。模组由伺服传动，导程 20 mm/转，底座不随电机转。工件底面贴滑台活动件顶面并随动。优先查内置库，用基准点定位。先预检并列出两轴端世界坐标和工件底面高度，修正意外重叠或入地后再保存，最后回读。
 
 1. `plc_list_assembly_models` 返回 `partTemplate`、外形范围 `boundsMm` 和局部基准点 `anchorsMm`。Y 向上，位置用毫米，安装角为 XYZ 欧拉角（度）。`sizeMm` 是参考尺寸。`position` 指模型原点，不能一律当成中心或底面。
 2. 读取 `plc_get_scene_schema(workspace_id)` 中的 `placementExample`。示例中电机安装角为 `[0,180,0]`，直线模组 `source` 为 `servo`，`ratio` 为 20。两个底座都在世界坐标。工件若要随滑台运动，另设 `parent` 为 `slide`。
-3. 在 `plc_create_assembly` 的 `placements` 传定位规则。`partId` 的 `anchor` 对准 `targetId` 的 `targetAnchor`，再按参考件局部轴加 `offsetMm`。不传 `targetId` 时以世界原点为基准。每件至多一条，可逆序输入，不能形成依赖环。仅保存解算后的安装坐标，调整基准件后需按需重新定位。
+3. 在 `plc_create_assembly` 的 `placements` 传定位规则。`partId` 的 `anchor` 对准 `targetId` 的 `targetAnchor`，再按参考件局部轴加 `offsetMm`。不传 `targetId` 时以世界原点为基准。每件至多一条，可逆序输入，不能形成依赖环。管道、阀门、泵和储罐用 `ports` 对接：`anchor` 和 `targetAnchor` 都写 `port:接口id`，加 `"face": true` 会自动转动部件使接口面对面。仅保存解算后的安装坐标，调整基准件后需按需重新定位。
 
 ```json
 [
@@ -124,7 +135,13 @@ LinkScope 流程若连接了真实设备，共享变量的变化可能写入设�
 | 读取当前画布和选中控件 | `hmi_get_editor_context` |
 | 读取工程、校验或新建 | `hmi_get_project`、`hmi_validate_project`、`hmi_create_project` |
 | 导入原厂工程（MCGS .mcp、威纶通 .emtp / .cmtp） | `hmi_import_native_project` |
-| 读取和提交草案 | `hmi_get_draft`、`hmi_propose_project` |
+| 只读取 MCGS 工程的变量表和 PLC 地址 | `hmi_read_native_variables`，可筛选、分页，不新建工程 |
+| 读取和提交草案 | `hmi_get_draft`（`include_project=true` 附完整工程，`page_id` 只取一页）、`hmi_propose_project` |
+| 查询工具参数的字段 | `hmi_get_tool_schema` |
+| 导出逻辑、时序、凸轮、PID、选型、运动规划的程序和表格 | `plc_export_source` |
+| 导出功能块库中的块 | `plc_export_blocks` |
+| 新建 S7-200 SMART 工程、导出符号表 | `plc_create_project`（`platform="s7_200_smart"`）、`plc_export`（`formats=["s7_200_smart"]`）。没有程序框架和 SCL、ST 导出 |
+| 按工站关联的逻辑离线运行并检查故障 | `plc_run_vsim`，不需要仿真联动授权，报告覆盖该工站的上一份 |
 | 提交和查询离线导出 | `hmi_start_export`、`hmi_list_exports`、`hmi_get_export` |
 
 ## 从画面工坊的项目概览接手客户工程

@@ -10,10 +10,10 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
-from ..address import to_tia
+from ..address import SMART_AREAS, to_tia
 from ..model import HistoryItem, Workfile
 from ..rules.parser import NamingRules
-from .common import check_file_overwrite, resolve_rules, validate_before_export
+from .common import check_file_overwrite, export_names, export_warning, resolve_rules, validate_before_export
 
 TIA_HEADERS = [
     "Name",
@@ -84,7 +84,9 @@ def export_tia(
     table_template = rules_obj.export_settings.get("tia_table_name") or "IO_{signal}"
 
     # 2. Write Data Rows
-    for row_idx, point in enumerate(workfile.points, start=2):
+    names, warnings = export_names(workfile.points)
+    mismatched, unaddressed, smart_only = [], [], []
+    for row_idx, (point, name_val) in enumerate(zip(workfile.points, names), start=2):
         sig = (point.signal or "").upper()
         # Compute Path
         if "{signal}" in table_template:
@@ -103,8 +105,12 @@ def export_tia(
         # Logical Address
         addr_str = to_tia(point.address) if point.address else ""
 
-        # Variable Name
-        name_val = point.name or point.id
+        if not point.address:
+            unaddressed.append((point, name_val))
+        elif point.address.area in SMART_AREAS:
+            smart_only.append((point, name_val))
+        elif (point.address.width == "X") != (data_type.lower() == "bool"):
+            mismatched.append((point, name_val))
 
         row_values = [
             name_val,
@@ -148,6 +154,14 @@ def export_tia(
 
     wb.save(dest)
 
+    if mismatched:
+        warnings.append(export_warning("mismatched", "的地址与数据类型不符，导入博途前请改正", mismatched))
+    if unaddressed:
+        warnings.append(export_warning("unaddressed", "缺少地址，导入博途前请补上", unaddressed))
+
+    if smart_only:
+        warnings.append(export_warning("smart_only", "使用 S7-200 SMART 的 V、AIW 或 AQW 地址，博途没有这些地址区，已留空", smart_only))
+
     # Append history to workfile
     workfile.history.append(
         HistoryItem(
@@ -162,6 +176,7 @@ def export_tia(
         "format": "tia",
         "out_file": str(dest.resolve()),
         "points_count": len(workfile.points),
+        "warnings": warnings,
         "validation_summary": val_res.get("summary", {}),
         "uncalibrated": True,
         "notes": [

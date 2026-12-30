@@ -129,7 +129,7 @@ export function createProjectController(api = hmiApi, workspaceId = 'local') {
     isWeintek = platform.id === 'weintek'
     fromTemplate = isWeintek && importInfo?.mode === 'template'
     importedNative = Boolean(project?.nativeSource) && !fromTemplate
-    resolution = project?.screen ?? defaultMcgsResolution
+    resolution = page?.screen ?? project?.screen ?? defaultMcgsResolution
   }
   const refreshLicense = (async () => {
     try {

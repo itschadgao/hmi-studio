@@ -206,6 +206,7 @@ class Graph:
                                 family=family, direction=direction, address=address, signal=p["signal"],
                                 signature=[p["id"], p["description"]], disabled=bool(p["duplicate"] or not family))
                 points[p["id"]].append(item)
+                points[f"{path.name}#{p['id']}"].append(item)
                 if p["duplicate"]:
                     item["issues"].append("同一点表地址重复，需先核对原始点表")
                 if p["status"] == "fail":
@@ -228,7 +229,8 @@ class Graph:
                     if len(matches) == 1:
                         self.connect(item, matches[0], "PLC 设备清单")
                     else:
-                        item["issues"].append(f"点号 {pid_ref} 在多张点表出现或不存在")
+                        item["issues"].append(f"点号 {pid_ref} 在 {len(matches)} 张点表中都有，请写成“点表文件名#点号”" if matches
+                                              else f"点号 {pid_ref} 在点表中不存在")
 
         path = pm_link._plain(folder / "plan" / plc_plan.DEVICES)
         if path.is_file():
