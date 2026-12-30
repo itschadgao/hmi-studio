@@ -47,6 +47,8 @@ class Frame(BaseModel):
     dirty: bool = False
     busy: bool = False
     running: bool = False
+    # A dialog in the window waits for the engineer.
+    dialogOpen: bool = False
     navigationWindow: str = Field(default="", pattern=r"^(?:[0-9a-f]{32})?$")
     navigationRevision: str = Field(default="", pattern=r"^(?:[0-9a-f]{32})?$")
     reportStale: bool | None = None

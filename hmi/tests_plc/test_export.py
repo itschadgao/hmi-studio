@@ -316,6 +316,8 @@ def test_validation_blocks_export_unless_force(tmp_path: Path, clean_rules: Nami
     with pytest.raises(KernelError) as exc_info:
         export_tia(bad_wf, out_tia, rules=clean_rules, force=False)
     assert exc_info.value.code == "VALIDATION_ERROR"
+    assert exc_info.value.message.startswith("点表有 ")
+    assert "force=true" in exc_info.value.message
 
     with pytest.raises(KernelError) as exc_info:
         export_codesys(bad_wf, out_cds, rules=clean_rules, force=False)

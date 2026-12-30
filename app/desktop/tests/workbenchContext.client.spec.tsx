@@ -3,7 +3,7 @@ import './ariaEnvironment.client.ts'
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createPublisher, WorkbenchContext } from '../src/WorkbenchContext.tsx'
-import { listenForNavigation, observeNavigation, onAgentWrite, opened } from '../src/workbenchNavigation.ts'
+import { dialogOpen, listenForNavigation, observeNavigation, onAgentWrite, opened } from '../src/workbenchNavigation.ts'
 import { createPart, drive, rotatingMount } from '../src/plc/vsim/assembly/engine.ts'
 import { MotionModule } from '../src/plc/motion/MotionModule.tsx'
 
@@ -39,6 +39,25 @@ it('coalesces window changes, serialises slow sends and drops the previous modul
   close()
   await vi.advanceTimersByTimeAsync(20000)
   expect(send).toHaveBeenCalledTimes(3)
+})
+
+it('tells a modal dialog from the 3D view, which is an open dialog element in the page', () => {
+  const view = document.createElement('dialog')
+  view.setAttribute('open', '')
+  view.setAttribute('role', 'region')
+  let modal = false
+  view.matches = () => modal
+  document.body.append(view)
+  try {
+    expect(dialogOpen()).toBe(false)
+    modal = true
+    expect(dialogOpen()).toBe(true)
+    modal = false
+    const question = document.createElement('section')
+    question.setAttribute('role', 'alertdialog')
+    view.append(question)
+    expect(dialogOpen()).toBe(true)
+  } finally { view.remove() }
 })
 
 it('confirms the loaded object in the specified project and merges protection from nested views', async () => {

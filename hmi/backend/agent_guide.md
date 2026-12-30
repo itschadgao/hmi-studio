@@ -90,8 +90,8 @@
 要点
 - 时间一律为毫秒，位置和长度为毫米，速度为毫米每秒。
 - `alarmSteps` 填步号的整数列表，例如 `[20]`。
-- 故障场景的 `outcome` 为 `alarm` 才是正确结果，`deadlock` 表示卡住却没有报警。
-- 离线运行没有人按按钮。逻辑在等启动按钮时会报 `deadlock`，可以把该信号改为脉冲。
+- 故障的 `expect` 为 `alarm` 时，`outcome` 须为 `alarm`。`expect` 为 `any` 时 `unaffected` 也算通过，但说明逻辑没有察觉该故障，应告诉用户。`deadlock` 表示卡住却没有报警。
+- 离线运行没有人按按钮。逻辑在等启动按钮时会报 `deadlock`，可以把该信号改为脉冲。运行多个循环时还要设周期 `every`，否则第 2 圈起等不到按钮。
 - `missedSteps`、`missedTransitions` 不为空时，不能说逻辑已全部验证。
 - 报告的 `state` 为 `stale` 时，配置已经变化，须重新运行。
 - 保存报告会覆盖该工站的上一份。
@@ -109,7 +109,7 @@
 要点
 - Y 轴向上，单位毫米。`position` 是模型原点，不是中心或底面。
 - 用 `placements` 和 `anchorsMm` 对齐，不要按外形尺寸推算中心。
-- 管道、阀门、泵和罐用 `port:接口id` 对接并设 `face: true`。不要用外形面对接管路。
+- 管道、阀门、泵和罐用 `port:接口id` 对接并设 `face: true`。不要用外形面对接管路。预检后核对 `connections`，没有列出的接口没有接上。
 - 随部件一起运动用 `parent`，只传递运动用 `source`。
 - 部件 id 与工站设备 id 相同时会自动绑定。
 - `hiddenParts` 中的输送带没有模型，运行时看不到工件，须补模型。
@@ -150,7 +150,7 @@
 - 直接写入要求窗口正打开该项目，且没有未保存的修改。预检通过不代表能写入，先用 `hmi_navigate_workbench` 打开。
 - `hmi_edit_objects` 的 `action` 等嵌套字段是整项替换，要写全子字段。
 - `hmi_edit_objects` 和 `hmi_commit_project` 不能删除画面、控件或变量，删除须走草案。
-- 已有草案时先用 `hmi_get_draft` 传 `include_project=true`，在它的基础上改，再带 `proposal_id` 提交。
+- 已有草案时先用 `hmi_get_draft` 传 `include_project=true`，在返回结果顶层的 `project` 上改，再带 `proposal_id` 提交。
 - 单次提交不能超过 2 MB。大工程用 `hmi_edit_objects` 分批改。
 - IO 监控画面用 `hmi_generate_io_monitor` 生成，不要逐个控件画。
 - `hmi_validate_project` 返回 `scope=canvas` 时只检查了画面内容，不代表能通过原厂软件编译。
@@ -198,13 +198,15 @@
 
 | 要交付的内容 | 工具 |
 | --- | --- |
-| 点表：博途变量表、CODESYS GVL、SMART 符号表 | `plc_export` |
+| 点表：博途变量表 `tia`、CODESYS GVL `codesys`、SMART 符号表 `s7_200_smart`、整理后的表格 `organized` | `plc_export` |
 | 逻辑、时序、凸轮、PID、选型、运动规划 | `plc_export_source` |
 | 功能块库中的块 | `plc_list_blocks`、`plc_export_blocks` |
 | 程序框架 | `plc_list_templates`、`plc_generate_framework` |
 | 触摸屏工程 | `hmi_start_export`，再用 `hmi_get_export` 查结果 |
 
 要点
+- CODESYS 的 `%IW`、`%QW` 按字编号，西门子 `IW64` 导出为 `%IW32`，这是正确的换算。倍福等按字节编号的控制器请用户核对地址。
+- 点表有错误时 `plc_export` 会拒绝。先用 `plc_analyze_io` 查看并修正，用户同意带着错误导出时再传 `force=true`。
 - `plc_generate_framework` 只有结构和调用，不含控制逻辑。先预检看块和 IO 汇总。
 - `full_scale` 默认 27648，是西门子模块的值。CODESYS 工程按模块手册填写。
 - 导出后把 `warnings`、`warning` 和跳过的点告诉用户。
@@ -229,6 +231,8 @@
 | 422 | 按提示的字段修改。字段不清楚时用 `hmi_get_tool_schema`，不要猜 |
 | 403 | 授权或只能在窗口操作的功能。告诉用户去哪里操作，然后停下 |
 | 导航返回 `dirty` | 窗口有未保存的内容，请用户保存 |
+| 导航返回 `dialog` | 窗口有对话框没有关闭，请用户处理，不要反复重试 |
+| 导航返回 `busy` | 窗口正在读取或保存，稍等再试一次。仍然如此就告诉用户 |
 | 导航返回 `running` | 仿真正在运行，请用户停止或先征得同意 |
 | 导航返回 `hidden_workspace` | 本机项目被隐藏，请用户恢复，或改用其他项目 |
 | 导航返回 `context_changed` 或 `expired` | 重新读取 `hmi_get_workbench_context`，确认位置后再决定 |

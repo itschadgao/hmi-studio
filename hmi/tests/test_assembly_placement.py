@@ -54,8 +54,19 @@ class PlacementTests(SceneFixture, TestCase):
         # The straight pipe leaves the elbow instead of running back through it.
         away = [math.dist(rows["pump"]["out"], rows["p1"][end]) for end in "ab"]
         self.assertGreater(away[0], away[1])
-        sizes = [w["part"] for w in reply["placementReport"]["warnings"] if w["kind"] == "portSize"]
-        self.assertEqual(sizes, ["e1", "e2"])
+        # Parts that meet at their ports are not reported as overlapping, also once only the positions are left.
+        saved = self.request("POST", "/assemblies", {"name": "管路", "parts": reply["assembly"]["parts"]}).raise_for_status().json()
+        for report in (reply["placementReport"], saved["placementReport"]):
+            pairs = {frozenset((row["part"], row["other"])) for row in report["connections"]}
+            self.assertEqual(pairs, {frozenset(pair) for pair in (("pump", "e1"), ("e1", "p1"), ("p1", "e2"))})
+            self.assertEqual({frozenset((w["part"], w["target"])) for w in report["warnings"] if w["kind"] == "portSize"},
+                             {frozenset(("pump", "e1")), frozenset(("p1", "e2"))})
+            self.assertFalse([w for w in report["warnings"] if w["kind"] == "possibleOverlap"
+                              and frozenset((w["part"], w["other"])) in pairs])
+        # Moved apart along the pipe, the connection is gone.
+        loose = [dict(p, position=[v + 5 for v in p["position"]]) if p["id"] == "e2" else p for p in reply["assembly"]["parts"]]
+        report = self.request("POST", "/assemblies", {"name": "管路", "parts": loose}).raise_for_status().json()["placementReport"]
+        self.assertEqual(len(report["connections"]), 2)
         for bad in ({"anchor": "port:x"}, {"targetAnchor": "top"}):
             failed = self.request("POST", "/assemblies", {"name": "管路", "parts": parts, "placements": [{**rules[0], **bad}]})
             self.assertEqual(failed.status_code, 422, failed.text)

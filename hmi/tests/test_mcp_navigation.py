@@ -84,6 +84,7 @@ class NavigationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.client.post(PATH + "/claim", headers=MCP, json={"window": WINDOW_ID}).status_code, 403)
         for fields, reason in (
             ({"dirty": True}, "dirty"), ({"running": True}, "running"), ({"busy": True}, "busy"),
+            ({"busy": True, "dialogOpen": True}, "dialog"),
             ({"module": "editor", "dirty": True}, "dirty"), ({"module": "plc-cam"}, "unsafe_view"),
             ({"workspaceId": "unassigned"}, "unavailable_workspace"),
         ):

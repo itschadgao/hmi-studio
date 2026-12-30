@@ -19,7 +19,7 @@ import { SourceContext, createSource } from './linkscope/source.ts'
 import { WorkbenchContext } from './WorkbenchContext.tsx'
 import { createLinkage } from './linkageControl.ts'
 import { LineBanner } from './line/LineBanner.tsx'
-import { observeNavigation, onAgentWrite, opened, type NavigationCommand, type NavigationControls, type NavigationOutcome } from './workbenchNavigation.ts'
+import { dialogOpen, observeNavigation, onAgentWrite, opened, type NavigationCommand, type NavigationControls, type NavigationOutcome } from './workbenchNavigation.ts'
 import { PmRequest, PmSummary } from './PmWorkspace.tsx'
 import { ProjectContext, useProjectManagement, type Removal } from './ProjectManagement.tsx'
 import { rowLabel, canAddEngineering, deleteItem, editorViews, isEditor, revealDeliverables, type AddKind, type EngineeringKind, type Item } from './projectTree.ts'
@@ -795,8 +795,8 @@ function DesktopApp() {
       const state = controls.snapshot()
       if (lineRunning() || loopRunning() || replaying() || state?.running) return 'running'
       if (management.draftOpen || state?.dirty || runtime.hasDraft()) return 'dirty'
-      if (navigationBusy || editorNavigation.current || state?.busy || variables.snapshot().busy || source.snapshot().busy ||
-        document.querySelector('[aria-modal="true"], dialog[open], .hmi-modal [role="dialog"], [role="alertdialog"]')) return 'busy'
+      if (dialogOpen()) return 'dialog'
+      if (navigationBusy || editorNavigation.current || state?.busy || variables.snapshot().busy || source.snapshot().busy) return 'busy'
       if (!state || !['projects', 'editor', 'settings', 'plc-vsim', 'plc-sequence'].includes(state.module)) return 'unsafe_view'
       if (command.workspaceId !== state.workspaceId &&
         (variables.snapshot().share || variables.snapshot().sharing || source.snapshot().status === 'live')) return 'busy'

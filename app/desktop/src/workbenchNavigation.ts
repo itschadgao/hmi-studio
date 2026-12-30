@@ -7,7 +7,7 @@ export type NavigationCommand = {
   /** A page, a point table or tab, or a step inside the object. */
   place?: string | null
 }
-export type NavigationOutcome = 'opened' | 'busy' | 'editing' | 'dirty' | 'running' | 'context_changed'
+export type NavigationOutcome = 'opened' | 'busy' | 'dialog' | 'editing' | 'dirty' | 'running' | 'context_changed'
   | 'unsafe_view' | 'unavailable_workspace' | 'hidden_workspace' | 'unavailable_object' | 'unavailable_place' | 'open_failed'
 export type NavigationPosition = {
   module: string; workspaceId: string; projectPage?: string
@@ -19,6 +19,12 @@ export type NavigationPosition = {
 export type NavigationControls = {
   snapshot(): NavigationPosition | undefined
   subscribe(listener: () => void): () => void
+}
+
+/** A dialog waiting for the engineer. The 3D view of a station is an open <dialog> in the page, so only modal ones count. */
+export function dialogOpen(): boolean {
+  return !!document.querySelector('[aria-modal="true"], .hmi-modal [role="dialog"], [role="alertdialog"]')
+    || [...document.querySelectorAll('dialog[open]')].some(item => item.matches(':modal'))
 }
 
 export function opened(command: NavigationCommand, position: NavigationPosition | undefined): boolean {

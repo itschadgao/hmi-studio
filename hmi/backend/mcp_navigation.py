@@ -31,13 +31,14 @@ STATION_TABS = {"build": "config", **{key: key for key in ("run", "report", "tim
 PLACES = {"hmi": r"[a-zA-Z0-9_-]{1,64}",
           "plc": "|".join(PLC_TABS.values()) + r"|[^\\/:*?\"<>|#]{1,200}\.points\.json",
           "simulation": "|".join(STATION_TABS.values()), "sequence": r"[A-Za-z0-9_-]{1,32}"}
-Outcome = Literal["opened", "busy", "editing", "dirty", "running", "context_changed",
+Outcome = Literal["opened", "busy", "dialog", "editing", "dirty", "running", "context_changed",
                   "unsafe_view", "unavailable_workspace", "hidden_workspace", "unavailable_object",
                   "unavailable_place", "open_failed"]
 MESSAGES = {
     "opened": "目标已在桌面窗口打开。",
     "no_window": "没有可用的桌面窗口，请打开工作台并重新读取上下文。",
-    "busy": "工作台正在处理操作，请完成后重新读取上下文。",
+    "busy": "工作台正在读取或保存，请稍后重新读取上下文再试。",
+    "dialog": "窗口中有对话框没有关闭，或 3D 场景处于全屏。请用户处理后再试，重复发送不会成功。",
     "editing": "画面正在拖动控件或保存，窗口没有离开画面。请稍后重新读取上下文再试。",
     "dirty": "当前页面还有未保存的内容，请先保存或放弃草稿。",
     "running": "当前项目正在仿真或回放，请先停止。",
@@ -127,7 +128,7 @@ def guard(frame):
     if frame.running:
         return "running"
     if frame.busy:
-        return "busy"
+        return "dialog" if frame.dialogOpen else "busy"
     if frame.module not in {"projects", "editor", "settings", "plc-vsim", "plc-sequence"}:
         return "unsafe_view"
     return ""

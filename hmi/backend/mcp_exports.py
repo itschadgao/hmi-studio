@@ -52,9 +52,9 @@ def register(tool, client):
                      with_faults: bool = True, save_report: bool = True) -> dict[str, Any]:
         """按工站关联的逻辑（sequenceId）离线运行工站，不占用窗口，也不需要仿真联动授权。先正常运行 cycles 个循环，再逐个注入工站中保存的故障，
         与窗口「运行」中的故障检查相同。max_seconds 为每个场景的仿真时长上限（最大 3600），不是实际耗时；实际计算超过 2 分钟会停止。
-        baseline 为正常运行结果，scenarios 为各故障场景。outcome：passed 通过、alarm 已报警（故障场景的正确结果）、deadlock 卡死无报警、
-        unaffected 未受影响、collision 干涉、interlock 互锁违反、issues 发现问题、incomplete 未完成。
-        deadlock 时看 waiting 中正在等待的条件。没有人操作手动信号，逻辑等待按钮时会报 deadlock，可把该信号改为脉冲。
+        baseline 为正常运行结果，scenarios 为各故障场景。outcome：passed 通过、alarm 已报警（expect 为 alarm 的故障须得到它）、deadlock 卡死无报警、
+        unaffected 未受影响（expect 为 any 时也算通过，但说明逻辑没有察觉该故障）、collision 干涉、interlock 互锁违反、issues 发现问题、incomplete 未完成。
+        deadlock 时看 waiting 中正在等待的条件。没有人操作手动信号，逻辑等待按钮时会报 deadlock，可把该信号改为脉冲。cycles 大于 1 时脉冲还要设周期 every（毫秒），否则第 2 圈起等不到按钮。
         missedSteps 和 missedTransitions 是没有执行到的步和转移。save_report=true 时覆盖该工站上一次的报告，完整报告用 plc_get_vsim_report 读取。
         由外部 PLC 程序控制工站时用 hmi_start_line。"""
         if not 0 < max_seconds <= 3600:

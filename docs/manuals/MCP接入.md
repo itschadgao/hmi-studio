@@ -21,7 +21,7 @@
 
 | 工作 | 操作 |
 | --- | --- |
-| 找到工程 | 从 `hmi_get_workbench_context` 开始。`hmi_navigate_workbench` 可定位已登记项目的概览、画面、PLC、变量、设备、连接和仿真。用返回的 ID 调用 `hmi_get_workbench_navigation`，直到窗口确认 opened。排队和领取尚未完成跳转。`target=overview` 可从画面编辑器或 PLC 工程页返回概览，有未保存内容时返回 `dirty`。打开画面时可加 `page_id`，打开 PLC 工程时可加 `workfile`（点表）或 `tab`，`sequence` 可加 `step_id`，`simulation` 可加 `tab`。`hmi_open_project_index` 请窗口打开项目索引文件，由用户确认加入。 |
+| 找到工程 | 从 `hmi_get_workbench_context` 开始。`hmi_navigate_workbench` 可定位已登记项目的概览、画面、PLC、变量、设备、连接和仿真。用返回的 ID 调用 `hmi_get_workbench_navigation`，直到窗口确认 opened。返回 `dialog` 表示窗口有对话框没有关闭或 3D 处于全屏，须由用户处理。排队和领取尚未完成跳转。`target=overview` 可从画面编辑器或 PLC 工程页返回概览，有未保存内容时返回 `dirty`。打开画面时可加 `page_id`，打开 PLC 工程时可加 `workfile`（点表）或 `tab`，`sequence` 可加 `step_id`，`simulation` 可加 `tab`。`hmi_open_project_index` 请窗口打开项目索引文件，由用户确认加入。 |
 | 批量画面编辑 | `hmi_get_project` 读取修订。`hmi_edit_objects` 按 ID 一次编辑 1 至 500 项，`hmi_commit_project` 可提交完整工程。用 `hmi_get_editor_context` 获取当前控件。需人工审阅时沿用 `hmi_propose_project`。 |
 | 项目变量 | `hmi_project_data_schema` 查字段。`hmi_project_variables` 与 `hmi_project_variable_targets` 读定义和候选绑定，`hmi_save_project_variables` 保存。操作静态配置，禁止把现场采样回写初始值。 |
 | 项目设备 | `hmi_get_project_devices` 与 `hmi_project_device_sources` 查台账和来源，`hmi_save_project_device` 校验并保存，`hmi_trace_connections` 核对连接。 |

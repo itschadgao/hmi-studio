@@ -112,8 +112,8 @@ def build_server(client):
     def hmi_get_draft(project_id: str, workspace_id: str = 'local', include_project: bool = False,
                       page_id: str | None = None) -> dict[str, Any]:
         """读取待审草案的 ID、基础修订及变更摘要。不存在时 draft 为 null。
-        要在草案上继续修改时传 include_project=true，返回草案的完整工程 project，改完后连同 proposal_id 用 hmi_propose_project 提交。
-        只看一页时传 page_id，返回草案中的该画面 page。"""
+        要在草案上继续修改时传 include_project=true，完整工程在返回结果顶层的 project 中（不在 draft 里），改完后连同 proposal_id 用 hmi_propose_project 提交。
+        只看一页时传 page_id，该画面在返回结果顶层的 page 中。"""
         state = client.request(workspace_path('/projects/' + valid_id(project_id) + '/ai-edit', workspace_id))
         draft = state.get('draft')
         if not draft:
@@ -139,7 +139,7 @@ def build_server(client):
     @tool()
     def hmi_get_workbench_context() -> dict[str, Any]:
         """读取当前项目、模块、页签、仿真、逻辑和 3D 选择。遇到“当前”“选中”先读这里。
-        bound=false 表示没有有效窗口快照。dirty 仅标记当前模块的编辑，时间以 observedAt 为准。"""
+        bound=false 表示没有有效窗口快照。dialogOpen=true 表示窗口有对话框在等用户处理。dirty 仅标记当前模块的编辑，时间以 observedAt 为准。"""
         return client.request('/workbench-context/latest')
 
     def pm_target(project_id, workspace_id, link_id, scope_hash):
@@ -282,7 +282,7 @@ def build_server(client):
     def plc_export(project: str, name: str, formats: list[str], force: bool = False, workspace_id: str = 'local') -> dict[str, Any]:
         """导出点表：tia=TIA Portal 变量表 xlsx，codesys=GVL .st/.xml，s7_200_smart=STEP 7-Micro/WIN SMART 符号表 xlsx（符号、地址、注释），organized=整理后的 xlsx。有错误时需 force=true。
         返回的 warnings 按格式列出导出时改过名、没有名称、没有写入物理地址等问题和涉及的点，须逐条告诉用户。
-        CODESYS 的 %IW、%QW 按字编号，西门子 IW64 对应 %IW32，不是错误。"""
+        CODESYS 的 %IW、%QW 按字编号，西门子 IW64 对应 %IW32，不是错误。倍福等按字节编号的控制器须由用户核对地址。"""
         return client.request(plc_path(project, name, workspace_id, '/exports'), 'POST', {'formats': formats, 'force': force})
 
     @tool()

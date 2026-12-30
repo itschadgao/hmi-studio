@@ -48,9 +48,11 @@ def validate_before_export(
     val_res = validate(workfile, rules=rules_obj)
     err_count = val_res.get("summary", {}).get("error_count", 0)
     if err_count > 0 and not force:
+        rows = [f"{row['point_id']} {row['message']}" for row in val_res["issues"] if row["level"] == "error"]
+        more = f"；另有 {len(rows) - 3} 个" if len(rows) > 3 else ""
         raise KernelError(
             code="VALIDATION_ERROR",
-            message=f"Validation failed with {err_count} errors. Export refused. Pass force=True to force export.",
+            message=f"点表有 {err_count} 个错误，没有导出：{'；'.join(rows[:3])}{more}。请先修正，确认仍要导出时再选择强制导出（force=true）。",
             detail=val_res,
         )
     return val_res

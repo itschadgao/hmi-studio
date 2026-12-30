@@ -3,7 +3,7 @@ import type { DesktopView } from './DesktopSidebar.tsx'
 import type { Layout } from './plc/vsim/assembly/engine.ts'
 import { hmiFetch } from './workbench/api/hmiApi.ts'
 import { linkageAccess, listenForLinkage, type LinkageCommand } from './linkageControl.ts'
-import { listenForNavigation, type NavigationCommand, type NavigationControls, type NavigationOutcome } from './workbenchNavigation.ts'
+import { dialogOpen, listenForNavigation, type NavigationCommand, type NavigationControls, type NavigationOutcome } from './workbenchNavigation.ts'
 
 interface Focus {
   tab?: string; vsimId?: string | undefined; sequenceId?: string | undefined
@@ -14,7 +14,7 @@ interface Focus {
 }
 type Base = { module: DesktopView | 'editor'; workspaceId: string; managementOpen?: boolean
   projectPage?: string; customerProjectId?: string; busy?: boolean; dirty?: boolean; running?: boolean; navigationVisit?: number }
-type Snapshot = Omit<Base, 'navigationVisit'> & Focus & { navigationWindow: string; navigationRevision: string }
+type Snapshot = Omit<Base, 'navigationVisit'> & Focus & { navigationWindow: string; navigationRevision: string; dialogOpen?: boolean }
 const token = () => crypto.randomUUID().replaceAll('-', '')
 
 // One ordered queue for the whole window. A slow request must not overwrite a newer selection.
@@ -56,6 +56,7 @@ export function createPublisher(send: (data: Snapshot, signal: AbortSignal) => P
       if (data.layout) data.layout = { ...data.layout, name: data.layout.name.trim() || '（未命名）', parts: data.layout.parts.map(p => ({
         ...p, isolate: '', excluded: [],
       })) }
+      if (dialogOpen()) data.dialogOpen = true
       await send(data, controller.signal)
     } catch {
       // A disconnected kernel must not interrupt editing. The heartbeat retries the latest state.
@@ -78,6 +79,8 @@ export function createPublisher(send: (data: Snapshot, signal: AbortSignal) => P
     navigationWindow, snapshot,
     // Wait until the kernel knows the latest position. Navigation keeps 500 ms in reserve for its reply.
     async settle() {
+      // A dialog opens without a focus change, so send the state again.
+      schedule()
       const end = Date.now() + 400
       do await new Promise(done => window.setTimeout(done, 40))
       while ((changed || request) && Date.now() < end)

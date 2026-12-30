@@ -171,6 +171,16 @@ def _anchor(part: Component, key: Anchor):
     return _scale(point, part.scale)
 
 
+def _connections(parts: dict, frames: dict) -> list[dict]:
+    """Ports of two parts that meet face to face, wherever the positions came from."""
+    ends = [(ident, port, frames[ident].point(_scale(port["posMm"], part.scale)),
+             _rotate(frames[ident].rotation, port["normal"]), port["diameterMm"]*part.scale)
+            for ident, part in parts.items() for port in ports(part)]
+    return [{"part": a[0], "port": a[1]["id"], "other": b[0], "otherPort": b[1]["id"], "diametersMm": _rounded((a[4], b[4]))}
+            for a, b in combinations(ends, 2)
+            if a[0] != b[0] and math.dist(a[2], b[2]) <= 1 and sum(x*y for x, y in zip(a[3], b[3])) < -.999]
+
+
 def _world_bounds(part: Component, frame: _Frame):
     box = _bounds(part)
     if not box:
@@ -221,15 +231,11 @@ def resolve(document: Assembly, placements: list[Placement] | None = None) -> tu
                                      "message": "定位只对齐零位。若要跟随活动件，请核对 parent。"})
             if rule.anchor.startswith("port:") and rule.targetAnchor.startswith("port:"):
                 own_port, other = _port(part, rule.anchor), _port(parts[rule.targetId], rule.targetAnchor)
-                sizes = own_port["diameterMm"]*part.scale, other["diameterMm"]*parts[rule.targetId].scale
                 if rule.face:
                     wanted = tuple(-x for x in _rotate(target.rotation, other["normal"]))
                     placed = _product(parent.rotation, _rotation(part.rotation))
                     turned = _product(_turn(_rotate(placed, own_port["normal"]), wanted), placed)
                     part = part.model_copy(update={"rotation": _angles(_product(tuple(zip(*parent.rotation)), turned))})
-                if abs(sizes[0]-sizes[1]) > .1*max(sizes):
-                    warnings.append({"kind": "portSize", "part": ident, "target": rule.targetId,
-                                     "message": f"两个接口的外径不同（{sizes[0]:g} 和 {sizes[1]:g} mm），可调整 scale，或确认实际有变径。"})
             desired = target.point(_add(ref, rule.offsetMm))
             own = _rotate(_rotation(part.rotation), _anchor(part, rule.anchor))
             position = _rounded(_sub(parent.inverse(desired), own))
@@ -276,6 +282,14 @@ def resolve(document: Assembly, placements: list[Placement] | None = None) -> tu
                                      "message": "底座会随旋转传动源转动。仅需直线传动时保留 source，改装到固定机架。"})
                     break
 
+    connections = _connections(parts, frames)
+    for row in connections:
+        sizes = row["diametersMm"]
+        if abs(sizes[0]-sizes[1]) > .1*max(sizes):
+            warnings.append({"kind": "portSize", "part": row["part"], "target": row["other"],
+                             "message": f"两个接口的外径不同（{sizes[0]:g} 和 {sizes[1]:g} mm），可调整 scale，或确认实际有变径。"})
+    # Flanges reach past the sealing face, so the boxes of connected parts always overlap.
+    joined = {frozenset((row["part"], row["other"])) for row in connections}
     count = len(warnings)
     for a, b in combinations(rows, 2):
         left, right = a["worldBoundsMm"], b["worldBoundsMm"]
@@ -283,7 +297,7 @@ def resolve(document: Assembly, placements: list[Placement] | None = None) -> tu
             continue
         overlap = _rounded(min(hi, hi2)-max(lo, lo2) for lo, hi, lo2, hi2 in
                            zip(left["min"], left["max"], right["min"], right["max"]))
-        if min(overlap) <= .01:
+        if min(overlap) <= .01 or frozenset((a["id"], b["id"])) in joined:
             continue
         count += 1
         if len(warnings) < 32:
@@ -291,5 +305,5 @@ def resolve(document: Assembly, placements: list[Placement] | None = None) -> tu
                              "message": "零位包围盒相交，请检查堆叠、安装间隙或预期嵌合。"})
     if requests:
         document = document.model_copy(update={"parts": list(parts.values())})
-    return document, {"parts": rows, "warningCount": count, "warnings": warnings[:32], "omitted": max(0, count-32),
-                      "basis": "零位世界坐标，单位 mm。外形为保守包围盒，不代表实体碰撞或全行程无干涉。"}
+    return document, {"parts": rows, "connections": connections, "warningCount": count, "warnings": warnings[:32], "omitted": max(0, count-32),
+                      "basis": "零位世界坐标，单位 mm。外形为保守包围盒，不代表实体碰撞或全行程无干涉。connections 列出已对准的管道接口，这些部件之间不报重叠。"}
